@@ -1,0 +1,1690 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Calendar,
+  Clock,
+  Hand,
+  Laptop,
+  Moon,
+  Paintbrush,
+  Pause,
+  Smartphone,
+  Smile,
+  Utensils,
+  Volume2,
+  VolumeX,
+  Wifi,
+  WifiOff,
+  Zap,
+} from 'lucide-react';
+import { ActivityMiniGames, type MiniGameRequest } from './components/ActivityMiniGames';
+import { CgCutsceneViewer } from './components/CgCutsceneViewer';
+import { CharacterCreator } from './components/CharacterCreator';
+import { CreditsModal } from './components/CreditsModal';
+import { DailyChecklistWidget } from './components/DailyChecklistWidget';
+import { InteractionModals, type ModalRequest } from './components/InteractionModals';
+import { KosEventModal } from './components/KosEventModal';
+import { PhaserGameCanvas, type PhaserBridge } from './components/PhaserGameCanvas';
+import {
+  SmartphoneModal,
+  type PhoneShopFilter,
+  type PhoneTab,
+} from './components/SmartphoneModal';
+import { FloatingJoystick } from './components/FloatingJoystick';
+import {
+  getCutsceneGroup,
+  playCutscene,
+  registerCutsceneHandler,
+} from './game/cutscene/CutsceneController';
+import type { CgCutsceneGroup } from './game/types';
+import {
+  getClassroomBlackboardContent,
+  getDimasLabContent,
+  getDosenDoorContent,
+  getHallwayFotokopiContent,
+  getHallwayMadingContent,
+  getLabWhiteboardContent,
+} from './game/data/campusInterior';
+import { SaveManager, type ControlMode } from './utils/SaveManager';
+import { soundFX } from './game/audio/SoundFX';
+import {
+  ACADEMIC_CONFIG,
+  formatClock,
+  formatRupiah,
+  gameStore,
+  getAcademicProgress,
+  getCareerRank,
+  getNpcsInLocation,
+  getShopOpenStatus,
+  hasFreeWifi,
+  hasIncludedElectricity,
+  LOCATIONS,
+  PROGRESSION,
+  type MiniGamePerformance,
+} from './game/state/GameStore';
+
+export default function App() {
+  const [, setTick] = useState(0);
+  const [phoneOpen, setPhoneOpen] = useState(false);
+  const [phoneInitial, setPhoneInitial] = useState<{
+    tab?: PhoneTab;
+    shopFilter?: PhoneShopFilter;
+    chatNpc?: string | null;
+  }>({});
+  const [wardrobeOpen, setWardrobeOpen] = useState(false);
+  const [creditsOpen, setCreditsOpen] = useState(false);
+  const [activeModal, setActiveModal] = useState<ModalRequest>(null);
+  const [miniGame, setMiniGame] = useState<MiniGameRequest>(null);
+  const [dismissedEventId, setDismissedEventId] = useState<string | null>(null);
+  const [muted, setMuted] = useState(false);
+  const [screenMode, setScreenMode] = useState<'title' | 'create' | 'play'>('title');
+  const [isPaused, setIsPaused] = useState(false);
+  const [controlMode, setControlMode] = useState<ControlMode>(() => SaveManager.getControlMode());
+  const [activeCutscene, setActiveCutscene] = useState<{
+    group: CgCutsceneGroup;
+    onComplete?: () => void;
+  } | null>(null);
+  const [endingPreviewId, setEndingPreviewId] = useState<string | null>(null);
+  const [activityBanner, setActivityBanner] = useState<{
+    kind: 'sleep' | 'study';
+    title: string;
+    subtitle: string;
+  } | null>(null);
+  const bridgeRef = useRef<PhaserBridge | null>(null);
+
+  useEffect(() => {
+    return gameStore.subscribe(() => setTick((t) => t + 1));
+  }, []);
+
+  useEffect(() => {
+    return SaveManager.subscribeControlMode((mode) => {
+      setControlMode(mode);
+      bridgeRef.current?.setJoystickVector({ x: 0, y: 0 });
+    });
+  }, []);
+
+  // Register global playCutscene(groupId, onComplete?) API + DevTools console helper & Alt+1..6 debug shortcuts
+  useEffect(() => {
+    registerCutsceneHandler((groupId, onComplete) => {
+      const group = getCutsceneGroup(groupId);
+      if (!group) return false;
+      bridgeRef.current?.setJoystickVector({ x: 0, y: 0 });
+      setActiveCutscene({ group, onComplete });
+      return true;
+    });
+    if (import.meta.env.DEV) {
+      (window as unknown as {
+        playCutscene?: typeof playCutscene;
+        sakDebug?: Record<string, unknown>;
+      }).playCutscene = playCutscene;
+      (window as unknown as {
+        sakDebug?: Record<string, unknown>;
+      }).sakDebug = {
+        playDialogCg3: () => setActiveModal({ type: 'dialogue_node', nodeId: 'debug_cg3_story' }),
+        resetPhoneTutorial: () => gameStore.resetPhoneTutorialForDebug(),
+        resetMetNpcs: () => gameStore.resetMetNpcsForDebug(),
+        triggerFamilyArc: (id: 'cg2' | 'cg3' | 'cg5') => gameStore.triggerFamilyArcForDebug(id),
+        resetFamilyArc: () => gameStore.resetFamilyArcForDebug(),
+        forceMonthlyCycle: () => gameStore.forceMonthlyCycleForDebug(),
+        setLaptopLevel: (n: 0 | 1 | 2 | 3) => gameStore.debugSetLaptopLevel(n),
+        setTime: (h: number, m = 0) => gameStore.debugSetTime(h, m),
+        setWeeklyAssignmentProgress: (n: number) => gameStore.debugSetWeeklyAssignmentProgress(n),
+        billNextUkt: () => gameStore.debugBillNextUkt(),
+        setAcademicWarnings: (n: number) => gameStore.debugSetAcademicWarnings(n),
+        triggerThesisCg4b: () => {
+          playCutscene('cg4b', () => {
+            gameStore.completeThesisCg4b();
+            setActiveModal({ type: 'dialogue_node', nodeId: 'thesis_cg4b_monologue' });
+          });
+        },
+        triggerEndingPreview: (endingId?: string) => {
+          setEndingPreviewId(endingId || gameStore.computeEndingId());
+        },
+      };
+    }
+
+    const onCampusCurfew22 = () => {
+      setMiniGame(null);
+      setActiveModal({ type: 'dialogue_node', nodeId: 'kang_igap_curfew_22', npcId: 'kang_igap' });
+    };
+    const onTriggerThesisCg4b = () => {
+      setActiveModal(null);
+      setMiniGame(null);
+      playCutscene('cg4b', () => {
+        gameStore.completeThesisCg4b();
+        setActiveModal({ type: 'dialogue_node', nodeId: 'thesis_cg4b_monologue' });
+      });
+    };
+    const onStoryActionCurfew = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ action?: string }>).detail;
+      if (detail?.action === 'campus_curfew_exit') {
+        gameStore.travelTo('area_kampus', { x: 356, y: 398 });
+      }
+    };
+    window.addEventListener('sak-campus-curfew-22', onCampusCurfew22);
+    window.addEventListener('sak-trigger-thesis-cg4b', onTriggerThesisCg4b);
+    window.addEventListener('sak-story-action', onStoryActionCurfew);
+
+    const onDebugCutsceneKey = (e: KeyboardEvent) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      const map: Record<string, string> = {
+        Digit1: 'cg1',
+        Digit2: 'cg2',
+        Digit3: 'cg3',
+        Digit4: 'cg4a',
+        Digit5: 'cg4b',
+        Digit6: 'cg5',
+      };
+      const targetGroup = map[e.code];
+      if (targetGroup) {
+        e.preventDefault();
+        playCutscene(targetGroup);
+      }
+    };
+    if (import.meta.env.DEV) {
+      window.addEventListener('keydown', onDebugCutsceneKey);
+    }
+    return () => {
+      registerCutsceneHandler(null);
+      if (import.meta.env.DEV) {
+        window.removeEventListener('keydown', onDebugCutsceneKey);
+      }
+      window.removeEventListener('sak-campus-curfew-22', onCampusCurfew22);
+      window.removeEventListener('sak-trigger-thesis-cg4b', onTriggerThesisCg4b);
+      window.removeEventListener('sak-story-action', onStoryActionCurfew);
+    };
+  }, []);
+
+  const state = gameStore.state;
+  const activeInteraction = gameStore.activeInteraction;
+  const decorMode = gameStore.decorMode;
+  const storyBusy = gameStore.storyBusy;
+  const currentLoc = LOCATIONS[state.location] || LOCATIONS.gang_kos;
+  const unreadMessages = state.messages.filter((m) => m.unread).length;
+  const npcsHere = getNpcsInLocation(state.location, state.hour, state.dayOfWeek, state);
+  // Pop-up kegiatan/kejadian mendadak dinonaktifkan agar eksplorasi tetap mulus
+  const showingKosEvent = false;
+
+  const phoneTutorialActive =
+    screenMode === 'play' &&
+    state.started &&
+    state.hasSeenIntro &&
+    !state.hasCompletedPhoneTutorial &&
+    !activeCutscene;
+
+  const isWorldTimePaused =
+    screenMode !== 'play' ||
+    isPaused ||
+    storyBusy ||
+    Boolean(activeCutscene) ||
+    phoneTutorialActive ||
+    !state.started ||
+    decorMode ||
+    phoneOpen ||
+    wardrobeOpen ||
+    Boolean(activeModal) ||
+    Boolean(miniGame) ||
+    Boolean(activityBanner) ||
+    showingKosEvent;
+
+  // Keep Phaser world input cleanly locked during overlays, cutscenes, story walks, or mandatory phone tutorial
+  const isWorldInputLocked =
+    screenMode !== 'play' ||
+    isPaused ||
+    storyBusy ||
+    Boolean(activeCutscene) ||
+    phoneTutorialActive ||
+    phoneOpen ||
+    wardrobeOpen ||
+    Boolean(activeModal) ||
+    Boolean(miniGame) ||
+    Boolean(activityBanner) ||
+    showingKosEvent;
+
+  useEffect(() => {
+    gameStore.worldInputLocked = isWorldInputLocked;
+    if (!isWorldInputLocked) {
+      gameStore.inputCooldownUntilMs = Date.now() + 220;
+    } else {
+      bridgeRef.current?.setJoystickVector({ x: 0, y: 0 });
+    }
+  }, [isWorldInputLocked]);
+
+  // Listen for choreographed Phaser story dialogue triggers (Bu Retno, Rendi/Lia opening sequence)
+  // and Family Story Arc choice actions (CG3 & CG5 decisions)
+  useEffect(() => {
+    const onOpenDialogue = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ nodeId?: string; npcId?: string }>).detail;
+      if (!detail?.nodeId) return;
+      setActiveModal({
+        type: 'dialogue_node',
+        nodeId: detail.nodeId,
+        npcId: detail.npcId,
+      });
+    };
+    const onStoryAction = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ action?: string }>).detail;
+      if (!detail?.action) return;
+      switch (detail.action) {
+        case 'family_cg3_send_help':
+          gameStore.resolveFamilyCg3Choice('send_help');
+          break;
+        case 'family_cg3_temp_help':
+          gameStore.resolveFamilyCg3Choice('temp_help');
+          break;
+        case 'family_cg3_self_reliant':
+          gameStore.resolveFamilyCg3Choice('self_reliant');
+          break;
+        case 'family_cg5_pay_full':
+          gameStore.resolveFamilyCg5Choice('pay_full');
+          break;
+        case 'family_cg5_installment':
+          gameStore.resolveFamilyCg5Choice('installment');
+          break;
+        case 'family_cg5_partial':
+          gameStore.resolveFamilyCg5Choice('partial');
+          break;
+      }
+    };
+    window.addEventListener('sak-open-dialogue', onOpenDialogue);
+    window.addEventListener('sak-story-action', onStoryAction);
+    return () => {
+      window.removeEventListener('sak-open-dialogue', onOpenDialogue);
+      window.removeEventListener('sak-story-action', onStoryAction);
+    };
+  }, []);
+
+  // Safely consume queued Family Story Arc events (cg2, cg3, cg5) ONLY when player is in free-roam
+  useEffect(() => {
+    const queued = state.pendingStoryEventId;
+    if (!queued) return;
+    const isFreeRoam =
+      screenMode === 'play' &&
+      state.started &&
+      !isPaused &&
+      !storyBusy &&
+      !activeCutscene &&
+      !phoneTutorialActive &&
+      !phoneOpen &&
+      !wardrobeOpen &&
+      !activeModal &&
+      !miniGame &&
+      !activityBanner &&
+      !showingKosEvent;
+    if (!isFreeRoam) return;
+
+    if (queued === 'cg2') {
+      gameStore.clearPendingStoryEvent();
+      playCutscene('cg2', () => {
+        gameStore.completeFamilyCg2();
+      });
+    } else if (queued === 'cg3') {
+      gameStore.prepareFamilyCg3();
+      playCutscene('cg3', () => {
+        setActiveModal({ type: 'dialogue_node', nodeId: 'family_cg3_reflection' });
+      });
+    } else if (queued === 'cg5') {
+      gameStore.prepareFamilyCg5();
+      playCutscene('cg5', () => {
+        setActiveModal({ type: 'dialogue_node', nodeId: 'family_cg5_decision' });
+      });
+    }
+  }, [
+    state.pendingStoryEventId,
+    state.started,
+    screenMode,
+    isPaused,
+    storyBusy,
+    activeCutscene,
+    phoneTutorialActive,
+    phoneOpen,
+    wardrobeOpen,
+    activeModal,
+    miniGame,
+    activityBanner,
+    showingKosEvent,
+  ]);
+
+  // Safe Android/Capacitor hardware Back button handler (never force-closes mandatory cutscene or phone tutorial)
+  useEffect(() => {
+    const onAndroidBack = () => {
+      if (activeCutscene || storyBusy) return;
+      if (creditsOpen) {
+        setCreditsOpen(false);
+        return;
+      }
+      if (screenMode === 'create') {
+        bridgeRef.current?.returnToTitle();
+        setScreenMode('title');
+        return;
+      }
+      if (phoneTutorialActive && !phoneOpen) return;
+      if (miniGame) return;
+      if (phoneOpen) {
+        setPhoneOpen(false);
+        if (phoneTutorialActive) {
+          gameStore.completePhoneTutorial();
+        } else {
+          gameStore.onPhoneClosed();
+        }
+        return;
+      }
+      if (wardrobeOpen) {
+        setWardrobeOpen(false);
+        return;
+      }
+      if (activeModal) {
+        const isFirstIntro =
+          activeModal.type === 'npc' && !gameStore.hasMetNpc(activeModal.npcId);
+        if (activeModal.type !== 'dialogue_node' && !isFirstIntro) {
+          setActiveModal(null);
+        }
+        return;
+      }
+      if (screenMode === 'play') {
+        if (isPaused) {
+          bridgeRef.current?.resumeGame();
+        } else {
+          bridgeRef.current?.pauseGame();
+        }
+      }
+    };
+    window.addEventListener('sak-android-back', onAndroidBack);
+    return () => window.removeEventListener('sak-android-back', onAndroidBack);
+  }, [activeCutscene, storyBusy, creditsOpen, phoneTutorialActive, miniGame, phoneOpen, wardrobeOpen, activeModal, screenMode, isPaused]);
+
+  // Auto-advancing in-game clock (+1 in-game minute every 750ms = 45s per in-game hour)
+  // with gradual Energy, Hunger & Mood decay while exploring; pauses cleanly in menus/mini-games
+  useEffect(() => {
+    if (isWorldTimePaused) return;
+    const timer = window.setInterval(() => {
+      if (document.hidden) return;
+      gameStore.tickRealTime(1);
+    }, 750);
+    return () => window.clearInterval(timer);
+  }, [isWorldTimePaused]);
+
+  // Subtle meteran listrik beep every 12s when electricityToken <= 20 inside kos_tier1 / kos_tier2
+  const inMeteredKosRoom =
+    state.location === 'kos_tier1' || state.location === 'kos_tier2';
+  const isTokenLowInRoom =
+    screenMode === 'play' &&
+    !isPaused &&
+    state.started &&
+    inMeteredKosRoom &&
+    !hasIncludedElectricity(state.kosTier) &&
+    state.electricityToken <= 20;
+
+  useEffect(() => {
+    if (!isTokenLowInRoom) return;
+    const beepTimer = window.setInterval(() => {
+      if (document.hidden || soundFX.muted) return;
+      soundFX.tokenBeep();
+    }, 12000);
+    return () => window.clearInterval(beepTimer);
+  }, [isTokenLowInRoom]);
+
+  // Tutup modal/HP/mini-game jika pemain pingsan & di-teleport darurat ke Klinik 24 Jam
+  useEffect(() => {
+    const onEmergencyKlinik = () => {
+      setActiveModal(null);
+      setPhoneOpen(false);
+      setWardrobeOpen(false);
+      setMiniGame(null);
+      setActivityBanner(null);
+    };
+    window.addEventListener('sak-emergency-klinik', onEmergencyKlinik);
+    return () => window.removeEventListener('sak-emergency-klinik', onEmergencyKlinik);
+  }, []);
+
+  const startClassMiniGame = useCallback(() => {
+    if (activityBanner || miniGame) return;
+    const check = gameStore.canAttendClass();
+    if (!check.ok) {
+      gameStore.notify(check.message, 'warning');
+      return;
+    }
+    setActiveModal(null);
+    setMiniGame({ kind: 'class' });
+  }, [activityBanner, miniGame]);
+
+  const startJobMiniGame = useCallback(
+    (jobId: string) => {
+      if (activityBanner || miniGame) return;
+      const check = gameStore.canPerformJob(jobId);
+      if (!check.ok) {
+        gameStore.notify(check.message, 'warning');
+        return;
+      }
+      const job = PROGRESSION.jobs.find((j) => j.id === jobId);
+      if (!job) return;
+      setActiveModal(null);
+      setMiniGame({ kind: 'work', job });
+    },
+    [activityBanner, miniGame]
+  );
+
+  const handleMiniGameComplete = useCallback(
+    (perf: MiniGamePerformance) => {
+      const req = miniGame;
+      setMiniGame(null);
+      if (!req) return;
+
+      if (req.kind === 'class') {
+        const res = gameStore.attendClass(perf);
+        if (!res.ok) {
+          gameStore.notify(res.message, 'warning');
+          return;
+        }
+        if (res.justGraduated && !gameStore.state.storyFlags?.seen_cg4a_graduation) {
+          playCutscene('cg4a', () => {
+            gameStore.markGraduationCgSeen();
+          });
+        }
+        return;
+      }
+
+      if (req.kind === 'study') {
+        setActivityBanner({
+          kind: 'study',
+          title: `Menyelesaikan Tugas (Nilai ${perf.grade})...`,
+          subtitle: `Memakai ${req.laptopName} (2 jam)`,
+        });
+        if (bridgeRef.current) {
+          bridgeRef.current.playStudyAnimation(() => {
+            const res = gameStore.studyAtDesk(perf);
+            setActivityBanner(null);
+            if (!res.ok) {
+              gameStore.notify(res.message, 'warning');
+              return 'Capek banget...';
+            }
+            return res.earned ? `Nilai ${perf.grade}! +${formatRupiah(res.earned)}` : `Tugas Nilai ${perf.grade}!`;
+          });
+        } else {
+          const res = gameStore.studyAtDesk(perf);
+          setActivityBanner(null);
+          if (!res.ok) gameStore.notify(res.message, 'warning');
+        }
+        return;
+      }
+
+      if (req.kind === 'work') {
+        const useDeskAnim =
+          (req.job.type === 'full_time' || req.job.type === 'business') &&
+          Boolean(LOCATIONS[gameStore.state.location]?.isEditable) &&
+          Boolean(bridgeRef.current);
+
+        if (useDeskAnim && bridgeRef.current) {
+          setActivityBanner({
+            kind: 'study',
+            title: `Menuntaskan ${req.job.name}...`,
+            subtitle: `Performa Nilai ${perf.grade}`,
+          });
+          bridgeRef.current.playStudyAnimation(() => {
+            const res = gameStore.performJob(req.job.id, perf);
+            setActivityBanner(null);
+            if (!res.ok) {
+              gameStore.notify(res.message, 'warning');
+              return 'Energi kurang!';
+            }
+            return `Nilai ${perf.grade}! Beres!`;
+          });
+        } else {
+          const res = gameStore.performJob(req.job.id, perf);
+          if (!res.ok) gameStore.notify(res.message, 'warning');
+        }
+      }
+    },
+    [miniGame]
+  );
+
+  const handleActionPress = useCallback(() => {
+    if (!activeInteraction || miniGame) return;
+    soundFX.tap();
+
+    if (activeInteraction.kind === 'npc') {
+      setActiveModal({ type: 'npc', npcId: activeInteraction.targetId });
+      return;
+    }
+
+    if (activeInteraction.kind === 'portal') {
+      const portal = currentLoc.portals.find((p) => p.id === activeInteraction.targetId);
+      if (!portal) return;
+
+      // Enforce opening hours for shops & warung
+      const shopStatus = getShopOpenStatus(portal.target, state.hour);
+      if (!shopStatus.isOpen) {
+        soundFX.errorBuzz();
+        gameStore.notify(shopStatus.message || 'Toko sedang tutup!', 'warning');
+        return;
+      }
+
+      if (portal.target === 'ojol_menu') {
+        setActiveModal({ type: 'ojol' });
+      } else if (portal.target === 'toko_serba_ada') {
+        setActiveModal({ type: 'toko_serba_ada' });
+      } else if (portal.target === 'klinik_24_jam') {
+        setActiveModal({ type: 'klinik_24_jam' });
+      } else if (portal.target === 'taman_santai') {
+        gameStore.relaxAtTaman();
+      } else if (portal.target === 'coworking_hub') {
+        setActiveModal({ type: 'office_work', source: 'coworking' });
+      } else if (portal.target === 'kantin_kantor') {
+        setActiveModal({ type: 'vendor', vendor: 'kantin' });
+      } else if (portal.target === 'bank_atm') {
+        setActiveModal({ type: 'bank_atm' });
+      } else if (portal.target === 'ruko_fotokopi') {
+        setActiveModal({ type: 'ruko_fotokopi' });
+      } else if (portal.target === 'campus_dosen_door') {
+        setActiveModal({ type: 'campus_popup', content: getDosenDoorContent(state) });
+      } else if (portal.target === 'kos_ci_popon_portal') {
+        if (state.kosTier === 2) {
+          gameStore.travelTo('kos_tier2');
+        } else if (state.kosTier === 3) {
+          gameStore.notify(
+            'Kamu sudah tinggal di Cave. Kos Ci Popon adalah kos menengah Tier 2.',
+            'info'
+          );
+        } else {
+          gameStore.notify(
+            'Kos Ci Popon (Kos Menengah • Tier 2) bisa disewa lewat menu Karier & Kos di HP setelah tabungan cukup!',
+            'info'
+          );
+        }
+      } else if (portal.target === 'kos_mewah_portal') {
+        if (state.kosTier === 3) {
+          gameStore.travelTo('kos_tier3');
+        } else {
+          gameStore.notify(
+            'Cave (Tier 3) terbuka setelah lulus kuliah & upgrade lewat menu Karier di HP!',
+            'info'
+          );
+        }
+      } else if (portal.target === 'active_kos' && state.kosTier !== 1) {
+        const currentKosLabel =
+          state.kosTier === 2
+            ? 'Kos Ci Popon (Jalan Kafe & Taman)'
+            : 'Cave (Jalan Kafe & Taman)';
+        gameStore.notify(
+          `Kamarmu sekarang di ${currentKosLabel}! Masuk lewat gerbang di Jalan Kafe atau naik Ojol.`,
+          'info'
+        );
+      } else {
+        const spawn =
+          portal.spawnX !== undefined && portal.spawnY !== undefined
+            ? { x: portal.spawnX, y: portal.spawnY }
+            : undefined;
+        gameStore.travelTo(portal.target, spawn);
+      }
+      return;
+    }
+
+    if (activeInteraction.kind === 'furniture') {
+      switch (activeInteraction.action) {
+        case 'sleep': {
+          if (activityBanner) return;
+          const bedCfg = gameStore.getActiveBedUpgrade();
+          const wakeInfo = gameStore.getSleepWakeTime();
+          setActivityBanner({
+            kind: 'sleep',
+            title: `Tidur di ${bedCfg.name}...`,
+            subtitle: wakeInfo.isLate
+              ? `Begadang lewat 23:00 — bangun pukul ${wakeInfo.label}`
+              : `Memulihkan energi sampai pagi pukul ${wakeInfo.label}`,
+          });
+          if (bridgeRef.current) {
+            bridgeRef.current.playSleepAnimation(
+              () => {
+                const res = gameStore.sleepInKos();
+                setActivityBanner({
+                  kind: 'sleep',
+                  title: res.powerOut
+                    ? 'Tidur Gerah (Listrik Habis)'
+                    : res.wokeUpLate
+                      ? `Kesiangan (${res.wakeLabel})!`
+                      : 'Selamat Pagi!',
+                  subtitle: res.powerOut
+                    ? `Tidur gerah tanpa kipas/AC karena token habis. Energi ${res.energyRestored} · Mood +${res.moodGained}`
+                    : `Energi pulih ke ${res.energyRestored} · Mood +${res.moodGained}`,
+                });
+              },
+              () => {
+                setActivityBanner(null);
+              }
+            );
+          } else {
+            gameStore.sleepInKos();
+            setActivityBanner(null);
+          }
+          break;
+        }
+        case 'wardrobe':
+          setWardrobeOpen(true);
+          break;
+        case 'study': {
+          if (activityBanner) return;
+          setActiveModal({ type: 'study_desk' });
+          break;
+        }
+        case 'attend_class': {
+          startClassMiniGame();
+          break;
+        }
+        case 'campus_mading': {
+          setActiveModal({ type: 'campus_popup', content: getHallwayMadingContent(state) });
+          break;
+        }
+        case 'campus_fotokopi': {
+          setActiveModal({ type: 'campus_popup', content: getHallwayFotokopiContent(state) });
+          break;
+        }
+        case 'campus_blackboard': {
+          setActiveModal({ type: 'campus_popup', content: getClassroomBlackboardContent(state) });
+          break;
+        }
+        case 'campus_lab_whiteboard': {
+          setActiveModal({ type: 'campus_popup', content: getLabWhiteboardContent(gameStore.state) });
+          break;
+        }
+        case 'campus_lab_pc': {
+          setActiveModal({ type: 'campus_popup', content: getDimasLabContent(state) });
+          break;
+        }
+        case 'warteg_order':
+          setActiveModal({ type: 'vendor', vendor: 'warteg' });
+          break;
+        case 'warkop_order':
+          setActiveModal({ type: 'vendor', vendor: 'warkop' });
+          break;
+        case 'cafe_counter':
+          setActiveModal({ type: 'vendor', vendor: 'kafe' });
+          break;
+        case 'pray':
+          gameStore.prayAtMasjid();
+          break;
+        case 'masjid_sleep': {
+          const res = gameStore.sleepEmergency('masjid');
+          if (!res.ok) gameStore.notify(res.message, 'warning');
+          break;
+        }
+        case 'remote_work':
+          setActiveModal({ type: 'remote_work' });
+          break;
+        case 'office_work':
+          setActiveModal({ type: 'office_work', source: 'kantor' });
+          break;
+        case 'office_coffee':
+          gameStore.drinkOfficeCoffee();
+          break;
+        case 'klinik_24_jam':
+          setActiveModal({ type: 'klinik_24_jam' });
+          break;
+        case 'sit':
+          if (activeInteraction.label === 'Berdiri') {
+            bridgeRef.current?.standUp();
+          } else {
+            bridgeRef.current?.sitOnFurniture(activeInteraction.targetId);
+          }
+          break;
+      }
+    }
+  }, [activeInteraction, activityBanner, currentLoc, miniGame, startClassMiniGame, state]);
+
+  // Desktop keyboard shortcuts: E / Space for Action, H for Smartphone, ESC / P for Pause
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (screenMode !== 'play' || !state.started || activeCutscene || storyBusy) return;
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (miniGame) {
+        if (e.key === 'Escape') setMiniGame(null);
+        return;
+      }
+      if (e.key === 'p' || e.key === 'P') {
+        if (!phoneOpen && !wardrobeOpen && !activeModal && !phoneTutorialActive) {
+          e.preventDefault();
+          soundFX.tap();
+          if (isPaused) {
+            bridgeRef.current?.resumeGame();
+          } else {
+            bridgeRef.current?.pauseGame();
+          }
+        }
+        return;
+      }
+      if (e.key === 'Escape') {
+        if (phoneOpen) {
+          setPhoneOpen(false);
+          if (phoneTutorialActive) {
+            gameStore.completePhoneTutorial();
+          } else {
+            gameStore.onPhoneClosed();
+          }
+          return;
+        }
+        if (wardrobeOpen) {
+          setWardrobeOpen(false);
+          return;
+        }
+        if (activeModal) {
+          const isFirstIntro =
+            activeModal.type === 'npc' && !gameStore.hasMetNpc(activeModal.npcId);
+          if (activeModal.type !== 'dialogue_node' && !isFirstIntro) {
+            setActiveModal(null);
+          }
+          return;
+        }
+        if (phoneTutorialActive) return;
+        e.preventDefault();
+        soundFX.tap();
+        if (isPaused) {
+          bridgeRef.current?.resumeGame();
+        } else {
+          bridgeRef.current?.pauseGame();
+        }
+        return;
+      }
+      if (isPaused) return;
+      if (e.key === 'e' || e.key === 'E' || e.key === ' ') {
+        if (!phoneOpen && !wardrobeOpen && !activeModal && !phoneTutorialActive) {
+          e.preventDefault();
+          handleActionPress();
+        }
+      } else if (e.key === 'h' || e.key === 'H') {
+        if (activeModal) return;
+        setWardrobeOpen(false);
+        if (phoneOpen) {
+          setPhoneOpen(false);
+          if (phoneTutorialActive) {
+            gameStore.completePhoneTutorial();
+          } else {
+            gameStore.onPhoneClosed();
+          }
+        } else {
+          setPhoneInitial(
+            phoneTutorialActive ? { tab: 'wasap', chatNpc: 'ayah' } : {}
+          );
+          setPhoneOpen(true);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [screenMode, isPaused, activeCutscene, storyBusy, phoneTutorialActive, state.started, phoneOpen, wardrobeOpen, activeModal, miniGame, handleActionPress]);
+
+  const toggleMute = () => {
+    soundFX.muted = !muted;
+    setMuted(!muted);
+  };
+
+  const MiniStat = ({
+    label,
+    value,
+    icon,
+    color,
+  }: {
+    label: string;
+    value: number;
+    icon: React.ReactNode;
+    color: string;
+  }) => (
+    <div
+      className="flex items-center gap-1 text-[10px] font-bold text-[#FFF7E8]"
+      title={`${label}: ${value}/100`}
+    >
+      <span className="shrink-0">{icon}</span>
+      <div className="w-9 h-1.5 rounded-full bg-[#2B1B13]/85 overflow-hidden">
+        <div
+          className="h-full rounded-full transition-all duration-300"
+          style={{ width: `${value}%`, backgroundColor: value < 25 ? '#E05A47' : color }}
+        />
+      </div>
+      <span className="tabular-nums text-[9.5px] text-[#F2DEC2]">{value}</span>
+    </div>
+  );
+
+  return (
+    <div className="w-screen h-screen bg-[#231914] flex items-center justify-center overflow-hidden">
+      <div className="w-full h-full max-w-[1160px] flex items-center justify-center lg:gap-8 lg:px-6">
+        {/* Desktop Cozy Side Guide Panel (hidden on mobile so 9:16 fills viewport cleanly) */}
+        <aside className="hidden lg:flex flex-col w-[300px] max-h-[820px] h-[94vh] rounded-3xl bg-[#2E211B] border border-[#5D4334] p-6 text-[#F5E6D0] justify-between shrink-0">
+          <div className="space-y-6">
+            <div>
+              <h1 className="font-display text-2xl font-bold text-[#FFF5E4]">Simulasi Anak Kos</h1>
+              <p className="text-xs text-[#CBB295] mt-1">
+                2.5D Isometric Cozy Life Simulation
+              </p>
+            </div>
+
+            {state.started ? (
+              <div className="space-y-4">
+                <div className="p-4 rounded-2xl bg-[#3A2A22] border border-[#5D4334]/70 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-bold text-[#F0B462]">
+                      {PROGRESSION.phases[state.phase - 1].title}
+                    </p>
+                    <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-md bg-[#4E382C] text-[#FFE0A3] shrink-0">
+                      {state.graduated
+                        ? `Thn ${state.careerYear} · Q${state.careerQuarter}`
+                        : getAcademicProgress(state.classesAttended).shortLabel}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#E5D3BC] leading-relaxed">
+                    {PROGRESSION.phases[state.phase - 1].goal}
+                  </p>
+                  {state.graduated && (
+                    <p className="text-[11px] font-semibold text-[#A9DFB4] pt-0.5 tabular-nums">
+                      {getCareerRank(state.careerLevel).title} &middot; Slip Jumat: {formatRupiah(state.weeklyPendingSalary)}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-2 text-xs">
+                  <p className="font-bold text-[#FFF5E4]">Lokasi Saat Ini</p>
+                  <p className="text-[#D9C2A7]">
+                    {currentLoc.name} · {currentLoc.subtitle}
+                  </p>
+                </div>
+
+                <div className="space-y-1.5 text-xs">
+                  <p className="font-bold text-[#FFF5E4]">
+                    Warga di Sekitar ({npcsHere.length})
+                  </p>
+                  {npcsHere.length === 0 ? (
+                    <p className="text-[#A89077]">Tidak ada NPC di lokasi ini jam sekarang.</p>
+                  ) : (
+                    <ul className="space-y-1 text-[#D9C2A7]">
+                      {npcsHere.map(({ npc, slot }) => (
+                        <li key={npc.id} className="truncate">
+                          <span className="font-semibold text-[#FFF5E4]">{npc.name}</span> —{' '}
+                          {slot.activity}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs text-[#D9C2A7] leading-relaxed">
+                Rancang karakter mahasiswa perantau pilihanmu, kelola tabungan Rp600.000, hadiri
+                kelas reguler, bangun relasi dengan 13 NPC, hingga lulus dan wujudkan kemitraan
+                bisnis!
+              </p>
+            )}
+          </div>
+
+          <div className="pt-4 border-t border-[#5D4334]/70 space-y-2 text-xs text-[#CBB295]">
+            <p className="font-bold text-[#FFF5E4]">Kontrol Desktop</p>
+            <div className="grid grid-cols-2 gap-y-1">
+              <span>WASD / Panah</span>
+              <span className="text-right text-[#FFF5E4]">Jalan 4 Arah</span>
+              <span>E / Spasi</span>
+              <span className="text-right text-[#FFF5E4]">Tombol Aksi</span>
+              <span>H</span>
+              <span className="text-right text-[#FFF5E4]">Buka HP</span>
+            </div>
+
+            {import.meta.env.DEV && (
+              <div className="pt-3 border-t border-[#5D4334]/60 space-y-2">
+                <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#F0B462]">
+                  Dev Preview CG
+                </p>
+                <div className="grid grid-cols-3 gap-1">
+                  {(['cg1', 'cg2', 'cg3', 'cg4a', 'cg4b', 'cg5'] as const).map((id) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => playCutscene(id)}
+                      className="px-2 py-1 rounded-lg bg-[#3A2A22] hover:bg-[#4D382D] border border-[#6E5140] text-[#FFF5E4] text-[10.5px] font-bold uppercase transition-colors"
+                    >
+                      {id}
+                    </button>
+                  ))}
+                </div>
+
+                <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#F0B462] pt-1">
+                  Dev Story &amp; Dialog
+                </p>
+                <div className="flex flex-col gap-1">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setActiveModal({ type: 'dialogue_node', nodeId: 'debug_cg3_story' })
+                    }
+                    className="px-2.5 py-1 rounded-lg bg-[#3A2A22] hover:bg-[#4D382D] border border-[#6E5140] text-[#FFF5E4] text-[10.5px] font-bold text-left transition-colors"
+                  >
+                    Tes Dialog → CG3
+                  </button>
+                  <div className="grid grid-cols-2 gap-1">
+                    <button
+                      type="button"
+                      onClick={() => gameStore.resetPhoneTutorialForDebug()}
+                      className="px-2 py-1 rounded-lg bg-[#3A2A22] hover:bg-[#4D382D] border border-[#6E5140] text-[#FFF5E4] text-[10px] font-bold transition-colors"
+                    >
+                      Reset HP Tut
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => gameStore.resetMetNpcsForDebug()}
+                      className="px-2 py-1 rounded-lg bg-[#3A2A22] hover:bg-[#4D382D] border border-[#6E5140] text-[#FFF5E4] text-[10px] font-bold transition-colors"
+                    >
+                      Reset Kenalan
+                    </button>
+                  </div>
+
+                  <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#F0B462] pt-1">
+                    Dev Family Arc
+                  </p>
+                  <div className="grid grid-cols-3 gap-1">
+                    {(['cg2', 'cg3', 'cg5'] as const).map((arcId) => (
+                      <button
+                        key={arcId}
+                        type="button"
+                        onClick={() => gameStore.triggerFamilyArcForDebug(arcId)}
+                        className="px-2 py-1 rounded-lg bg-[#3A2A22] hover:bg-[#4D382D] border border-[#6E5140] text-[#FFF5E4] text-[10px] font-bold uppercase transition-colors"
+                      >
+                        Arc {arcId}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-2 gap-1">
+                    <button
+                      type="button"
+                      onClick={() => gameStore.forceMonthlyCycleForDebug()}
+                      className="px-2 py-1 rounded-lg bg-[#3A2A22] hover:bg-[#4D382D] border border-[#6E5140] text-[#FFF5E4] text-[10px] font-bold transition-colors"
+                    >
+                      +1 Siklus Bln
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => gameStore.resetFamilyArcForDebug()}
+                      className="px-2 py-1 rounded-lg bg-[#3A2A22] hover:bg-[#4D382D] border border-[#6E5140] text-[#FFF5E4] text-[10px] font-bold transition-colors"
+                    >
+                      Reset Arc
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </aside>
+
+        {/* Primary Mobile-First 9:16 Game Viewport */}
+        <main className="relative w-full h-full sm:w-auto sm:h-[96vh] sm:aspect-[9/16] sm:max-h-[860px] sm:rounded-[30px] sm:border-4 sm:border-[#5D4334] sm:shadow-2xl overflow-hidden bg-[#2B201A]">
+          {/* Always-mounted Phaser 3 Canvas (boots into TitleScene first!) */}
+          <PhaserGameCanvas
+            onBridgeReady={(bridge) => {
+              bridgeRef.current = bridge;
+            }}
+            onTitleContinue={() => {
+              gameStore.continueSavedGame();
+              setScreenMode('play');
+              setIsPaused(false);
+              bridgeRef.current?.startGameplay();
+            }}
+            onTitleStartNew={() => {
+              bridgeRef.current?.openCharacterCreator();
+              setScreenMode('create');
+              setIsPaused(false);
+            }}
+            onAudioToggle={(nextMuted) => setMuted(nextMuted)}
+            onPauseChange={(paused) => setIsPaused(paused)}
+            onOpenCredits={() => setCreditsOpen(true)}
+            onReturnToTitle={() => {
+              setPhoneOpen(false);
+              setWardrobeOpen(false);
+              setCreditsOpen(false);
+              setActiveModal(null);
+              setMiniGame(null);
+              setIsPaused(false);
+              gameStore.resetToTitle();
+              setScreenMode('title');
+            }}
+          />
+
+          {/* Character Creator overlay when starting a New Game */}
+          {screenMode === 'create' && (
+            <div className="absolute inset-0 z-40">
+              <CharacterCreator
+                mode="create"
+                initialName={state.playerName}
+                initialAppearance={state.appearance}
+                ownedOutfits={state.ownedOutfits}
+                hasSavedGame={gameStore.hasSavedGame()}
+                onContinueSaved={() => {
+                  gameStore.continueSavedGame();
+                  setScreenMode('play');
+                  setIsPaused(false);
+                  bridgeRef.current?.startGameplay();
+                }}
+                onBackToTitle={() => {
+                  bridgeRef.current?.returnToTitle();
+                  setScreenMode('title');
+                  setIsPaused(false);
+                }}
+                onConfirm={(name, appearance, majorId) => {
+                  gameStore.startNewGame(name, appearance, majorId);
+                  setScreenMode('play');
+                  setIsPaused(false);
+                  bridgeRef.current?.startGameplay();
+                  playCutscene('cg1', () => {
+                    gameStore.markIntroSeen();
+                  });
+                }}
+              />
+            </div>
+          )}
+
+          {screenMode === 'play' && state.started && (
+            <>
+              {/* MINIMALIST TOP HUD (Compact status header with safe-area padding) */}
+              <div
+                style={{ paddingTop: 'max(env(safe-area-inset-top, 0px), 12px)' }}
+                className={`hud-safe-top pointer-events-none absolute top-0 left-0 right-0 z-20 px-2.5 pb-2 flex flex-col gap-1.5 transition-opacity ${isPaused ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
+              >
+                {/* Strip 1: Clock + +1j + Mute + Pause (uang ditampilkan di HP agar HUD lega) */}
+                <div className="pointer-events-auto flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[#5B3D2A]/90 border border-[#C9A77F]/65 shadow-md backdrop-blur-xs text-[#FFF8EC]">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <Calendar className="w-3.5 h-3.5 text-[#F8D38C] shrink-0" />
+                    <span className="font-display font-semibold text-xs tracking-wide tabular-nums whitespace-nowrap">
+                      {formatClock(state)}
+                    </span>
+                    <button
+                      disabled={storyBusy || phoneTutorialActive}
+                      onClick={() => {
+                        if (storyBusy || phoneTutorialActive) return;
+                        soundFX.tap();
+                        gameStore.advanceTime(1);
+                      }}
+                      className={`px-2 py-0.5 rounded-md text-[#3B2314] text-[10px] font-extrabold whitespace-nowrap flex items-center gap-0.5 transition-transform ${
+                        storyBusy || phoneTutorialActive
+                          ? 'bg-[#A68362]/60 opacity-50 cursor-not-allowed'
+                          : 'bg-[#E59843] hover:bg-[#D18331] active:scale-95'
+                      }`}
+                      title="Majukan waktu 1 jam"
+                    >
+                      <Clock className="w-2.5 h-2.5" />
+                      +1j
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      onClick={toggleMute}
+                      className="w-8 h-8 rounded-lg bg-[#4A3123]/85 hover:bg-[#3B251A] text-[#F2DEC2] flex items-center justify-center transition-colors"
+                      aria-label={muted ? 'Nyalakan suara' : 'Matikan suara'}
+                      title={muted ? 'Nyalakan suara' : 'Matikan suara'}
+                    >
+                      {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                    </button>
+                    <button
+                      onClick={() => {
+                        soundFX.tap();
+                        bridgeRef.current?.pauseGame();
+                      }}
+                      className="w-8 h-8 rounded-lg bg-[#C96A2B] hover:bg-[#B45C22] active:scale-95 text-white flex items-center justify-center shadow-xs transition-all"
+                      aria-label="Jeda game"
+                      title="Pause (ESC / P)"
+                    >
+                      <Pause className="w-4 h-4 fill-white" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Strip 2: Slim inline Energi/Lapar/Mood + Period Badge */}
+                <div className="flex items-center justify-between gap-1.5 px-0.5">
+                  <div className="pointer-events-auto flex items-center gap-2 px-2 py-1 rounded-lg bg-[#4A3123]/82 border border-[#C9A77F]/45 backdrop-blur-xs shadow-sm">
+                    <MiniStat
+                      label="Energi"
+                      value={state.energy}
+                      color="#98C964"
+                      icon={<Zap className="w-3 h-3 text-[#F6D365] fill-[#F6D365]" />}
+                    />
+                    <MiniStat
+                      label="Lapar"
+                      value={state.hunger}
+                      color="#A6CF6B"
+                      icon={<Utensils className="w-3 h-3 text-[#E8EEF2]" />}
+                    />
+                    <MiniStat
+                      label="Mood"
+                      value={state.mood}
+                      color="#8EC76E"
+                      icon={<Smile className="w-3 h-3 text-[#FAD16B]" />}
+                    />
+                  </div>
+
+                  {(() => {
+                    const acad = getAcademicProgress(state.classesAttended);
+                    const periodLabel = state.graduated
+                      ? `Thn ${state.careerYear}·Q${state.careerQuarter}`
+                      : `${acad.shortLabel.replace(' · ', '·')}${acad.isUas ? ' UAS' : ''}`;
+                    return (
+                      <div
+                        className={`px-2 py-1 rounded-lg border text-[10px] font-extrabold whitespace-nowrap shadow-sm shrink-0 ${
+                          state.graduated
+                            ? 'bg-[#2C4C66]/88 border-[#8AC0E8]/55 text-[#E8F5FF]'
+                            : acad.isUas
+                              ? 'bg-[#8F3224]/92 border-[#F5B09E]/60 text-[#FFF4F0]'
+                              : 'bg-[#634029]/88 border-[#E3BE8D]/55 text-[#FFE5B4]'
+                        }`}
+                      >
+                        {periodLabel}
+                      </div>
+                    );
+                  })()}
+                </div>
+
+                {/* Strip 3: Area / Location Name + Compact Kuota & Token Indicators */}
+                <div className="flex items-center justify-between gap-1.5 px-0.5">
+                  <div className="px-2 py-0.5 rounded-lg bg-[#4A3123]/78 border border-[#C9A77F]/40 text-[#FFF8EC] text-[10.5px] font-semibold max-w-[46%] truncate shadow-sm">
+                    {currentLoc.name}
+                  </div>
+
+                  {(() => {
+                    const onFreeWifi = hasFreeWifi(state.location, state.kosTier);
+                    const elecIncluded = hasIncludedElectricity(state.kosTier);
+                    const lowQuota = !onFreeWifi && state.internetQuota <= 20;
+                    const zeroQuota = !onFreeWifi && state.internetQuota === 0;
+                    const lowToken = !elecIncluded && state.electricityToken <= 20;
+                    const zeroToken = !elecIncluded && state.electricityToken === 0;
+
+                    return (
+                      <div className="pointer-events-auto flex items-center gap-1 shrink-0">
+                        {/* Kuota Internet / WiFi Pill */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            soundFX.tap();
+                            setPhoneInitial({ tab: 'toko', shopFilter: 'kuota' });
+                            setPhoneOpen(true);
+                          }}
+                          title={
+                            onFreeWifi
+                              ? 'Terhubung WiFi Gratis'
+                              : `Kuota Internet: ${state.internetQuota}%`
+                          }
+                          className={`flex items-center gap-1 px-1.5 py-0.5 rounded-lg border text-[9.5px] font-extrabold tabular-nums shadow-sm transition-colors ${
+                            onFreeWifi
+                              ? 'bg-[#2C5D43]/88 border-[#8BD9A8]/55 text-[#E8FFF0]'
+                              : zeroQuota
+                                ? 'bg-[#A62E22]/95 border-[#FFB4A9] text-white animate-pulse'
+                                : lowQuota
+                                  ? 'bg-[#C45E1A]/92 border-[#FFD2A6] text-[#FFF8F0]'
+                                  : 'bg-[#4A3123]/82 border-[#C9A77F]/45 text-[#F6E5CC]'
+                          }`}
+                        >
+                          {zeroQuota ? (
+                            <WifiOff className="w-3 h-3 shrink-0" />
+                          ) : (
+                            <Wifi className="w-3 h-3 shrink-0" />
+                          )}
+                          <span>
+                            {onFreeWifi
+                              ? state.location === 'kos_tier2' || state.location === 'kos_tier3'
+                                ? 'WiFi Kos'
+                                : 'WiFi'
+                              : `${state.internetQuota}%`}
+                          </span>
+                        </button>
+
+                        {/* Token Listrik Pill */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            soundFX.tap();
+                            setPhoneInitial({ tab: 'toko', shopFilter: 'kuota' });
+                            setPhoneOpen(true);
+                          }}
+                          title={
+                            elecIncluded
+                              ? 'Listrik Termasuk (Cave)'
+                              : `Token Listrik Kamar: ${state.electricityToken}%`
+                          }
+                          className={`flex items-center gap-0.5 px-1.5 py-0.5 rounded-lg border text-[9.5px] font-extrabold tabular-nums shadow-sm transition-colors ${
+                            elecIncluded
+                              ? 'bg-[#2C4C66]/88 border-[#8AC0E8]/55 text-[#E8F5FF]'
+                              : zeroToken
+                                ? 'bg-[#A62E22]/95 border-[#FFB4A9] text-white animate-pulse'
+                                : isTokenLowInRoom
+                                  ? 'bg-[#C45E1A]/95 border-[#FFE082] text-white animate-pulse'
+                                  : lowToken
+                                    ? 'bg-[#C45E1A]/90 border-[#FFD2A6] text-[#FFF8F0]'
+                                    : 'bg-[#4A3123]/82 border-[#C9A77F]/45 text-[#F6E5CC]'
+                          }`}
+                        >
+                          <Zap className="w-3 h-3 shrink-0 text-[#FAD16B] fill-[#FAD16B]" />
+                          <span>
+                            {elecIncluded
+                              ? 'Included'
+                              : isTokenLowInRoom
+                                ? `Meteran ${state.electricityToken}%!`
+                                : `${state.electricityToken}%`}
+                          </span>
+                        </button>
+                      </div>
+                    );
+                  })()}
+                </div>
+
+                {/* Strip 4: Subtle Objective Chip (e.g. Tujuan: Ke Kos Bu Retno) */}
+                {state.activeObjective && !phoneTutorialActive && (
+                  <div className="flex items-center px-0.5">
+                    <div className="px-2.5 py-1 rounded-lg bg-[#3B2618]/88 border border-[#F5C57A]/55 text-[#FFF4DC] text-[10.5px] font-bold shadow-sm max-w-[92%] truncate">
+                      Tujuan:{' '}
+                      {state.activeObjective === 'Ke Kos Bu Retno (belakang kampus)'
+                        ? state.location === 'area_kampus'
+                          ? 'Ke Kos Bu Retno (ikuti jalan Gang Kosan ↗)'
+                          : state.location === 'gang_kos'
+                            ? 'Temui Bu Retno di depan Gang Kosan'
+                            : state.activeObjective
+                        : state.activeObjective === 'Keluar kosan dan berangkat kuliah ke Kampus' &&
+                            state.location === 'kos_tier1'
+                          ? 'Keluar kamar kosan (Pintu Keluar ↘)'
+                          : state.activeObjective}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Floating Toast Notifications */}
+              {gameStore.toasts.length > 0 && (
+                <div className="pointer-events-none absolute top-[104px] left-3 right-3 z-[70] flex flex-col items-center gap-1.5">
+                  {gameStore.toasts.map((t) => (
+                    <div
+                      key={t.id}
+                      className={`px-3.5 py-2 rounded-xl text-xs font-bold shadow-lg border text-center max-w-[92%] ${
+                        t.tone === 'success'
+                          ? 'bg-[#3D744E]/95 border-[#B7E3C3] text-white'
+                          : t.tone === 'warning'
+                            ? 'bg-[#B84A39]/95 border-[#F7C5B8] text-white'
+                            : 'bg-[#5D3F2E]/95 border-[#DFC09C] text-[#FFF8EC]'
+                      }`}
+                    >
+                      {t.text}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Cozy Live Activity Caption (Sleep / Study) */}
+              {activityBanner && (
+                <div className="pointer-events-none absolute bottom-28 left-4 right-4 z-30 flex justify-center">
+                  <div className="w-full max-w-[330px] px-4 py-3 rounded-2xl bg-[#4A3123]/92 border-2 border-[#E3C196] text-[#FFF8EC] shadow-2xl backdrop-blur-xs space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      {activityBanner.kind === 'sleep' ? (
+                        <Moon className="w-4 h-4 text-[#FCE277] shrink-0" />
+                      ) : (
+                        <Laptop className="w-4 h-4 text-[#9BD9FF] shrink-0" />
+                      )}
+                      <span className="font-display font-bold text-sm">{activityBanner.title}</span>
+                    </div>
+                    <p className="text-[11px] text-[#EED9BD]">{activityBanner.subtitle}</p>
+                    <div className="h-1.5 w-full rounded-full bg-white/15 overflow-hidden">
+                      <div className="h-full w-full origin-left bg-[#FCE277] rounded-full animate-pulse" />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Floating Joystick Layer (only active in 'floating' control mode; sits at z-10 under HUD/dock z-20) */}
+              {controlMode === 'floating' && !isPaused && !activeCutscene && !phoneTutorialActive && !storyBusy && (
+                <FloatingJoystick
+                  disabled={
+                    decorMode ||
+                    storyBusy ||
+                    Boolean(activityBanner) ||
+                    Boolean(miniGame) ||
+                    showingKosEvent ||
+                    phoneOpen ||
+                    wardrobeOpen ||
+                    Boolean(activeModal)
+                  }
+                  onMove={(vec) => bridgeRef.current?.setJoystickVector(vec)}
+                />
+              )}
+
+              {/* BOTTOM CONTROLS: Quick Dock (Left/Center) + Aksi Button (Right) */}
+              <div className={`pointer-events-none absolute bottom-3.5 left-3 right-3 z-20 flex items-end justify-between gap-2 transition-opacity ${isPaused || storyBusy ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
+                {/* Quick Utility Dock (HP, Agenda, Dekor) */}
+                {!activityBanner && !miniGame ? (
+                  <div className="pointer-events-auto relative mb-1 flex items-center gap-1.5 shrink-0">
+                    {/* Opening Phone Tutorial Coach-Mark Tooltip */}
+                    {phoneTutorialActive && !phoneOpen && (
+                      <div className="pointer-events-none absolute -top-16 left-0 z-30 w-[230px] px-3 py-2 rounded-2xl bg-[#FFF7E3] border-2 border-[#C96A2B] text-[#3B2314] text-[11px] font-bold shadow-xl animate-bounce">
+                        Ada pesan baru! Ketuk ikon HP untuk membukanya.
+                        <div className="absolute -bottom-1.5 left-5 w-3 h-3 bg-[#FFF7E3] border-r-2 border-b-2 border-[#C96A2B] rotate-45" />
+                      </div>
+                    )}
+
+                    <button
+                      onClick={() => {
+                        soundFX.tap();
+                        if (phoneTutorialActive) {
+                          setPhoneInitial({ tab: 'wasap', chatNpc: 'ayah' });
+                        } else {
+                          setPhoneInitial({});
+                        }
+                        setPhoneOpen(true);
+                      }}
+                      title="Buka HP (H)"
+                      aria-label="Buka HP"
+                      className={`relative h-10 px-2.5 rounded-xl border text-[#FFF8EC] text-[11px] font-bold flex items-center gap-1 shadow-lg active:scale-95 transition-all ${
+                        phoneTutorialActive && !phoneOpen
+                          ? 'bg-[#C96A2B] border-[#FFE29A] ring-4 ring-[#FCE277]/70 animate-pulse'
+                          : 'bg-[#5B3D2A]/90 hover:bg-[#4E3424] border-[#D8B994]/65'
+                      }`}
+                    >
+                      <Smartphone className="w-4 h-4 text-[#F8D38C]" />
+                      <span>HP</span>
+                      {unreadMessages > 0 && (
+                        <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#4E9A57] text-white text-[9px] font-extrabold flex items-center justify-center shadow">
+                          {unreadMessages}
+                        </span>
+                      )}
+                    </button>
+
+                    <DailyChecklistWidget
+                      state={state}
+                      onOpenPendingEvent={() => setDismissedEventId(null)}
+                    />
+
+                    {currentLoc.isEditable && (
+                      <button
+                        onClick={() => {
+                          soundFX.tap();
+                          gameStore.setDecorMode(!decorMode);
+                        }}
+                        title={decorMode ? 'Selesai Dekor' : 'Mode Dekor Kamar'}
+                        aria-label={decorMode ? 'Selesai Dekor' : 'Dekor Kamar'}
+                        className={`h-10 w-10 rounded-xl border flex items-center justify-center shadow-lg active:scale-95 transition-all ${
+                          decorMode
+                            ? 'bg-[#D97736] border-[#FCE4B3] text-white'
+                            : 'bg-[#5B3D2A]/90 border-[#D8B994]/65 text-[#FFF8EC]'
+                        }`}
+                      >
+                        <Paintbrush className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div />
+                )}
+
+                {/* Right Action Button + Floating Yellow Contextual Tooltip */}
+                <div className="pointer-events-auto relative shrink-0 flex flex-col items-end">
+                  {activeInteraction && !decorMode && !activityBanner && !miniGame && !showingKosEvent && (() => {
+                    const portal =
+                      activeInteraction.kind === 'portal'
+                        ? currentLoc.portals.find((p) => p.id === activeInteraction.targetId)
+                        : null;
+                    const shopStatus = portal ? getShopOpenStatus(portal.target, state.hour) : null;
+                    const isClosed = Boolean(shopStatus && !shopStatus.isOpen);
+                    return (
+                      <div
+                        className={`pointer-events-none absolute bottom-[82px] right-0 px-3 py-1.5 rounded-xl border-2 text-xs font-bold shadow-md max-w-[235px] whitespace-nowrap truncate ${
+                          isClosed
+                            ? 'bg-[#FCE2DD] border-[#B84A39] text-[#8F2A1E]'
+                            : 'bg-[#FCE277] border-[#6D4832] text-[#4A3123] animate-bounce'
+                        }`}
+                      >
+                        {isClosed && shopStatus?.label
+                          ? `Tutup · Buka ${shopStatus.label}`
+                          : shopStatus?.label
+                            ? `${activeInteraction.label} (${shopStatus.label})`
+                            : activeInteraction.label}
+                      </div>
+                    );
+                  })()}
+
+                  <button
+                    type="button"
+                    disabled={
+                      !activeInteraction ||
+                      decorMode ||
+                      Boolean(activityBanner) ||
+                      Boolean(miniGame) ||
+                      showingKosEvent
+                    }
+                    onClick={handleActionPress}
+                    className={`w-[72px] h-[72px] rounded-full border-[3.5px] shadow-xl flex flex-col items-center justify-center transition-all active:scale-90 ${
+                      activeInteraction && !decorMode && !activityBanner && !miniGame && !showingKosEvent
+                        ? 'bg-gradient-to-b from-[#F5A34C] to-[#DE7B2C] border-[#FFF3DA] text-[#FFFDF8] ring-4 ring-[#FCE277]/45'
+                        : 'bg-[#F3E2C5]/85 border-[#B5926E] text-[#7A543E]/70'
+                    }`}
+                    aria-label={activeInteraction ? activeInteraction.label : 'Aksi'}
+                  >
+                    <Hand className="w-6 h-6" />
+                    <span className="font-display font-bold text-xs mt-0.5">Aksi</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Modals Overlay */}
+              <InteractionModals
+                modal={activeModal}
+                state={state}
+                onClose={() => setActiveModal(null)}
+                onStartClassMiniGame={startClassMiniGame}
+                onStartJobMiniGame={startJobMiniGame}
+                onRunRemoteJob={(jobId) => startJobMiniGame(jobId)}
+                onStartLabStudy={() => {
+                  if (activityBanner || miniGame) return;
+                  const canStudy = gameStore.canStudyAtDesk();
+                  if (!canStudy.ok) {
+                    gameStore.notify(canStudy.message, 'warning');
+                    return;
+                  }
+                  setMiniGame({ kind: 'study', laptopName: 'PC Lab Komputer' });
+                }}
+              />
+
+              <ActivityMiniGames
+                request={miniGame}
+                state={state}
+                onComplete={handleMiniGameComplete}
+                onCancel={() => setMiniGame(null)}
+              />
+
+              <KosEventModal
+                eventId={showingKosEvent ? state.pendingKosEventId : null}
+                playerMoney={state.money}
+                onDismissTemporarily={() => setDismissedEventId(state.pendingKosEventId)}
+                onResolved={() => setDismissedEventId(null)}
+              />
+
+              <SmartphoneModal
+                open={phoneOpen}
+                state={state}
+                initialTab={phoneInitial.tab}
+                initialShopFilter={phoneInitial.shopFilter}
+                initialChatNpc={phoneInitial.chatNpc}
+                onClose={() => {
+                  setPhoneOpen(false);
+                  if (phoneTutorialActive) {
+                    gameStore.completePhoneTutorial();
+                  } else {
+                    gameStore.onPhoneClosed();
+                  }
+                }}
+              />
+
+              {wardrobeOpen && (
+                <div className="absolute inset-0 z-50">
+                  <CharacterCreator
+                    mode="wardrobe"
+                    initialName={state.playerName}
+                    initialAppearance={state.appearance}
+                    ownedOutfits={state.ownedOutfits}
+                    onConfirm={(_name, appearance) => {
+                      gameStore.updateAppearance(appearance);
+                      setWardrobeOpen(false);
+                    }}
+                    onClose={() => setWardrobeOpen(false)}
+                    onOpenShop={() => {
+                      setWardrobeOpen(false);
+                      setPhoneInitial({ tab: 'toko', shopFilter: 'outfit' });
+                      setPhoneOpen(true);
+                    }}
+                  />
+                </div>
+              )}
+
+              {/* Modal Evaluasi Drop Out (SP 3/3 — protected from Back button) */}
+              {state.droppedOut && !state.nonDegreeTrack && !activeCutscene && (
+                <div
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => e.stopPropagation()}
+                  className="absolute inset-0 z-[60] bg-[#1A120E]/80 backdrop-blur-xs flex items-center justify-center p-4"
+                >
+                  <div className="w-full max-w-[380px] bg-[#FBF4E7] border-2 border-[#B84A39] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]">
+                    <div className="px-4 py-3 bg-[#B84A39] text-white">
+                      <h2 className="font-display font-bold text-base">
+                        Evaluasi Drop Out (SP 3/3)
+                      </h2>
+                      <p className="text-[11px] text-[#FFE0DA]">
+                        {state.academicWarningReason || 'Batas peringatan akademik tercapai.'}
+                      </p>
+                    </div>
+                    <div className="p-4 space-y-2.5 text-xs">
+                      <p className="leading-relaxed text-[#5C3D2B]">
+                        Status kuliahmu di Nawasena University dihentikan sementara karena peringatan akademik mencapai SP 3. Kamu tetap bisa memilih langkah berikutnya:
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          gameStore.reloadLastSave();
+                          bridgeRef.current?.startGameplay();
+                        }}
+                        className="w-full min-h-[44px] py-2 px-3 rounded-xl bg-[#3D6582] hover:bg-[#30536C] text-white font-bold"
+                      >
+                        Muat Save Terakhir
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => gameStore.chooseNonDegreeTrack()}
+                        className="w-full min-h-[44px] py-2 px-3 rounded-xl bg-[#4E7A5B] hover:bg-[#3F654B] text-white font-bold"
+                      >
+                        Lanjut Jalur Non-Sarjana (Kerja &amp; Bisnis)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setScreenMode('create');
+                        }}
+                        className="w-full min-h-[44px] py-2 px-3 rounded-xl bg-[#EFE3D2] hover:bg-[#E2D0B7] text-[#4A3123] border border-[#D4BEA0] font-bold"
+                      >
+                        Mulai Baru
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Modal Ending 8 Tahun (112 Hari) & Opsi Endless Mode */}
+              {(() => {
+                const canAutoTriggerEnding =
+                  !state.endlessMode &&
+                  state.totalDaysPlayed >= ACADEMIC_CONFIG.calendar.targetTotalDays &&
+                  !activeModal &&
+                  !miniGame &&
+                  !activeCutscene &&
+                  !phoneOpen &&
+                  !isPaused;
+                const activeEndingId =
+                  endingPreviewId || (canAutoTriggerEnding ? gameStore.computeEndingId(state) : null);
+                if (!activeEndingId) return null;
+
+                const endingMap = ACADEMIC_CONFIG.endings as Record<
+                  string,
+                  { title: string; badge: string; description: string }
+                >;
+                const endingCfg = endingMap[activeEndingId] || endingMap.stabil_bertahan;
+                const akrabCount = Object.values(state.affinity || {}).filter((v) => v >= 70).length;
+
+                return (
+                  <div
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={(e) => e.stopPropagation()}
+                    className="absolute inset-0 z-[65] bg-[#1A120E]/82 backdrop-blur-xs flex items-center justify-center p-4"
+                  >
+                    <div className="w-full max-w-[390px] bg-[#FBF4E7] border-2 border-[#C96B36] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]">
+                      <div className="px-4 py-3.5 bg-gradient-to-r from-[#6D4832] to-[#9E5225] text-[#FFF8EC]">
+                        <span className="inline-block px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-extrabold uppercase tracking-wider">
+                          {endingCfg.badge} · 8 Tahun ({state.totalDaysPlayed} Hari)
+                        </span>
+                        <h2 className="font-display font-bold text-lg mt-1">{endingCfg.title}</h2>
+                      </div>
+                      <div className="p-4 space-y-3 text-xs">
+                        <p className="leading-relaxed text-[#5C3D2B]">{endingCfg.description}</p>
+                        <div className="grid grid-cols-2 gap-2 p-3 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/15 text-[11px]">
+                          <div>
+                            <span className="text-[#8B6A53] block">Status Akademik</span>
+                            <strong>
+                              {state.graduated
+                                ? `Lulus (IPK ${state.ipk.toFixed(2)})`
+                                : state.nonDegreeTrack
+                                  ? 'Jalur Non-Sarjana'
+                                  : `IPK ${state.ipk.toFixed(2)}`}
+                            </strong>
+                          </div>
+                          <div>
+                            <span className="text-[#8B6A53] block">Saldo Akhir</span>
+                            <strong>{formatRupiah(state.money)}</strong>
+                          </div>
+                          <div>
+                            <span className="text-[#8B6A53] block">Hunian Kos</span>
+                            <strong>Tier {state.kosTier}</strong>
+                          </div>
+                          <div>
+                            <span className="text-[#8B6A53] block">Teman Akrab</span>
+                            <strong>{akrabCount} NPC</strong>
+                          </div>
+                        </div>
+                        <div className="space-y-2 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEndingPreviewId(null);
+                              gameStore.enterEndlessMode();
+                            }}
+                            className="w-full min-h-[44px] py-2 px-3 rounded-xl bg-[#4E7A5B] hover:bg-[#3F654B] text-white font-bold"
+                          >
+                            Lanjut Main (Endless Mode)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEndingPreviewId(null);
+                              setScreenMode('create');
+                            }}
+                            className="w-full min-h-[44px] py-2 px-3 rounded-xl bg-[#EFE3D2] hover:bg-[#E2D0B7] text-[#4A3123] border border-[#D4BEA0] font-bold"
+                          >
+                            Mulai Baru
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+            </>
+          )}
+          {/* Fullscreen 9:16 CG Cutscene Viewer Overlay */}
+          {activeCutscene && (
+            <CgCutsceneViewer
+              group={activeCutscene.group}
+              onComplete={() => {
+                const cb = activeCutscene.onComplete;
+                setActiveCutscene(null);
+                cb?.();
+              }}
+            />
+          )}
+
+          {/* Non-paywall Credits & Special Thanks Modal */}
+          <CreditsModal open={creditsOpen} onClose={() => setCreditsOpen(false)} />
+        </main>
+      </div>
+    </div>
+  );
+}

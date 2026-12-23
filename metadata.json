@@ -1,0 +1,8 @@
+{
+  "name": "Simulasi Anak Kos",
+  "description": "Game simulasi kehidupan anak kos bergaya 2.5D isometrik cozy — kuliah, kerja paruh waktu, dekorasi kamar, relasi 13 NPC, hingga lulus dan bangun bisnis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,498 @@
+{
+  "dayNames": ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"],
+  "classDays": [1, 2, 3, 4],
+  "classStartHour": 8,
+  "classEndHour": 15,
+  "classesToGraduate": 64,
+  "monthlyParentAllowancePhase1": 220000,
+  "phases": [
+    {
+      "phase": 1,
+      "title": "Fase 1: Survival Mahasiswa",
+      "subtitle": "Semester 1–3 • Kos Bu Retno",
+      "goal": "Jalani Semester 1–3 (Q1–Q8 + UAS tiap semester) sambil part-time & atur uang kos."
+    },
+    {
+      "phase": 2,
+      "title": "Fase 2: Berkembang & Magang",
+      "subtitle": "Semester 4–8 • Kos Ci Popon & Magang",
+      "goal": "Tuntaskan Semester 4–8 hingga UAS Akhir (Smt 8 · Q8) dengan IPK terbaik untuk wisuda!"
+    },
+    {
+      "phase": 3,
+      "title": "Fase 3: Dunia Kerja & Bisnis",
+      "subtitle": "Pasca-Lulus • Gajian Tiap Jumat & Jenjang Karier",
+      "goal": "Kerja Senin–Jumat, kejar KPI untuk naik jabatan, gajian tiap Jumat, & bangun bisnis bersama Arfi & Gustavo!"
+    }
+  ],
+  "kosTiers": [
+    {
+      "tier": 1,
+      "name": "Kos Bu Retno (Murah)",
+      "locationId": "kos_tier1",
+      "monthlyRent": 350000,
+      "moveInCost": 0,
+      "curfewHour": 22,
+      "sleepEnergyRestore": 78,
+      "sleepMoodBonus": 8,
+      "description": "Kamar ringkas hemat kantong dengan fasilitas standar dan jam malam pukul 22:00.",
+      "perks": ["Sewa hemat Rp350.000/bulan", "Dekat Warteg & Warkop", "Bisa dekor furnitur"]
+    },
+    {
+      "tier": 2,
+      "name": "Kos Ci Popon (Menengah)",
+      "locationId": "kos_tier2",
+      "monthlyRent": 650000,
+      "moveInCost": 450000,
+      "curfewHour": 23,
+      "sleepEnergyRestore": 92,
+      "sleepMoodBonus": 18,
+      "description": "Kamar lebih lega ber-AC di Jalan Kafe & Taman dengan lantai kayu hangat dan banyak ruang dekorasi.",
+      "perks": ["Tidur pulih 92 Energi & +18 Mood", "Lokasi strategis di Jalan Kafe", "Tetanggaan dengan Dinda & Ferry"]
+    },
+    {
+      "tier": 3,
+      "name": "Cave",
+      "locationId": "kos_tier3",
+      "monthlyRent": 1150000,
+      "moveInCost": 950000,
+      "curfewHour": null,
+      "sleepEnergyRestore": 100,
+      "sleepMoodBonus": 30,
+      "description": "Studio modern luas dengan akses 24 jam tanpa jam malam serta workstation kerja remote.",
+      "perks": ["Akses 24 jam bebas jam malam", "Tidur pulih 100 Energi & +30 Mood", "Workstation PC kerja remote & bisnis"]
+    }
+  ],
+  "bedUpgrades": [
+    {
+      "kind": "bed",
+      "level": 1,
+      "name": "Kasur Busa Lantai",
+      "price": 0,
+      "description": "Kasur busa tipis langsung di lantai keramik khas anak kos baru.",
+      "perks": ["Pulih Energi dasar", "Mood +6 saat bangun"],
+      "sleepEnergyBonus": 0,
+      "sleepMoodBonus": 0
+    },
+    {
+      "kind": "bed",
+      "level": 2,
+      "name": "Kasur Dipan Kayu",
+      "price": 220000,
+      "description": "Ranjang dipan kayu kokoh dengan bantal empuk & selimut kotak-kotak rapi.",
+      "perks": ["Energi tidur +14 ekstra", "Mood +10 ekstra saat bangun", "Tampilan kamar ikut berubah"],
+      "imageUrl": "/assets/interiors/upgrade_bed_lv2.jpg",
+      "textureKey": "upgrade_bed_lv2",
+      "sleepEnergyBonus": 14,
+      "sleepMoodBonus": 10
+    },
+    {
+      "kind": "bed",
+      "level": 3,
+      "name": "Kasur Springbed Premium",
+      "price": 480000,
+      "description": "Springbed tebal dengan headboard empuk, selimut duvet & bantal guling.",
+      "perks": ["Energi langsung penuh 100%", "Mood +20 ekstra saat bangun", "Tidur super nyenyak"],
+      "imageUrl": "/assets/interiors/upgrade_bed_lv3.jpg",
+      "textureKey": "upgrade_bed_lv3",
+      "sleepEnergyBonus": 28,
+      "sleepMoodBonus": 20
+    }
+  ],
+  "laptopUpgrades": [
+    {
+      "kind": "laptop",
+      "level": 1,
+      "name": "Laptop Bekas Kuliah",
+      "price": 1500000,
+      "description": "Laptop bekas layak pakai untuk membuka fitur nugas & skripsi langsung dari kamar kos.",
+      "perks": ["Buka Tugas Mingguan & Skripsi di kamar kos", "Biaya Energi -16 per sesi", "Mood +2 saat belajar"],
+      "studyEnergyCost": 16,
+      "studyMoodBonus": 2,
+      "studyBonusPay": 0
+    },
+    {
+      "kind": "laptop",
+      "level": 2,
+      "name": "Laptop Ultrabook Mahasiswa",
+      "price": 3200000,
+      "description": "Ultrabook tipis kencang + lampu meja estetik biar nugas makin ngebut.",
+      "perks": ["Hemat Energi (-12 per sesi)", "Mood +8 saat nugas", "Bonus freelance tugas +Rp35.000"],
+      "imageUrl": "/assets/interiors/upgrade_laptop_lv2.jpg",
+      "textureKey": "upgrade_laptop_lv2",
+      "studyEnergyCost": 12,
+      "studyMoodBonus": 8,
+      "studyBonusPay": 35000
+    },
+    {
+      "kind": "laptop",
+      "level": 3,
+      "name": "Setup Laptop Pro + Monitor",
+      "price": 6500000,
+      "description": "Laptop pro, monitor eksternal lebar, keyboard mekanikal & headphone studio.",
+      "perks": ["Super hemat Energi (-9 per sesi)", "Mood +14 saat nugas", "Bonus proyek freelance +Rp85.000"],
+      "imageUrl": "/assets/interiors/upgrade_laptop_lv3.jpg",
+      "textureKey": "upgrade_laptop_lv3",
+      "studyEnergyCost": 9,
+      "studyMoodBonus": 14,
+      "studyBonusPay": 85000
+    }
+  ],
+  "jobs": [
+    {
+      "id": "barista_parttime",
+      "name": "Barista Part-Time",
+      "type": "part_time",
+      "location": "kafe",
+      "minPhase": 1,
+      "pay": 45000,
+      "durationHours": 3,
+      "energyCost": 28,
+      "hungerCost": 18,
+      "moodDelta": 4,
+      "description": "Bantu meracik kopi sore di Kafe Kopi Senja. Cocok untuk mahasiswa kelas reguler."
+    },
+    {
+      "id": "asisten_warkop",
+      "name": "Jaga Warkop Shift Malam",
+      "type": "part_time",
+      "location": "warkop",
+      "minPhase": 1,
+      "pay": 40000,
+      "durationHours": 3,
+      "energyCost": 24,
+      "hungerCost": 14,
+      "moodDelta": 6,
+      "description": "Bantu Bang Den layani anak kos di Warkop sambil dapat kopi gratis."
+    },
+    {
+      "id": "magang_admin_kantor",
+      "name": "Asisten Admin & Entry Data",
+      "type": "part_time",
+      "location": "kantor",
+      "minPhase": 2,
+      "pay": 70000,
+      "durationHours": 3,
+      "energyCost": 26,
+      "hungerCost": 16,
+      "moodDelta": 5,
+      "description": "Bantu operasional administrasi harian di Gedung Kantor & Co-Working (terbuka mulai Semester 4)."
+    },
+    {
+      "id": "magang_desain",
+      "name": "Proyek Magang Digital",
+      "type": "part_time",
+      "location": "kos_tier2",
+      "minPhase": 2,
+      "pay": 110000,
+      "durationHours": 3,
+      "energyCost": 30,
+      "hungerCost": 16,
+      "moodDelta": 8,
+      "description": "Kerjakan proyek magang IT & desain untuk pengalaman karier dan tambahan tabungan."
+    },
+    {
+      "id": "karir_profesional",
+      "name": "Kerja Penuh Waktu (Karier IT)",
+      "type": "full_time",
+      "location": "kos_tier3",
+      "minPhase": 3,
+      "pay": 180000,
+      "durationHours": 9,
+      "energyCost": 34,
+      "hungerCost": 22,
+      "moodDelta": 6,
+      "description": "Jam kantor 08:00–17:00 (Senin–Jumat). Telat masuk memotong gaji harian; total gaji + bonus KPI cair tiap Jumat!"
+    },
+    {
+      "id": "proyek_arfi",
+      "name": "Kolaborasi Proyek Sampingan (Arfi)",
+      "type": "business",
+      "location": "kafe",
+      "minPhase": 3,
+      "requiredNpcId": "arfi",
+      "requiredAffinity": 70,
+      "pay": 320000,
+      "durationHours": 3,
+      "energyCost": 28,
+      "hungerCost": 18,
+      "moodDelta": 14,
+      "description": "Kemitraan proyek teknologi & kreatif bersama Arfi untuk klien korporat (bayaran langsung)."
+    },
+    {
+      "id": "bisnis_gustavo",
+      "name": "Kemitraan Bisnis & Investasi (Gustavo)",
+      "type": "business",
+      "location": "kafe",
+      "minPhase": 3,
+      "requiredNpcId": "gustavo",
+      "requiredAffinity": 70,
+      "pay": 400000,
+      "durationHours": 3,
+      "energyCost": 22,
+      "hungerCost": 14,
+      "moodDelta": 18,
+      "description": "Mengelola usaha kafe & portofolio investasi bersama Gustavo (+bagi hasil bulanan)."
+    }
+  ],
+  "shopItems": [
+    {
+      "id": "nasi_orek",
+      "name": "Nasi Orek Tempe + Telur",
+      "category": "makanan",
+      "vendor": "warteg",
+      "price": 15000,
+      "description": "Menu wajib anak kos hemat & mengenyangkan.",
+      "effects": { "hunger": 42, "energy": 8, "mood": 6 }
+    },
+    {
+      "id": "nasi_ayam_serundeng",
+      "name": "Nasi Ayam Serundeng Komplit",
+      "category": "makanan",
+      "vendor": "warteg",
+      "price": 24000,
+      "description": "Porsi puas lengkap dengan sayur asem dan sambal.",
+      "effects": { "hunger": 68, "energy": 14, "mood": 12 }
+    },
+    {
+      "id": "kopi_hitam_warkop",
+      "name": "Kopi Hitam Tubruk",
+      "category": "minuman",
+      "vendor": "warkop",
+      "price": 8000,
+      "description": "Bikin mata melek dan energi balik seketika.",
+      "effects": { "energy": 28, "mood": 10, "hunger": 4 }
+    },
+    {
+      "id": "mi_dokdok",
+      "name": "Mi Dokdok Telur Spesial",
+      "category": "makanan",
+      "vendor": "warkop",
+      "price": 16000,
+      "description": "Hangat, gurih, paling pas buat sore & malam.",
+      "effects": { "hunger": 46, "energy": 10, "mood": 14 }
+    },
+    {
+      "id": "kopi_susu_senja",
+      "name": "Es Kopi Susu Gula Aren",
+      "category": "minuman",
+      "vendor": "kafe",
+      "price": 26000,
+      "description": "Racikan andalan Kafe Kopi Senja.",
+      "effects": { "energy": 34, "mood": 24, "hunger": 10 }
+    },
+    {
+      "id": "croissant_latte",
+      "name": "Paket Croissant & Latte",
+      "category": "makanan",
+      "vendor": "kafe",
+      "price": 45000,
+      "description": "Hidangan kafe hangat yang mendongkrak Mood drastis.",
+      "effects": { "hunger": 52, "energy": 26, "mood": 35 }
+    },
+    {
+      "id": "nasi_box_kantor",
+      "name": "Nasi Box Ayam Bakar Kantor",
+      "category": "makanan",
+      "vendor": "kantin",
+      "price": 22000,
+      "description": "Paket makan siang favorit pekerja kantoran yang mengenyangkan.",
+      "effects": { "hunger": 58, "energy": 14, "mood": 12 }
+    },
+    {
+      "id": "es_kopi_kantor",
+      "name": "Es Kopi Susu Karyawan",
+      "category": "minuman",
+      "vendor": "kantin",
+      "price": 18000,
+      "description": "Kopi susu dingin praktis penyelamat ngantuk di jam kerja.",
+      "effects": { "energy": 36, "mood": 16, "hunger": 6 }
+    },
+    {
+      "id": "kopi_sachet",
+      "name": "Kopi Renteng Pilihan",
+      "category": "hadiah",
+      "vendor": "toko",
+      "price": 18000,
+      "description": "Hadiah praktis favorit Rendi, Arfi, Bang Den, Pak Joko & Kang Epat."
+    },
+    {
+      "id": "cemilan_gorengan",
+      "name": "Sekotak Gorengan Hangat",
+      "category": "hadiah",
+      "vendor": "toko",
+      "price": 15000,
+      "description": "Hadiah akrab untuk Bu Retno, Rendi, Pak Joko, Bang Den & Kang Epat."
+    },
+    {
+      "id": "buku_catatan",
+      "name": "Buku Catatan Estetik",
+      "category": "hadiah",
+      "vendor": "toko",
+      "price": 32000,
+      "description": "Favorit Dinda, Rendi & Pak Bambang."
+    },
+    {
+      "id": "kopi_arabika",
+      "name": "Biji Kopi Arabika Nusantara",
+      "category": "hadiah",
+      "vendor": "toko",
+      "price": 55000,
+      "description": "Favorit Arfi, Gustavo, Jessyln, Lia, Dinda & Pak Bambang."
+    },
+    {
+      "id": "snack_sehat",
+      "name": "Granola & Buah Kering",
+      "category": "hadiah",
+      "vendor": "toko",
+      "price": 28000,
+      "description": "Favorit Ferry, Lia, Pak Joko & Pak Haji Dede."
+    },
+    {
+      "id": "tumbler_outdoor",
+      "name": "Tumbler Tahan Panas",
+      "category": "hadiah",
+      "vendor": "toko",
+      "price": 60000,
+      "description": "Favorit Lia, Ferry & Kang Epat."
+    },
+    {
+      "id": "kue_artisan",
+      "name": "Kue Artisan Kotak",
+      "category": "hadiah",
+      "vendor": "toko",
+      "price": 48000,
+      "description": "Favorit Jessyln, Gustavo, Dinda, Bu Retno & Pak Haji Dede."
+    },
+    {
+      "id": "tanaman_hias",
+      "name": "Pot Kaktus Mini",
+      "category": "hadiah",
+      "vendor": "toko",
+      "price": 38000,
+      "description": "Favorit Bu Retno, Jessyln & Pak Haji Dede."
+    },
+    {
+      "id": "buku_bisnis",
+      "name": "Buku Strategi Bisnis",
+      "category": "hadiah",
+      "vendor": "toko",
+      "price": 65000,
+      "description": "Favorit Gustavo, Arfi & Pak Bambang."
+    },
+    {
+      "id": "outfit_flannel_merah",
+      "name": "Flannel Merah Kasual",
+      "category": "outfit",
+      "vendor": "toko",
+      "price": 95000,
+      "description": "Kemeja flanel kotak merah hangat untuk cowok.",
+      "outfitId": "flannel_merah"
+    },
+    {
+      "id": "outfit_varsity_olive",
+      "name": "Jaket Varsity Olive (Unisex)",
+      "category": "outfit",
+      "vendor": "toko",
+      "price": 165000,
+      "description": "Jaket varsity kampus bergaya sporty, cocok untuk cowok & cewek.",
+      "outfitId": "varsity_olive"
+    },
+    {
+      "id": "outfit_tunik_sage",
+      "name": "Tunik Sage Hijab-Friendly",
+      "category": "outfit",
+      "vendor": "toko",
+      "price": 115000,
+      "description": "Tunik hijau sage adem & rapi untuk kuliah maupun nongkrong.",
+      "outfitId": "tunik_sage"
+    },
+    {
+      "id": "outfit_sweater_mustard",
+      "name": "Sweater Mustard Hangat",
+      "category": "outfit",
+      "vendor": "toko",
+      "price": 125000,
+      "description": "Sweater rajut warna mustard cerah, nyaman buat musim hujan.",
+      "outfitId": "sweater_mustard"
+    },
+    {
+      "id": "outfit_kemeja_kuning_navy",
+      "name": "Kemeja Kuning & Navy",
+      "category": "outfit",
+      "vendor": "toko",
+      "price": 135000,
+      "description": "Gaya smart-casual kampus untuk presentasi & magang.",
+      "outfitId": "kemeja_kuning_navy"
+    },
+    {
+      "id": "outfit_rajut_lavender_kulot",
+      "name": "Rajut Lavender & Kulot",
+      "category": "outfit",
+      "vendor": "toko",
+      "price": 155000,
+      "description": "Paduan atasan rajut pastel & celana kulot trendi rekomendasi Jessyln.",
+      "outfitId": "rajut_lavender_kulot"
+    },
+    {
+      "id": "outfit_gamis_pink",
+      "name": "Gamis Dusty Pink Elegan",
+      "category": "outfit",
+      "vendor": "toko",
+      "price": 185000,
+      "description": "Gamis lembut warna dusty pink yang anggun & hijab-friendly.",
+      "outfitId": "gamis_pink"
+    },
+    {
+      "id": "furn_plant_monstera",
+      "name": "Tanaman Monstera Pot Terakota",
+      "category": "furnitur",
+      "vendor": "toko",
+      "price": 85000,
+      "description": "Bikin kamar kos makin segar (+Mood harian).",
+      "furnitureType": "plant_monstera",
+      "furnitureLayer": "floor"
+    },
+    {
+      "id": "furn_rug_cozy",
+      "name": "Karpet Tenun Hangat",
+      "category": "furnitur",
+      "vendor": "toko",
+      "price": 110000,
+      "description": "Karpet krem cokelat estetik untuk lantai kamar.",
+      "furnitureType": "rug_cozy",
+      "furnitureLayer": "rug"
+    },
+    {
+      "id": "furn_bookshelf",
+      "name": "Rak Buku Kayu Jati",
+      "category": "furnitur",
+      "vendor": "toko",
+      "price": 145000,
+      "description": "Simpan buku kuliah & pajangan favorit.",
+      "furnitureType": "bookshelf",
+      "furnitureLayer": "floor"
+    },
+    {
+      "id": "furn_sofa_cozy",
+      "name": "Sofa Santai 2-Seater",
+      "category": "furnitur",
+      "vendor": "toko",
+      "price": 280000,
+      "description": "Sofa empuk dengan mekanik duduk nyaman.",
+      "furnitureType": "sofa_cozy",
+      "furnitureLayer": "chair_back_away",
+      "seatDir": "up_right"
+    },
+    {
+      "id": "furn_pc_workstation",
+      "name": "Meja PC Workstation",
+      "category": "furnitur",
+      "vendor": "toko",
+      "price": 390000,
+      "description": "Meja kerja lengkap monitor untuk produktivitas maksimal.",
+      "furnitureType": "pc_workstation",
+      "furnitureLayer": "floor"
+    }
+  ]
+}

@@ -1,0 +1,775 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  Award,
+  Briefcase,
+  CheckCircle2,
+  Clock,
+  Coffee,
+  FastForward,
+  Laptop,
+  Sparkles,
+  XCircle,
+} from 'lucide-react';
+import { soundFX } from '../game/audio/SoundFX';
+import type { MiniGamePerformance } from '../game/state/GameStore';
+import type { GameState, JobConfig } from '../game/types';
+import { BaristaMiniGame } from './BaristaMiniGame';
+import { KuliahITMiniGame } from './KuliahITMiniGame';
+import { WarkopMiniGame } from './WarkopMiniGame';
+
+export type MiniGameRequest =
+  | { kind: 'class' }
+  | { kind: 'study'; laptopName: string }
+  | { kind: 'work'; job: JobConfig }
+  | null;
+
+interface Props {
+  request: MiniGameRequest;
+  state: GameState;
+  onComplete: (perf: MiniGamePerformance) => void;
+  onCancel: () => void;
+}
+
+
+interface DrinkOrder {
+  name: string;
+  customer: string;
+  steps: string[];
+}
+
+const CAFE_ORDERS: DrinkOrder[] = [
+  { name: 'Es Kopi Susu Aren', customer: 'Pelanggan Pagi', steps: ['Espresso', 'Susu', 'Gula Aren'] },
+  { name: 'Es Americano', customer: 'Mahasiswa Skripsi', steps: ['Espresso', 'Air', 'Es Batu'] },
+  { name: 'Matcha Latte Dingin', customer: 'Pengunjung Kafe', steps: ['Matcha', 'Susu', 'Es Batu'] },
+  { name: 'Cokelat Susu Hangat', customer: 'Tamu Sore', steps: ['Cokelat', 'Susu', 'Air'] },
+  { name: 'Es Matcha Aren', customer: 'Pekerja Remote', steps: ['Matcha', 'Gula Aren', 'Es Batu'] },
+];
+
+const CAFE_INGREDIENTS = ['Espresso', 'Susu', 'Gula Aren', 'Es Batu', 'Matcha', 'Cokelat', 'Air'];
+
+const WARKOP_ORDERS: DrinkOrder[] = [
+  { name: 'Indomie Telor Pedas', customer: 'Anak Kos Lapar', steps: ['Mi Instan', 'Telur', 'Sambal'] },
+  { name: 'Es Teh Manis', customer: 'Abang Ojol', steps: ['Teh', 'Gula', 'Es Batu'] },
+  { name: 'Roti Bakar Keju Cokelat', customer: 'Tamu Nongkrong', steps: ['Roti', 'Keju', 'Cokelat'] },
+  { name: 'Kopi Hitam Gula', customer: 'Begadang Tugas', steps: ['Kopi', 'Gula', 'Air Panas'] },
+  { name: 'Teh Tarik Panas', customer: 'Warga Gang', steps: ['Teh', 'Susu', 'Air Panas'] },
+];
+
+const WARKOP_INGREDIENTS = ['Mi Instan', 'Telur', 'Sambal', 'Teh', 'Kopi', 'Gula', 'Es Batu', 'Air Panas', 'Roti', 'Keju', 'Cokelat', 'Susu'];
+
+interface ClientBrief {
+  client: string;
+  request: string;
+  options: string[];
+  answerIdx: number;
+}
+
+const REMOTE_BRIEFS: ClientBrief[] = [
+  {
+    client: 'UMKM Kopi Lokal',
+    request: 'Promo weekend kurang menarik di Instagram & katalog harga belum rapi untuk mobile.',
+    options: [
+      'Desain Feed IG & Katalog Visual',
+      'Migrasi Server Database SQL',
+      'Optimasi Query Index Backend',
+    ],
+    answerIdx: 0,
+  },
+  {
+    client: 'Startup Edukasi',
+    request: 'Banyak user batal bayar di halaman checkout mobile karena tombol pembayaran membingungkan.',
+    options: [
+      'Redesign Alur UI/UX Checkout',
+      'Setup Firewall & Enkripsi SSH',
+      'Buat Laporan Pajak Triwulan',
+    ],
+    answerIdx: 0,
+  },
+  {
+    client: 'Kafe Kopi Senja',
+    request: 'Pemilik ingin pantau margin harian & menu terlaris agar pembelian stok biji kopi efisien.',
+    options: [
+      'Dashboard Penjualan & HPP',
+      'Desain Stiker Cup & Banner',
+      'Konfigurasi Router Wi-Fi Tamu',
+    ],
+    answerIdx: 0,
+  },
+  {
+    client: 'Brand Fashion Kampus',
+    request: 'Halaman rilis jaket varsity sering lemot dibuka di HP saat trafik promo naik drastis.',
+    options: [
+      'Optimasi Landing Page Mobile',
+      'Susun SOP Shift Kasir Toko',
+      'Buat Slide Presentasi Investor',
+    ],
+    answerIdx: 0,
+  },
+  {
+    client: 'Partner Bisnis Gustavo',
+    request: 'Butuh ringkasan proyeksi kas & model bisnis dalam 8 slide tajam untuk rapat investor.',
+    options: [
+      'Pitch Deck & Proyeksi Kas',
+      'Debugging CSS Animasi Navbar',
+      'Riset Keyword SEO Blog Artikel',
+    ],
+    answerIdx: 0,
+  },
+  {
+    client: 'Aplikasi Kosan Pintar',
+    request: 'Password akun penyewa masih tersimpan polos di database dan rawan bocor.',
+    options: [
+      'Implementasi Hash & Otentikasi 2FA',
+      'Ganti Palet Warna Landing Page',
+      'Tambah Filter Pencarian Harga',
+    ],
+    answerIdx: 0,
+  },
+  {
+    client: 'Toko Buku Digital',
+    request: 'Pencarian judul buku memakan waktu 6 detik setiap kali katalog di atas 100 ribu baris.',
+    options: [
+      'Indexing & Optimasi Query DB',
+      'Buat Konten Reels Testimoni',
+      'Redesign Ikon Keranjang Belanja',
+    ],
+    answerIdx: 0,
+  },
+];
+
+const STUDY_GOOD_TOKENS = ['Riset', 'Slide', 'Coding', 'Outline', 'Referensi', 'Grafik', 'Revisi', 'Debug'];
+const STUDY_BAD_TOKENS = ['Scroll HP', 'Mabar', 'Ngantuk', 'Rebahan', 'Nonton'];
+
+function shuffleArray<T>(arr: T[]): T[] {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function ResultCard({
+  title,
+  grade,
+  scoreLabel,
+  bonusHint,
+  onClaim,
+}: {
+  title: string;
+  grade: 'A' | 'B' | 'C';
+  scoreLabel: string;
+  bonusHint: string;
+  onClaim: () => void;
+}) {
+  const badgeStyle =
+    grade === 'A'
+      ? 'bg-[#4E7A5B] text-white'
+      : grade === 'B'
+        ? 'bg-[#C96B36] text-white'
+        : 'bg-[#8E6D55] text-white';
+  const gradeName =
+    grade === 'A' ? 'Sempurna!' : grade === 'B' ? 'Mantap!' : 'Selesai Standar';
+
+  return (
+    <div className="p-5 text-center space-y-4">
+      <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-[#F8E2C2] border-2 border-[#C96B36] shadow-sm">
+        <Award className="w-8 h-8 text-[#C96B36]" />
+      </div>
+      <div>
+        <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold ${badgeStyle}`}>
+          Nilai {grade} · {gradeName}
+        </span>
+        <h3 className="font-display font-bold text-lg text-[#4A3123] mt-2">{title}</h3>
+        <p className="text-xs font-semibold text-[#7A543E] mt-0.5">{scoreLabel}</p>
+      </div>
+      <div className="p-3 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/15 text-xs font-semibold text-[#4E7A5B]">
+        {bonusHint}
+      </div>
+      <button
+        type="button"
+        onClick={onClaim}
+        className="w-full py-3 rounded-xl bg-[#C96B36] hover:bg-[#B45C2B] active:scale-[0.98] text-white font-display font-bold text-sm shadow-md flex items-center justify-center gap-1.5 transition-all"
+      >
+        <Sparkles className="w-4 h-4" />
+        Ambil Hasil & Lanjutkan
+      </button>
+    </div>
+  );
+}
+
+
+// ============================================================================
+// 2. MINI-GAME BELAJAR / NUGAS: SPRINT KETIK TUGAS (Grid 3x3, Mode Cepat)
+// ============================================================================
+function StudyMiniGame({
+  laptopName,
+  onFinish,
+  onSkip,
+}: {
+  laptopName: string;
+  onFinish: (perf: MiniGamePerformance) => void;
+  onSkip: () => void;
+}) {
+  const TARGET_GOAL = 12;
+  const [timeLeft, setTimeLeft] = useState(15);
+  const [hits, setHits] = useState(0);
+  const [combo, setCombo] = useState(0);
+  const [penaltyFlash, setPenaltyFlash] = useState(false);
+
+  const buildBoard = () => {
+    const picks = shuffleArray([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    const goodIdx = picks[0];
+    const badIndices = [picks[1], picks[2]];
+    const badLabels = shuffleArray(STUDY_BAD_TOKENS).slice(0, 2);
+    return {
+      goodIdx,
+      goodLabel: STUDY_GOOD_TOKENS[Math.floor(Math.random() * STUDY_GOOD_TOKENS.length)],
+      badIndices,
+      badLabels,
+    };
+  };
+
+  const [board, setBoard] = useState(buildBoard);
+  const [done, setDone] = useState(false);
+
+  const rerollBoard = () => setBoard(buildBoard());
+
+  useEffect(() => {
+    if (done) return;
+    if (timeLeft <= 0 || hits >= TARGET_GOAL) {
+      setDone(true);
+      return;
+    }
+    const timer = window.setTimeout(() => setTimeLeft((s) => s - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [timeLeft, hits, done]);
+
+  // Fast shifting tiles that accelerate as progress climbs
+  useEffect(() => {
+    if (done) return;
+    const shiftMs = Math.max(780, 1300 - hits * 45);
+    const timer = window.setInterval(rerollBoard, shiftMs);
+    return () => window.clearInterval(timer);
+  }, [done, hits]);
+
+  const tapCell = (cellIdx: number) => {
+    if (done) return;
+    if (cellIdx === board.goodIdx) {
+      soundFX.typeKey();
+      const nextHits = hits + 1;
+      setHits(nextHits);
+      setCombo((c) => c + 1);
+      if (nextHits >= TARGET_GOAL) {
+        soundFX.coin();
+        setDone(true);
+      } else {
+        rerollBoard();
+      }
+    } else if (board.badIndices.includes(cellIdx)) {
+      soundFX.errorBuzz();
+      setCombo(0);
+      setHits((h) => Math.max(0, h - 1));
+      setTimeLeft((s) => Math.max(0, s - 2));
+      setPenaltyFlash(true);
+      window.setTimeout(() => setPenaltyFlash(false), 360);
+      rerollBoard();
+    }
+  };
+
+  if (done) {
+    const grade: 'A' | 'B' | 'C' = hits >= 11 ? 'A' : hits >= 7 ? 'B' : 'C';
+    const bonusHint =
+      grade === 'A'
+        ? 'Super Produktif! Bonus Freelance +Rp35.000 · Mood +8'
+        : grade === 'B'
+          ? 'Tepat Waktu! Bonus Freelance +Rp15.000 · Mood +3'
+          : 'Tugas selesai dengan hasil standar.';
+    return (
+      <ResultCard
+        title={`Nugas di ${laptopName}`}
+        grade={grade}
+        scoreLabel={`Terselesaikan ${hits}/${TARGET_GOAL} modul tugas`}
+        bonusHint={bonusHint}
+        onClaim={() => onFinish({ grade, scoreLabel: `${hits}/${TARGET_GOAL} modul` })}
+      />
+    );
+  }
+
+  return (
+    <div className={`p-4 space-y-3 ${penaltyFlash ? 'animate-barista-shake' : ''}`}>
+      <div className="flex items-center justify-between text-xs font-bold text-[#6D4832]">
+        <span>
+          Target: {hits}/{TARGET_GOAL} {combo >= 3 ? `· Kombo x${combo}` : ''}
+        </span>
+        <span
+          className={`flex items-center gap-1 tabular-nums ${
+            penaltyFlash || timeLeft <= 5 ? 'text-[#D95C4C]' : 'text-[#C96B36]'
+          }`}
+        >
+          <Clock className="w-3.5 h-3.5" />
+          {timeLeft}d {penaltyFlash ? '(-2d)' : ''}
+        </span>
+      </div>
+
+      <p className="text-[11px] text-[#7A543E]">
+        Tap kartu <strong className="text-[#3E7A50]">tugas hijau</strong> cepat! Hindari 2 gangguan{' '}
+        <strong className="text-[#C44D3E]">merah</strong> (-2d &amp; -1 modul).
+      </p>
+
+      <div className="grid grid-cols-3 gap-2">
+        {Array.from({ length: 9 }).map((_, i) => {
+          const isGood = i === board.goodIdx;
+          const badPos = board.badIndices.indexOf(i);
+          const isBad = badPos !== -1;
+          return (
+            <button
+              key={i}
+              type="button"
+              onClick={() => tapCell(i)}
+              className={`h-16 rounded-xl border-2 font-bold text-xs flex flex-col items-center justify-center transition-all active:scale-95 ${
+                isGood
+                  ? 'bg-[#4E7A5B] border-[#355A40] text-white shadow-md'
+                  : isBad
+                    ? 'bg-[#D95C4C] border-[#A73E31] text-white'
+                    : 'bg-[#F4E7D1] border-[#4A3123]/12 text-[#A78F7B]'
+              }`}
+            >
+              {isGood ? (
+                <>
+                  <CheckCircle2 className="w-4 h-4 mb-0.5" />
+                  <span>{board.goodLabel}</span>
+                </>
+              ) : isBad ? (
+                <>
+                  <XCircle className="w-4 h-4 mb-0.5" />
+                  <span>{board.badLabels[badPos]}</span>
+                </>
+              ) : (
+                <span>···</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      <button
+        type="button"
+        onClick={onSkip}
+        className="w-full py-1.5 text-[11px] font-semibold text-[#8B654E] hover:text-[#4A3123] flex items-center justify-center gap-1"
+      >
+        <FastForward className="w-3.5 h-3.5" />
+        Lewati Cepat (Hasil Standar)
+      </button>
+    </div>
+  );
+}
+
+// ============================================================================
+// 3A. MINI-GAME KERJA KAFE/WARKOP: RACIK PESANAN PELANGGAN (3 Order)
+// ============================================================================
+function ServingWorkMiniGame({
+  job,
+  onFinish,
+  onSkip,
+}: {
+  job: JobConfig;
+  onFinish: (perf: MiniGamePerformance) => void;
+  onSkip: () => void;
+}) {
+  const isWarkop = job.location === 'warkop';
+  const orders = useMemo(
+    () => shuffleArray(isWarkop ? WARKOP_ORDERS : CAFE_ORDERS).slice(0, 3),
+    [isWarkop]
+  );
+  const allIngredients = isWarkop ? WARKOP_INGREDIENTS : CAFE_INGREDIENTS;
+
+  const [orderIdx, setOrderIdx] = useState(0);
+  const [stepIdx, setStepIdx] = useState(0);
+  const [served, setServed] = useState(0);
+  const [timeLeft, setTimeLeft] = useState(24);
+  const [wrongFlash, setWrongFlash] = useState(false);
+  const [done, setDone] = useState(false);
+
+  const currentOrder = orders[orderIdx];
+  const visibleButtons = useMemo(() => {
+    if (!currentOrder) return [];
+    const needed = new Set(currentOrder.steps);
+    const distractors = shuffleArray(allIngredients.filter((x) => !needed.has(x))).slice(0, 3);
+    return shuffleArray([...currentOrder.steps, ...distractors]);
+  }, [currentOrder, allIngredients]);
+
+  useEffect(() => {
+    if (done) return;
+    if (timeLeft <= 0) {
+      setDone(true);
+      return;
+    }
+    const timer = window.setTimeout(() => setTimeLeft((s) => s - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [timeLeft, done]);
+
+  const handleIngredient = (ing: string) => {
+    if (done || !currentOrder) return;
+    const expected = currentOrder.steps[stepIdx];
+    if (ing === expected) {
+      soundFX.tap();
+      if (stepIdx + 1 >= currentOrder.steps.length) {
+        soundFX.coin();
+        const nextServed = served + 1;
+        setServed(nextServed);
+        if (orderIdx + 1 >= orders.length) {
+          setDone(true);
+        } else {
+          setOrderIdx((o) => o + 1);
+          setStepIdx(0);
+        }
+      } else {
+        setStepIdx((s) => s + 1);
+      }
+    } else {
+      setWrongFlash(true);
+      window.setTimeout(() => setWrongFlash(false), 260);
+    }
+  };
+
+  if (done) {
+    const grade: 'A' | 'B' | 'C' = served === 3 ? 'A' : served === 2 ? 'B' : 'C';
+    const bonusHint =
+      grade === 'A'
+        ? 'Pelanggan Puas! Bonus Tip +35% Gaji · Mood +8'
+        : grade === 'B'
+          ? 'Shift Lancar! Bonus Tip +15% Gaji · Mood +3'
+          : 'Shift selesai dengan gaji pokok.';
+    return (
+      <ResultCard
+        title={job.name}
+        grade={grade}
+        scoreLabel={`Tersaji ${served} dari ${orders.length} pesanan`}
+        bonusHint={bonusHint}
+        onClaim={() => onFinish({ grade, scoreLabel: `${served}/${orders.length} pesanan` })}
+      />
+    );
+  }
+
+  return (
+    <div className="p-4 space-y-3">
+      <div className="flex items-center justify-between text-xs font-bold text-[#6D4832]">
+        <span>
+          Pesanan {orderIdx + 1}/{orders.length} · {currentOrder.customer}
+        </span>
+        <span className="flex items-center gap-1 tabular-nums text-[#C96B36]">
+          <Clock className="w-3.5 h-3.5" />
+          {timeLeft}d
+        </span>
+      </div>
+
+      {/* Order ticket */}
+      <div
+        className={`p-3.5 rounded-xl border-2 transition-colors ${
+          wrongFlash
+            ? 'bg-[#FCE4E1] border-[#D95C4C]'
+            : 'bg-[#FFFDF8] border-[#C96B36]/45'
+        }`}
+      >
+        <p className="font-display font-bold text-base text-[#4A3123]">{currentOrder.name}</p>
+        <p className="text-[11px] text-[#7A543E] mt-0.5 mb-2.5">
+          Tap bahan sesuai urutan resep:
+        </p>
+        <div className="flex items-center gap-1.5">
+          {currentOrder.steps.map((step, i) => {
+            const completed = i < stepIdx;
+            const active = i === stepIdx;
+            return (
+              <div
+                key={`${step}_${i}`}
+                className={`flex-1 py-1.5 px-2 rounded-lg text-[11px] font-bold text-center border ${
+                  completed
+                    ? 'bg-[#4E7A5B] border-[#4E7A5B] text-white'
+                    : active
+                      ? 'bg-[#FCE277] border-[#C96B36] text-[#4A3123]'
+                      : 'bg-[#F4E7D1] border-[#4A3123]/15 text-[#8B654E]'
+                }`}
+              >
+                {i + 1}. {step}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Ingredient tray */}
+      <div className="grid grid-cols-3 gap-2">
+        {visibleButtons.map((ing) => (
+          <button
+            key={ing}
+            type="button"
+            onClick={() => handleIngredient(ing)}
+            className="py-3 px-2 rounded-xl bg-[#EFE0C7] hover:bg-[#F8E2C2] active:scale-95 border-2 border-[#4A3123]/20 text-xs font-bold text-[#4A3123] transition-transform"
+          >
+            {ing}
+          </button>
+        ))}
+      </div>
+
+      <button
+        type="button"
+        onClick={onSkip}
+        className="w-full py-1.5 text-[11px] font-semibold text-[#8B654E] hover:text-[#4A3123] flex items-center justify-center gap-1"
+      >
+        <FastForward className="w-3.5 h-3.5" />
+        Lewati Cepat (Gaji Pokok)
+      </button>
+    </div>
+  );
+}
+
+// ============================================================================
+// 3B. MINI-GAME KERJA PROYEK/REMOTE: SPRINT BRIEF KLIEN (5 Ronde Cepat)
+// ============================================================================
+function ProjectWorkMiniGame({
+  job,
+  onFinish,
+  onSkip,
+}: {
+  job: JobConfig;
+  onFinish: (perf: MiniGamePerformance) => void;
+  onSkip: () => void;
+}) {
+  const briefs = useMemo(
+    () =>
+      shuffleArray(REMOTE_BRIEFS)
+        .slice(0, 5)
+        .map((b) => {
+          const correctText = b.options[b.answerIdx];
+          const shuffled = shuffleArray(b.options);
+          return {
+            ...b,
+            options: shuffled,
+            answerIdx: shuffled.indexOf(correctText),
+          };
+        }),
+    []
+  );
+  const [idx, setIdx] = useState(0);
+  const [correct, setCorrect] = useState(0);
+  const [timeLeft, setTimeLeft] = useState(20);
+  const [wrongFlash, setWrongFlash] = useState(false);
+  const [done, setDone] = useState(false);
+
+  const current = briefs[idx];
+
+  useEffect(() => {
+    if (done) return;
+    if (timeLeft <= 0) {
+      setDone(true);
+      return;
+    }
+    const timer = window.setTimeout(() => setTimeLeft((s) => s - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [timeLeft, done]);
+
+  const pickOption = (optIdx: number) => {
+    if (done) return;
+    if (optIdx === current.answerIdx) {
+      soundFX.coin();
+      setCorrect((c) => c + 1);
+    } else {
+      soundFX.errorBuzz();
+      setTimeLeft((s) => Math.max(0, s - 2));
+      setWrongFlash(true);
+      window.setTimeout(() => setWrongFlash(false), 320);
+    }
+    if (idx + 1 >= briefs.length) {
+      setDone(true);
+    } else {
+      setIdx((i) => i + 1);
+    }
+  };
+
+  if (done) {
+    const grade: 'A' | 'B' | 'C' = correct === briefs.length ? 'A' : correct >= 3 ? 'B' : 'C';
+    const bonusHint =
+      grade === 'A'
+        ? 'Klien Terkesan! Bonus Proyek +35% · Mood +8'
+        : grade === 'B'
+          ? 'Eksekusi Rapi! Bonus Proyek +15% · Mood +3'
+          : 'Proyek selesai dengan bayaran standar.';
+    return (
+      <ResultCard
+        title={job.name}
+        grade={grade}
+        scoreLabel={`Tepat ${correct} dari ${briefs.length} brief klien`}
+        bonusHint={bonusHint}
+        onClaim={() => onFinish({ grade, scoreLabel: `${correct}/${briefs.length} brief` })}
+      />
+    );
+  }
+
+  return (
+    <div className={`p-4 space-y-3 ${wrongFlash ? 'animate-barista-shake' : ''}`}>
+      <div className="flex items-center justify-between text-xs font-bold text-[#6D4832]">
+        <span>
+          Brief {idx + 1}/{briefs.length} · {current.client}
+        </span>
+        <span
+          className={`flex items-center gap-1 tabular-nums ${
+            wrongFlash || timeLeft <= 6 ? 'text-[#D95C4C]' : 'text-[#C96B36]'
+          }`}
+        >
+          <Clock className="w-3.5 h-3.5" />
+          {timeLeft}d {wrongFlash ? '(-2d)' : ''}
+        </span>
+      </div>
+
+      <div className="p-3.5 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/15 text-sm font-semibold text-[#4A3123] leading-relaxed">
+        &ldquo;{current.request}&rdquo;
+      </div>
+
+      <div className="space-y-2">
+        {current.options.map((opt, i) => (
+          <button
+            key={opt}
+            type="button"
+            onClick={() => pickOption(i)}
+            className="w-full p-3 rounded-xl bg-[#EFE0C7] hover:bg-[#F8E2C2] active:scale-[0.98] border-2 border-[#4A3123]/20 text-left text-xs font-bold text-[#4A3123] transition-all"
+          >
+            {opt}
+          </button>
+        ))}
+      </div>
+
+      <p className="text-center text-[10.5px] font-semibold text-[#8B654E]">
+        Salah pilih solusi akan mengurangi waktu -2 detik!
+      </p>
+
+      <button
+        type="button"
+        onClick={onSkip}
+        className="w-full py-1.5 text-[11px] font-semibold text-[#8B654E] hover:text-[#4A3123] flex items-center justify-center gap-1"
+      >
+        <FastForward className="w-3.5 h-3.5" />
+        Lewati Cepat (Bayaran Standar)
+      </button>
+    </div>
+  );
+}
+
+export function ActivityMiniGames({ request, state, onComplete, onCancel }: Props) {
+  if (!request) return null;
+
+  if (request.kind === 'class') {
+    return (
+      <div className="absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-3">
+        <div className="w-full max-w-[420px] max-h-[95%] bg-[#FBF4E7] border-2 border-[#4A2E1B] rounded-2xl shadow-2xl overflow-hidden text-[#4A2E1B] flex flex-col">
+          <KuliahITMiniGame state={state} onFinish={onComplete} onCancel={onCancel} />
+        </div>
+      </div>
+    );
+  }
+
+  if (request.kind === 'work' && request.job.id === 'barista_parttime') {
+    return (
+      <div className="absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-2.5 sm:p-3">
+        <div className="w-full max-w-[420px] bg-[#FBF4E7] border-2 border-[#4A2E1B] rounded-2xl shadow-2xl overflow-hidden text-[#4A2E1B]">
+          <BaristaMiniGame
+            job={request.job}
+            onFinish={onComplete}
+            onSkip={() => onComplete({ grade: 'C', scoreLabel: 'Dilewati' })}
+            onCancel={onCancel}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (request.kind === 'work' && request.job.id === 'asisten_warkop') {
+    return (
+      <div className="absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-2.5 sm:p-3">
+        <div className="w-full max-w-[420px] bg-[#FBF4E7] border-2 border-[#4A2E1B] rounded-2xl shadow-2xl overflow-hidden text-[#4A2E1B]">
+          <WarkopMiniGame
+            job={request.job}
+            onFinish={onComplete}
+            onSkip={() => onComplete({ grade: 'C', scoreLabel: 'Dilewati' })}
+            onCancel={onCancel}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  const isServingJob =
+    request.kind === 'work' &&
+    (request.job.id === 'barista_parttime' || request.job.id === 'asisten_warkop');
+
+  const header =
+    request.kind === 'study'
+      ? {
+          icon: Laptop,
+          bg: 'bg-[#3D6582]',
+          title: 'Sprint Ketik Tugas',
+          sub: `Kejar target modul di ${request.laptopName} buat bonus freelance`,
+        }
+      : isServingJob
+        ? {
+            icon: Coffee,
+            bg: 'bg-[#6D4832]',
+            title: `Shift: ${request.job.name}`,
+            sub: 'Racik pesanan pelanggan tepat urutan untuk bonus tip +35%',
+          }
+        : {
+            icon: Briefcase,
+            bg: 'bg-[#4A5D6E]',
+            title: `Sprint: ${request.job.name}`,
+            sub: 'Cocokkan solusi terbaik dengan brief klien',
+          };
+
+  const Icon = header.icon;
+
+  return (
+    <div className="absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-3">
+      <div className="w-full max-w-[400px] bg-[#FBF4E7] border-2 border-[#6D4832] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]">
+        <div className={`flex items-center justify-between px-4 py-3 text-[#FFF8EC] ${header.bg}`}>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-black/20 flex items-center justify-center shrink-0">
+              <Icon className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="font-display font-bold text-sm truncate">{header.title}</h2>
+              <p className="text-[11px] text-white/85 truncate">{header.sub}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onCancel}
+            className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-black/20 hover:bg-black/30 shrink-0"
+          >
+            Batal
+          </button>
+        </div>
+
+        {request.kind === 'study' && (
+          <StudyMiniGame
+            laptopName={request.laptopName}
+            onFinish={onComplete}
+            onSkip={() => onComplete({ grade: 'C', scoreLabel: 'Dilewati' })}
+          />
+        )}
+        {request.kind === 'work' && isServingJob && (
+          <ServingWorkMiniGame
+            job={request.job}
+            onFinish={onComplete}
+            onSkip={() => onComplete({ grade: 'C', scoreLabel: 'Dilewati' })}
+          />
+        )}
+        {request.kind === 'work' && !isServingJob && (
+          <ProjectWorkMiniGame
+            job={request.job}
+            onFinish={onComplete}
+            onSkip={() => onComplete({ grade: 'C', scoreLabel: 'Dilewati' })}
+          />
+        )}
+      </div>
+    </div>
+  );
+}

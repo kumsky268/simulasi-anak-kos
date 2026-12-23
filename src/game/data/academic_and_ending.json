@@ -1,0 +1,139 @@
+{
+  "calendar": {
+    "daysPerWeek": 7,
+    "targetTotalDays": 112
+  },
+  "campusCurfew": {
+    "labCloseHour": 22,
+    "warningHour": 21,
+    "warningMinute": 30,
+    "warningMessage": "Kang Igap: \"30 menit lagi kampus tutup, siap-siap beres ya.\""
+  },
+  "weeklyAssignments": {
+    "dueDayOfWeek": 7,
+    "targetProgress": 100,
+    "baseProgressPerSession": 10,
+    "progressPerHour": 10,
+    "manualNotesProgress": 8,
+    "availableHours": [1, 2, 3, 4],
+    "laptopBonusProgress": {
+      "0": 0,
+      "1": 0,
+      "2": 2,
+      "3": 4
+    },
+    "quotaCostPerSession": 4,
+    "energyCostPerHourLab": 7,
+    "missedPenaltyIpk": 0.08,
+    "completedRewardIpk": 0.05,
+    "completedRewardMood": 4,
+    "titlesBySemester": [
+      "Praktikum Algoritma & Logika Dasar",
+      "Tugas Struktur Data & Linked List",
+      "Desain Basis Data Relasional",
+      "Implementasi Rekayasa Perangkat Lunak",
+      "Analisis Jaringan & Keamanan Web",
+      "Proyek Sistem Terdistribusi",
+      "Proposal Riset & Metodologi IT",
+      "Finalisasi Laporan & Publikasi Tugas Akhir"
+    ],
+    "titlesBySemesterManajemen": [
+      "Analisis Keuangan UMKM Sekitar Kampus",
+      "Riset Pasar & Perilaku Konsumen Anak Kos",
+      "Strategi Branding Kafe Kopi Senja",
+      "Perencanaan Arus Kas & Budgeting Bisnis",
+      "Kampanye Digital Marketing & Konten Sosial",
+      "Manajemen Operasional & Rantai Pasok",
+      "Proposal Bisnis & Pitch Deck UMKM",
+      "Finalisasi Skripsi Strategi Bisnis Digital"
+    ]
+  },
+  "majors": {
+    "it": {
+      "id": "it",
+      "name": "S1 Teknik Informatika (IT)",
+      "shortLabel": "Teknik Informatika",
+      "tagline": "Logika & Coding · Tantangan cepat",
+      "thesisTitle": "Implementasi Sistem Informasi & Tugas Akhir IT"
+    },
+    "manajemen": {
+      "id": "manajemen",
+      "name": "S1 Manajemen & Bisnis Digital",
+      "shortLabel": "Manajemen & Bisnis",
+      "tagline": "Strategi & Pemasaran · Lebih Santai",
+      "thesisTitle": "Strategi Branding & Keuangan UMKM Kafe Kopi Senja"
+    }
+  },
+  "laptopPurchase": {
+    "lv1Price": 1500000
+  },
+  "ukt": {
+    "startSemester": 2,
+    "amountPerSemester": 450000,
+    "scholarshipIpkThreshold": 3.75,
+    "scholarshipDiscountRate": 0.25,
+    "minInstallment": 150000,
+    "graceCycles": 2
+  },
+  "thesis": {
+    "unlockAtClassesAttended": 56,
+    "targetProgress": 100,
+    "stages": ["proposal", "implementasi", "revisi", "siap_sidang"],
+    "roomSessionProgress": 20,
+    "labSessionProgress": 20,
+    "guidanceProgress": 15,
+    "lateNightTriggerStage": "revisi",
+    "lateNightStartHour": 22,
+    "lateNightEndHour": 3,
+    "lateNightEnergyDelta": -15,
+    "lateNightMoodDelta": -8
+  },
+  "academicWarning": {
+    "minIpkThreshold": 2.0,
+    "recoveryIpkThreshold": 2.25,
+    "maxWarningsBeforeDo": 3
+  },
+  "affinityBalance": {
+    "maxGainsPerDayPerNpc": 2,
+    "gains": {
+      "talk": 1,
+      "giftNormal": 2,
+      "giftFavorite": 4,
+      "hangout": 3,
+      "activity": 1,
+      "date": 3
+    },
+    "diminishingReturn": {
+      "0-29": 1.0,
+      "30-69": 0.7,
+      "70-100": 0.5
+    }
+  },
+  "endings": {
+    "sukses_gemilang": {
+      "title": "Sukses Gemilang",
+      "badge": "Best Ending",
+      "description": "Kamu lulus dengan prestasi membanggakan, membangun karier mapan, dan sukses mewujudkan hidup mandiri di perantauan!"
+    },
+    "pejuang_keluarga": {
+      "title": "Pejuang Keluarga",
+      "badge": "Heartwarming Ending",
+      "description": "Di tengah beratnya tantangan ekonomi dan kesehatan keluarga, kamu berdiri tegak sebagai tulang punggung yang membanggakan Ibu dan almarhum Ayah."
+    },
+    "stabil_bertahan": {
+      "title": "Stabil & Bertahan",
+      "badge": "Steady Ending",
+      "description": "Delapan tahun lika-liku anak kos berhasil kamu lewati dengan kepala tegak. Hidupmu kini stabil, dikelilingi teman baik, dan siap melangkah lebih jauh."
+    },
+    "terjebak_tuntutan": {
+      "title": "Terjebak Tuntutan",
+      "badge": "Bittersweet Ending",
+      "description": "Tekanan biaya hidup dan kesibukan sempat menguras tenagamu, namun pengalaman jatuh bangun ini menempa mentalmu jadi jauh lebih tangguh."
+    },
+    "drop_out": {
+      "title": "Jalur Non-Sarjana",
+      "badge": "Alternate Path",
+      "description": "Meski perjalanan kuliah terhenti di tengah jalan, kamu memilih bangkit melalui jalur kerja mandiri dan keterampilan praktis di dunia nyata."
+    }
+  }
+}

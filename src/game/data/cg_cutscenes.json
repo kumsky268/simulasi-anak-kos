@@ -1,0 +1,180 @@
+{
+  "groups": {
+    "cg1": {
+      "id": "cg1",
+      "title": "Langkah Pertama Anak Rantau",
+      "tone": "warm",
+      "transitionMs": 450,
+      "frames": [
+        {
+          "id": "cg1a",
+          "imagePath": "assets/cg/cg1a.webp",
+          "title": "Suasana Rumah & Keluarga",
+          "description": "Malam terakhir di rumah sebelum berangkat merantau kuliah.",
+          "lines": [
+            "Malam terakhir di rumah terasa lebih hangat sekaligus lebih sunyi dari biasanya.",
+            "Ibu merapikan baju ke koper, sementara Ayah berpesan agar aku selalu menjaga diri di perantauan."
+          ]
+        },
+        {
+          "id": "cg1b",
+          "imagePath": "assets/cg/cg1b.webp",
+          "title": "Perpisahan di Stasiun Kereta",
+          "description": "Lambaian tangan Ayah dan Ibu dari peron saat kereta mulai melaju.",
+          "lines": [
+            "Peluit kereta berbunyi panjang. Dari balik jendela, lambaian tangan Ayah dan Ibu perlahan menjauh.",
+            "Di dalam hati aku berjanji, perantauan ini harus menjadi awal yang membanggakan."
+          ]
+        },
+        {
+          "id": "cg1c",
+          "imagePath": "assets/cg/cg1c.webp",
+          "title": "Gerbang Nawasena University",
+          "description": "Tiba di kota baru dan berdiri di depan gerbang Nawasena University.",
+          "lines": [
+            "Akhirnya sampai juga di kota ini. Di depanku berdiri gerbang Nawasena University.",
+            "Hari pertama sebagai anak kos resmi dimulai — saatnya menuju Kos Bu Retno!"
+          ]
+        }
+      ]
+    },
+    "cg2": {
+      "id": "cg2",
+      "title": "Kabar Duka dari Rumah",
+      "tone": "somber",
+      "transitionMs": 950,
+      "frames": [
+        {
+          "id": "cg2a",
+          "imagePath": "assets/cg/cg2a.webp",
+          "title": "Mengejar Kereta Pulang",
+          "description": "Berlari tergesa-gesa mengejar kereta pulang usai menerima kabar mendadak.",
+          "lines": [
+            "Pesan singkat dari Ibu membuat langkahku langsung goyah. Aku berlari mengejar kereta tercepat pulang.",
+            "Sepanjang perjalanan, aku hanya berharap masih sempat melihat senyum Ayah sekali lagi."
+          ]
+        },
+        {
+          "id": "cg2b",
+          "imagePath": "assets/cg/cg2b.webp",
+          "title": "Ayah Berpulang",
+          "description": "Suasana duka di rumah, Ayah terbaring tenang dalam kain kafan.",
+          "lines": [
+            "Suasana hening menyambutku di rumah. Ayah sudah terbaring tenang dalam balutan kain kafan.",
+            "Rasanya baru kemarin Ayah mengantarku ke stasiun dan mengingatkan agar tidak lupa makan."
+          ]
+        },
+        {
+          "id": "cg2c",
+          "imagePath": "assets/cg/cg2c.webp",
+          "title": "Bersimpuh di Makam Ayah",
+          "description": "Doa terakhir sambil bersimpuh di samping pusara Ayah.",
+          "lines": [
+            "Di samping pusara Ayah, aku menunduk dan memanjatkan doa pelan.",
+            "Mulai hari ini aku harus berdiri lebih kuat — demi Ibu, dan mimpi yang dulu kami bicarakan."
+          ]
+        }
+      ]
+    },
+    "cg3": {
+      "id": "cg3",
+      "title": "Lampu Mesin Jahit Tengah Malam",
+      "tone": "somber",
+      "transitionMs": 900,
+      "frames": [
+        {
+          "id": "cg3",
+          "imagePath": "assets/cg/cg3.webp",
+          "title": "Mesin Jahit Malam Hari",
+          "description": "Ibu lembur menjahit di malam hari demi biaya kuliah dan kos.",
+          "lines": [
+            "Suara mesin jahit Ibu masih terdengar hingga larut malam di bawah cahaya lampu kuning.",
+            "Ibu tak pernah mengeluh, tapi aku tahu betapa kerasnya beliau berjuang agar aku tetap kuliah."
+          ]
+        }
+      ]
+    },
+    "cg4a": {
+      "id": "cg4a",
+      "title": "Hari Wisuda di Gerbang Kampus",
+      "tone": "warm",
+      "transitionMs": 450,
+      "frames": [
+        {
+          "id": "cg4a",
+          "imagePath": "assets/cg/cg4a.webp",
+          "title": "Wisuda di Gerbang Nawasena University",
+          "description": "Momen haru memakai toga wisuda di depan gerbang kampus.",
+          "lines": [
+            "Toga wisuda ini akhirnya terpasang rapi di pundakku, tepat di depan gerbang Nawasena University.",
+            "Semua malam panjang dan perjuangan anak kos akhirnya terbayar lunas hari ini."
+          ]
+        }
+      ]
+    },
+    "cg4b": {
+      "id": "cg4b",
+      "title": "Revisi Pukul 02:00 Pagi",
+      "tone": "quiet",
+      "transitionMs": 650,
+      "frames": [
+        {
+          "id": "cg4b",
+          "imagePath": "assets/cg/cg4b.webp",
+          "title": "Meja Kos Jam 02:00 Pagi",
+          "description": "Cahaya layar laptop menyala sendirian di kamar kos saat revisi dini hari.",
+          "lines": [
+            "Jam dinding kos menunjukkan pukul 02:00 pagi. Kopi di gelas sudah dingin, catatan revisi masih menumpuk.",
+            "Mata terasa berat, tapi menyerah bukan pilihan — satu bagian lagi harus selesai malam ini."
+          ]
+        }
+      ]
+    },
+    "cg4": {
+      "id": "cg4",
+      "title": "Momen Penentuan",
+      "tone": "warm",
+      "transitionMs": 550,
+      "frames": [
+        {
+          "id": "cg4a",
+          "imagePath": "assets/cg/cg4a.webp",
+          "title": "Wisuda di Gerbang Nawasena University",
+          "description": "Momen haru memakai toga wisuda di depan gerbang kampus.",
+          "lines": [
+            "Toga wisuda ini akhirnya terpasang rapi di pundakku, tepat di depan gerbang Nawasena University.",
+            "Semua malam panjang dan perjuangan anak kos akhirnya terbayar lunas hari ini."
+          ]
+        },
+        {
+          "id": "cg4b",
+          "imagePath": "assets/cg/cg4b.webp",
+          "title": "Meja Kos Jam 02:00 Pagi",
+          "description": "Cahaya layar laptop menyala sendirian di kamar kos saat revisi dini hari.",
+          "lines": [
+            "Jam dinding kos menunjukkan pukul 02:00 pagi. Kopi di gelas sudah dingin, catatan revisi masih menumpuk.",
+            "Mata terasa berat, tapi menyerah bukan pilihan — satu bagian lagi harus selesai malam ini."
+          ]
+        }
+      ]
+    },
+    "cg5": {
+      "id": "cg5",
+      "title": "Lorong Rumah Sakit",
+      "tone": "somber",
+      "transitionMs": 950,
+      "frames": [
+        {
+          "id": "cg5",
+          "imagePath": "assets/cg/cg5.webp",
+          "title": "Ruang Rumah Sakit",
+          "description": "Lampu putih dingin kamar rawat inap saat Ibu jatuh sakit.",
+          "lines": [
+            "Lampu putih rumah sakit terasa begitu dingin. Suara monitor berdetak pelan di samping ranjang Ibu.",
+            "Kini giliranku memastikan Ibu bisa beristirahat tenang tanpa memikirkan biaya apa pun."
+          ]
+        }
+      ]
+    }
+  }
+}

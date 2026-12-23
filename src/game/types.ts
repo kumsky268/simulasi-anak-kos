@@ -1,0 +1,586 @@
+export type Direction = 'down_right' | 'down_left' | 'up_right' | 'up_left';
+
+export type Gender = 'cowok' | 'cewek';
+
+export type SkinToneId = 'cerah' | 'kuning_langsat' | 'sawo_matang' | 'cokelat_hangat' | 'gelap';
+
+export type HairStyleId =
+  | 'kasual_acak'
+  | 'cepak_rapi'
+  | 'two_block'
+  | 'bergelombang'
+  | 'bob_pendek'
+  | 'kuncir_kuda'
+  | 'panjang_gelombang'
+  | 'hijab_pashmina'
+  | 'cepak'
+  | 'berantakan'
+  | 'belah_tengah'
+  | 'gondrong'
+  | 'bob'
+  | 'panjang'
+  | 'ponytail'
+  | 'hijab'
+  | 'sanggul'
+  | 'peci';
+
+export type OutfitId =
+  | 'flannel_merah'
+  | 'kaos_navy'
+  | 'hoodie_biru'
+  | 'varsity_olive'
+  | 'jaket_denim'
+  | 'gamis_pink'
+  | 'tunik_sage'
+  | 'cardigan_rok'
+  | 'sweater_mustard'
+  | 'kaos_peach_jeans'
+  | 'rajut_lavender_kulot'
+  | 'kemeja_kuning_navy'
+  | 'kaos_santai'
+  | 'jaket_terbuka'
+  | 'hoodie'
+  | 'sweater_pastel'
+  | 'kemeja_kuliah'
+  | 'cardigan_blus'
+  | 'jaket_outdoor'
+  | 'sporty_lari'
+  | 'smart_polo'
+  | 'blazer_modis'
+  | 'daster_batik'
+  | 'celemek_warteg'
+  | 'batik_dosen'
+  | 'baju_koko'
+  | 'kaos_warkop'
+  | 'jaket_ojol';
+
+export type AccessoryId = 'none' | 'glasses' | 'backpack' | 'totebag' | 'headband' | 'helmet' | 'towel' | 'watch' | 'hijab_pin';
+
+export interface CharacterAppearance {
+  gender: Gender;
+  skinTone: SkinToneId;
+  hairStyle: HairStyleId;
+  hairColor: string;
+  outfit: OutfitId;
+  outfitColor: string;
+  pantsColor: string;
+  accessory?: AccessoryId;
+  useCustomSprite?: boolean;
+}
+
+export type LocationId =
+  | 'gang_kos'
+  | 'area_kafe'
+  | 'area_kampus'
+  | 'area_kantor'
+  | 'kos_tier1'
+  | 'kos_tier2'
+  | 'kos_tier3'
+  | 'kampus'
+  | 'campus_hallway'
+  | 'campus_classroom'
+  | 'campus_lab'
+  | 'kafe'
+  | 'warteg'
+  | 'warkop'
+  | 'masjid'
+  | 'kantor'
+  | 'klinik';
+
+export type LifePhase = 1 | 2 | 3;
+export type KosTier = 1 | 2 | 3;
+export type UpgradeLevel = 1 | 2 | 3;
+export type LaptopLevel = 0 | 1 | 2 | 3;
+export type MajorId = 'it' | 'manajemen';
+export type ThesisStage =
+  | 'locked'
+  | 'proposal'
+  | 'implementasi'
+  | 'revisi'
+  | 'siap_sidang'
+  | 'selesai';
+
+export type AffinityLevel = 'Kenalan' | 'Teman' | 'Akrab';
+
+export interface RoomUpgradeConfig {
+  kind: 'bed' | 'laptop';
+  level: UpgradeLevel;
+  name: string;
+  price: number;
+  description: string;
+  perks: string[];
+  imageUrl?: string;
+  textureKey?: string;
+  sleepEnergyBonus?: number;
+  sleepMoodBonus?: number;
+  studyEnergyCost?: number;
+  studyMoodBonus?: number;
+  studyBonusPay?: number;
+}
+
+export interface Point2D {
+  x: number;
+  y: number;
+}
+
+export interface FurnitureFootprint {
+  w: number;
+  h: number;
+  offsetX?: number;
+  offsetY?: number;
+}
+
+export interface PlacedFurniture {
+  uid: string;
+  type: string;
+  x: number;
+  y: number;
+  layer?: 'floor' | 'wall' | 'rug' | 'chair_back_away' | 'hotspot';
+  label?: string;
+  action?: string;
+  seatDir?: Direction;
+  seatOffsetX?: number;
+  seatOffsetY?: number;
+  footprint?: FurnitureFootprint;
+  extraFootprints?: FurnitureFootprint[];
+  movable?: boolean;
+  spriteKey?: string;
+  displayWidth?: number;
+  flipX?: boolean;
+  depthOffset?: number;
+}
+
+export interface MapSpritePlacement {
+  uid: string;
+  textureKey: string;
+  x: number;
+  y: number;
+  displayWidth: number;
+  depthOffset?: number;
+  glowAtNight?: boolean;
+  footprint?: FurnitureFootprint;
+}
+
+export interface LocationPortal {
+  id: string;
+  x: number;
+  y: number;
+  radius: number;
+  label: string;
+  signText?: string;
+  target:
+    | LocationId
+    | 'active_kos'
+    | 'kos_ci_popon_portal'
+    | 'kos_mewah_portal'
+    | 'ojol_menu'
+    | 'toko_serba_ada'
+    | 'klinik_24_jam'
+    | 'taman_santai'
+    | 'coworking_hub'
+    | 'kantin_kantor'
+    | 'bank_atm'
+    | 'ruko_fotokopi'
+    | 'campus_dosen_door';
+  spawnX?: number;
+  spawnY?: number;
+}
+
+export interface LocationConfig {
+  id: LocationId;
+  name: string;
+  subtitle: string;
+  theme:
+    | 'outdoor_gang'
+    | 'kos_murah'
+    | 'kos_tengah'
+    | 'kos_mewah'
+    | 'kampus'
+    | 'campus_hallway'
+    | 'campus_classroom'
+    | 'campus_lab'
+    | 'kafe'
+    | 'warteg'
+    | 'warkop'
+    | 'masjid'
+    | 'kantor'
+    | 'klinik';
+  width: number;
+  height: number;
+  spawn: Point2D;
+  walkPolygon: Point2D[];
+  walkPolygons?: Point2D[][];
+  blockedZones?: { x: number; y: number; rx: number; ry: number }[];
+  portals: LocationPortal[];
+  defaultFurniture: PlacedFurniture[];
+  customSprites?: MapSpritePlacement[];
+  bgTextureKey?: string;
+  isEditable?: boolean;
+}
+
+export interface NpcScheduleSlot {
+  startHour: number;
+  endHour: number;
+  location: LocationId;
+  x: number;
+  y: number;
+  dir: Direction;
+  activity: string;
+  days?: number[]; // 1=Sen ... 7=Min; omitted = every day
+  minPhase?: LifePhase;
+}
+
+export type NpcExpression = 'neutral' | 'happy' | 'tired';
+export type DialogueMood = 'normal' | 'happy' | 'serious' | 'sad' | 'neutral' | 'tired';
+
+export interface DialogueCondition {
+  minAffinity?: { npcId: string; value: number };
+  minDay?: number;
+  minHour?: number;
+  maxHour?: number;
+  requiredFlag?: string;
+  forbiddenFlag?: string;
+  minMoney?: number;
+  minEnergy?: number;
+}
+
+export interface DialogueEffect {
+  affinityDelta?: number;
+  moneyDelta?: number;
+  energyDelta?: number;
+  hungerDelta?: number;
+  moodDelta?: number;
+  ipkDelta?: number;
+  setFlag?: string;
+  setFlags?: string[];
+  setObjective?: string | null;
+  triggerAction?: string;
+}
+
+export type GenderTextEntry =
+  | string
+  | {
+      text?: string;
+      byGender?: Partial<Record<Gender, string>>;
+      cowok?: string;
+      cewek?: string;
+    };
+
+export interface DialogueChoice {
+  label: GenderTextEntry;
+  nextNodeId?: string | null;
+  conditions?: DialogueCondition;
+  effects?: DialogueEffect;
+  triggerCutsceneId?: string;
+}
+
+export interface DialogueNode {
+  id: string;
+  speaker: string; // NPC name/role, 'player', or 'narrator'
+  npcId?: string;
+  mood?: DialogueMood;
+  revealName?: boolean;
+  text?: GenderTextEntry;
+  lines?: GenderTextEntry[];
+  nextNodeId?: string | null;
+  choices?: DialogueChoice[];
+  conditions?: DialogueCondition;
+  effects?: DialogueEffect;
+  triggerCutsceneId?: string;
+  triggerAction?: string;
+  pauseClock?: boolean;
+  isIntro?: boolean;
+  skippable?: boolean;
+}
+
+export type NpcDialogueEntry =
+  | string
+  | {
+      text?: string;
+      byGender?: Partial<Record<Gender, string>>;
+      cowok?: string;
+      cewek?: string;
+      expression?: NpcExpression;
+    };
+
+export interface NpcConfig {
+  id: string;
+  name: string;
+  role: string;
+  roleLabel?: string;
+  introNodeId?: string;
+  romanceable?: boolean;
+  minPhase?: LifePhase;
+  group: 'kos_tier1' | 'kos_tier2' | 'kos_tier3' | 'khusus' | 'publik';
+  bio: string;
+  favoriteGifts: string[];
+  appearance: CharacterAppearance;
+  perkTitle: string;
+  perkDescription: string;
+  schedule: NpcScheduleSlot[];
+  dialogues: {
+    kenalan: NpcDialogueEntry[];
+    teman: NpcDialogueEntry[];
+    akrab: NpcDialogueEntry[];
+    pacaran?: NpcDialogueEntry[];
+    night?: NpcDialogueEntry[];
+  };
+}
+
+export interface ShopItem {
+  id: string;
+  name: string;
+  category: 'makanan' | 'minuman' | 'hadiah' | 'outfit' | 'furnitur';
+  price: number;
+  description: string;
+  vendor?: 'warteg' | 'warkop' | 'kafe' | 'toko' | 'kantin';
+  effects?: {
+    energy?: number;
+    hunger?: number;
+    mood?: number;
+  };
+  outfitId?: OutfitId;
+  outfitColor?: string;
+  furnitureType?: string;
+  furnitureLayer?: 'floor' | 'wall' | 'rug' | 'chair_back_away';
+  seatDir?: Direction;
+}
+
+export interface JobConfig {
+  id: string;
+  name: string;
+  type: 'part_time' | 'full_time' | 'business';
+  location: LocationId;
+  minPhase: LifePhase;
+  requiredNpcId?: string;
+  requiredAffinity?: number;
+  pay: number;
+  durationHours: number;
+  energyCost: number;
+  hungerCost: number;
+  moodDelta: number;
+  description: string;
+}
+
+export interface KosTierConfig {
+  tier: KosTier;
+  name: string;
+  locationId: LocationId;
+  monthlyRent: number;
+  moveInCost: number;
+  curfewHour: number | null; // null = 24 jam
+  sleepEnergyRestore: number;
+  sleepMoodBonus: number;
+  description: string;
+  perks: string[];
+}
+
+export interface WasapMessage {
+  id: string;
+  npcId: string;
+  sender: 'npc' | 'player';
+  text: string;
+  timestamp: string;
+  unread?: boolean;
+  emergency?: boolean;
+  quickReplies?: {
+    label: string;
+    replyText: string;
+    affinityGain?: number;
+    moneyDelta?: number;
+    moodDelta?: number;
+    npcFollowUp: string;
+  }[];
+}
+
+export interface ActiveInteraction {
+  id: string;
+  kind: 'npc' | 'portal' | 'furniture';
+  label: string;
+  sublabel?: string;
+  targetId: string;
+  action?: string;
+  x: number;
+  y: number;
+  seatDir?: Direction;
+}
+
+export type DailyGoalKind =
+  | 'attend_class'
+  | 'study'
+  | 'work'
+  | 'hangout_npc'
+  | 'eat_meal'
+  | 'give_gift'
+  | 'relax_or_pray'
+  | 'kos_event';
+
+export interface DailyGoal {
+  id: string;
+  kind: DailyGoalKind;
+  title: string;
+  hint: string;
+  targetNpcId?: string;
+  rewardMoney: number;
+  rewardMood: number;
+  rewardAffinity?: number;
+  completed: boolean;
+  claimed: boolean;
+}
+
+export interface KosEventChoice {
+  label: string;
+  sublabel: string;
+  costMoney?: number;
+  gainMoney?: number;
+  energyDelta?: number;
+  hungerDelta?: number;
+  moodDelta?: number;
+  affinityDeltas?: Record<string, number>;
+  outcomeText: string;
+  wasapFromNpcId?: string;
+  wasapText?: string;
+}
+
+export interface KosLifeEvent {
+  id: string;
+  title: string;
+  tag: string;
+  theme: 'power' | 'budget' | 'rain' | 'package' | 'kos' | 'social';
+  description: string;
+  preferLateWeekOrLowMoney?: boolean;
+  choices: KosEventChoice[];
+}
+
+export type CgTone = 'warm' | 'quiet' | 'somber';
+
+export interface CgFrameConfig {
+  id: string;
+  imagePath: string;
+  title?: string;
+  description?: string;
+  placeholderTitle?: string;
+  placeholderDesc?: string;
+  lines: string[];
+  autoAdvanceMs?: number;
+}
+
+export interface CgCutsceneGroup {
+  id: string;
+  title: string;
+  tone: CgTone;
+  transitionMs: number;
+  frames: CgFrameConfig[];
+}
+
+export interface GameState {
+  started: boolean;
+  hasSeenIntro: boolean;
+  hasCompletedPhoneTutorial: boolean;
+  metNpcs: string[];
+  storyFlags: Record<string, boolean>;
+  activeObjective: string | null;
+  // Family Story Arc (cg2, cg3, cg5) & Sandwich Generation Economy
+  pendingStoryEventId?: 'cg2' | 'cg3' | 'cg5' | null;
+  cg2MessageDispatched?: boolean;
+  lastStoryEventDay?: number;
+  familyAllowanceOverrideCycles?: number;
+  hospitalDebtRemaining?: number;
+  hospitalInstallmentAmount?: number;
+  familySupportActive?: boolean;
+  playerName: string;
+  appearance: CharacterAppearance;
+  month: number; // 1+
+  dayOfWeek: number; // 1=Sen ... 7=Min (7 hari = 1 bulan)
+  hour: number; // 0..23
+  minute: number; // 0..59
+  money: number;
+  energy: number; // 0..100
+  hunger: number; // 0..100
+  mood: number; // 0..100
+  internetQuota: number; // 0..100
+  electricityToken: number; // 0..100
+  phase: LifePhase;
+  kosTier: KosTier;
+  location: LocationId;
+  // Academic & career progression
+  majorId?: MajorId;
+  major: string;
+  classesAttended: number;
+  classesNeededToGraduate: number;
+  grades: number[]; // 0..64 class grades (8 semesters x 8 meetings Q1..Q8; Q8 = UAS)
+  ipk: number; // 0.00 - 4.00 rounded to 2 decimals
+  graduationTitle: string;
+  graduated: boolean;
+  // Post-graduation Career & Friday Payday System (Phase 3)
+  careerLevel: number; // 1..4
+  careerYear: number; // 1+
+  careerQuarter: number; // 1..4
+  careerTotalShifts: number;
+  careerKpiAvg: number; // 0..100
+  weeklyWorkDays: number; // 0..5 logged in current Mon-Fri cycle
+  weeklyPendingSalary: number; // pays out every Friday!
+  weeklyKpiScores: number[];
+  fridayPaidWeekKey: string;
+  careerPaydaysCount: number;
+  currentJobId: string | null;
+  partnerArfiActive: boolean;
+  partnerGustavoActive: boolean;
+  rentOverdueDays: number;
+  // Daily cooldown trackers
+  attendedClassToday: boolean;
+  workedToday: boolean;
+  workedJobIdsToday: string[];
+  prayedToday: boolean;
+  talkedToday: Record<string, boolean>;
+  giftedToday: Record<string, boolean>;
+  affinityGainsToday: Record<string, number>;
+  // Daily checklist, hangout quests & kos life events
+  dailyGoals: DailyGoal[];
+  dailyAllClaimedBonus: boolean;
+  pendingKosEventId: string | null;
+  activeKosEventBadge: { id: string; title: string; summary: string } | null;
+  kosEventTriggeredToday: boolean;
+  seenKosEventIds: string[];
+  // Social & inventory
+  affinity: Record<string, number>;
+  // Optional Romance / 1 Steady Partner System
+  partnerNpcId?: string | null;
+  datingDays?: number;
+  lastDateDay?: number;
+  inventory: Record<string, number>; // gift/consumable counts
+  ownedOutfits: OutfitId[];
+  ownedFurnitureTypes: string[];
+  bedLevel: UpgradeLevel;
+  laptopLevel: LaptopLevel;
+  // Weekly College Assignments & Campus Curfew
+  weeklyAssignmentTitle?: string | null;
+  weeklyAssignmentProgress?: number; // 0..100
+  weeklyAssignmentSemester?: number;
+  weeklyAssignmentCompleted?: boolean;
+  weeklyAssignmentWeekKey?: string;
+  campusWarningShownDay?: number;
+  // Semester UKT Billing
+  lastBilledSemester?: number;
+  uktDueAmount?: number;
+  uktOverdueCycles?: number;
+  scholarshipDiscountActive?: boolean;
+  // Semester 8 Thesis & Late-night CG4B
+  thesisStage?: ThesisStage;
+  thesisProgress?: number; // 0..100
+  hasSeenThesisLateNightCg?: boolean;
+  // Academic Warnings (SP 1, SP 2, DO)
+  academicWarnings?: number; // 0..3
+  academicWarningReason?: string | null;
+  droppedOut?: boolean;
+  nonDegreeTrack?: boolean;
+  // 8-Year Ending (112 days) & Endless Mode
+  hasReachedEnding?: boolean;
+  endingId?: string | null;
+  endlessMode?: boolean;
+  roomFurniture: Record<'kos_tier1' | 'kos_tier2' | 'kos_tier3', PlacedFurniture[]>;
+  // Smartphone
+  messages: WasapMessage[];
+  // UI stats
+  totalDaysPlayed: number;
+}

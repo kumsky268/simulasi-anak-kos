@@ -1,0 +1,10 @@
+{
+  "rewards": {
+    "classGoalMoney": 18000,
+    "workGoalMoney": 20000,
+    "hangoutGoalMoney": 15000,
+    "selfCareGoalMoney": 12000,
+    "allClaimedBonusMoney": 25000,
+    "allClaimedBonusMood": 12
+  }
+}

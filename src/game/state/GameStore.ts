@@ -1,0 +1,5170 @@
+import dialoguesRaw from '../data/dialogues.json';
+import familyArcRaw from '../data/family_arc.json';
+import dailyGoalsConfigRaw from '../data/daily_goals.json';
+import academicAndEndingRaw from '../data/academic_and_ending.json';
+import interiorsRaw from '../data/interiors.json';
+import {
+  CAMPUS_INTERIOR_CONFIG,
+  resolveCampusWorldPoint,
+  type CampusRoomId,
+} from '../data/campusInteriorConfig';
+import npcsRaw from '../data/npcs.json';
+import progressionRaw from '../data/progression.json';
+import type {
+  ActiveInteraction,
+  AffinityLevel,
+  CharacterAppearance,
+  DailyGoalKind,
+  DialogueCondition,
+  DialogueEffect,
+  DialogueNode,
+  GameState,
+  Gender,
+  GenderTextEntry,
+  JobConfig,
+  KosEventChoice,
+  KosTier,
+  KosTierConfig,
+  LocationConfig,
+  LocationId,
+  MajorId,
+  NpcConfig,
+  NpcDialogueEntry,
+  NpcExpression,
+  OutfitId,
+  PlacedFurniture,
+  RoomUpgradeConfig,
+  ShopItem,
+  UpgradeLevel,
+  WasapMessage,
+} from '../types';
+import { soundFX } from '../audio/SoundFX';
+import {
+  normalizePlayerAppearance,
+  STARTER_PAPER_DOLL_OUTFIT_IDS,
+} from '../art/PaperDollSprites';
+import {
+  generateDailyGoals,
+  getHangoutTemplate,
+  getKosEventById,
+  KOS_LIFE_EVENTS,
+} from '../data/kosEvents';
+import { SaveManager } from '../../utils/SaveManager';
+
+export interface MiniGamePerformance {
+  grade: 'A' | 'B' | 'C' | 'D';
+  scoreLabel: string;
+  customTotalPay?: number;
+  customBonusPay?: number;
+  customMoodBonus?: number;
+  // Kuliah IT (S1 Teknik Informatika) structured grading fields
+  classBaseGrade?: number;
+  classFinalGrade?: number;
+  classLateMinutes?: number;
+  classLatePenalty?: number;
+  classRendiBonus?: number;
+  classPerfectWin?: boolean;
+  classSkipped?: boolean;
+}
+
+export const PLAYER_MAJOR = 'S1 Teknik Informatika (IT)';
+export const CLASS_ON_TIME_MINUTES = 8 * 60 + 5; // 08:05 = 485 menit sejak 00:00
+export const OFFICE_START_HOUR = 8; // 08:00
+export const OFFICE_END_HOUR = 17; // 17:00
+export const OFFICE_ON_TIME_MINUTES = 8 * 60 + 5; // 08:05 (toleransi 5 menit)
+export const TOTAL_SEMESTERS = 8;
+export const MEETINGS_PER_SEMESTER = 8;
+export const TOTAL_CLASSES_TO_GRADUATE = TOTAL_SEMESTERS * MEETINGS_PER_SEMESTER; // 64
+export const SMARTPHONE_UTILITY_ADMIN_FEE = 2000;
+
+export type DateSpotId = 'kafe' | 'warkop' | 'taman';
+
+export interface DateSpotDef {
+  id: DateSpotId;
+  name: string;
+  subtitle: string;
+  cost: number;
+  moodGain: number;
+  energyGain: number;
+  hungerGain: number;
+  getDialogue: (partnerName: string, playerName: string) => string;
+}
+
+export const DATE_SPOTS: DateSpotDef[] = [
+  {
+    id: 'kafe',
+    name: 'Ngopi di Kafe Kopi Senja',
+    subtitle: 'Rp25.000 · Mood +18 · Energi +8 · 1 Jam',
+    cost: 25000,
+    moodGain: 18,
+    energyGain: 8,
+    hungerGain: 0,
+    getDialogue: (_partnerName, playerName) =>
+      `Aroma kopi di Kafe Kopi Senja jadi dua kali lebih enak kalau duduk berdua sama kamu, ${playerName}. Makasih udah ngajak aku ke sini hari ini!`,
+  },
+  {
+    id: 'warkop',
+    name: 'Mi Dokdok di Warkop Bang Den',
+    subtitle: 'Rp15.000 · Mood +14 · Lapar +28 · 1 Jam',
+    cost: 15000,
+    moodGain: 14,
+    energyGain: 0,
+    hungerGain: 28,
+    getDialogue: (_partnerName, playerName) =>
+      `Haha, kencan makan mi dokdok panas bareng kamu di Warkop Bang Den tuh sederhana tapi paling bikin bahagia, ${playerName}! Perut kenyang, hati ikut hangat!`,
+  },
+  {
+    id: 'taman',
+    name: 'Jalan Sore di Gazebo Taman',
+    subtitle: 'Gratis · Mood +12 · Energi +10 · 1 Jam',
+    cost: 0,
+    moodGain: 12,
+    energyGain: 10,
+    hungerGain: 0,
+    getDialogue: (_partnerName, playerName) =>
+      `Angin sore di taman adem banget ya, ${playerName}... Nggak perlu tempat mahal, cukup jalan santai sambil ngobrol berdua sama kamu udah bikin aku senang banget!`,
+  },
+];
+
+export type UtilityTopupId = 'data_hemat' | 'data_bulanan' | 'token_20k' | 'token_50k';
+
+export interface UtilityTopupItem {
+  id: UtilityTopupId;
+  kind: 'internet' | 'electricity';
+  name: string;
+  amount: number;
+  price: number;
+  description: string;
+}
+
+export const UTILITY_TOPUP_ITEMS: UtilityTopupItem[] = [
+  {
+    id: 'data_hemat',
+    kind: 'internet',
+    name: 'Paket Data Hemat',
+    amount: 40,
+    price: 20000,
+    description: '+40% Kuota Internet',
+  },
+  {
+    id: 'data_bulanan',
+    kind: 'internet',
+    name: 'Paket Data Bulanan',
+    amount: 100,
+    price: 45000,
+    description: '+100% Kuota Internet (Penuh)',
+  },
+  {
+    id: 'token_20k',
+    kind: 'electricity',
+    name: 'Token Listrik 20k',
+    amount: 45,
+    price: 20000,
+    description: '+45% Token Listrik Kamar',
+  },
+  {
+    id: 'token_50k',
+    kind: 'electricity',
+    name: 'Token Listrik 50k',
+    amount: 100,
+    price: 45000,
+    description: '+100% Token Listrik (Penuh)',
+  },
+];
+
+export function hasFreeWifi(locationId: LocationId, _kosTier: KosTier): boolean {
+  return (
+    locationId === 'kafe' ||
+    locationId === 'kantor' ||
+    locationId === 'kos_tier2' ||
+    locationId === 'kos_tier3'
+  );
+}
+
+export function hasIncludedElectricity(kosTier: KosTier): boolean {
+  return kosTier === 3;
+}
+
+/**
+ * Cuaca hujan sore–malam alami tanpa pop-up mendadak:
+ * turun secara berkala (~tiap 3 hari mulai Hari ke-2) pukul 15:00–20:59.
+ */
+export function isNaturalRainActive(state: GameState): boolean {
+  if (!state.started || state.totalDaysPlayed < 2) return false;
+  const isRainyDay = (state.totalDaysPlayed + state.month) % 3 === 0;
+  return isRainyDay && state.hour >= 15 && state.hour < 21;
+}
+
+export interface ShopHoursConfig {
+  name: string;
+  openHour: number;
+  closeHour: number; // exclusive (e.g. 21 means 06:00–20:59)
+  label: string;
+}
+
+export const SHOP_OPENING_HOURS: Record<string, ShopHoursConfig> = {
+  warteg: { name: 'Warteg Pak Joko', openHour: 6, closeHour: 21, label: '06:00–21:00' },
+  warkop: { name: 'Warkop Bang Den', openHour: 14, closeHour: 5, label: '14:00–05:00' },
+  kafe: { name: 'Kafe Kopi Senja', openHour: 8, closeHour: 22, label: '08:00–22:00' },
+  toko_serba_ada: { name: 'Toko Serba Ada', openHour: 7, closeHour: 22, label: '07:00–22:00' },
+  kantin_kantor: { name: 'Kantin Kantor', openHour: 8, closeHour: 17, label: '08:00–17:00' },
+  ruko_fotokopi: { name: 'Ruko Fotokopi & Print', openHour: 8, closeHour: 20, label: '08:00–20:00' },
+};
+
+export function getShopOpenStatus(
+  targetId: string,
+  hour: number
+): { isOpen: boolean; label?: string; message?: string } {
+  const cfg = SHOP_OPENING_HOURS[targetId];
+  if (!cfg) return { isOpen: true };
+  const h = Math.floor(hour);
+  const isOpen =
+    cfg.closeHour > cfg.openHour
+      ? h >= cfg.openHour && h < cfg.closeHour
+      : h >= cfg.openHour || h < cfg.closeHour;
+  return {
+    isOpen,
+    label: cfg.label,
+    message: isOpen
+      ? undefined
+      : `${cfg.name} sedang tutup! Jam buka: ${cfg.label}.`,
+  };
+}
+
+export interface CareerRankConfig {
+  level: number;
+  title: string;
+  dailyBasePay: number;
+  nextShiftsNeeded: number | null;
+  nextKpiNeeded: number | null;
+  description: string;
+}
+
+export const CAREER_RANKS: CareerRankConfig[] = [
+  {
+    level: 1,
+    title: 'Junior Specialist',
+    dailyBasePay: 180000,
+    nextShiftsNeeded: 6,
+    nextKpiNeeded: 75,
+    description: 'Posisi awal pasca-wisuda. Gaji harian masuk slip gaji tiap Jumat (+bonus IPK).',
+  },
+  {
+    level: 2,
+    title: 'Mid-Level Specialist',
+    dailyBasePay: 240000,
+    nextShiftsNeeded: 14,
+    nextKpiNeeded: 80,
+    description: 'Dipercaya menangani fitur inti & proyek lintas tim dengan tunjangan lebih tinggi.',
+  },
+  {
+    level: 3,
+    title: 'Senior Tech Lead',
+    dailyBasePay: 320000,
+    nextShiftsNeeded: 24,
+    nextKpiNeeded: 85,
+    description: 'Memimpin arsitektur produk & review tim IT dengan gaji mingguan besar.',
+  },
+  {
+    level: 4,
+    title: 'Co-Founder & Partner',
+    dailyBasePay: 420000,
+    nextShiftsNeeded: null,
+    nextKpiNeeded: null,
+    description: 'Puncak karier profesional & kemitraan bisnis mandiri anak rantau!',
+  },
+];
+
+export function getCareerRank(level: number): CareerRankConfig {
+  const clamped = Math.max(1, Math.min(CAREER_RANKS.length, Math.floor(level || 1)));
+  return CAREER_RANKS[clamped - 1];
+}
+
+export function getAcademicProgress(classesAttended: number): {
+  completedSemesters: number;
+  currentSemester: number;
+  nextQ: number;
+  isUas: boolean;
+  isFinalUas: boolean;
+  shortLabel: string;
+  fullLabel: string;
+} {
+  const attended = Math.max(0, Math.min(TOTAL_CLASSES_TO_GRADUATE, classesAttended));
+  const completedSemesters = Math.min(TOTAL_SEMESTERS, Math.floor(attended / MEETINGS_PER_SEMESTER));
+  const currentSemester =
+    attended >= TOTAL_CLASSES_TO_GRADUATE
+      ? TOTAL_SEMESTERS
+      : Math.floor(attended / MEETINGS_PER_SEMESTER) + 1;
+  const nextQ =
+    attended >= TOTAL_CLASSES_TO_GRADUATE
+      ? MEETINGS_PER_SEMESTER
+      : (attended % MEETINGS_PER_SEMESTER) + 1;
+  const isUas = attended < TOTAL_CLASSES_TO_GRADUATE && nextQ === MEETINGS_PER_SEMESTER;
+  const isFinalUas = attended === TOTAL_CLASSES_TO_GRADUATE - 1;
+  const shortLabel = `Smt ${currentSemester} · Q${nextQ}`;
+  const fullLabel = `Semester ${currentSemester} · Q${nextQ}${isUas ? ' (UAS)' : ''}`;
+  return {
+    completedSemesters,
+    currentSemester,
+    nextQ,
+    isUas,
+    isFinalUas,
+    shortLabel,
+    fullLabel,
+  };
+}
+
+export function calculateLateness(hour: number, minute: number): {
+  lateMinutes: number;
+  latePenalty: number;
+} {
+  const currentTimeInMinutes = Math.floor(hour) * 60 + Math.floor(minute);
+  const lateMinutes = Math.max(0, currentTimeInMinutes - CLASS_ON_TIME_MINUTES);
+  const latePenalty = Math.min(1.5, Number((lateMinutes * 0.01).toFixed(2)));
+  return { lateMinutes, latePenalty };
+}
+
+/**
+ * Office work schedule: 08:00 - 17:00 (5 min grace to 08:05).
+ * Entering late proportionally deducts today's base daily salary (1%..60%).
+ */
+export function calculateOfficeLateness(
+  hour: number,
+  minute: number,
+  baseDailyPay: number
+): {
+  lateMinutes: number;
+  latePenaltyPct: number;
+  deduction: number;
+  adjustedBasePay: number;
+} {
+  const currentMinutes = Math.floor(hour) * 60 + Math.floor(minute);
+  const lateMinutes = Math.max(0, currentMinutes - OFFICE_ON_TIME_MINUTES);
+  if (lateMinutes <= 0) {
+    return { lateMinutes: 0, latePenaltyPct: 0, deduction: 0, adjustedBasePay: baseDailyPay };
+  }
+  const latePenaltyPct = Math.max(1, Math.min(60, Math.round((lateMinutes / 535) * 100)));
+  const rawDeduction = Math.round((baseDailyPay * (latePenaltyPct / 100)) / 1000) * 1000;
+  const deduction = Math.max(2000, Math.min(Math.round(baseDailyPay * 0.6), rawDeduction));
+  const adjustedBasePay = Math.max(Math.round(baseDailyPay * 0.4), baseDailyPay - deduction);
+  return { lateMinutes, latePenaltyPct, deduction, adjustedBasePay };
+}
+
+/**
+ * Weighted IPK across all recorded classes (Q1..Q7 weight 1, Q8 UAS weight 2).
+ */
+export function calculateIpk(grades: number[]): number {
+  if (!grades.length) return 0;
+  let weightedSum = 0;
+  let totalWeight = 0;
+  grades.forEach((g, idx) => {
+    const weight = (idx + 1) % MEETINGS_PER_SEMESTER === 0 ? 2 : 1;
+    weightedSum += g * weight;
+    totalWeight += weight;
+  });
+  return totalWeight > 0 ? Number((weightedSum / totalWeight).toFixed(2)) : 0;
+}
+
+export function calculateSemesterSummaries(grades: number[]): {
+  semester: number;
+  grades: number[];
+  ips: number | null;
+  completed: boolean;
+  uasGrade: number | null;
+}[] {
+  const list = [];
+  for (let s = 0; s < TOTAL_SEMESTERS; s++) {
+    const start = s * MEETINGS_PER_SEMESTER;
+    const chunk = grades.slice(start, start + MEETINGS_PER_SEMESTER);
+    const ips = chunk.length > 0 ? calculateIpk(chunk) : null;
+    const completed = chunk.length >= MEETINGS_PER_SEMESTER;
+    const uasGrade = completed ? chunk[MEETINGS_PER_SEMESTER - 1] : null;
+    list.push({ semester: s + 1, grades: chunk, ips, completed, uasGrade });
+  }
+  return list;
+}
+
+export function getGraduationPredicate(ipk: number): {
+  title: string;
+  salaryBonusPct: number;
+  parentGiftMoney: number;
+} {
+  if (ipk >= 3.5) {
+    return { title: 'Cumlaude', salaryBonusPct: 20, parentGiftMoney: 250000 };
+  }
+  if (ipk >= 3.0) {
+    return { title: 'Sangat Memuaskan', salaryBonusPct: 10, parentGiftMoney: 0 };
+  }
+  if (ipk >= 2.5) {
+    return { title: 'Memuaskan', salaryBonusPct: 0, parentGiftMoney: 0 };
+  }
+  return { title: 'Cukup', salaryBonusPct: 0, parentGiftMoney: 0 };
+}
+
+function buildCampusLocationFromConfig(roomId: CampusRoomId): LocationConfig {
+  const cfg = CAMPUS_INTERIOR_CONFIG[roomId];
+  const walkPolygons = cfg.walkPolygonsRel.map((poly) =>
+    poly.map((pt) => resolveCampusWorldPoint(cfg, pt.x, pt.y))
+  );
+  const spawn = resolveCampusWorldPoint(cfg, cfg.spawnRel.x, cfg.spawnRel.y);
+  const portals = cfg.doorsRel.map((d) => {
+    const p = resolveCampusWorldPoint(cfg, d.relX, d.relY);
+    return {
+      id: d.id,
+      x: p.x,
+      y: p.y,
+      radius: d.radius,
+      label: d.label,
+      target: d.target,
+      ...(d.spawnX !== undefined ? { spawnX: d.spawnX } : {}),
+      ...(d.spawnY !== undefined ? { spawnY: d.spawnY } : {}),
+    };
+  });
+  const hotspotFurniture: PlacedFurniture[] = cfg.propsRel.map((pr) => {
+    const p = resolveCampusWorldPoint(cfg, pr.relX, pr.relY);
+    return {
+      uid: pr.id,
+      type: pr.id,
+      x: p.x,
+      y: p.y,
+      layer: 'hotspot',
+      label: pr.label,
+      action: pr.action,
+      ...(pr.footprint ? { footprint: { ...pr.footprint } } : {}),
+    };
+  });
+  const ySortedFurniture: PlacedFurniture[] = (cfg.furnitureRel || []).map((fr) => {
+    const { relX, relY, ...rest } = fr;
+    const p = resolveCampusWorldPoint(cfg, relX, relY);
+    return {
+      ...rest,
+      x: p.x,
+      y: p.y,
+      ...(rest.footprint ? { footprint: { ...rest.footprint } } : {}),
+    };
+  });
+  const defaultFurniture: PlacedFurniture[] = [...hotspotFurniture, ...ySortedFurniture];
+  return {
+    id: cfg.id,
+    name: cfg.name,
+    subtitle: cfg.subtitle,
+    theme: cfg.id,
+    bgTextureKey: cfg.bgTextureKey,
+    width: cfg.worldWidth,
+    height: cfg.worldHeight,
+    spawn,
+    walkPolygon: walkPolygons[0] || [],
+    walkPolygons,
+    portals,
+    defaultFurniture,
+  };
+}
+
+export const LOCATIONS: Record<LocationId, LocationConfig> = {
+  ...(interiorsRaw.locations as Record<LocationId, LocationConfig>),
+  campus_hallway: buildCampusLocationFromConfig('campus_hallway'),
+  campus_classroom: buildCampusLocationFromConfig('campus_classroom'),
+  campus_lab: buildCampusLocationFromConfig('campus_lab'),
+};
+export const NPCS = npcsRaw.npcs as NpcConfig[];
+export const DIALOGUE_CONFIG = dialoguesRaw as {
+  settings: { typewriterCharsPerSec: number };
+  phoneTutorial: {
+    ayahSenderName: string;
+    ayahSenderRole: string;
+    ayahMessageText: string;
+    ayahQuickReplyLabel: string;
+    ayahQuickReplyText: string;
+    ayahFollowUp: string;
+    objectiveText: string;
+  };
+  nodes: Record<string, DialogueNode>;
+};
+export const DIALOGUE_NODES = DIALOGUE_CONFIG.nodes;
+export const PHONE_TUTORIAL_CONFIG = DIALOGUE_CONFIG.phoneTutorial;
+export const DIALOGUE_TYPEWRITER_CPS = DIALOGUE_CONFIG.settings.typewriterCharsPerSec || 48;
+export const FAMILY_ARC = familyArcRaw;
+export const ACADEMIC_CONFIG = academicAndEndingRaw;
+
+/**
+ * Menyelesaikan teks dialog yang mendukung variasi gender pemain ('cowok' | 'cewek').
+ * Backward compatible: mendukung string biasa, { text, byGender?: { cowok?, cewek? } },
+ * maupun { cowok, cewek }.
+ */
+export function resolveGenderText(
+  entry: GenderTextEntry | NpcDialogueEntry | null | undefined,
+  playerGender: Gender = 'cowok'
+): string {
+  if (!entry) return '';
+  if (typeof entry === 'string') return entry;
+  const gender: Gender = playerGender === 'cewek' ? 'cewek' : 'cowok';
+  const fromByGender = entry.byGender?.[gender];
+  if (typeof fromByGender === 'string' && fromByGender.length > 0) return fromByGender;
+  const direct = entry[gender];
+  if (typeof direct === 'string' && direct.length > 0) return direct;
+  if (typeof entry.text === 'string') return entry.text;
+  const fallbackOther =
+    entry.byGender?.[gender === 'cewek' ? 'cowok' : 'cewek'] ??
+    entry[gender === 'cewek' ? 'cowok' : 'cewek'];
+  return typeof fallbackOther === 'string' ? fallbackOther : '';
+}
+
+export function getMajorLabel(majorId?: MajorId): string {
+  return majorId === 'manajemen'
+    ? ACADEMIC_CONFIG.majors.manajemen.name
+    : ACADEMIC_CONFIG.majors.it.name;
+}
+
+/**
+ * Menyesuaikan teks dialog, chat Wasap, notifikasi, dan label UI agar selaras
+ * dengan jurusan yang dipilih pemain ('it' vs 'manajemen') secara menyeluruh.
+ */
+export function formatTextForMajor(text: string, majorId?: MajorId): string {
+  if (!text || majorId !== 'manajemen') return text;
+  return text
+    .replace(/Prodi S1 Teknik Informatika/gi, 'Prodi S1 Manajemen & Bisnis Digital')
+    .replace(/S1 Teknik Informatika \(IT\)/gi, 'S1 Manajemen & Bisnis Digital')
+    .replace(/S1 Teknik Informatika/gi, 'S1 Manajemen & Bisnis Digital')
+    .replace(/Sarjana Teknik Informatika/gi, 'Sarjana Manajemen & Bisnis Digital')
+    .replace(/Teknik Informatika/gi, 'Manajemen & Bisnis Digital')
+    .replace(/\bS1 TI\b/g, 'S1 Manajemen')
+    .replace(/Kuliah IT/g, 'Kuliah Manajemen')
+    .replace(/kuliah IT/g, 'kuliah Manajemen')
+    .replace(/jurusan IT/gi, 'jurusan Manajemen')
+    .replace(/Dosen Praktikum IT/g, 'Dosen Praktikum Bisnis')
+    .replace(/dosen praktikum IT/gi, 'dosen praktikum bisnis')
+    .replace(/praktikum IT/gi, 'praktikum Manajemen')
+    .replace(/Senior IT/gi, 'Senior Bisnis Digital')
+    .replace(/kerja di kantor IT/gi, 'kerja di agensi bisnis digital')
+    .replace(/kantor IT/gi, 'agensi bisnis digital')
+    .replace(/tim IT kami/gi, 'tim bisnis & pemasaran kami')
+    .replace(/tim IT/gi, 'tim bisnis')
+    .replace(/Karier IT/gi, 'Karier Bisnis')
+    .replace(/magang IT/gi, 'magang bisnis digital')
+    .replace(/Angkatan Pejuang Kode/gi, 'Angkatan Bisnis & Kreatif')
+    .replace(/perang sama bug/gi, 'pusing sama laporan & proposal')
+    .replace(
+      /30 repo praktikum yang lupa nge-push file config/gi,
+      '30 berkas laporan praktikum yang lupa dilampirkan datanya'
+    )
+    .replace(/baca stack trace-nya/gi, 'cek datanya pelan-pelan')
+    .replace(
+      /kode yang gampang dibaca tim jauh lebih berharga daripada kode sok ribet/gi,
+      'laporan yang gampang dipahami tim jauh lebih berharga daripada analisis sok ribet'
+    )
+    .replace(/bukan cuma teknis kodenya/gi, 'termasuk angka operasionalnya')
+    .replace(/kendala teknis di sprint/gi, 'kendala di proyek tim')
+    .replace(/alur tiket sprint/gi, 'alur target proyek')
+    .replace(/hambatan sprint/gi, 'hambatan target tim')
+    .replace(/info soal sprint/gi, 'info soal proyek tim')
+    .replace(/proyek sampingan desain & sistem/gi, 'proyek sampingan branding & bisnis')
+    .replace(/Progres coding/gi, 'Progres studi kasus')
+    .replace(/latihan coding/gi, 'latihan olah data & presentasi')
+    .replace(/commit rutin/gi, 'backup file rutin')
+    .replace(/kodenya error/gi, 'laporannya error')
+    .replace(/kode error/gi, 'laporan error')
+    .replace(/cek repo tugas akhirmu/gi, 'cek draf tugas akhirmu')
+    .replace(/Cek Repo/g, 'Cek Draf')
+    .replace(/Pendamping Repo/g, 'Pendamping Tugas Akhir')
+    .replace(/jago debugging/gi, 'jago analisis bisnis & data')
+    .replace(/debugging/gi, 'analisis data')
+    .replace(/anak IT/gi, 'anak Manajemen');
+}
+
+export function getWeeklyAssignmentTitleForSemester(
+  semester: number,
+  majorId: MajorId = 'it'
+): string {
+  const titles =
+    majorId === 'manajemen'
+      ? ACADEMIC_CONFIG.weeklyAssignments.titlesBySemesterManajemen
+      : ACADEMIC_CONFIG.weeklyAssignments.titlesBySemester;
+  const idx = Math.max(0, Math.min(titles.length - 1, semester - 1));
+  return (
+    titles[idx] ||
+    (majorId === 'manajemen'
+      ? 'Tugas Mingguan Manajemen Bisnis'
+      : 'Tugas Mingguan Teknik Informatika')
+  );
+}
+
+export function getThesisStageFromProgress(
+  progress: number
+): 'proposal' | 'implementasi' | 'revisi' | 'siap_sidang' {
+  if (progress >= 90) return 'siap_sidang';
+  if (progress >= 60) return 'revisi';
+  if (progress >= 30) return 'implementasi';
+  return 'proposal';
+}
+
+export function isInsideCampusBuilding(locId: LocationId): boolean {
+  return (
+    locId === 'campus_hallway' ||
+    locId === 'campus_classroom' ||
+    locId === 'campus_lab' ||
+    locId === 'kampus'
+  );
+}
+
+export const NEW_GAME_CAMPUS_SPAWN = { x: 356, y: 368 };
+
+export function getDialogueNode(nodeId?: string | null): DialogueNode | null {
+  if (!nodeId) return null;
+  return DIALOGUE_NODES[nodeId] ?? null;
+}
+export const PROGRESSION = progressionRaw as {
+  dayNames: string[];
+  classDays: number[];
+  classStartHour: number;
+  classEndHour: number;
+  classesToGraduate: number;
+  monthlyParentAllowancePhase1: number;
+  phases: { phase: 1 | 2 | 3; title: string; subtitle: string; goal: string }[];
+  kosTiers: KosTierConfig[];
+  bedUpgrades: RoomUpgradeConfig[];
+  laptopUpgrades: RoomUpgradeConfig[];
+  jobs: JobConfig[];
+  shopItems: ShopItem[];
+};
+
+const SAVE_KEY = 'simulasi_anak_kos_save_v1';
+
+export function formatRupiah(amount: number): string {
+  return `Rp${Math.round(amount).toLocaleString('id-ID')}`;
+}
+
+export function formatClock(state: Pick<GameState, 'month' | 'dayOfWeek' | 'hour' | 'minute'>): string {
+  const day = PROGRESSION.dayNames[(state.dayOfWeek - 1) % 7] || 'Sen';
+  const hh = String(state.hour).padStart(2, '0');
+  const mm = String(state.minute).padStart(2, '0');
+  return `Bln ${state.month} • ${day} • ${hh}:${mm}`;
+}
+
+export function getAffinityLevel(score: number): AffinityLevel {
+  if (score >= 70) return 'Akrab';
+  if (score >= 30) return 'Teman';
+  return 'Kenalan';
+}
+
+export function getNpcById(id: string): NpcConfig | undefined {
+  return NPCS.find((n) => n.id === id);
+}
+
+export function getNpcActiveSlot(npc: NpcConfig, hour: number, dayOfWeek: number) {
+  // Check day-specific slots first (e.g., Arfi weekend at Kafe)
+  const dayMatch = npc.schedule.find(
+    (s) => s.days && s.days.includes(dayOfWeek) && hour >= s.startHour && hour <= s.endHour
+  );
+  if (dayMatch) return dayMatch;
+  // Otherwise general schedule slot
+  return (
+    npc.schedule.find((s) => !s.days && hour >= s.startHour && hour <= s.endHour) ||
+    null
+  );
+}
+
+export const MAX_AFFINITY_GAINS_PER_DAY = 2;
+
+export function getNpcsInLocation(
+  location: LocationId,
+  hour: number,
+  dayOfWeek: number,
+  state?: Pick<GameState, 'storyFlags' | 'appearance' | 'totalDaysPlayed' | 'phase'>
+) {
+  const day1BuddyInCampus =
+    Boolean(state?.storyFlags?.intro_buddy_campus_done) &&
+    (state?.totalDaysPlayed ?? 1) === 1 &&
+    hour >= 7 &&
+    hour <= 15;
+  const buddyId = state?.appearance?.gender === 'cewek' ? 'lia' : 'rendi';
+
+  const classroomCfg = CAMPUS_INTERIOR_CONFIG.campus_classroom;
+  const fallbackClassroomSpots = [
+    { relX: 312, relY: 432, dir: 'down_left' as const },
+    { relX: 162, relY: 572, dir: 'up_right' as const },
+    { relX: 434, relY: 534, dir: 'up_left' as const },
+  ];
+  let fallbackClassroomIdx = 0;
+  const resolveClassroomNpcPos = (npcId: string) => {
+    const anchor =
+      classroomCfg.npcAnchorsRel[npcId] ||
+      fallbackClassroomSpots[fallbackClassroomIdx++ % fallbackClassroomSpots.length];
+    const pt = resolveCampusWorldPoint(classroomCfg, anchor.relX, anchor.relY);
+    return { x: pt.x, y: pt.y, dir: anchor.dir };
+  };
+
+  const result = NPCS.map((npc) => {
+    if (npc.minPhase && (state?.phase ?? 1) < npc.minPhase) {
+      return null;
+    }
+    if (day1BuddyInCampus && npc.id === buddyId) {
+      if (location === 'kampus' || location === 'campus_classroom') {
+        const pos =
+          location === 'campus_classroom'
+            ? resolveClassroomNpcPos(npc.id)
+            : { x: 148, y: 526, dir: 'up_right' as const };
+        return {
+          npc,
+          slot: {
+            startHour: 7,
+            endHour: 15,
+            location,
+            x: pos.x,
+            y: pos.y,
+            dir: pos.dir,
+            activity: 'Menunggu kuliah dimulai di ruang kelas',
+          },
+        };
+      }
+      return null;
+    }
+    const slot = getNpcActiveSlot(npc, hour, dayOfWeek);
+    if (location === 'campus_classroom') {
+      // Pak Bambang follows schedule in campus_classroom with always-talkable fallback for testing
+      if (npc.id === 'pak_bambang') {
+        const pos = resolveClassroomNpcPos('pak_bambang');
+        return {
+          npc,
+          slot: {
+            startHour: 0,
+            endHour: 23,
+            location: 'campus_classroom' as LocationId,
+            x: pos.x,
+            y: pos.y,
+            dir: pos.dir,
+            activity: slot?.activity || 'Menyiapkan materi kuliah & bimbingan',
+          },
+        };
+      }
+      if (!slot || slot.location !== 'kampus') return null;
+      const pos = resolveClassroomNpcPos(npc.id);
+      return {
+        npc,
+        slot: {
+          ...slot,
+          location: 'campus_classroom' as LocationId,
+          x: pos.x,
+          y: pos.y,
+          dir: pos.dir,
+        },
+      };
+    }
+    if (!slot || slot.location !== location) return null;
+    return { npc, slot };
+  }).filter(
+    (item): item is { npc: NpcConfig; slot: NonNullable<ReturnType<typeof getNpcActiveSlot>> } =>
+      item !== null
+  );
+
+  return result;
+}
+
+export function createInitialGameState(
+  playerName = 'Budi',
+  appearance?: CharacterAppearance,
+  majorId: MajorId = 'it'
+): GameState {
+  const defaultAppearance: CharacterAppearance = normalizePlayerAppearance(
+    appearance || {
+      gender: 'cowok',
+      skinTone: 'kuning_langsat',
+      hairStyle: 'kasual_acak',
+      hairColor: '#5A3E2B',
+      outfit: 'hoodie_biru',
+      outfitColor: '#87A6BD',
+      pantsColor: '#4B5B6E',
+      accessory: 'none',
+      useCustomSprite: false,
+    }
+  );
+
+  const affinity: Record<string, number> = {};
+  NPCS.forEach((n) => {
+    affinity[n.id] = 0;
+  });
+
+  const cloneFurn = (locId: 'kos_tier1' | 'kos_tier2' | 'kos_tier3') =>
+    LOCATIONS[locId].defaultFurniture.map((f) => ({ ...f, footprint: f.footprint ? { ...f.footprint } : undefined }));
+
+  const initialMessages: WasapMessage[] = [
+    {
+      id: 'msg_ayah_opening',
+      npcId: 'ayah',
+      sender: 'npc',
+      text: PHONE_TUTORIAL_CONFIG.ayahMessageText,
+      timestamp: 'Bln 1 • Sen • 07:00',
+      unread: true,
+      emergency: true,
+      quickReplies: [
+        {
+          label: PHONE_TUTORIAL_CONFIG.ayahQuickReplyLabel,
+          replyText: PHONE_TUTORIAL_CONFIG.ayahQuickReplyText,
+          npcFollowUp: PHONE_TUTORIAL_CONFIG.ayahFollowUp,
+        },
+      ],
+    },
+  ];
+
+  return {
+    started: false,
+    hasSeenIntro: false,
+    hasCompletedPhoneTutorial: false,
+    metNpcs: [],
+    storyFlags: {},
+    activeObjective: null,
+    pendingStoryEventId: null,
+    cg2MessageDispatched: false,
+    lastStoryEventDay: undefined,
+    familyAllowanceOverrideCycles: 0,
+    hospitalDebtRemaining: 0,
+    hospitalInstallmentAmount: 0,
+    familySupportActive: false,
+    playerName,
+    appearance: defaultAppearance,
+    month: 1,
+    dayOfWeek: 1,
+    hour: 7,
+    minute: 0,
+    money: 400000,
+    energy: 92,
+    hunger: 85,
+    mood: 84,
+    internetQuota: 80,
+    electricityToken: 80,
+    phase: 1,
+    kosTier: 1,
+    location: 'area_kampus',
+    majorId,
+    major: getMajorLabel(majorId),
+    classesAttended: 0,
+    classesNeededToGraduate: TOTAL_CLASSES_TO_GRADUATE,
+    grades: [],
+    ipk: 0,
+    graduationTitle: '',
+    graduated: false,
+    careerLevel: 1,
+    careerYear: 1,
+    careerQuarter: 1,
+    careerTotalShifts: 0,
+    careerKpiAvg: 0,
+    weeklyWorkDays: 0,
+    weeklyPendingSalary: 0,
+    weeklyKpiScores: [],
+    fridayPaidWeekKey: '',
+    careerPaydaysCount: 0,
+    currentJobId: null,
+    partnerArfiActive: false,
+    partnerGustavoActive: false,
+    rentOverdueDays: 0,
+    attendedClassToday: false,
+    workedToday: false,
+    workedJobIdsToday: [],
+    prayedToday: false,
+    talkedToday: {},
+    giftedToday: {},
+    affinityGainsToday: {},
+    dailyGoals: generateDailyGoals(1, 1, false, 1, majorId),
+    dailyAllClaimedBonus: false,
+    pendingKosEventId: null,
+    activeKosEventBadge: null,
+    kosEventTriggeredToday: false,
+    seenKosEventIds: [],
+    affinity,
+    partnerNpcId: null,
+    datingDays: 0,
+    lastDateDay: 0,
+    inventory: {
+      kopi_sachet: 1,
+      cemilan_gorengan: 1,
+    },
+    ownedOutfits: [...STARTER_PAPER_DOLL_OUTFIT_IDS],
+    ownedFurnitureTypes: [],
+    bedLevel: 1,
+    laptopLevel: 0,
+    weeklyAssignmentTitle: getWeeklyAssignmentTitleForSemester(1, majorId),
+    weeklyAssignmentProgress: 0,
+    weeklyAssignmentSemester: 1,
+    weeklyAssignmentCompleted: false,
+    weeklyAssignmentWeekKey: 'm1',
+    campusWarningShownDay: 0,
+    lastBilledSemester: 1,
+    uktDueAmount: 0,
+    uktOverdueCycles: 0,
+    scholarshipDiscountActive: false,
+    thesisStage: 'locked',
+    thesisProgress: 0,
+    hasSeenThesisLateNightCg: false,
+    academicWarnings: 0,
+    academicWarningReason: null,
+    droppedOut: false,
+    nonDegreeTrack: false,
+    hasReachedEnding: false,
+    endingId: null,
+    endlessMode: false,
+    roomFurniture: {
+      kos_tier1: cloneFurn('kos_tier1'),
+      kos_tier2: cloneFurn('kos_tier2'),
+      kos_tier3: cloneFurn('kos_tier3'),
+    },
+    messages: initialMessages,
+    totalDaysPlayed: 1,
+  };
+}
+
+export interface ToastNotice {
+  id: number;
+  text: string;
+  tone: 'info' | 'success' | 'warning';
+}
+
+type Listener = () => void;
+
+class GameStore {
+  public state: GameState;
+  public activeInteraction: ActiveInteraction | null = null;
+  public decorMode = false;
+  public storyBusy = false;
+  public worldInputLocked = false;
+  public inputCooldownUntilMs = 0;
+  public toasts: ToastNotice[] = [];
+  public pendingSpawn: { x: number; y: number } | null = null;
+
+  private listeners = new Set<Listener>();
+  private sceneSyncListeners = new Set<(reason: string) => void>();
+  private toastSeq = 1;
+  private hungerDrainAccum = 0;
+  private energyDrainAccum = 0;
+  private moodDrainAccum = 0;
+  private unsavedMinutes = 0;
+  private warnedLowHunger = false;
+  private warnedLowEnergy = false;
+  private warnedLowMood = false;
+  private curfewWarnedDay = -1;
+  private lastPortalTravelMs = 0;
+  private isHandlingCollapse = false;
+
+  constructor() {
+    this.state = this.loadFromStorage() || createInitialGameState();
+  }
+
+  private resetRealtimeAccumulators() {
+    this.hungerDrainAccum = 0;
+    this.energyDrainAccum = 0;
+    this.moodDrainAccum = 0;
+    this.unsavedMinutes = 0;
+    this.warnedLowHunger = this.state.hunger <= 15;
+    this.warnedLowEnergy = this.state.energy <= 15;
+    this.warnedLowMood = this.state.mood <= 15;
+    this.curfewWarnedDay = -1;
+  }
+
+  public hasSavedGame(): boolean {
+    return SaveManager.hasSave();
+  }
+
+  public clearSave() {
+    SaveManager.clearSave();
+  }
+
+  private loadFromStorage(): GameState | null {
+    try {
+      const parsed = SaveManager.loadGame();
+      if (!parsed || !parsed.appearance || !parsed.roomFurniture) return null;
+
+      // Keep player-purchased decor items while refreshing built-in room hotspots to match illustrated interiors
+      (['kos_tier1', 'kos_tier2', 'kos_tier3'] as const).forEach((roomKey) => {
+        const savedList = parsed.roomFurniture[roomKey] || [];
+        const boughtItems = savedList.filter((f) => f.uid.startsWith('bought_'));
+        const freshBuiltins = LOCATIONS[roomKey].defaultFurniture.map((f) => ({
+          ...f,
+          footprint: f.footprint ? { ...f.footprint } : undefined,
+        }));
+        parsed.roomFurniture[roomKey] = [...freshBuiltins, ...boughtItems];
+      });
+
+      if (!parsed.bedLevel) parsed.bedLevel = 1;
+      if (typeof parsed.laptopLevel !== 'number' || parsed.laptopLevel < 0 || parsed.laptopLevel > 3) {
+        parsed.laptopLevel = 1;
+      }
+      // Migrate appearance & starter outfits cleanly to the 3-layer Paper Doll economy
+      parsed.appearance = normalizePlayerAppearance(parsed.appearance);
+      const validSavedOutfits = (parsed.ownedOutfits || []).filter((id) =>
+        STARTER_PAPER_DOLL_OUTFIT_IDS.includes(id as (typeof STARTER_PAPER_DOLL_OUTFIT_IDS)[number]) ||
+        PROGRESSION.shopItems.some((s) => s.outfitId === id)
+      );
+      const mergedOutfits = new Set<OutfitId>([
+        ...STARTER_PAPER_DOLL_OUTFIT_IDS,
+        ...validSavedOutfits,
+        parsed.appearance.outfit,
+      ]);
+      parsed.ownedOutfits = Array.from(mergedOutfits);
+
+      // Migrate daily checklist & kos life events cleanly for existing saves
+      const migratedMajorId: MajorId = parsed.majorId === 'manajemen' ? 'manajemen' : 'it';
+      if (!Array.isArray(parsed.dailyGoals) || parsed.dailyGoals.length === 0) {
+        parsed.dailyGoals = generateDailyGoals(
+          parsed.totalDaysPlayed || 1,
+          parsed.dayOfWeek || 1,
+          Boolean(parsed.graduated),
+          parsed.phase || 1,
+          migratedMajorId
+        );
+      } else if (migratedMajorId === 'manajemen') {
+        parsed.dailyGoals = parsed.dailyGoals.map((g) => ({
+          ...g,
+          title: formatTextForMajor(g.title, migratedMajorId),
+          hint: formatTextForMajor(g.hint, migratedMajorId),
+        }));
+      }
+      parsed.dailyAllClaimedBonus = Boolean(parsed.dailyAllClaimedBonus);
+      parsed.pendingKosEventId = null;
+      parsed.activeKosEventBadge = null;
+      parsed.kosEventTriggeredToday = Boolean(parsed.kosEventTriggeredToday);
+      parsed.seenKosEventIds = Array.isArray(parsed.seenKosEventIds) ? parsed.seenKosEventIds : [];
+
+      // Migrate academic major, 8-semester structure & IPK history cleanly for existing saves
+      parsed.major = PLAYER_MAJOR;
+      parsed.classesNeededToGraduate = TOTAL_CLASSES_TO_GRADUATE;
+      parsed.grades = Array.isArray(parsed.grades)
+        ? parsed.grades.filter((g) => typeof g === 'number' && !Number.isNaN(g))
+        : [];
+      parsed.ipk =
+        typeof parsed.ipk === 'number' && !Number.isNaN(parsed.ipk)
+          ? Number(parsed.ipk.toFixed(2))
+          : calculateIpk(parsed.grades);
+      parsed.graduationTitle =
+        typeof parsed.graduationTitle === 'string'
+          ? parsed.graduationTitle
+          : parsed.graduated
+            ? getGraduationPredicate(parsed.ipk).title
+            : '';
+
+      // Migrate post-graduation Career & Friday Payday fields
+      parsed.careerLevel =
+        typeof parsed.careerLevel === 'number' && parsed.careerLevel >= 1 ? parsed.careerLevel : 1;
+      parsed.careerYear =
+        typeof parsed.careerYear === 'number' && parsed.careerYear >= 1 ? parsed.careerYear : 1;
+      parsed.careerQuarter =
+        typeof parsed.careerQuarter === 'number' && parsed.careerQuarter >= 1
+          ? parsed.careerQuarter
+          : 1;
+      parsed.careerTotalShifts =
+        typeof parsed.careerTotalShifts === 'number' ? parsed.careerTotalShifts : 0;
+      parsed.careerKpiAvg = typeof parsed.careerKpiAvg === 'number' ? parsed.careerKpiAvg : 0;
+      parsed.weeklyWorkDays = typeof parsed.weeklyWorkDays === 'number' ? parsed.weeklyWorkDays : 0;
+      parsed.weeklyPendingSalary =
+        typeof parsed.weeklyPendingSalary === 'number' ? parsed.weeklyPendingSalary : 0;
+      parsed.weeklyKpiScores = Array.isArray(parsed.weeklyKpiScores) ? parsed.weeklyKpiScores : [];
+      parsed.fridayPaidWeekKey =
+        typeof parsed.fridayPaidWeekKey === 'string' ? parsed.fridayPaidWeekKey : '';
+
+      // Migrate periodic bills & narrative/tutorial flags safely for old saves
+      parsed.hasSeenIntro =
+        typeof parsed.hasSeenIntro === 'boolean'
+          ? parsed.hasSeenIntro
+          : Boolean(parsed.started);
+      const legacyObsoleteMsgIds = new Set([
+        'msg_welcome_retno',
+        'msg_welcome_rendi',
+        'msg_welcome_bambang',
+      ]);
+      if (Array.isArray(parsed.messages)) {
+        parsed.messages = parsed.messages.filter((m) => !legacyObsoleteMsgIds.has(m.id));
+      }
+
+      const hadTutorialField = typeof parsed.hasCompletedPhoneTutorial === 'boolean';
+      const wasLegacyPastStart = Boolean(
+        (parsed.totalDaysPlayed || 1) > 1 ||
+          (parsed.hour || 7) > 7 ||
+          (parsed.classesAttended || 0) > 0 ||
+          (!hadTutorialField && parsed.location !== 'area_kampus')
+      );
+      parsed.hasCompletedPhoneTutorial = hadTutorialField
+        ? parsed.hasCompletedPhoneTutorial
+        : Boolean(
+            parsed.hasSeenIntro ||
+              wasLegacyPastStart ||
+              parsed.location !== 'area_kampus'
+          );
+      parsed.metNpcs = Array.isArray(parsed.metNpcs) ? parsed.metNpcs : [];
+      parsed.affinityGainsToday =
+        parsed.affinityGainsToday && typeof parsed.affinityGainsToday === 'object'
+          ? parsed.affinityGainsToday
+          : {};
+      parsed.storyFlags =
+        parsed.storyFlags && typeof parsed.storyFlags === 'object' ? parsed.storyFlags : {};
+      parsed.partnerNpcId =
+        typeof parsed.partnerNpcId === 'string' && parsed.partnerNpcId.length > 0
+          ? parsed.partnerNpcId
+          : null;
+      parsed.datingDays = typeof parsed.datingDays === 'number' ? parsed.datingDays : 0;
+      parsed.lastDateDay = typeof parsed.lastDateDay === 'number' ? parsed.lastDateDay : 0;
+      parsed.majorId = parsed.majorId === 'manajemen' ? 'manajemen' : 'it';
+      parsed.major = getMajorLabel(parsed.majorId);
+      const curAcad = getAcademicProgress(parsed.classesAttended || 0);
+      parsed.weeklyAssignmentSemester =
+        typeof parsed.weeklyAssignmentSemester === 'number'
+          ? parsed.weeklyAssignmentSemester
+          : curAcad.currentSemester;
+      parsed.weeklyAssignmentTitle =
+        typeof parsed.weeklyAssignmentTitle === 'string'
+          ? parsed.weeklyAssignmentTitle
+          : parsed.graduated || parsed.nonDegreeTrack
+            ? null
+            : getWeeklyAssignmentTitleForSemester(curAcad.currentSemester, parsed.majorId);
+      parsed.weeklyAssignmentProgress =
+        typeof parsed.weeklyAssignmentProgress === 'number' ? parsed.weeklyAssignmentProgress : 0;
+      parsed.weeklyAssignmentCompleted = Boolean(parsed.weeklyAssignmentCompleted);
+      parsed.weeklyAssignmentWeekKey =
+        typeof parsed.weeklyAssignmentWeekKey === 'string'
+          ? parsed.weeklyAssignmentWeekKey
+          : `m${parsed.month || 1}`;
+      parsed.campusWarningShownDay =
+        typeof parsed.campusWarningShownDay === 'number' ? parsed.campusWarningShownDay : 0;
+      parsed.lastBilledSemester =
+        typeof parsed.lastBilledSemester === 'number'
+          ? parsed.lastBilledSemester
+          : Math.max(1, curAcad.currentSemester);
+      parsed.uktDueAmount = typeof parsed.uktDueAmount === 'number' ? parsed.uktDueAmount : 0;
+      parsed.uktOverdueCycles =
+        typeof parsed.uktOverdueCycles === 'number' ? parsed.uktOverdueCycles : 0;
+      parsed.scholarshipDiscountActive = Boolean(parsed.scholarshipDiscountActive);
+      parsed.thesisProgress = typeof parsed.thesisProgress === 'number' ? parsed.thesisProgress : 0;
+      parsed.thesisStage =
+        parsed.thesisStage ||
+        (parsed.graduated
+          ? 'selesai'
+          : (parsed.classesAttended || 0) >= ACADEMIC_CONFIG.thesis.unlockAtClassesAttended
+            ? getThesisStageFromProgress(parsed.thesisProgress)
+            : 'locked');
+      parsed.hasSeenThesisLateNightCg = Boolean(
+        parsed.hasSeenThesisLateNightCg || parsed.storyFlags?.seen_cg4b_thesis_late_night
+      );
+      parsed.academicWarnings =
+        typeof parsed.academicWarnings === 'number' ? parsed.academicWarnings : 0;
+      parsed.academicWarningReason =
+        typeof parsed.academicWarningReason === 'string' ? parsed.academicWarningReason : null;
+      parsed.droppedOut = Boolean(parsed.droppedOut);
+      parsed.nonDegreeTrack = Boolean(parsed.nonDegreeTrack);
+      parsed.hasReachedEnding = Boolean(parsed.hasReachedEnding);
+      parsed.endingId = typeof parsed.endingId === 'string' ? parsed.endingId : null;
+      parsed.endlessMode = Boolean(parsed.endlessMode);
+      if (wasLegacyPastStart && parsed.storyFlags.intro_retno_done === undefined) {
+        parsed.storyFlags.intro_retno_done = true;
+        parsed.storyFlags.intro_room_briefing_done = true;
+        parsed.storyFlags.intro_buddy_campus_done = true;
+      }
+      parsed.activeObjective =
+        typeof parsed.activeObjective === 'string' ? parsed.activeObjective : null;
+      parsed.pendingStoryEventId =
+        parsed.pendingStoryEventId === 'cg2' ||
+        parsed.pendingStoryEventId === 'cg3' ||
+        parsed.pendingStoryEventId === 'cg5'
+          ? parsed.pendingStoryEventId
+          : null;
+      parsed.cg2MessageDispatched = Boolean(parsed.cg2MessageDispatched);
+      parsed.lastStoryEventDay =
+        typeof parsed.lastStoryEventDay === 'number' ? parsed.lastStoryEventDay : undefined;
+      parsed.familyAllowanceOverrideCycles =
+        typeof parsed.familyAllowanceOverrideCycles === 'number'
+          ? Math.max(0, Math.floor(parsed.familyAllowanceOverrideCycles))
+          : 0;
+      parsed.hospitalDebtRemaining =
+        typeof parsed.hospitalDebtRemaining === 'number'
+          ? Math.max(0, Math.round(parsed.hospitalDebtRemaining))
+          : 0;
+      parsed.hospitalInstallmentAmount =
+        typeof parsed.hospitalInstallmentAmount === 'number'
+          ? Math.max(0, Math.round(parsed.hospitalInstallmentAmount))
+          : 0;
+      parsed.familySupportActive = Boolean(parsed.familySupportActive);
+      parsed.internetQuota =
+        typeof parsed.internetQuota === 'number' && !Number.isNaN(parsed.internetQuota)
+          ? Math.max(0, Math.min(100, Math.round(parsed.internetQuota)))
+          : 80;
+      parsed.electricityToken = hasIncludedElectricity(parsed.kosTier || 1)
+        ? 100
+        : typeof parsed.electricityToken === 'number' && !Number.isNaN(parsed.electricityToken)
+          ? Math.max(0, Math.min(100, Math.round(parsed.electricityToken)))
+          : 80;
+      parsed.careerPaydaysCount =
+        typeof parsed.careerPaydaysCount === 'number' ? parsed.careerPaydaysCount : 0;
+      parsed.workedJobIdsToday = Array.isArray(parsed.workedJobIdsToday)
+        ? parsed.workedJobIdsToday
+        : parsed.workedToday && parsed.currentJobId
+          ? [parsed.currentJobId]
+          : [];
+
+      return parsed;
+    } catch {
+      return null;
+    }
+  }
+
+  public saveToStorage() {
+    SaveManager.saveGame(this.state);
+  }
+
+  public subscribe(listener: Listener): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  public subscribeScene(listener: (reason: string) => void): () => void {
+    this.sceneSyncListeners.add(listener);
+    return () => this.sceneSyncListeners.delete(listener);
+  }
+
+  private emit(sceneReason?: string) {
+    if (this.checkAndHandleCollapseToKlinik()) {
+      return;
+    }
+    this.saveToStorage();
+    this.listeners.forEach((l) => l());
+    if (sceneReason) {
+      this.sceneSyncListeners.forEach((l) => l(sceneReason));
+    }
+  }
+
+  public notify(text: string, tone: ToastNotice['tone'] = 'info') {
+    const id = this.toastSeq++;
+    const adaptedText = formatTextForMajor(text, this.state.majorId);
+    this.toasts = [...this.toasts.slice(-2), { id, text: adaptedText, tone }];
+    this.listeners.forEach((l) => l());
+    window.setTimeout(() => {
+      this.toasts = this.toasts.filter((t) => t.id !== id);
+      this.listeners.forEach((l) => l());
+    }, 3400);
+  }
+
+  public setActiveInteraction(interaction: ActiveInteraction | null) {
+    const prevId = this.activeInteraction?.id ?? null;
+    const nextId = interaction?.id ?? null;
+    if (prevId === nextId && this.activeInteraction?.label === interaction?.label) return;
+    this.activeInteraction = interaction;
+    this.listeners.forEach((l) => l());
+  }
+
+  public setDecorMode(enabled: boolean) {
+    this.decorMode = enabled;
+    this.emit('decor_mode');
+  }
+
+  public setStoryBusy(busy: boolean) {
+    if (this.storyBusy === busy) return;
+    this.storyBusy = busy;
+    if (busy) {
+      this.activeInteraction = null;
+    }
+    this.listeners.forEach((l) => l());
+  }
+
+  public startNewGame(playerName: string, appearance: CharacterAppearance, majorId: MajorId = 'it') {
+    const fresh = createInitialGameState(playerName.trim() || 'Budi', appearance, majorId);
+    fresh.started = true;
+    fresh.hasSeenIntro = false;
+    fresh.hasCompletedPhoneTutorial = false;
+    fresh.location = 'area_kampus';
+    this.state = fresh;
+    this.decorMode = false;
+    this.pendingSpawn = { ...NEW_GAME_CAMPUS_SPAWN };
+    this.resetRealtimeAccumulators();
+    soundFX.fanfare();
+    this.emit('full_reload');
+  }
+
+  public markIntroSeen() {
+    if (this.state.hasSeenIntro) return;
+    this.state = { ...this.state, hasSeenIntro: true };
+    this.emit();
+  }
+
+  public markGraduationCgSeen() {
+    if (this.state.storyFlags?.seen_cg4a_graduation) return;
+    this.state = {
+      ...this.state,
+      storyFlags: { ...(this.state.storyFlags || {}), seen_cg4a_graduation: true },
+    };
+    this.emit();
+  }
+
+  /**
+   * Central affinity helper with strict daily cap (max 2 gains/day/NPC) and
+   * diminishing return curve (0-29: 100%, 30-69: 70%, 70-100: 50%, min +1).
+   * Prevents any activity or daily reward from bypassing the daily quota.
+   */
+  private applyAffinityDeltaWithCap(
+    affinityMap: Record<string, number>,
+    gainsTodayMap: Record<string, number>,
+    npcId: string,
+    delta: number
+  ): { applied: number; capped: boolean } {
+    if (!npcId || delta === 0) return { applied: 0, capped: false };
+    const prev = affinityMap[npcId] || 0;
+    if (delta < 0) {
+      const next = Math.max(0, Math.min(100, prev + delta));
+      affinityMap[npcId] = next;
+      return { applied: next - prev, capped: false };
+    }
+    const maxPerDay = ACADEMIC_CONFIG.affinityBalance.maxGainsPerDayPerNpc || MAX_AFFINITY_GAINS_PER_DAY;
+    const usedToday = gainsTodayMap[npcId] || 0;
+    if (usedToday >= maxPerDay) {
+      return { applied: 0, capped: true };
+    }
+    const dr = ACADEMIC_CONFIG.affinityBalance.diminishingReturn;
+    const mult = prev >= 70 ? dr['70-100'] : prev >= 30 ? dr['30-69'] : dr['0-29'];
+    const scaledDelta = Math.max(1, Math.round(delta * mult));
+    const next = Math.max(0, Math.min(100, prev + scaledDelta));
+    affinityMap[npcId] = next;
+    gainsTodayMap[npcId] = usedToday + 1;
+    return { applied: next - prev, capped: false };
+  }
+
+  public completePhoneTutorial() {
+    if (this.state.hasCompletedPhoneTutorial) return;
+    const nextMessages = this.state.messages.map((m) =>
+      m.npcId === 'ayah' ? { ...m, unread: false } : m
+    );
+    this.state = {
+      ...this.state,
+      hasCompletedPhoneTutorial: true,
+      messages: nextMessages,
+      activeObjective: PHONE_TUTORIAL_CONFIG.objectiveText,
+    };
+    this.emit();
+  }
+
+  public hasMetNpc(npcId: string): boolean {
+    return (this.state.metNpcs || []).includes(npcId);
+  }
+
+  public markNpcMet(npcId: string) {
+    if (this.hasMetNpc(npcId)) return;
+    const npc = getNpcById(npcId);
+    const nextMet = [...(this.state.metNpcs || []), npcId];
+    const clearingKosObjective =
+      npcId === 'bu_retno' &&
+      this.state.activeObjective === PHONE_TUTORIAL_CONFIG.objectiveText;
+    this.state = {
+      ...this.state,
+      metNpcs: nextMet,
+      activeObjective: clearingKosObjective ? null : this.state.activeObjective,
+    };
+    soundFX.heart();
+    this.notify(
+      clearingKosObjective
+        ? `Kenalan baru: ${npc?.name || npcId}! Tujuan awal tercapai.`
+        : `Kenalan baru: ${npc?.name || npcId}`,
+      'success'
+    );
+    this.emit();
+  }
+
+  public checkDialogueCondition(cond?: DialogueCondition): boolean {
+    if (!cond) return true;
+    const s = this.state;
+    if (cond.minAffinity) {
+      if ((s.affinity[cond.minAffinity.npcId] || 0) < cond.minAffinity.value) return false;
+    }
+    if (cond.minDay !== undefined && s.totalDaysPlayed < cond.minDay) return false;
+    if (cond.minHour !== undefined && s.hour < cond.minHour) return false;
+    if (cond.maxHour !== undefined && s.hour > cond.maxHour) return false;
+    if (cond.requiredFlag && !s.storyFlags?.[cond.requiredFlag]) return false;
+    if (cond.forbiddenFlag && s.storyFlags?.[cond.forbiddenFlag]) return false;
+    if (cond.minMoney !== undefined && s.money < cond.minMoney) return false;
+    if (cond.minEnergy !== undefined && s.energy < cond.minEnergy) return false;
+    return true;
+  }
+
+  public applyDialogueEffect(effect?: DialogueEffect, defaultNpcId?: string) {
+    if (!effect) return;
+    const changes: string[] = [];
+    const nextAffinity = { ...this.state.affinity };
+    const nextGainsToday = { ...(this.state.affinityGainsToday || {}) };
+
+    if (effect.affinityDelta && defaultNpcId) {
+      const npcName = getNpcById(defaultNpcId)?.name || defaultNpcId;
+      const res = this.applyAffinityDeltaWithCap(
+        nextAffinity,
+        nextGainsToday,
+        defaultNpcId,
+        effect.affinityDelta
+      );
+      if (res.capped) {
+        changes.push(`Afinitas ${npcName} maks hari ini (${MAX_AFFINITY_GAINS_PER_DAY}/${MAX_AFFINITY_GAINS_PER_DAY})`);
+      } else if (res.applied !== 0) {
+        changes.push(`${res.applied > 0 ? '+' : ''}${res.applied} Afinitas ${npcName}`);
+      }
+    }
+
+    let nextMoney = this.state.money;
+    if (effect.moneyDelta) {
+      nextMoney = Math.max(0, nextMoney + effect.moneyDelta);
+      changes.push(
+        `${effect.moneyDelta > 0 ? '+' : '-'}${formatRupiah(Math.abs(effect.moneyDelta))}`
+      );
+    }
+
+    let nextEnergy = this.state.energy;
+    if (effect.energyDelta) {
+      nextEnergy = this.clampStat(nextEnergy + effect.energyDelta);
+      changes.push(`${effect.energyDelta > 0 ? '+' : ''}${effect.energyDelta} Energi`);
+    }
+
+    let nextHunger = this.state.hunger;
+    if (effect.hungerDelta) {
+      nextHunger = this.clampStat(nextHunger + effect.hungerDelta);
+      changes.push(`${effect.hungerDelta > 0 ? '+' : ''}${effect.hungerDelta} Lapar`);
+    }
+
+    let nextMood = this.state.mood;
+    if (effect.moodDelta) {
+      nextMood = this.clampStat(nextMood + effect.moodDelta);
+      changes.push(`${effect.moodDelta > 0 ? '+' : ''}${effect.moodDelta} Mood`);
+    }
+
+    let nextIpk = this.state.ipk;
+    if (effect.ipkDelta) {
+      nextIpk = Number(Math.max(0, Math.min(4, nextIpk + effect.ipkDelta)).toFixed(2));
+      changes.push(`${effect.ipkDelta > 0 ? '+' : ''}${effect.ipkDelta.toFixed(2)} IPK`);
+    }
+
+    const nextFlags = { ...(this.state.storyFlags || {}) };
+    if (effect.setFlag) {
+      nextFlags[effect.setFlag] = true;
+    }
+    if (Array.isArray(effect.setFlags)) {
+      effect.setFlags.forEach((flag) => {
+        if (flag) nextFlags[flag] = true;
+      });
+    }
+
+    const nextObjective =
+      effect.setObjective !== undefined ? effect.setObjective : this.state.activeObjective;
+
+    this.state = {
+      ...this.state,
+      affinity: nextAffinity,
+      affinityGainsToday: nextGainsToday,
+      money: nextMoney,
+      energy: nextEnergy,
+      hunger: nextHunger,
+      mood: nextMood,
+      ipk: nextIpk,
+      storyFlags: nextFlags,
+      activeObjective: nextObjective,
+    };
+
+    if (changes.length > 0) {
+      soundFX.heart();
+      this.notify(changes.join(' · '), 'success');
+    }
+    this.emit();
+  }
+
+  public resetPhoneTutorialForDebug() {
+    const legacyIds = new Set(['msg_welcome_retno', 'msg_welcome_rendi', 'msg_welcome_bambang']);
+    const cleaned = this.state.messages.filter((m) => !legacyIds.has(m.id));
+    const hasAyah = cleaned.some((m) => m.npcId === 'ayah');
+    const nextMessages: WasapMessage[] = hasAyah
+      ? cleaned.map((m) => (m.npcId === 'ayah' ? { ...m, unread: true } : m))
+      : [
+          {
+            id: `msg_ayah_debug_${Date.now()}`,
+            npcId: 'ayah',
+            sender: 'npc',
+            text: PHONE_TUTORIAL_CONFIG.ayahMessageText,
+            timestamp: 'Bln 1 • Sen • 07:00',
+            unread: true,
+          },
+          ...cleaned,
+        ];
+    const nextFlags = { ...(this.state.storyFlags || {}) };
+    delete nextFlags.intro_retno_done;
+    delete nextFlags.intro_room_briefing_done;
+    delete nextFlags.intro_buddy_campus_done;
+    this.state = {
+      ...this.state,
+      hasSeenIntro: true,
+      hasCompletedPhoneTutorial: false,
+      activeObjective: null,
+      location: 'area_kampus',
+      storyFlags: nextFlags,
+      messages: nextMessages,
+    };
+    this.pendingSpawn = { ...NEW_GAME_CAMPUS_SPAWN };
+    this.notify('Debug: Tutorial HP & alur pembuka kos direset!', 'info');
+    this.emit('location');
+  }
+
+  public resetMetNpcsForDebug() {
+    this.state = {
+      ...this.state,
+      metNpcs: [],
+    };
+    this.notify('Debug: Status kenalan (metNpcs) direset!', 'info');
+    this.emit();
+  }
+
+  public continueSavedGame() {
+    const loaded = this.loadFromStorage();
+    if (loaded) {
+      loaded.started = true;
+      this.state = loaded;
+      this.decorMode = false;
+      this.resetRealtimeAccumulators();
+      this.evaluateFamilyArcTriggers();
+      this.emit('full_reload');
+    }
+  }
+
+  /**
+   * Computes current monthly (7-day cycle) parent allowance based on Family Story Arc flags.
+   * Replaces silent Phase 2 cutoff with narrative-driven progression:
+   * 220k (initial) -> 120k (after cg2) -> 60k for 2 cycles or 0 (after cg3) -> 0 (graduated).
+   */
+  public getCurrentAllowance(s: GameState = this.state): number {
+    if (s.graduated) return 0;
+    const flags = s.storyFlags || {};
+    if (flags[FAMILY_ARC.cg3.flagDone]) {
+      return (s.familyAllowanceOverrideCycles || 0) > 0 ? FAMILY_ARC.cg3.tempAllowance : 0;
+    }
+    if (flags[FAMILY_ARC.cg2.flagDone]) {
+      return FAMILY_ARC.cg2.newAllowance;
+    }
+    return FAMILY_ARC.settings.baseAllowance;
+  }
+
+  /**
+   * Evaluates Family Story Arc thresholds (cg2 -> cg3 -> cg5) with strict sequential gating
+   * and minDayGapBetweenEvents so legacy saves never chain multiple cutscenes on the same day.
+   */
+  public evaluateFamilyArcTriggers(opts?: {
+    isDayRollover?: boolean;
+    justGraduatedToday?: boolean;
+  }) {
+    const s = this.state;
+    if (!s.started || !s.hasCompletedPhoneTutorial || !s.storyFlags?.intro_buddy_campus_done) {
+      return;
+    }
+    if (s.pendingStoryEventId) return;
+
+    const minGap = FAMILY_ARC.settings.minDayGapBetweenEvents ?? 1;
+    if (
+      typeof s.lastStoryEventDay === 'number' &&
+      s.totalDaysPlayed - s.lastStoryEventDay < minGap
+    ) {
+      return;
+    }
+
+    const flags = s.storyFlags || {};
+
+    // 1. CG2: Ayah berpulang
+    if (!flags[FAMILY_ARC.cg2.flagDone]) {
+      const hitCg2 =
+        s.classesAttended >= FAMILY_ARC.cg2.thresholds.minClasses ||
+        s.totalDaysPlayed >= FAMILY_ARC.cg2.thresholds.minDays;
+      if (hitCg2) {
+        if (!s.cg2MessageDispatched) {
+          const urgentMsg: WasapMessage = {
+            id: `msg_ibu_cg2_urgent_${Date.now()}`,
+            npcId: 'ibu',
+            sender: 'npc',
+            text: FAMILY_ARC.cg2.urgentMessage.text,
+            timestamp: formatClock(s),
+            unread: true,
+            emergency: true,
+            quickReplies: FAMILY_ARC.cg2.urgentMessage.quickReplies,
+          };
+          this.state = {
+            ...this.state,
+            cg2MessageDispatched: true,
+            activeObjective: this.state.activeObjective || FAMILY_ARC.cg2.urgentObjective,
+            messages: [urgentMsg, ...this.state.messages].slice(0, 45),
+          };
+          soundFX.chat();
+          this.notify('Pesan mendesak masuk dari Ibu di HP!', 'warning');
+          this.emit();
+        } else if (opts?.isDayRollover) {
+          // Player rolled over to the next day without opening the urgent message -> queue CG2
+          this.state = { ...this.state, pendingStoryEventId: 'cg2' };
+          this.emit();
+        }
+      }
+      return;
+    }
+
+    // 2. CG3: Dilema finansial Ibu (mesin jahit malam)
+    if (!flags[FAMILY_ARC.cg3.flagDone]) {
+      const hitCg3 =
+        s.classesAttended >= FAMILY_ARC.cg3.thresholds.minClasses ||
+        s.totalDaysPlayed >= FAMILY_ARC.cg3.thresholds.minDays;
+      if (hitCg3) {
+        this.state = { ...this.state, pendingStoryEventId: 'cg3' };
+        this.emit();
+      }
+      return;
+    }
+
+    // 3. CG5: Krisis kesehatan Ibu di RS (never on same day as graduation meeting 64 / cg4a)
+    if (!flags[FAMILY_ARC.cg5.flagDone]) {
+      if (opts?.justGraduatedToday) return;
+      const avoidGrad = FAMILY_ARC.cg5.thresholds.avoidGraduationClasses ?? 64;
+      if (s.classesAttended === avoidGrad && !flags.seen_cg4a_graduation) return;
+      const hitCg5 =
+        s.classesAttended >= FAMILY_ARC.cg5.thresholds.minClasses ||
+        s.phase >= FAMILY_ARC.cg5.thresholds.minPhase ||
+        s.totalDaysPlayed >= FAMILY_ARC.cg5.thresholds.minDays;
+      if (hitCg5) {
+        this.state = { ...this.state, pendingStoryEventId: 'cg5' };
+        this.emit();
+      }
+    }
+  }
+
+  /**
+   * Called when SmartphoneModal closes. If Ibu's urgent CG2 message was read, queue CG2 now!
+   */
+  public onPhoneClosed() {
+    const s = this.state;
+    if (
+      s.cg2MessageDispatched &&
+      !s.storyFlags?.[FAMILY_ARC.cg2.flagDone] &&
+      !s.pendingStoryEventId
+    ) {
+      const hasUnreadIbu = s.messages.some((m) => m.npcId === 'ibu' && m.unread);
+      if (!hasUnreadIbu) {
+        this.state = { ...this.state, pendingStoryEventId: 'cg2' };
+        this.emit();
+      }
+    }
+  }
+
+  public clearPendingStoryEvent() {
+    if (!this.state.pendingStoryEventId) return;
+    this.state = { ...this.state, pendingStoryEventId: null };
+    this.emit();
+  }
+
+  public completeFamilyCg2() {
+    if (this.state.storyFlags?.[FAMILY_ARC.cg2.flagDone]) {
+      this.clearPendingStoryEvent();
+      return;
+    }
+    const followMsg: WasapMessage = {
+      id: `msg_ibu_cg2_after_${Date.now()}`,
+      npcId: 'ibu',
+      sender: 'npc',
+      text: FAMILY_ARC.cg2.followUpMessage.text,
+      timestamp: formatClock(this.state),
+      unread: true,
+      emergency: true,
+      quickReplies: FAMILY_ARC.cg2.followUpMessage.quickReplies,
+    };
+    const nextObjective =
+      this.state.activeObjective === FAMILY_ARC.cg2.urgentObjective
+        ? null
+        : this.state.activeObjective;
+
+    this.state = {
+      ...this.state,
+      pendingStoryEventId: null,
+      cg2MessageDispatched: true,
+      lastStoryEventDay: this.state.totalDaysPlayed,
+      activeObjective: nextObjective,
+      mood: this.clampStat(this.state.mood + FAMILY_ARC.cg2.moodDelta),
+      energy: this.clampStat(Math.max(5, this.state.energy + FAMILY_ARC.cg2.energyDelta)),
+      storyFlags: {
+        ...(this.state.storyFlags || {}),
+        [FAMILY_ARC.cg2.flagDone]: true,
+      },
+      messages: [followMsg, ...this.state.messages].slice(0, 45),
+    };
+    this.notify(
+      `Kiriman keluarga kini ${formatRupiah(FAMILY_ARC.cg2.newAllowance)}/siklus. Tetap kuat demi Ibu.`,
+      'info'
+    );
+    this.emit();
+  }
+
+  public prepareFamilyCg3() {
+    const preMsg: WasapMessage = {
+      id: `msg_ibu_cg3_pre_${Date.now()}`,
+      npcId: 'ibu',
+      sender: 'npc',
+      text: FAMILY_ARC.cg3.preMessage.text,
+      timestamp: formatClock(this.state),
+      unread: false,
+      emergency: true,
+      quickReplies: FAMILY_ARC.cg3.preMessage.quickReplies,
+    };
+    this.state = {
+      ...this.state,
+      pendingStoryEventId: null,
+      messages: [preMsg, ...this.state.messages].slice(0, 45),
+    };
+    this.emit();
+  }
+
+  public resolveFamilyCg3Choice(choice: 'send_help' | 'temp_help' | 'self_reliant') {
+    let nextMoney = this.state.money;
+    let nextMood = this.state.mood;
+    let nextEnergy = this.state.energy;
+    let nextOverrideCycles = 0;
+    let nextSupportActive = Boolean(this.state.familySupportActive);
+    let nextObjective = this.state.activeObjective;
+    let replyText = FAMILY_ARC.cg3.replySelfReliant;
+    let toastText = 'Kiriman Ibu dihentikan. Saatnya mandiri!';
+
+    if (choice === 'send_help' && nextMoney >= FAMILY_ARC.cg3.sendHelpAmount) {
+      nextMoney -= FAMILY_ARC.cg3.sendHelpAmount;
+      nextMood = this.clampStat(nextMood + FAMILY_ARC.cg3.sendHelpMoodDelta);
+      nextSupportActive = true;
+      replyText = FAMILY_ARC.cg3.replySendHelp;
+      toastText = `Kirim bantu Ibu ${formatRupiah(FAMILY_ARC.cg3.sendHelpAmount)} · Kiriman Rp0 · Mood +${FAMILY_ARC.cg3.sendHelpMoodDelta}`;
+      soundFX.heart();
+    } else if (choice === 'temp_help') {
+      nextOverrideCycles = FAMILY_ARC.cg3.tempAllowanceCycles;
+      nextMood = this.clampStat(nextMood + FAMILY_ARC.cg3.tempHelpMoodDelta);
+      replyText = FAMILY_ARC.cg3.replyTempHelp;
+      toastText = `Bantuan sementara ${formatRupiah(FAMILY_ARC.cg3.tempAllowance)} untuk ${FAMILY_ARC.cg3.tempAllowanceCycles} siklus · Mood ${FAMILY_ARC.cg3.tempHelpMoodDelta}`;
+    } else {
+      nextEnergy = this.clampStat(Math.max(5, nextEnergy + FAMILY_ARC.cg3.selfReliantEnergyDelta));
+      nextObjective = nextObjective || FAMILY_ARC.cg3.selfReliantObjective;
+      replyText = FAMILY_ARC.cg3.replySelfReliant;
+      toastText = `Kiriman dihentikan (Rp0) · Energi ${FAMILY_ARC.cg3.selfReliantEnergyDelta}`;
+    }
+
+    const ibuReply: WasapMessage = {
+      id: `msg_ibu_cg3_reply_${Date.now()}`,
+      npcId: 'ibu',
+      sender: 'npc',
+      text: replyText,
+      timestamp: formatClock(this.state),
+      unread: true,
+      emergency: true,
+    };
+
+    this.state = {
+      ...this.state,
+      money: nextMoney,
+      mood: nextMood,
+      energy: nextEnergy,
+      familyAllowanceOverrideCycles: nextOverrideCycles,
+      familySupportActive: nextSupportActive,
+      activeObjective: nextObjective,
+      lastStoryEventDay: this.state.totalDaysPlayed,
+      storyFlags: {
+        ...(this.state.storyFlags || {}),
+        [FAMILY_ARC.cg3.flagDone]: true,
+        [FAMILY_ARC.cg3.flagReflection]: true,
+      },
+      messages: [ibuReply, ...this.state.messages].slice(0, 45),
+    };
+    this.notify(toastText, choice === 'send_help' ? 'success' : 'info');
+    this.emit();
+  }
+
+  public prepareFamilyCg5() {
+    const emergencyMsg: WasapMessage = {
+      id: `msg_ibu_cg5_emerg_${Date.now()}`,
+      npcId: 'ibu',
+      sender: 'npc',
+      text: FAMILY_ARC.cg5.emergencyMessage.text,
+      timestamp: formatClock(this.state),
+      unread: false,
+      emergency: true,
+      quickReplies: FAMILY_ARC.cg5.emergencyMessage.quickReplies,
+    };
+    this.state = {
+      ...this.state,
+      pendingStoryEventId: null,
+      messages: [emergencyMsg, ...this.state.messages].slice(0, 45),
+    };
+    this.emit();
+  }
+
+  public resolveFamilyCg5Choice(choice: 'pay_full' | 'installment' | 'partial') {
+    let nextMoney = this.state.money;
+    let nextMood = this.state.mood;
+    let nextDebt = 0;
+    let nextInst = 0;
+    let recovered = false;
+    let replyText = FAMILY_ARC.cg5.replyInstallment;
+    let toastText = '';
+
+    if (choice === 'pay_full' && nextMoney >= FAMILY_ARC.cg5.totalBill) {
+      nextMoney -= FAMILY_ARC.cg5.totalBill;
+      nextMood = this.clampStat(nextMood + FAMILY_ARC.cg5.fullPayMoodDelta);
+      recovered = true;
+      replyText = FAMILY_ARC.cg5.replyPaidFull;
+      toastText = `Biaya RS Ibu lunas (${formatRupiah(FAMILY_ARC.cg5.totalBill)})! Mood +${FAMILY_ARC.cg5.fullPayMoodDelta}`;
+      soundFX.fanfare();
+    } else if (choice === 'partial' && nextMoney >= FAMILY_ARC.cg5.partialDownPayment) {
+      nextMoney -= FAMILY_ARC.cg5.partialDownPayment;
+      nextDebt = FAMILY_ARC.cg5.partialRemainingDebt;
+      nextInst = FAMILY_ARC.cg5.partialInstallmentAmount;
+      replyText = FAMILY_ARC.cg5.replyPartial;
+      toastText = `DP RS ${formatRupiah(FAMILY_ARC.cg5.partialDownPayment)} dibayar · Sisa cicilan ${formatRupiah(nextDebt)}`;
+      soundFX.coin();
+    } else {
+      nextDebt = FAMILY_ARC.cg5.installmentTotal;
+      nextInst = FAMILY_ARC.cg5.installmentAmount;
+      replyText = FAMILY_ARC.cg5.replyInstallment;
+      toastText = `Cicilan RS Ibu aktif: 3× ${formatRupiah(nextInst)}/siklus (Total ${formatRupiah(nextDebt)})`;
+    }
+
+    const ibuReply: WasapMessage = {
+      id: `msg_ibu_cg5_reply_${Date.now()}`,
+      npcId: 'ibu',
+      sender: 'npc',
+      text: replyText,
+      timestamp: formatClock(this.state),
+      unread: true,
+      emergency: true,
+    };
+
+    this.state = {
+      ...this.state,
+      money: nextMoney,
+      mood: nextMood,
+      hospitalDebtRemaining: nextDebt,
+      hospitalInstallmentAmount: nextInst,
+      familySupportActive: true,
+      lastStoryEventDay: this.state.totalDaysPlayed,
+      storyFlags: {
+        ...(this.state.storyFlags || {}),
+        [FAMILY_ARC.cg5.flagDone]: true,
+        ...(recovered ? { [FAMILY_ARC.cg5.flagRecovered]: true } : {}),
+      },
+      messages: [ibuReply, ...this.state.messages].slice(0, 45),
+    };
+    this.notify(toastText, recovered ? 'success' : 'info');
+    this.emit();
+  }
+
+  public triggerFamilyArcForDebug(id: 'cg2' | 'cg3' | 'cg5') {
+    const nextFlags = { ...(this.state.storyFlags || {}) };
+    if (id === 'cg2') {
+      delete nextFlags[FAMILY_ARC.cg2.flagDone];
+      this.state = {
+        ...this.state,
+        storyFlags: nextFlags,
+        cg2MessageDispatched: true,
+        pendingStoryEventId: 'cg2',
+      };
+    } else if (id === 'cg3') {
+      nextFlags[FAMILY_ARC.cg2.flagDone] = true;
+      delete nextFlags[FAMILY_ARC.cg3.flagDone];
+      delete nextFlags[FAMILY_ARC.cg3.flagReflection];
+      this.state = {
+        ...this.state,
+        storyFlags: nextFlags,
+        pendingStoryEventId: 'cg3',
+      };
+    } else if (id === 'cg5') {
+      nextFlags[FAMILY_ARC.cg2.flagDone] = true;
+      nextFlags[FAMILY_ARC.cg3.flagDone] = true;
+      delete nextFlags[FAMILY_ARC.cg5.flagDone];
+      delete nextFlags[FAMILY_ARC.cg5.flagRecovered];
+      this.state = {
+        ...this.state,
+        storyFlags: nextFlags,
+        pendingStoryEventId: 'cg5',
+      };
+    }
+    this.notify(`Debug: Memicu Family Arc (${id.toUpperCase()})`, 'info');
+    this.emit();
+  }
+
+  public resetFamilyArcForDebug() {
+    const nextFlags = { ...(this.state.storyFlags || {}) };
+    delete nextFlags[FAMILY_ARC.cg2.flagDone];
+    delete nextFlags[FAMILY_ARC.cg3.flagDone];
+    delete nextFlags[FAMILY_ARC.cg3.flagReflection];
+    delete nextFlags[FAMILY_ARC.cg5.flagDone];
+    delete nextFlags[FAMILY_ARC.cg5.flagRecovered];
+    this.state = {
+      ...this.state,
+      storyFlags: nextFlags,
+      pendingStoryEventId: null,
+      cg2MessageDispatched: false,
+      lastStoryEventDay: undefined,
+      familyAllowanceOverrideCycles: 0,
+      hospitalDebtRemaining: 0,
+      hospitalInstallmentAmount: 0,
+      familySupportActive: false,
+      messages: this.state.messages.filter((m) => m.npcId !== 'ibu'),
+    };
+    this.notify('Debug: Seluruh Family Arc (CG2/CG3/CG5) direset!', 'info');
+    this.emit();
+  }
+
+  public forceMonthlyCycleForDebug() {
+    const nextMonth = this.state.month + 1;
+    const updated = this.processMonthlyCycle({ ...this.state, month: nextMonth, dayOfWeek: 1 }, nextMonth);
+    this.state = updated;
+    this.emit();
+  }
+
+  public resetToTitle() {
+    this.state = { ...this.state, started: false };
+    this.decorMode = false;
+    this.storyBusy = false;
+    this.listeners.forEach((l) => l());
+  }
+
+  public updateAppearance(appearance: CharacterAppearance) {
+    this.state = { ...this.state, appearance: normalizePlayerAppearance(appearance) };
+    soundFX.tap();
+    this.notify('Tampilan karakter berhasil diperbarui!', 'success');
+    this.emit('appearance');
+  }
+
+  public getActiveKosLocation(): 'kos_tier1' | 'kos_tier2' | 'kos_tier3' {
+    return this.state.kosTier === 3 ? 'kos_tier3' : this.state.kosTier === 2 ? 'kos_tier2' : 'kos_tier1';
+  }
+
+  public getActiveKosConfig(): KosTierConfig {
+    return PROGRESSION.kosTiers.find((k) => k.tier === this.state.kosTier) || PROGRESSION.kosTiers[0];
+  }
+
+  public travelTo(target: LocationId | 'active_kos', spawn?: { x: number; y: number }, fare = 0) {
+    const now = Date.now();
+    if (fare === 0 && now - this.lastPortalTravelMs < 500) {
+      return false;
+    }
+    this.lastPortalTravelMs = now;
+    let dest: LocationId = target === 'active_kos' ? this.getActiveKosLocation() : target;
+
+    // Enforce real kos gate curfew when trying to enter Kos Tier 1 (22:00) or Tier 2 (23:00) from outside
+    const currentlyInsideTargetKos = this.state.location === dest;
+    const h = this.state.hour;
+    const isTier1Locked = dest === 'kos_tier1' && (h >= 22 || h < 5);
+    const isTier2Locked = dest === 'kos_tier2' && (h >= 23 || h < 5);
+    if (!currentlyInsideTargetKos && (isTier1Locked || isTier2Locked)) {
+      const kosName = isTier1Locked ? 'Kos Bu Retno' : 'Kos Ci Popon';
+      const curfewStr = isTier1Locked ? '22:00' : '23:00';
+      soundFX.errorBuzz();
+      this.notify(
+        `Gerbang ${kosName} sudah dikunci (jam malam ${curfewStr})! Numpang tidur dulu di Warkop Bang Den atau Masjid Jami sampai pagi.`,
+        'warning'
+      );
+      if (fare > 0) {
+        // Ojol drops player safely outside the locked gate instead of teleporting inside
+        dest = isTier1Locked ? 'gang_kos' : 'area_kafe';
+        spawn = undefined;
+      } else {
+        return false;
+      }
+    }
+    if (fare > 0) {
+      if (this.state.money < fare) {
+        this.notify(`Uang tidak cukup untuk ongkos Ojol (${formatRupiah(fare)}).`, 'warning');
+        return false;
+      }
+      this.state.money -= fare;
+    }
+    this.decorMode = false;
+    const nextPending = null;
+    const nextTriggered = this.state.kosEventTriggeredToday;
+
+    let nextObjective = this.state.activeObjective;
+    if (
+      (dest === 'kampus' || dest === 'campus_hallway' || dest === 'campus_classroom') &&
+      this.state.storyFlags?.intro_buddy_campus_done &&
+      nextObjective &&
+      nextObjective.toLowerCase().includes('kampus')
+    ) {
+      nextObjective = null;
+    }
+
+    this.state = {
+      ...this.state,
+      location: dest,
+      activeObjective: nextObjective,
+      pendingKosEventId: nextPending,
+      kosEventTriggeredToday: nextTriggered,
+    };
+    this.pendingSpawn = spawn || null;
+    soundFX.door();
+    this.emit('location');
+    return true;
+  }
+
+  public getOjolFare(): number {
+    const kangEpatAff = this.state.affinity.kang_epat || 0;
+    return kangEpatAff >= 70 ? 5000 : 10000;
+  }
+
+  public pushWasapMessage(msg: Omit<WasapMessage, 'id' | 'timestamp'>) {
+    const fullMsg: WasapMessage = {
+      ...msg,
+      text: formatTextForMajor(msg.text, this.state.majorId),
+      id: `msg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      timestamp: formatClock(this.state),
+      unread: msg.sender === 'npc',
+    };
+    this.state = {
+      ...this.state,
+      messages: [fullMsg, ...this.state.messages].slice(0, 45),
+    };
+    if (msg.sender === 'npc') {
+      soundFX.chat();
+    }
+    this.emit();
+  }
+
+  public markChatRead(npcId: string) {
+    let changed = false;
+    const updated = this.state.messages.map((m) => {
+      if (m.npcId === npcId && m.unread) {
+        changed = true;
+        return { ...m, unread: false };
+      }
+      return m;
+    });
+    if (changed) {
+      this.state = { ...this.state, messages: updated };
+      this.emit();
+    }
+  }
+
+  public replyToWasap(messageId: string, replyIndex: number) {
+    const target = this.state.messages.find((m) => m.id === messageId);
+    if (!target || !target.quickReplies || !target.quickReplies[replyIndex]) return;
+    const chosen = target.quickReplies[replyIndex];
+
+    if (chosen.moneyDelta && chosen.moneyDelta < 0 && this.state.money < Math.abs(chosen.moneyDelta)) {
+      this.notify(
+        `Saldo belum cukup (butuh ${formatRupiah(Math.abs(chosen.moneyDelta))}) untuk pilihan ini.`,
+        'warning'
+      );
+      return;
+    }
+
+    const updated = this.state.messages.map((m) =>
+      m.id === messageId ? { ...m, quickReplies: undefined, unread: false } : m
+    );
+    const ts = formatClock(this.state);
+    const playerMsg: WasapMessage = {
+      id: `reply_${Date.now()}`,
+      npcId: target.npcId,
+      sender: 'player',
+      text: chosen.replyText,
+      timestamp: ts,
+      unread: false,
+    };
+    const followMsg: WasapMessage = {
+      id: `follow_${Date.now() + 1}`,
+      npcId: target.npcId,
+      sender: 'npc',
+      text: chosen.npcFollowUp,
+      timestamp: ts,
+      unread: false,
+      emergency: Boolean(target.emergency),
+    };
+
+    const nextAff = { ...this.state.affinity };
+    if (chosen.affinityGain) {
+      nextAff[target.npcId] = Math.min(100, (nextAff[target.npcId] || 0) + chosen.affinityGain);
+      soundFX.heart();
+    }
+
+    const nextMoney = chosen.moneyDelta
+      ? Math.max(0, this.state.money + chosen.moneyDelta)
+      : this.state.money;
+    const nextMood = chosen.moodDelta
+      ? this.clampStat(this.state.mood + chosen.moodDelta)
+      : this.state.mood;
+
+    if (chosen.moneyDelta && chosen.moneyDelta < 0) {
+      soundFX.coin();
+      this.notify(
+        `Berhasil kirim ${formatRupiah(Math.abs(chosen.moneyDelta))}!${chosen.moodDelta ? ` Mood +${chosen.moodDelta}` : ''}`,
+        'success'
+      );
+    } else if (chosen.moodDelta && chosen.moodDelta > 0) {
+      soundFX.heart();
+      this.notify(`Balasan hangat terkirim! Mood +${chosen.moodDelta}`, 'success');
+    }
+
+    this.state = {
+      ...this.state,
+      money: nextMoney,
+      mood: nextMood,
+      affinity: nextAff,
+      messages: [followMsg, playerMsg, ...updated].slice(0, 45),
+    };
+    this.emit();
+  }
+
+  private clampStat(v: number): number {
+    return Math.max(0, Math.min(100, Math.round(v)));
+  }
+
+  private applyDayRollover(
+    baseState: GameState,
+    dayRoll: number,
+    options?: { reason?: string }
+  ): GameState {
+    let nextState = { ...baseState };
+    let { month, dayOfWeek, totalDaysPlayed } = nextState;
+
+    for (let i = 0; i < dayRoll; i++) {
+      // If rolling past Friday (day 5) with pending Friday career salary, disburse automatically!
+      if (dayOfWeek === 5 && nextState.weeklyPendingSalary > 0) {
+        nextState = this.disburseFridayPayroll(nextState, month);
+      }
+
+      dayOfWeek += 1;
+      totalDaysPlayed += 1;
+      nextState.attendedClassToday = false;
+      nextState.workedToday = false;
+      nextState.workedJobIdsToday = [];
+      nextState.prayedToday = false;
+      nextState.talkedToday = {};
+      nextState.giftedToday = {};
+      nextState.affinityGainsToday = {};
+
+      // Daily periodic utility consumption: Internet Quota & Electricity Token
+      const quotaDailyUse = nextState.kosTier === 1 ? 15 : 5;
+      nextState.internetQuota = Math.max(0, (nextState.internetQuota ?? 80) - quotaDailyUse);
+
+      if (hasIncludedElectricity(nextState.kosTier)) {
+        nextState.electricityToken = 100;
+      } else {
+        const tokenDailyUse =
+          nextState.laptopLevel >= 3
+            ? 20
+            : nextState.laptopLevel === 2
+              ? 15
+              : nextState.laptopLevel === 1
+                ? 12
+                : 8;
+        nextState.electricityToken = Math.max(
+          0,
+          (nextState.electricityToken ?? 80) - tokenDailyUse
+        );
+      }
+
+      // Room decoration mood bonus each morning!
+      const roomKey = this.getActiveKosLocation();
+      const extraDecorCount = Math.max(0, nextState.roomFurniture[roomKey].length - 6);
+      if (extraDecorCount > 0) {
+        nextState.mood = this.clampStat(nextState.mood + Math.min(10, extraDecorCount * 2));
+      }
+
+      // 7 days = 1 month! Rent cycle & Phase 1 parent allowance
+      if (dayOfWeek > 7) {
+        dayOfWeek = 1;
+        month += 1;
+        nextState = this.processMonthlyCycle(nextState, month);
+      }
+    }
+
+    nextState.month = month;
+    nextState.dayOfWeek = dayOfWeek;
+    nextState.totalDaysPlayed = totalDaysPlayed;
+    if (nextState.partnerNpcId) {
+      nextState.datingDays = (nextState.datingDays || 0) + 1;
+    }
+
+    // Chat berkala dari 2 Adik (Dira & Bima) tiap 3 hari & chat perhatian dari Pacar tiap 2 hari
+    if (nextState.started) {
+      const injectedChats: WasapMessage[] = [];
+      const siblingList = FAMILY_ARC.siblingChats || [];
+      if (totalDaysPlayed >= 3 && totalDaysPlayed % 3 === 0 && siblingList.length > 0) {
+        const sibIdx = Math.floor(totalDaysPlayed / 3 - 1) % siblingList.length;
+        const sib = siblingList[sibIdx];
+        injectedChats.push({
+          id: `msg_sib_${totalDaysPlayed}_${Date.now()}`,
+          npcId: sib.npcId,
+          sender: 'npc',
+          text: sib.text,
+          timestamp: `Bln ${month} • 07:30`,
+          unread: true,
+          quickReplies: sib.quickReplies,
+        });
+      }
+      const partnerChats = FAMILY_ARC.partnerDailyChats || [];
+      if (
+        nextState.partnerNpcId &&
+        (nextState.datingDays || 0) >= 2 &&
+        (nextState.datingDays || 0) % 2 === 0 &&
+        partnerChats.length > 0
+      ) {
+        const pIdx = Math.floor((nextState.datingDays || 2) / 2 - 1) % partnerChats.length;
+        const pc = partnerChats[pIdx];
+        injectedChats.push({
+          id: `msg_partner_${totalDaysPlayed}_${Date.now() + 1}`,
+          npcId: nextState.partnerNpcId,
+          sender: 'npc',
+          text: pc.text,
+          timestamp: `Bln ${month} • 07:15`,
+          unread: true,
+          quickReplies: pc.quickReplies,
+        });
+      }
+      if (injectedChats.length > 0) {
+        nextState.messages = [...injectedChats, ...nextState.messages].slice(0, 45);
+      }
+    }
+    nextState.dailyGoals = generateDailyGoals(
+      totalDaysPlayed,
+      dayOfWeek,
+      nextState.graduated,
+      nextState.phase,
+      nextState.majorId
+    );
+    nextState.dailyAllClaimedBonus = false;
+    nextState.pendingKosEventId = null;
+    nextState.activeKosEventBadge = null;
+    nextState.kosEventTriggeredToday = false;
+    this.curfewWarnedDay = -1;
+
+    if (nextState.started) {
+      if (
+        nextState.internetQuota <= 20 &&
+        !hasFreeWifi(nextState.location, nextState.kosTier)
+      ) {
+        this.notify(
+          nextState.internetQuota === 0
+            ? 'Kuota habis! Beli paket data dulu atau numpang WiFi di Kafe Kopi Senja.'
+            : `Kuota menipis (${nextState.internetQuota}%)! Isi paket data di Toko atau HP.`,
+          'warning'
+        );
+      }
+      if (!hasIncludedElectricity(nextState.kosTier) && nextState.electricityToken <= 20) {
+        this.notify(
+          nextState.electricityToken === 0
+            ? 'Listrik kamar habis! Isi token dulu di Toko Serba Ada atau lewat HP.'
+            : `Token listrik kos menipis (${nextState.electricityToken}%)!`,
+          'warning'
+        );
+      }
+    }
+
+    return nextState;
+  }
+
+  public advanceTime(
+    hours: number,
+    options?: { skipDecay?: boolean; reason?: string; wakeMinute?: number }
+  ) {
+    let { hour, minute, energy, hunger, mood } = this.state;
+
+    if (!options?.skipDecay) {
+      hunger = this.clampStat(hunger - hours * 5);
+      energy = this.clampStat(energy - hours * 4);
+      mood = this.clampStat(mood - hours * (hunger <= 20 || energy <= 20 ? 4 : 2));
+    }
+
+    const totalMinutes = Math.floor(hour) * 60 + Math.floor(minute) + Math.round(hours * 60);
+    const dayRoll = Math.floor(totalMinutes / 1440);
+    const wrappedMinutes = ((totalMinutes % 1440) + 1440) % 1440;
+    hour = Math.floor(wrappedMinutes / 60);
+    minute =
+      options?.reason === 'sleep'
+        ? (options.wakeMinute ?? 0)
+        : wrappedMinutes % 60;
+
+    // Curfew check for Kos Tier 1 & 2 if staying out late
+    const kosCfg = this.getActiveKosConfig();
+    if (
+      dayRoll === 0 &&
+      kosCfg.curfewHour !== null &&
+      hour >= kosCfg.curfewHour &&
+      this.state.location !== this.getActiveKosLocation() &&
+      options?.reason !== 'sleep' &&
+      this.curfewWarnedDay !== this.state.totalDaysPlayed
+    ) {
+      this.curfewWarnedDay = this.state.totalDaysPlayed;
+      this.notify(
+        `Sudah lewat jam malam ${kosCfg.curfewHour}:00 (${kosCfg.name})! Segera pulang tidur ya.`,
+        'warning'
+      );
+    }
+
+    let nextState: GameState = {
+      ...this.state,
+      hour,
+      minute,
+      energy,
+      hunger,
+      mood,
+    };
+
+    let forcedKosWake = false;
+    if (dayRoll > 0) {
+      nextState = this.applyDayRollover(nextState, dayRoll, options);
+      if (options?.reason !== 'sleep') {
+        const kosLoc = this.getActiveKosLocation();
+        const isPowerOut =
+          (kosLoc === 'kos_tier1' || kosLoc === 'kos_tier2') &&
+          !hasIncludedElectricity(nextState.kosTier) &&
+          nextState.electricityToken === 0;
+        const wakeEnergy = isPowerOut ? 48 : 68;
+        nextState = {
+          ...nextState,
+          location: kosLoc,
+          hour: 9,
+          minute: 0,
+          energy: this.clampStat(Math.max(nextState.energy, wakeEnergy)),
+          hunger: this.clampStat(Math.max(8, nextState.hunger - 10)),
+        };
+        this.pendingSpawn = null;
+        forcedKosWake = true;
+        this.notify(
+          `Ketiduran sampai ganti hari! Kamu terbangun di ${kosCfg.name} pukul 09:00.`,
+          'warning'
+        );
+      }
+    } else {
+      // Friday evening automatic payroll disbursement (if player took Friday off after Mon-Thu work)
+      if (
+        nextState.dayOfWeek === 5 &&
+        hour >= 18 &&
+        nextState.weeklyPendingSalary > 0 &&
+        nextState.fridayPaidWeekKey !== `m${nextState.month}`
+      ) {
+        nextState = this.disburseFridayPayroll(nextState, nextState.month);
+      }
+    }
+
+    // Hard-stop clock at exact 22:00 while inside campus buildings (never overshoot to 23:00!)
+    if (
+      dayRoll === 0 &&
+      isInsideCampusBuilding(nextState.location) &&
+      (nextState.hour > ACADEMIC_CONFIG.campusCurfew.labCloseHour ||
+        (nextState.hour === ACADEMIC_CONFIG.campusCurfew.labCloseHour && nextState.minute > 0))
+    ) {
+      nextState.hour = ACADEMIC_CONFIG.campusCurfew.labCloseHour;
+      nextState.minute = 0;
+    }
+
+    this.state = nextState;
+    if (this.checkAndHandleCollapseToKlinik()) {
+      return;
+    }
+    this.checkCampusCurfew(nextState);
+    if (this.state.hunger > 25) this.warnedLowHunger = false;
+    if (this.state.energy > 25) this.warnedLowEnergy = false;
+    if (this.state.mood > 25) this.warnedLowMood = false;
+    if (dayRoll > 0) {
+      this.evaluateFamilyArcTriggers({ isDayRollover: true });
+    }
+    if (forcedKosWake) {
+      this.resetRealtimeAccumulators();
+      soundFX.morningChime();
+      this.emit('full_reload');
+    } else {
+      this.emit('time');
+    }
+  }
+
+  /**
+   * Advances in-game clock smoothly in real time and gradually drains Hunger, Energy, and Mood.
+   * Only syncs Phaser scene ('time') on hour transitions so NPC walking stays silky-smooth.
+   */
+  public tickRealTime(minutesDelta = 1) {
+    if (!this.state.started || minutesDelta <= 0) return;
+
+    const prevHour = this.state.hour;
+    const totalMinutes =
+      Math.floor(this.state.hour) * 60 + Math.floor(this.state.minute) + minutesDelta;
+    const dayRoll = Math.floor(totalMinutes / 1440);
+    const wrappedMinutes = ((totalMinutes % 1440) + 1440) % 1440;
+    const nextHour = Math.floor(wrappedMinutes / 60);
+    const nextMinute = wrappedMinutes % 60;
+    const hourChanged = nextHour !== prevHour || dayRoll > 0;
+
+    // Gradual passive drain per in-game hour:
+    // Hunger: -4/jam (-1 tiap 15 mnt), Energy: -3/jam (-1 tiap 20 mnt),
+    // Mood: -2/jam normal (-1 tiap 30 mnt) atau -4/jam saat lapar/lelah (<=20)
+    const isStressed = this.state.hunger <= 20 || this.state.energy <= 20;
+    this.hungerDrainAccum += (minutesDelta * 4) / 60;
+    this.energyDrainAccum += (minutesDelta * 3) / 60;
+    this.moodDrainAccum += (minutesDelta * (isStressed ? 4 : 2)) / 60;
+
+    let hunger = this.state.hunger;
+    let energy = this.state.energy;
+    let mood = this.state.mood;
+
+    if (this.hungerDrainAccum >= 1) {
+      const drop = Math.floor(this.hungerDrainAccum);
+      this.hungerDrainAccum -= drop;
+      hunger = this.clampStat(hunger - drop);
+    }
+    if (this.energyDrainAccum >= 1) {
+      const drop = Math.floor(this.energyDrainAccum);
+      this.energyDrainAccum -= drop;
+      energy = this.clampStat(energy - drop);
+    }
+    if (this.moodDrainAccum >= 1) {
+      const drop = Math.floor(this.moodDrainAccum);
+      this.moodDrainAccum -= drop;
+      mood = this.clampStat(mood - drop);
+    }
+
+    let nextState: GameState = {
+      ...this.state,
+      hour: nextHour,
+      minute: nextMinute,
+      hunger,
+      energy,
+      mood,
+    };
+
+    let forcedKosWake = false;
+    if (dayRoll > 0) {
+      const kosCfg = this.getActiveKosConfig();
+      const kosLoc = this.getActiveKosLocation();
+      nextState = this.applyDayRollover(nextState, dayRoll);
+      const isPowerOut =
+        (kosLoc === 'kos_tier1' || kosLoc === 'kos_tier2') &&
+        !hasIncludedElectricity(nextState.kosTier) &&
+        nextState.electricityToken === 0;
+      const wakeEnergy = isPowerOut ? 48 : 68;
+      nextState = {
+        ...nextState,
+        location: kosLoc,
+        hour: 9,
+        minute: 0,
+        energy: this.clampStat(Math.max(nextState.energy, wakeEnergy)),
+        hunger: this.clampStat(Math.max(8, nextState.hunger - 10)),
+      };
+      this.pendingSpawn = null;
+      this.resetRealtimeAccumulators();
+      forcedKosWake = true;
+      soundFX.morningChime();
+      this.notify(
+        `Ketiduran sampai ganti hari! Kamu terbangun di ${kosCfg.name} pukul 09:00.`,
+        'warning'
+      );
+    } else {
+      if (
+        hourChanged &&
+        nextState.dayOfWeek === 5 &&
+        nextHour >= 18 &&
+        nextState.weeklyPendingSalary > 0 &&
+        nextState.fridayPaidWeekKey !== `m${nextState.month}`
+      ) {
+        nextState = this.disburseFridayPayroll(nextState, nextState.month);
+      }
+    }
+
+    // Hard-stop clock at exact 22:00 while inside campus buildings (never overshoot to 23:00!)
+    if (
+      dayRoll === 0 &&
+      isInsideCampusBuilding(nextState.location) &&
+      (nextState.hour > ACADEMIC_CONFIG.campusCurfew.labCloseHour ||
+        (nextState.hour === ACADEMIC_CONFIG.campusCurfew.labCloseHour && nextState.minute > 0))
+    ) {
+      nextState.hour = ACADEMIC_CONFIG.campusCurfew.labCloseHour;
+      nextState.minute = 0;
+    }
+
+    this.state = nextState;
+    if (this.checkAndHandleCollapseToKlinik()) {
+      return;
+    }
+    this.checkCampusCurfew(nextState);
+
+    // Gentle, one-shot threshold warnings so low needs feel alive without spamming
+    if (hunger > 25) this.warnedLowHunger = false;
+    if (energy > 25) this.warnedLowEnergy = false;
+    if (mood > 25) this.warnedLowMood = false;
+
+    if (hunger <= 15 && !this.warnedLowHunger) {
+      this.warnedLowHunger = true;
+      this.notify('Perut mulai keroncongan! Mampir ke Warteg atau Warkop yuk.', 'warning');
+    } else if (energy <= 15 && !this.warnedLowEnergy) {
+      this.warnedLowEnergy = true;
+      this.notify('Energi mulai menipis! Istirahat di kos atau ngopi dulu ya.', 'warning');
+    } else if (mood <= 15 && !this.warnedLowMood) {
+      this.warnedLowMood = true;
+      this.notify('Mood lagi turun nih! Santai di taman, ngobrol, atau ke Masjid yuk.', 'warning');
+    }
+
+    // Curfew reminder once per evening when crossing curfewHour outside kos
+    if (hourChanged && dayRoll === 0) {
+      const kosCfg = this.getActiveKosConfig();
+      if (
+        kosCfg.curfewHour !== null &&
+        nextHour >= kosCfg.curfewHour &&
+        this.state.location !== this.getActiveKosLocation() &&
+        this.curfewWarnedDay !== this.state.totalDaysPlayed
+      ) {
+        this.curfewWarnedDay = this.state.totalDaysPlayed;
+        this.notify(
+          `Sudah jam malam ${kosCfg.curfewHour}:00 (${kosCfg.name})! Segera pulang tidur ya.`,
+          'warning'
+        );
+      }
+    }
+
+    // Throttle localStorage writes to every 15 in-game minutes or on hour rollover
+    this.unsavedMinutes += minutesDelta;
+    if (hourChanged || this.unsavedMinutes >= 15) {
+      this.unsavedMinutes = 0;
+      this.saveToStorage();
+    }
+
+    this.listeners.forEach((l) => l());
+    if (dayRoll > 0) {
+      this.evaluateFamilyArcTriggers({ isDayRollover: true });
+    }
+    if (forcedKosWake) {
+      this.sceneSyncListeners.forEach((l) => l('full_reload'));
+    } else if (hourChanged) {
+      this.sceneSyncListeners.forEach((l) => l('time'));
+    }
+  }
+
+  private markDailyGoalComplete(kind: DailyGoalKind, targetNpcId?: string) {
+    let completedTitle: string | null = null;
+    const nextGoals = this.state.dailyGoals.map((g) => {
+      if (g.completed || g.kind !== kind) return g;
+      if (kind === 'hangout_npc' && g.targetNpcId && g.targetNpcId !== targetNpcId) return g;
+      completedTitle = g.title;
+      return { ...g, completed: true };
+    });
+    if (completedTitle) {
+      this.state = { ...this.state, dailyGoals: nextGoals };
+      this.saveToStorage();
+      this.notify(`Agenda tercapai: "${completedTitle}"! Klaim hadiah di Agenda.`, 'info');
+    }
+  }
+
+  public claimDailyGoal(goalId: string): { ok: boolean; message: string } {
+    const target = this.state.dailyGoals.find((g) => g.id === goalId);
+    if (!target || !target.completed || target.claimed) {
+      return { ok: false, message: 'Agenda belum selesai atau sudah diklaim.' };
+    }
+
+    const nextGoals = this.state.dailyGoals.map((g) =>
+      g.id === goalId ? { ...g, claimed: true } : g
+    );
+    const nextAff = { ...this.state.affinity };
+    const nextGainsToday = { ...(this.state.affinityGainsToday || {}) };
+    if (target.targetNpcId && target.rewardAffinity) {
+      this.applyAffinityDeltaWithCap(
+        nextAff,
+        nextGainsToday,
+        target.targetNpcId,
+        ACADEMIC_CONFIG.affinityBalance.gains.hangout
+      );
+    }
+
+    const allDone = nextGoals.length > 0 && nextGoals.every((g) => g.claimed);
+    const bonusMoney =
+      allDone && !this.state.dailyAllClaimedBonus
+        ? dailyGoalsConfigRaw.rewards.allClaimedBonusMoney
+        : 0;
+    const bonusMood =
+      allDone && !this.state.dailyAllClaimedBonus
+        ? dailyGoalsConfigRaw.rewards.allClaimedBonusMood
+        : 0;
+
+    this.state = {
+      ...this.state,
+      money: this.state.money + target.rewardMoney + bonusMoney,
+      mood: this.clampStat(this.state.mood + target.rewardMood + bonusMood),
+      affinity: nextAff,
+      dailyGoals: nextGoals,
+      dailyAllClaimedBonus: this.state.dailyAllClaimedBonus || allDone,
+    };
+
+    if (bonusMoney > 0) {
+      soundFX.fanfare();
+      this.notify(
+        `Semua 3 Agenda Harian beres! +${formatRupiah(target.rewardMoney + bonusMoney)} & Mood +${target.rewardMood + bonusMood}!`,
+        'success'
+      );
+    } else {
+      soundFX.coin();
+      this.notify(
+        `Hadiah Agenda diklaim: +${formatRupiah(target.rewardMoney)} & Mood +${target.rewardMood}!`,
+        'success'
+      );
+    }
+    this.emit();
+    return { ok: true, message: 'Hadiah agenda berhasil diklaim!' };
+  }
+
+  public getActiveHangoutGoalForNpc(npcId: string) {
+    return (
+      this.state.dailyGoals.find(
+        (g) => g.kind === 'hangout_npc' && g.targetNpcId === npcId && !g.completed
+      ) || null
+    );
+  }
+
+  public hangoutWithNpc(npcId: string): { ok: boolean; line: string; affinityGain: number } {
+    const npc = getNpcById(npcId);
+    const tpl = getHangoutTemplate(npcId);
+    if (!npc) return { ok: false, line: 'NPC tidak ditemukan.', affinityGain: 0 };
+
+    const nextAff = { ...this.state.affinity };
+    const nextGainsToday = { ...(this.state.affinityGainsToday || {}) };
+    const prevScore = this.state.affinity[npcId] || 0;
+    const affRes = this.applyAffinityDeltaWithCap(
+      nextAff,
+      nextGainsToday,
+      npcId,
+      ACADEMIC_CONFIG.affinityBalance.gains.hangout
+    );
+    const gain = affRes.applied;
+    const nextScore = nextAff[npcId] || 0;
+
+    this.state = {
+      ...this.state,
+      energy: this.clampStat(this.state.energy - 5),
+      mood: this.clampStat(this.state.mood + 14),
+      talkedToday: { ...this.state.talkedToday, [npcId]: true },
+      affinityGainsToday: nextGainsToday,
+      affinity: nextAff,
+    };
+    this.advanceTime(1, { skipDecay: true });
+    this.markDailyGoalComplete('hangout_npc', npcId);
+
+    if (prevScore < 70 && nextScore >= 70) {
+      soundFX.fanfare();
+      this.notify(`Akrab dengan ${npc.name}! Perk aktif: ${npc.perkTitle}`, 'success');
+    } else {
+      soundFX.heart();
+    }
+    this.emit();
+
+    return {
+      ok: true,
+      affinityGain: gain,
+      line:
+        tpl?.hangoutLine ||
+        `Kamu menghabiskan waktu ngobrol hangat bareng ${npc.name}. Suasana hati jadi makin semangat!`,
+    };
+  }
+
+  public resolveKosEvent(
+    eventId: string,
+    choiceIdx: number
+  ): { ok: boolean; message: string; outcomeText?: string; choice?: KosEventChoice } {
+    const ev = getKosEventById(eventId);
+    if (!ev || !ev.choices[choiceIdx]) {
+      return { ok: false, message: 'Pilihan kejadian tidak ditemukan.' };
+    }
+    const choice = ev.choices[choiceIdx];
+    const cost = choice.costMoney || 0;
+    if (cost > 0 && this.state.money < cost) {
+      return { ok: false, message: `Uang tidak cukup (butuh ${formatRupiah(cost)}).` };
+    }
+
+    const nextAff = { ...this.state.affinity };
+    const nextGainsToday = { ...(this.state.affinityGainsToday || {}) };
+    if (choice.affinityDeltas) {
+      Object.entries(choice.affinityDeltas).forEach(([npcId, delta]) => {
+        this.applyAffinityDeltaWithCap(
+          nextAff,
+          nextGainsToday,
+          npcId,
+          delta > 0 ? Math.min(2, delta) : delta
+        );
+      });
+    }
+
+    let nextSeen = Array.from(new Set([...this.state.seenKosEventIds, ev.id]));
+    if (nextSeen.length >= KOS_LIFE_EVENTS.length) {
+      nextSeen = [ev.id];
+    }
+
+    this.state = {
+      ...this.state,
+      money: this.state.money - cost + (choice.gainMoney || 0),
+      energy: this.clampStat(this.state.energy + (choice.energyDelta || 0)),
+      hunger: this.clampStat(this.state.hunger + (choice.hungerDelta || 0)),
+      mood: this.clampStat(this.state.mood + (choice.moodDelta || 0)),
+      affinity: nextAff,
+      pendingKosEventId: null,
+      activeKosEventBadge: {
+        id: ev.id,
+        title: ev.title,
+        summary: choice.label,
+      },
+      seenKosEventIds: nextSeen,
+    };
+
+    this.markDailyGoalComplete('kos_event');
+
+    if (choice.wasapFromNpcId && choice.wasapText) {
+      this.pushWasapMessage({
+        npcId: choice.wasapFromNpcId,
+        sender: 'npc',
+        text: choice.wasapText,
+      });
+    } else {
+      this.emit();
+    }
+
+    if (choice.gainMoney) {
+      soundFX.coin();
+    } else {
+      soundFX.heart();
+    }
+
+    return {
+      ok: true,
+      message: ev.title,
+      outcomeText: choice.outcomeText,
+      choice,
+    };
+  }
+
+  private processMonthlyCycle(s: GameState, newMonth: number): GameState {
+    const kosCfg = PROGRESSION.kosTiers.find((k) => k.tier === s.kosTier) || PROGRESSION.kosTiers[0];
+    const retnoDiscount = s.kosTier === 1 && (s.affinity.bu_retno || 0) >= 70 ? 0.85 : 1;
+    const rentDue = Math.round(kosCfg.monthlyRent * retnoDiscount);
+
+    // Monthly (7-day cycle) family allowance driven by Family Story Arc flags
+    const allowance = this.getCurrentAllowance(s);
+    if (allowance > 0) {
+      s.money += allowance;
+      const usingTempSupport =
+        Boolean(s.storyFlags?.[FAMILY_ARC.cg3.flagDone]) &&
+        (s.familyAllowanceOverrideCycles || 0) > 0;
+      if (usingTempSupport) {
+        const remainingCycles = Math.max(0, (s.familyAllowanceOverrideCycles || 0) - 1);
+        s.familyAllowanceOverrideCycles = remainingCycles;
+        this.notify(
+          remainingCycles > 0
+            ? `Kiriman sementara Ibu masuk: +${formatRupiah(allowance)} (sisa ${remainingCycles} siklus lagi).`
+            : `Kiriman sementara terakhir dari Ibu masuk: +${formatRupiah(allowance)}. Bulan depan sudah mandiri penuh!`,
+          'info'
+        );
+      } else {
+        const senderLabel = s.storyFlags?.[FAMILY_ARC.cg2.flagDone] ? 'Ibu' : 'orang tua';
+        this.notify(`Kiriman ${senderLabel} masuk: +${formatRupiah(allowance)}`, 'success');
+      }
+    }
+
+    // Hospital installment deduction (CG5) with friendly grace period — never Game Over!
+    if ((s.hospitalDebtRemaining || 0) > 0) {
+      const installmentDue = Math.min(
+        s.hospitalDebtRemaining || 0,
+        s.hospitalInstallmentAmount || FAMILY_ARC.cg5.installmentAmount
+      );
+      if (s.money >= installmentDue) {
+        s.money -= installmentDue;
+        const remaining = Math.max(0, (s.hospitalDebtRemaining || 0) - installmentDue);
+        s.hospitalDebtRemaining = remaining;
+        if (remaining === 0) {
+          s.hospitalInstallmentAmount = 0;
+          s.storyFlags = { ...(s.storyFlags || {}), [FAMILY_ARC.cg5.flagRecovered]: true };
+          soundFX.fanfare();
+          this.notify('Alhamdulillah! Cicilan RS Ibu LUNAS seluruhnya!', 'success');
+          s.messages = [
+            {
+              id: `ibu_rs_paid_off_${newMonth}_${Date.now()}`,
+              npcId: 'ibu',
+              sender: 'npc' as const,
+              text: FAMILY_ARC.cg5.recoveredMessage,
+              timestamp: `Bln ${newMonth} • Sen • 07:00`,
+              unread: true,
+              emergency: true,
+            },
+            ...s.messages,
+          ].slice(0, 45);
+        } else {
+          this.notify(
+            `Cicilan RS Ibu terbayar (${formatRupiah(installmentDue)}). Sisa: ${formatRupiah(remaining)}.`,
+            'info'
+          );
+        }
+      } else {
+        s.mood = this.clampStat(s.mood + FAMILY_ARC.cg5.graceMoodPenalty);
+        this.notify(
+          `Saldo belum cukup untuk cicilan RS Ibu (${formatRupiah(installmentDue)}). Ditunda ke siklus berikutnya.`,
+          'warning'
+        );
+        s.messages = [
+          {
+            id: `ibu_rs_grace_${newMonth}_${Date.now()}`,
+            npcId: 'ibu',
+            sender: 'npc' as const,
+            text: FAMILY_ARC.cg5.graceReminderMessage,
+            timestamp: `Bln ${newMonth} • Sen • 07:00`,
+            unread: true,
+            emergency: true,
+          },
+          ...s.messages,
+        ].slice(0, 45);
+      }
+    }
+
+    // Passive dividend if Gustavo partnership is active
+    if (s.partnerGustavoActive) {
+      const dividend = 320000;
+      s.money += dividend;
+      this.notify(`Bagi hasil investasi Gustavo: +${formatRupiah(dividend)}`, 'success');
+    }
+
+    if (s.money >= rentDue) {
+      s.money -= rentDue;
+      s.rentOverdueDays = 0;
+      this.notify(`Sewa ${kosCfg.name} Bulan ${newMonth} terbayar (${formatRupiah(rentDue)}).`, 'info');
+      s.messages = [
+        {
+          id: `rent_paid_${newMonth}_${Date.now()}`,
+          npcId: 'bu_retno',
+          sender: 'npc' as const,
+          text: `Terima kasih Nak, sewa ${kosCfg.name} sebesar ${formatRupiah(rentDue)} untuk Bulan ${newMonth} sudah Ibu terima!`,
+          timestamp: `Bln ${newMonth} • Sen • 07:00`,
+          unread: true,
+        },
+        ...s.messages,
+      ].slice(0, 45);
+    } else {
+      // Friendly grace period instead of harsh game over!
+      s.rentOverdueDays += 1;
+      s.mood = this.clampStat(s.mood - 12);
+      this.notify(`Uang kurang untuk sewa ${formatRupiah(rentDue)}! Bu Retno memberi kelonggaran sementara.`, 'warning');
+      s.messages = [
+        {
+          id: `rent_warn_${newMonth}_${Date.now()}`,
+          npcId: 'bu_retno',
+          sender: 'npc' as const,
+          text: `Nak, sewa bulan ini (${formatRupiah(rentDue)}) belum cukup ya? Ibu kasih kelonggaran dulu, yuk ambil part-time di Kafe/Warkop biar cepat lunas!`,
+          timestamp: `Bln ${newMonth} • Sen • 07:00`,
+          unread: true,
+        },
+        ...s.messages,
+      ].slice(0, 45);
+    }
+
+    // Weekly College Assignment due evaluation + fresh week assignment (Phase 1-2, active students)
+    if (!s.graduated && !s.nonDegreeTrack) {
+      if (s.weeklyAssignmentTitle && !s.weeklyAssignmentCompleted) {
+        const penalty = ACADEMIC_CONFIG.weeklyAssignments.missedPenaltyIpk;
+        if (s.grades.length > 0) {
+          s.ipk = Math.max(1.0, Number((s.ipk - penalty).toFixed(2)));
+        }
+        s.mood = this.clampStat(s.mood - 6);
+        this.notify(
+          `Tugas Mingguan belum tuntas! Penalti IPK -${penalty.toFixed(2)}.`,
+          'warning'
+        );
+        s.messages = [
+          {
+            id: `wa_missed_assign_${newMonth}_${Date.now()}`,
+            npcId: 'pak_bambang',
+            sender: 'npc' as const,
+            text: `Pengingat akademik: "${s.weeklyAssignmentTitle}" minggu lalu belum selesai 100%. Minggu ini jangan lupa kerjakan di Lab Komputer atau Laptop kos ya!`,
+            timestamp: `Bln ${newMonth} • Sen • 07:00`,
+            unread: true,
+          },
+          ...s.messages,
+        ].slice(0, 45);
+      }
+      const nextAcad = getAcademicProgress(s.classesAttended);
+      s.weeklyAssignmentSemester = nextAcad.currentSemester;
+      s.weeklyAssignmentTitle = getWeeklyAssignmentTitleForSemester(
+        nextAcad.currentSemester,
+        s.majorId || 'it'
+      );
+      s.weeklyAssignmentProgress = 0;
+      s.weeklyAssignmentCompleted = false;
+      s.weeklyAssignmentWeekKey = `m${newMonth}`;
+
+      // UKT overdue cycle evaluation (non-softlock; raises SP after graceCycles)
+      if ((s.uktDueAmount || 0) > 0) {
+        const nextOverdue = (s.uktOverdueCycles || 0) + 1;
+        if (nextOverdue >= ACADEMIC_CONFIG.ukt.graceCycles) {
+          const nextWarn = Math.min(
+            ACADEMIC_CONFIG.academicWarning.maxWarningsBeforeDo,
+            (s.academicWarnings || 0) + 1
+          );
+          s.academicWarnings = nextWarn;
+          s.academicWarningReason = 'Tunggakan UKT melewati masa tenggang';
+          s.uktOverdueCycles = 0;
+          if (nextWarn >= ACADEMIC_CONFIG.academicWarning.maxWarningsBeforeDo) {
+            s.droppedOut = true;
+          }
+          this.notify(
+            `Peringatan Akademik SP ${nextWarn}/3 karena UKT belum dibayar!`,
+            'warning'
+          );
+          s.messages = [
+            {
+              id: `wa_ukt_sp_${newMonth}_${Date.now()}`,
+              npcId: 'pak_bambang',
+              sender: 'npc' as const,
+              text: `Perhatian: Tunggakan UKT (${formatRupiah(s.uktDueAmount || 0)}) melewati masa tenggang. Status akademikmu kini SP ${nextWarn}/3. Segera cicil atau lunasi di tab Profil HP!`,
+              timestamp: `Bln ${newMonth} • Sen • 07:00`,
+              unread: true,
+              emergency: true,
+            },
+            ...s.messages,
+          ].slice(0, 45);
+        } else {
+          s.uktOverdueCycles = nextOverdue;
+          this.notify(
+            `Tagihan UKT ${formatRupiah(s.uktDueAmount || 0)} masih belum lunas (masa tenggang ${nextOverdue}/${ACADEMIC_CONFIG.ukt.graceCycles}).`,
+            'warning'
+          );
+        }
+      }
+    }
+
+    return s;
+  }
+
+  private disburseFridayPayroll(s: GameState, cycleMonth: number): GameState {
+    const payout = s.weeklyPendingSalary;
+    if (payout <= 0) return s;
+
+    const weekKey = `m${cycleMonth}`;
+    const daysWorked = s.weeklyWorkDays;
+    const weekKpiAvg =
+      s.weeklyKpiScores.length > 0
+        ? Math.round(s.weeklyKpiScores.reduce((a, b) => a + b, 0) / s.weeklyKpiScores.length)
+        : s.careerKpiAvg;
+
+    const nextPaydays = (s.careerPaydaysCount || 0) + 1;
+    let nextQuarter = s.careerQuarter || 1;
+    let nextYear = s.careerYear || 1;
+    // Advance career quarter every 2 Friday paydays (2 weeks per quarter)
+    if (nextPaydays % 2 === 0) {
+      nextQuarter += 1;
+      if (nextQuarter > 4) {
+        nextQuarter = 1;
+        nextYear += 1;
+      }
+    }
+
+    // Check Career Promotion!
+    let nextLevel = s.careerLevel || 1;
+    const currentRank = getCareerRank(nextLevel);
+    let promotedRank: CareerRankConfig | null = null;
+    if (
+      currentRank.nextShiftsNeeded !== null &&
+      currentRank.nextKpiNeeded !== null &&
+      s.careerTotalShifts >= currentRank.nextShiftsNeeded &&
+      s.careerKpiAvg >= currentRank.nextKpiNeeded &&
+      nextLevel < CAREER_RANKS.length
+    ) {
+      nextLevel += 1;
+      promotedRank = getCareerRank(nextLevel);
+    }
+
+    const updated: GameState = {
+      ...s,
+      money: s.money + payout,
+      weeklyWorkDays: 0,
+      weeklyPendingSalary: 0,
+      weeklyKpiScores: [],
+      fridayPaidWeekKey: weekKey,
+      careerPaydaysCount: nextPaydays,
+      careerQuarter: nextQuarter,
+      careerYear: nextYear,
+      careerLevel: nextLevel,
+    };
+
+    const promoText = promotedRank
+      ? ` PROMOSI JABATAN: ${promotedRank.title} (${formatRupiah(promotedRank.dailyBasePay)}/hari)!`
+      : '';
+    if (promotedRank) {
+      soundFX.fanfare();
+    } else {
+      soundFX.coin();
+    }
+
+    this.notify(
+      `GAJIAN JUMAT CAIR! +${formatRupiah(payout)} (${daysWorked} hari · KPI ${weekKpiAvg}).${promoText}`,
+      'success'
+    );
+
+    updated.messages = [
+      {
+        id: `payroll_${cycleMonth}_${Date.now()}`,
+        npcId: 'gustavo',
+        sender: 'npc' as const,
+        text: `Slip Gaji Jumat (${daysWorked} hari kerja · KPI ${weekKpiAvg}): Transfer ${formatRupiah(payout)} sudah masuk rekening! Periode kerja: Tahun ${nextYear} · Q${nextQuarter}.${promoText}`,
+        timestamp: `Bln ${cycleMonth} • Jum • ${String(updated.hour).padStart(2, '0')}:${String(updated.minute).padStart(2, '0')}`,
+        unread: true,
+      },
+      ...updated.messages,
+    ].slice(0, 45);
+
+    return updated;
+  }
+
+  public getActiveBedUpgrade(): RoomUpgradeConfig {
+    return (
+      PROGRESSION.bedUpgrades.find((b) => b.level === this.state.bedLevel) ||
+      PROGRESSION.bedUpgrades[0]
+    );
+  }
+
+  public getActiveLaptopUpgrade(): RoomUpgradeConfig {
+    if (this.state.laptopLevel === 0) {
+      return {
+        kind: 'laptop',
+        level: 1,
+        name: 'Meja Belajar Kosong (Belum Punya Laptop)',
+        price: ACADEMIC_CONFIG.laptopPurchase.lv1Price,
+        description:
+          'Belum ada laptop di kamar kos. Kerjakan tugas penuh di Lab Komputer Kampus (gratis, tutup 22:00) atau beli Laptop Bekas di KosMart.',
+        perks: ['Baca Catatan Manual (+10% tugas, gratis kuota & listrik)'],
+        studyEnergyCost: 10,
+        studyMoodBonus: 1,
+        studyBonusPay: 0,
+      };
+    }
+    return (
+      PROGRESSION.laptopUpgrades.find((l) => l.level === this.state.laptopLevel) ||
+      PROGRESSION.laptopUpgrades[0]
+    );
+  }
+
+  public getUpgradePrice(cfg: RoomUpgradeConfig): number {
+    const jessylnDisc = (this.state.affinity.jessyln || 0) >= 70 ? 0.8 : 1;
+    return Math.round(cfg.price * jessylnDisc);
+  }
+
+  public getSleepWakeTime(): { hour: number; minute: number; isLate: boolean; label: string } {
+    const { hour, minute } = this.state;
+    const isLate = (hour === 23 && minute > 0) || hour < 7;
+    if (isLate) {
+      return { hour: 7, minute: 55, isLate: true, label: '07:55' };
+    }
+    return { hour: 7, minute: 0, isLate: false, label: '07:00' };
+  }
+
+  public sleepInKos(): {
+    energyRestored: number;
+    moodGained: number;
+    bedName: string;
+    wakeLabel: string;
+    wokeUpLate: boolean;
+    powerOut: boolean;
+  } {
+    const kosCfg = this.getActiveKosConfig();
+    const bedCfg = this.getActiveBedUpgrade();
+    const wake = this.getSleepWakeTime();
+    const nowMinutes = Math.floor(this.state.hour) * 60 + Math.floor(this.state.minute);
+    const targetMinutes = wake.hour * 60 + wake.minute;
+    const minutesUntilWake =
+      this.state.hour >= 7
+        ? 1440 - nowMinutes + targetMinutes
+        : Math.max(1, targetMinutes - nowMinutes);
+    const isPowerOut =
+      (this.state.location === 'kos_tier1' || this.state.location === 'kos_tier2') &&
+      !hasIncludedElectricity(this.state.kosTier) &&
+      this.state.electricityToken === 0;
+    const baseTargetEnergy = Math.min(100, kosCfg.sleepEnergyRestore + (bedCfg.sleepEnergyBonus || 0));
+    const baseMoodBonus = kosCfg.sleepMoodBonus + (bedCfg.sleepMoodBonus || 0);
+    const targetEnergy = isPowerOut ? Math.round(baseTargetEnergy * 0.7) : baseTargetEnergy;
+    const moodBonus = isPowerOut ? Math.round(baseMoodBonus * 0.7) : baseMoodBonus;
+
+    this.state = {
+      ...this.state,
+      energy: this.clampStat(Math.max(this.state.energy, targetEnergy)),
+      mood: this.clampStat(this.state.mood + moodBonus),
+      hunger: this.clampStat(Math.max(8, this.state.hunger - 12)),
+    };
+    this.resetRealtimeAccumulators();
+    this.advanceTime(minutesUntilWake / 60, {
+      skipDecay: true,
+      reason: 'sleep',
+      wakeMinute: wake.minute,
+    });
+    this.notify(
+      isPowerOut
+        ? `Tidur gerah tanpa kipas/AC karena token habis. Bangun pukul ${wake.label} · Energi ${this.state.energy} & Mood +${moodBonus}.`
+        : wake.isLate
+          ? `Tidur lewat 23:00! Bangun pukul ${wake.label} di ${bedCfg.name}. Energi pulih ke ${this.state.energy} & Mood +${moodBonus}.`
+          : `Tidur di ${bedCfg.name} selesai! Bangun pukul ${wake.label}. Energi pulih ke ${this.state.energy} & Mood +${moodBonus}.`,
+      isPowerOut || wake.isLate ? 'warning' : 'success'
+    );
+    return {
+      energyRestored: this.state.energy,
+      moodGained: moodBonus,
+      bedName: bedCfg.name,
+      wakeLabel: wake.label,
+      wokeUpLate: wake.isLate,
+      powerOut: isPowerOut,
+    };
+  }
+
+  public canAttendClass(): { ok: boolean; message: string } {
+    const { dayOfWeek, hour, graduated, attendedClassToday, energy, majorId } = this.state;
+    const majorLabel = getMajorLabel(majorId);
+    const shortMajor = majorId === 'manajemen' ? 'S1 Manajemen' : 'S1 TI';
+    if (graduated) {
+      return {
+        ok: false,
+        message: `Kamu sudah lulus ${majorLabel}! Sekarang waktunya fokus karier & kemitraan bisnis.`,
+      };
+    }
+    if (!PROGRESSION.classDays.includes(dayOfWeek)) {
+      return {
+        ok: false,
+        message: `Hari ini (Jumat–Minggu) tidak ada kelas reguler ${shortMajor}. Cocok untuk part-time & sosialisasi!`,
+      };
+    }
+    if (hour < 7 || hour >= PROGRESSION.classEndHour) {
+      return {
+        ok: false,
+        message: `Kelas reguler ${majorLabel} dibuka pukul 07:00–14:59 (tepat waktu ≤ 08:05, selesai 15:00).`,
+      };
+    }
+    if (attendedClassToday) {
+      return { ok: false, message: 'Kamu sudah mengikuti sesi kuliah hari ini.' };
+    }
+    if (energy < 22) {
+      return { ok: false, message: 'Energi terlalu rendah untuk kuliah! Istirahat atau ngopi dulu.' };
+    }
+    return { ok: true, message: '' };
+  }
+
+  public getEffectiveJobPay(job: JobConfig): {
+    pay: number;
+    bonusPct: number;
+    bonusLabel?: string;
+    isFridayPayroll?: boolean;
+    rankTitle?: string;
+  } {
+    if (job.id === 'karir_profesional') {
+      const rank = getCareerRank(this.state.careerLevel);
+      const basePay = rank.dailyBasePay;
+      if (this.state.graduated) {
+        const pred = getGraduationPredicate(this.state.ipk);
+        if (pred.salaryBonusPct > 0) {
+          const boosted = Math.round((basePay * (1 + pred.salaryBonusPct / 100)) / 1000) * 1000;
+          return {
+            pay: boosted,
+            bonusPct: pred.salaryBonusPct,
+            bonusLabel: pred.title,
+            isFridayPayroll: true,
+            rankTitle: rank.title,
+          };
+        }
+      }
+      return {
+        pay: basePay,
+        bonusPct: 0,
+        isFridayPayroll: true,
+        rankTitle: rank.title,
+      };
+    }
+    return { pay: job.pay, bonusPct: 0 };
+  }
+
+  public attendClass(perf?: MiniGamePerformance): {
+    ok: boolean;
+    message: string;
+    bonusPay?: number;
+    moodGain?: number;
+    finalGrade?: number;
+    newIpk?: number;
+    justGraduated?: boolean;
+  } {
+    const check = this.canAttendClass();
+    if (!check.ok) return check;
+
+    const rendiAkrab = (this.state.affinity.rendi || 0) >= 70;
+    const bambangAkrab = (this.state.affinity.pak_bambang || 0) >= 70;
+    const rendiEnergySave = rendiAkrab ? 4 : 0;
+    const bambangMood = bambangAkrab ? 8 : 0;
+
+    // Compute academic grade (1.00 - 4.00) with Rendi perk (+0.25) and gradual lateness penalty (>08:05)
+    const { latePenalty } = calculateLateness(this.state.hour, this.state.minute);
+    const baseGrade =
+      perf?.classBaseGrade !== undefined
+        ? perf.classBaseGrade
+        : perf?.grade === 'A'
+          ? 4.0
+          : perf?.grade === 'B'
+            ? 3.0
+            : perf?.grade === 'D'
+              ? 2.0
+              : 2.5;
+    const rendiBonus = perf?.classRendiBonus !== undefined ? perf.classRendiBonus : rendiAkrab ? 0.25 : 0;
+    const dimasAkrab = (this.state.affinity.dimas || 0) >= 70;
+    const dimasBonus = dimasAkrab ? 0.1 : 0;
+    const appliedLatePenalty = perf?.classLatePenalty !== undefined ? perf.classLatePenalty : latePenalty;
+    const rawFinalGrade =
+      perf?.classFinalGrade !== undefined
+        ? perf.classFinalGrade
+        : baseGrade + rendiBonus + dimasBonus - appliedLatePenalty;
+    const finalGrade = Math.max(1.0, Math.min(4.0, Number(rawFinalGrade.toFixed(2))));
+
+    const perfectMoodBonus = perf?.classPerfectWin ? 10 : baseGrade >= 4.0 ? 10 : baseGrade >= 3.0 ? 4 : 0;
+    const totalMoodDelta = 2 + bambangMood + perfectMoodBonus;
+    const perfBambangAff = baseGrade >= 4.0 ? 3 : baseGrade >= 3.0 ? 1 : 0;
+
+    const nextClasses = Math.min(this.state.classesNeededToGraduate, this.state.classesAttended + 1);
+    const prevBaseIpk = this.state.grades.length > 0 ? calculateIpk(this.state.grades) : 0;
+    const ipkAdjustment = this.state.grades.length > 0 ? this.state.ipk - prevBaseIpk : 0;
+    const nextGrades = [...this.state.grades, finalGrade].slice(0, this.state.classesNeededToGraduate);
+    const nextIpk = Number(
+      Math.max(1.0, Math.min(4.0, calculateIpk(nextGrades) + ipkAdjustment)).toFixed(2)
+    );
+    const isGraduatingNow = nextClasses >= this.state.classesNeededToGraduate && !this.state.graduated;
+
+    const nextAffinity = { ...this.state.affinity };
+    const nextGainsToday = { ...(this.state.affinityGainsToday || {}) };
+    this.applyAffinityDeltaWithCap(
+      nextAffinity,
+      nextGainsToday,
+      'pak_bambang',
+      Math.max(ACADEMIC_CONFIG.affinityBalance.gains.activity, perfBambangAff)
+    );
+    const classBuddyId = this.state.appearance.gender === 'cewek' ? 'lia' : 'rendi';
+    this.applyAffinityDeltaWithCap(
+      nextAffinity,
+      nextGainsToday,
+      classBuddyId,
+      ACADEMIC_CONFIG.affinityBalance.gains.activity
+    );
+
+    // Jump time directly to 15:00 (hour = 15, minute = 0) and sync afternoon ambient lighting!
+    // On graduation meeting (#64), prevent hunger/energy 0 faint so CG4A graduation plays cleanly.
+    const postClassEnergy = this.clampStat(this.state.energy - (22 - rendiEnergySave));
+    const postClassHunger = this.clampStat(this.state.hunger - 14);
+    this.state = {
+      ...this.state,
+      hour: 15,
+      minute: 0,
+      classesAttended: nextClasses,
+      grades: nextGrades,
+      ipk: nextIpk,
+      attendedClassToday: true,
+      energy: isGraduatingNow ? Math.max(10, postClassEnergy) : postClassEnergy,
+      hunger: isGraduatingNow ? Math.max(10, postClassHunger) : postClassHunger,
+      mood: this.clampStat(this.state.mood + totalMoodDelta),
+      affinityGainsToday: nextGainsToday,
+      affinity: nextAffinity,
+    };
+    this.resetRealtimeAccumulators();
+    this.markDailyGoalComplete('attend_class');
+
+    // Check Semester Completion (every 8 meetings = Q8 UAS!)
+    const prevProg = getAcademicProgress(Math.max(0, nextClasses - 1));
+    const finishedSemester =
+      nextClasses > 0 &&
+      nextClasses % MEETINGS_PER_SEMESTER === 0 &&
+      nextClasses < this.state.classesNeededToGraduate;
+    const completedSemNumber = Math.floor(nextClasses / MEETINGS_PER_SEMESTER);
+
+    // End-of-semester SP/DO evaluation & next semester UKT billing
+    if (finishedSemester) {
+      const nextSemesterNum = completedSemNumber + 1;
+      let nextWarnings = this.state.academicWarnings || 0;
+      let nextWarningReason = this.state.academicWarningReason || null;
+      let nextDroppedOut = Boolean(this.state.droppedOut);
+
+      // Evaluate IPK standing from Semester 2 onwards
+      if (completedSemNumber >= 2) {
+        if (nextIpk < ACADEMIC_CONFIG.academicWarning.minIpkThreshold) {
+          nextWarnings = Math.min(
+            ACADEMIC_CONFIG.academicWarning.maxWarningsBeforeDo,
+            nextWarnings + 1
+          );
+          nextWarningReason = `IPK akhir Semester ${completedSemNumber} (${nextIpk.toFixed(2)}) di bawah 2,00`;
+          if (nextWarnings >= ACADEMIC_CONFIG.academicWarning.maxWarningsBeforeDo) {
+            nextDroppedOut = true;
+          }
+          this.notify(`Peringatan Akademik SP ${nextWarnings}/3 (${nextWarningReason})!`, 'warning');
+        } else if (
+          (this.state.uktDueAmount || 0) === 0 &&
+          nextIpk >= ACADEMIC_CONFIG.academicWarning.recoveryIpkThreshold &&
+          nextWarnings > 0
+        ) {
+          nextWarnings = Math.max(0, nextWarnings - 1);
+          nextWarningReason = nextWarnings > 0 ? nextWarningReason : null;
+          this.notify(`Selamat! IPK ≥ 2,25 & UKT lunas — SP berkurang menjadi SP ${nextWarnings}/3.`, 'success');
+        }
+      }
+
+      // Bill UKT for the new semester (Semester 2..8)
+      let nextUktDue = this.state.uktDueAmount || 0;
+      let nextLastBilled = this.state.lastBilledSemester || 1;
+      let nextScholarship = false;
+      if (
+        nextSemesterNum >= ACADEMIC_CONFIG.ukt.startSemester &&
+        nextSemesterNum <= TOTAL_SEMESTERS &&
+        nextSemesterNum > nextLastBilled
+      ) {
+        const eligibleScholarship = nextIpk >= ACADEMIC_CONFIG.ukt.scholarshipIpkThreshold;
+        const uktBill = eligibleScholarship
+          ? Math.round(ACADEMIC_CONFIG.ukt.amountPerSemester * (1 - ACADEMIC_CONFIG.ukt.scholarshipDiscountRate))
+          : ACADEMIC_CONFIG.ukt.amountPerSemester;
+        nextUktDue += uktBill;
+        nextLastBilled = nextSemesterNum;
+        nextScholarship = eligibleScholarship;
+        this.pushWasapMessage({
+          npcId: 'pak_bambang',
+          sender: 'npc',
+          emergency: true,
+          text: eligibleScholarship
+            ? `Tagihan UKT Semester ${nextSemesterNum} terbit dengan Beasiswa Prestasi -25% (IPK ${nextIpk.toFixed(2)}): ${formatRupiah(uktBill)}. Bayar lunas atau cicil di tab Profil HP!`
+            : `Tagihan UKT Semester ${nextSemesterNum} telah terbit sebesar ${formatRupiah(uktBill)}. Kamu bisa bayar lunas atau cicil (min. Rp150.000) lewat tab Profil HP.`,
+        });
+      }
+
+      this.state = {
+        ...this.state,
+        academicWarnings: nextWarnings,
+        academicWarningReason: nextWarningReason,
+        droppedOut: nextDroppedOut,
+        uktDueAmount: nextUktDue,
+        lastBilledSemester: nextLastBilled,
+        scholarshipDiscountActive: nextScholarship,
+      };
+    }
+
+    // Unlock Semester 8 Thesis at classesAttended >= 56
+    if (
+      nextClasses >= ACADEMIC_CONFIG.thesis.unlockAtClassesAttended &&
+      !this.state.graduated &&
+      (!this.state.thesisStage || this.state.thesisStage === 'locked')
+    ) {
+      this.state = {
+        ...this.state,
+        thesisStage: 'proposal',
+        thesisProgress: 0,
+      };
+      this.notify('Semester 8 dimulai! Alur Skripsi resmi terbuka di Laptop & Lab Komputer.', 'info');
+      this.pushWasapMessage({
+        npcId: 'pak_bambang',
+        sender: 'npc',
+        text: `Selamat memasuki Semester 8, ${this.state.playerName}! Saatnya menyusun Skripsi. Kerjakan progres skripsi di Laptop kos / Lab Komputer dan lakukan Bimbingan denganku atau Mas Dimas.`,
+      });
+    }
+
+    // Check Phase 2 milestone (entering Semester 4 = 24 classes completed!)
+    if (this.state.phase === 1 && nextClasses >= 24) {
+      this.state = { ...this.state, phase: 2 };
+      soundFX.fanfare();
+      this.notify(
+        'Naik ke Fase 2 (Semester 4)! Kerja Admin Kantor, Magang Digital & Kos Ci Popon terbuka!',
+        'success'
+      );
+      this.pushWasapMessage({
+        npcId: 'pak_bambang',
+        sender: 'npc',
+        text: `Selamat ${this.state.playerName}, kamu resmi naik ke Semester 4 (Fase 2) dengan IPK sementara ${nextIpk.toFixed(2)}! Sekarang kamu bisa mulai magang & lanjutkan hingga Semester 8.`,
+      });
+    } else if (finishedSemester) {
+      const semGrades = nextGrades.slice(
+        (completedSemNumber - 1) * MEETINGS_PER_SEMESTER,
+        completedSemNumber * MEETINGS_PER_SEMESTER
+      );
+      const semIps = calculateIpk(semGrades);
+      soundFX.fanfare();
+      this.pushWasapMessage({
+        npcId: 'pak_bambang',
+        sender: 'npc',
+        text: `UAS Semester ${completedSemNumber} selesai! IPS Semester ${completedSemNumber}: ${semIps.toFixed(2)} · IPK Kumulatif: ${nextIpk.toFixed(2)}. Semangat memasuki Semester ${completedSemNumber + 1}!`,
+      });
+    }
+
+    // Check Graduation -> Phase 3 (Completed Semester 8 · Q8 = 64 classes)!
+    if (nextClasses >= this.state.classesNeededToGraduate && !this.state.graduated) {
+      const pred = getGraduationPredicate(nextIpk);
+      this.state = {
+        ...this.state,
+        graduated: true,
+        graduationTitle: pred.title,
+        phase: 3,
+        mood: 100,
+        money: this.state.money + pred.parentGiftMoney,
+      };
+      this.emit('time');
+      soundFX.fanfare();
+
+      const giftNote =
+        pred.parentGiftMoney > 0
+          ? ` Hadiah wisuda orang tua +${formatRupiah(pred.parentGiftMoney)}!`
+          : '';
+      const salaryNote =
+        pred.salaryBonusPct > 0
+          ? ` Gaji karier Junior Specialist otomatis naik +${pred.salaryBonusPct}%!`
+          : '';
+
+      const activeMajorLabel = getMajorLabel(this.state.majorId);
+      const shortMajor = this.state.majorId === 'manajemen' ? 'S1 Manajemen' : 'S1 TI';
+      this.notify(
+        `SELAMAT WISUDA ${shortMajor} (8 Semester)! IPK ${nextIpk.toFixed(2)} (${pred.title}).${giftNote}${salaryNote}`,
+        'success'
+      );
+      this.pushWasapMessage({
+        npcId: 'pak_bambang',
+        sender: 'npc',
+        text: `Selamat atas kelulusan ${activeMajorLabel} setelah 8 Semester penuh, ${this.state.playerName}! IPK akhir Anda ${nextIpk.toFixed(2)} (${pred.title}).${giftNote}${salaryNote}`,
+      });
+      this.pushWasapMessage({
+        npcId: 'arfi',
+        sender: 'npc',
+        text: `Selamat lulus ${shortMajor}, ${this.state.playerName}! Sekarang sistem kerja kantoran aktif (Senin–Jumat, gajian tiap Jumat!) & kita juga bisa kolaborasi proyek di Kafe!`,
+      });
+      this.pushWasapMessage({
+        npcId: 'gustavo',
+        sender: 'npc',
+        text: `Selamat atas kelulusannya (${pred.title}), ${this.state.playerName}. Masuk kerja penuh waktu Senin–Jumat untuk kejar KPI, gajian tiap Jumat, dan naik jabatan!`,
+      });
+      return {
+        ok: true,
+        bonusPay: pred.parentGiftMoney,
+        moodGain: totalMoodDelta,
+        finalGrade,
+        newIpk: nextIpk,
+        justGraduated: true,
+        message: `Selamat Wisuda ${activeMajorLabel}! IPK ${nextIpk.toFixed(2)} (${pred.title}).${giftNote}${salaryNote}`,
+      };
+    }
+
+    this.emit('time');
+    this.evaluateFamilyArcTriggers({ justGraduatedToday: false });
+    if (!finishedSemester) soundFX.coin();
+    const sessionTag = `${prevProg.shortLabel}${prevProg.isUas ? ' (UAS)' : ''}`;
+    const msg = finishedSemester
+      ? `UAS Semester ${completedSemNumber} selesai (Nilai ${finalGrade.toFixed(2)} · IPK ${nextIpk.toFixed(2)})! Naik ke Semester ${completedSemNumber + 1} · Pukul 15:00.`
+      : `${sessionTag} selesai (Nilai ${finalGrade.toFixed(2)} · IPK ${nextIpk.toFixed(2)})! Pukul 15:00.`;
+    this.notify(msg, 'success');
+    return {
+      ok: true,
+      moodGain: totalMoodDelta,
+      finalGrade,
+      newIpk: nextIpk,
+      message: msg,
+    };
+  }
+
+  public canStudyAtDesk(): { ok: boolean; message: string } {
+    const inTimedKosRoom =
+      this.state.location === 'kos_tier1' || this.state.location === 'kos_tier2';
+    if (
+      inTimedKosRoom &&
+      !hasIncludedElectricity(this.state.kosTier) &&
+      this.state.electricityToken === 0
+    ) {
+      return {
+        ok: false,
+        message: 'Listrik kamar habis! Isi token dulu di Toko Serba Ada atau lewat HP.',
+      };
+    }
+    const needsInternetForMagang =
+      this.state.phase >= 2 && !this.hasWorkedJobToday('desk_magang');
+    if (
+      needsInternetForMagang &&
+      !hasFreeWifi(this.state.location, this.state.kosTier) &&
+      this.state.internetQuota === 0
+    ) {
+      return {
+        ok: false,
+        message: 'Kuota habis! Beli paket data dulu atau numpang WiFi di Kafe Kopi Senja.',
+      };
+    }
+    const laptopCfg = this.getActiveLaptopUpgrade();
+    const reqEnergy = Math.max(12, (laptopCfg.studyEnergyCost || 16) + 2);
+    if (this.state.energy < reqEnergy) {
+      return { ok: false, message: 'Energi kurang untuk mengerjakan tugas. Tidur atau minum kopi dulu!' };
+    }
+    return { ok: true, message: '' };
+  }
+
+  public studyAtDesk(perf?: MiniGamePerformance): { ok: boolean; message: string; earned?: number } {
+    const check = this.canStudyAtDesk();
+    if (!check.ok) {
+      return check;
+    }
+    const laptopCfg = this.getActiveLaptopUpgrade();
+    const energyCost = laptopCfg.studyEnergyCost ?? 16;
+    const dindaBonus = (this.state.affinity.dinda || 0) >= 70 ? 6 : 0;
+    const perfMood = perf?.grade === 'A' ? 8 : perf?.grade === 'B' ? 3 : 0;
+    const perfPay = perf?.grade === 'A' ? 35000 : perf?.grade === 'B' ? 15000 : 0;
+    const bonusMood = (laptopCfg.studyMoodBonus ?? 2) + dindaBonus + perfMood;
+    const laptopPayBonus = (laptopCfg.studyBonusPay || 0) + perfPay;
+    const freeWifi = hasFreeWifi(this.state.location, this.state.kosTier);
+    const nextQuota = freeWifi
+      ? this.state.internetQuota
+      : Math.max(0, this.state.internetQuota - 10);
+
+    this.state = {
+      ...this.state,
+      energy: this.clampStat(this.state.energy - energyCost),
+      hunger: this.clampStat(this.state.hunger - 10),
+      mood: this.clampStat(this.state.mood + bonusMood),
+      internetQuota: nextQuota,
+    };
+    if (!freeWifi && nextQuota <= 20) {
+      this.notify(
+        nextQuota === 0 ? 'Kuota habis!' : `Kuota menipis (${nextQuota}%)!`,
+        'warning'
+      );
+    }
+    this.advanceTime(2, { skipDecay: true });
+    this.markDailyGoalComplete('study');
+
+    // In Phase 2+, desk can complete 1 internship freelance payout per day (independent of other workplaces!)
+    if (this.state.phase >= 2 && !this.hasWorkedJobToday('desk_magang')) {
+      const magangPay = 140000 + laptopPayBonus;
+      const nextWorked = [...(this.state.workedJobIdsToday || []), 'desk_magang'];
+      this.state = {
+        ...this.state,
+        money: this.state.money + magangPay,
+        workedToday: true,
+        workedJobIdsToday: nextWorked,
+      };
+      soundFX.coin();
+      this.notify(
+        `Tugas & proyek magang di ${laptopCfg.name} selesai! +${formatRupiah(magangPay)}`,
+        'success'
+      );
+      return {
+        ok: true,
+        earned: magangPay,
+        message: `Selesai tugas & proyek magang! Dapat ${formatRupiah(magangPay)}.`,
+      };
+    }
+
+    if (laptopPayBonus > 0) {
+      this.state = { ...this.state, money: this.state.money + laptopPayBonus };
+      soundFX.coin();
+      this.notify(
+        `Tugas beres ngebut di ${laptopCfg.name}! Bonus freelance +${formatRupiah(laptopPayBonus)}`,
+        'success'
+      );
+      return {
+        ok: true,
+        earned: laptopPayBonus,
+        message: `Tugas selesai + bonus freelance ${formatRupiah(laptopPayBonus)}!`,
+      };
+    }
+
+    soundFX.coin();
+    this.notify(`Selesai mengerjakan tugas di ${laptopCfg.name}! Mood +${bonusMood}.`, 'success');
+    return { ok: true, message: 'Mengerjakan tugas 2 jam selesai!' };
+  }
+
+  public hasWorkedJobToday(jobId: string): boolean {
+    return (this.state.workedJobIdsToday || []).includes(jobId);
+  }
+
+  public canPerformJob(jobId: string): { ok: boolean; message: string; job?: JobConfig } {
+    const job = PROGRESSION.jobs.find((j) => j.id === jobId);
+    if (!job) return { ok: false, message: 'Pekerjaan tidak ditemukan.' };
+    if (this.hasWorkedJobToday(jobId)) {
+      return {
+        ok: false,
+        message:
+          'Kamu sudah bekerja di tempat ini hari ini (maks. 1x/hari per tempat). Coba tempat kerja lain atau lanjut besok!',
+      };
+    }
+    if (this.state.phase < job.minPhase) {
+      return {
+        ok: false,
+        message:
+          job.minPhase === 2
+            ? 'Pekerjaan ini terbuka mulai Fase 2 (Semester 4).'
+            : `Pekerjaan ini terbuka mulai Fase ${job.minPhase} (Pasca-Lulus).`,
+      };
+    }
+    if (job.id === 'karir_profesional') {
+      if (this.state.dayOfWeek > 5) {
+        return {
+          ok: false,
+          message:
+            'Hari ini akhir pekan (Sabtu–Minggu), kantor libur! Kamu tetap bisa jalankan proyek Arfi/Gustavo atau part-time lain.',
+        };
+      }
+      if (this.state.hour < OFFICE_START_HOUR) {
+        return {
+          ok: false,
+          message: 'Jam kerja kantor baru dimulai pukul 08:00 (08:00–17:00). Tunggu sebentar ya!',
+        };
+      }
+      if (this.state.hour >= OFFICE_END_HOUR) {
+        return {
+          ok: false,
+          message: 'Jam kerja kantor sudah selesai (08:00–17:00). Masuk lagi besok mulai pukul 08:00 ya!',
+        };
+      }
+    }
+    if (job.requiredNpcId && job.requiredAffinity) {
+      const aff = this.state.affinity[job.requiredNpcId] || 0;
+      if (aff < job.requiredAffinity) {
+        const npcName = getNpcById(job.requiredNpcId)?.name || 'NPC';
+        return { ok: false, message: `Butuh afinitas Akrab (${job.requiredAffinity}+) dengan ${npcName}.` };
+      }
+    }
+    const inTimedKosRoom =
+      this.state.location === 'kos_tier1' || this.state.location === 'kos_tier2';
+    const isLaptopRoomJob =
+      job.id === 'magang_digital' ||
+      job.location === 'kos_tier1' ||
+      job.location === 'kos_tier2' ||
+      job.location === 'kos_tier3';
+    if (
+      inTimedKosRoom &&
+      !hasIncludedElectricity(this.state.kosTier) &&
+      this.state.electricityToken === 0
+    ) {
+      return {
+        ok: false,
+        message: 'Listrik kamar habis! Isi token dulu di Toko Serba Ada atau lewat HP.',
+      };
+    }
+    if (
+      isLaptopRoomJob &&
+      !hasFreeWifi(this.state.location, this.state.kosTier) &&
+      this.state.internetQuota === 0
+    ) {
+      return {
+        ok: false,
+        message: 'Kuota habis! Beli paket data dulu atau numpang WiFi di Kafe Kopi Senja.',
+      };
+    }
+    const taniaEnergySave =
+      job.id === 'karir_profesional' && (this.state.affinity.tania || 0) >= 70 ? 5 : 0;
+    const effectiveEnergyCost = Math.max(10, job.energyCost - taniaEnergySave);
+    if (this.state.energy < effectiveEnergyCost) {
+      return { ok: false, message: `Energi kurang (butuh minimal ${effectiveEnergyCost}).` };
+    }
+    if (this.state.hunger < job.hungerCost) {
+      return { ok: false, message: `Terlalu lapar untuk kerja! Makan dulu di Warteg/Warkop.` };
+    }
+    return { ok: true, message: '', job };
+  }
+
+  public performJob(
+    jobId: string,
+    perf?: MiniGamePerformance
+  ): { ok: boolean; message: string; earned?: number; bonusPay?: number } {
+    const check = this.canPerformJob(jobId);
+    if (!check.ok || !check.job) return { ok: false, message: check.message };
+    const job = check.job;
+
+    const effectivePayInfo = this.getEffectiveJobPay(job);
+    const effectiveBasePay = effectivePayInfo.pay;
+    const isFridayCareerJob = job.id === 'karir_profesional';
+    const nextWorkedIds = Array.from(new Set([...(this.state.workedJobIdsToday || []), job.id]));
+
+    // Full-time Career (Phase 3): Senin-Jumat 08:00-17:00, lateness cuts daily pay, pays out every Friday!
+    if (isFridayCareerJob) {
+      const officeLate = calculateOfficeLateness(
+        this.state.hour,
+        this.state.minute,
+        effectiveBasePay
+      );
+      const dailyBaseAfterLate = officeLate.adjustedBasePay;
+      const hendraKpiBonus = (this.state.affinity.hendra || 0) >= 70 ? 5 : 0;
+      const taniaEnergySave = (this.state.affinity.tania || 0) >= 70 ? 5 : 0;
+      const baseKpiScore = perf?.grade === 'A' ? 95 : perf?.grade === 'B' ? 82 : 68;
+      const kpiScore = Math.min(100, baseKpiScore + hendraKpiBonus);
+      const kpiBonusPct = perf?.grade === 'A' ? 0.25 : perf?.grade === 'B' ? 0.1 : 0;
+      const bonusPay = Math.round((dailyBaseAfterLate * kpiBonusPct) / 1000) * 1000;
+      const dailyTotal = dailyBaseAfterLate + bonusPay;
+      const perfMood = perf?.grade === 'A' ? 8 : perf?.grade === 'B' ? 3 : 0;
+
+      const prevShifts = this.state.careerTotalShifts || 0;
+      const nextShifts = prevShifts + 1;
+      const nextKpiAvg = Math.round(
+        ((this.state.careerKpiAvg || kpiScore) * prevShifts + kpiScore) / nextShifts
+      );
+      const nextPending = (this.state.weeklyPendingSalary || 0) + dailyTotal;
+      const nextWorkDays = (this.state.weeklyWorkDays || 0) + 1;
+      const nextWeekKpis = [...(this.state.weeklyKpiScores || []), kpiScore];
+
+      // Full-time office workday ends cleanly at 17:00!
+      let nextState: GameState = {
+        ...this.state,
+        hour: OFFICE_END_HOUR,
+        minute: 0,
+        energy: this.clampStat(this.state.energy - Math.max(10, job.energyCost - taniaEnergySave)),
+        hunger: this.clampStat(this.state.hunger - job.hungerCost),
+        mood: this.clampStat(this.state.mood + job.moodDelta + perfMood),
+        workedToday: true,
+        workedJobIdsToday: nextWorkedIds,
+        currentJobId: job.id,
+        careerTotalShifts: nextShifts,
+        careerKpiAvg: nextKpiAvg,
+        weeklyWorkDays: nextWorkDays,
+        weeklyPendingSalary: nextPending,
+        weeklyKpiScores: nextWeekKpis,
+      };
+
+      const isFridayNow = this.state.dayOfWeek === 5;
+      if (isFridayNow) {
+        nextState = this.disburseFridayPayroll(nextState, nextState.month);
+      }
+
+      this.state = nextState;
+      this.resetRealtimeAccumulators();
+      this.markDailyGoalComplete('work');
+      this.emit('time');
+
+      const lateNote =
+        officeLate.lateMinutes > 0
+          ? ` (Telat ${officeLate.lateMinutes} mnt, potong -${formatRupiah(officeLate.deduction)})`
+          : '';
+
+      if (!isFridayNow) {
+        soundFX.coin();
+        const msg = `${effectivePayInfo.rankTitle || 'Kerja Kantor'} selesai pukul 17:00${lateNote}! +${formatRupiah(dailyTotal)} masuk Slip Gaji Jumat (Total: ${formatRupiah(nextPending)} · ${nextWorkDays} hari).`;
+        this.notify(msg, officeLate.lateMinutes > 0 ? 'warning' : 'success');
+        return { ok: true, message: msg, earned: dailyTotal, bonusPay };
+      }
+
+      return {
+        ok: true,
+        message: `Shift Jumat selesai pukul 17:00${lateNote} & Gaji Jumat ${formatRupiah(nextPending)} cair!`,
+        earned: nextPending,
+        bonusPay,
+      };
+    }
+
+    const bonusMultiplier = perf?.grade === 'A' ? 0.35 : perf?.grade === 'B' ? 0.15 : 0;
+    const defaultBonusPay = Math.round((effectiveBasePay * bonusMultiplier) / 1000) * 1000;
+    const totalPay =
+      perf?.customTotalPay !== undefined ? perf.customTotalPay : effectiveBasePay + defaultBonusPay;
+    const bonusPay =
+      perf?.customBonusPay !== undefined
+        ? perf.customBonusPay
+        : Math.max(0, totalPay - effectiveBasePay);
+    const perfMood =
+      perf?.customMoodBonus !== undefined
+        ? perf.customMoodBonus
+        : perf?.grade === 'A'
+          ? 8
+          : perf?.grade === 'B'
+            ? 3
+            : 0;
+
+    const nextAff = { ...this.state.affinity };
+    if (job.requiredNpcId) {
+      nextAff[job.requiredNpcId] = Math.min(100, (nextAff[job.requiredNpcId] || 0) + 6);
+    }
+
+    const isLaptopRoomJob =
+      job.id === 'magang_digital' ||
+      job.location === 'kos_tier1' ||
+      job.location === 'kos_tier2' ||
+      job.location === 'kos_tier3';
+    const freeWifiNow = hasFreeWifi(this.state.location, this.state.kosTier);
+    const nextQuotaAfterJob =
+      isLaptopRoomJob && !freeWifiNow
+        ? Math.max(0, this.state.internetQuota - 10)
+        : this.state.internetQuota;
+
+    this.state = {
+      ...this.state,
+      money: this.state.money + totalPay,
+      energy: this.clampStat(this.state.energy - job.energyCost),
+      hunger: this.clampStat(this.state.hunger - job.hungerCost),
+      mood: this.clampStat(this.state.mood + job.moodDelta + perfMood),
+      internetQuota: nextQuotaAfterJob,
+      workedToday: true,
+      workedJobIdsToday: nextWorkedIds,
+      currentJobId: job.id,
+      partnerArfiActive: this.state.partnerArfiActive || job.id === 'proyek_arfi',
+      partnerGustavoActive: this.state.partnerGustavoActive || job.id === 'bisnis_gustavo',
+      affinity: nextAff,
+    };
+    if (isLaptopRoomJob && !freeWifiNow && nextQuotaAfterJob <= 20) {
+      this.notify(
+        nextQuotaAfterJob === 0 ? 'Kuota habis!' : `Kuota menipis (${nextQuotaAfterJob}%)!`,
+        'warning'
+      );
+    }
+    this.advanceTime(job.durationHours, { skipDecay: true });
+    this.markDailyGoalComplete('work');
+    soundFX.coin();
+    const tipText = bonusPay > 0 ? ` (termasuk tip +${formatRupiah(bonusPay)})` : '';
+    const msg = `${job.name} selesai! +${formatRupiah(totalPay)}${tipText}`;
+    this.notify(msg, 'success');
+    return { ok: true, message: msg, earned: totalPay, bonusPay };
+  }
+
+  public prayAtMasjid() {
+    const hajiBonus = (this.state.affinity.pak_haji_dede || 0) >= 70 ? 45 : 28;
+    const nextAffinity = { ...this.state.affinity };
+    const nextGainsToday = { ...(this.state.affinityGainsToday || {}) };
+    this.applyAffinityDeltaWithCap(
+      nextAffinity,
+      nextGainsToday,
+      'pak_haji_dede',
+      this.state.prayedToday ? 1 : 6
+    );
+    this.state = {
+      ...this.state,
+      mood: this.clampStat(this.state.mood + hajiBonus),
+      energy: this.clampStat(this.state.energy + 6),
+      prayedToday: true,
+      affinityGainsToday: nextGainsToday,
+      affinity: nextAffinity,
+    };
+    this.advanceTime(1, { skipDecay: true });
+    this.markDailyGoalComplete('relax_or_pray');
+    soundFX.heart();
+    this.notify(`Hati terasa tenang di Masjid Jami. Mood +${hajiBonus}!`, 'success');
+  }
+
+  public getKlinikCost(service: 'vitamin' | 'checkup'): number {
+    if (this.state.partnerNpcId === 'karin') return 0;
+    const base = service === 'checkup' ? 55000 : 25000;
+    const karinAff = this.state.affinity.karin || 0;
+    if (karinAff >= 70) return Math.round(base * 0.75);
+    return base;
+  }
+
+  /**
+   * Hitung biaya perawatan darurat Klinik saat Energi/Lapar habis:
+   * - Dasar: Rp100.000
+   * - Pacar dr. Karin: GRATIS (Rp0)
+   * - Akrab (>=70): Diskon 50% (Rp50.000)
+   * - Teman (>=35): Diskon 25% (Rp75.000)
+   */
+  public getEmergencyKlinikCost(): {
+    cost: number;
+    discountPct: number;
+    isPartnerFree: boolean;
+    label: string;
+  } {
+    const base = 100000;
+    if (this.state.partnerNpcId === 'karin') {
+      return {
+        cost: 0,
+        discountPct: 100,
+        isPartnerFree: true,
+        label: 'Gratis (Pacar dr. Karin)',
+      };
+    }
+    const karinAff = this.state.affinity.karin || 0;
+    if (karinAff >= 70) {
+      return {
+        cost: Math.round(base * 0.5),
+        discountPct: 50,
+        isPartnerFree: false,
+        label: 'Diskon Akrab dr. Karin -50%',
+      };
+    }
+    if (karinAff >= 35) {
+      return {
+        cost: Math.round(base * 0.75),
+        discountPct: 25,
+        isPartnerFree: false,
+        label: 'Diskon Teman dr. Karin -25%',
+      };
+    }
+    return {
+      cost: base,
+      discountPct: 0,
+      isPartnerFree: false,
+      label: 'Tarif Normal',
+    };
+  }
+
+  /**
+   * Jika Energi <= 0 atau Lapar <= 0, pemain pingsan dan langsung di-teleport
+   * pagi hari (08:00) ke Klinik 24 Jam dengan biaya Rp100.000 (diskon sesuai kedekatan dr. Karin / gratis jika pacar).
+   */
+  private checkAndHandleCollapseToKlinik(): boolean {
+    if (this.isHandlingCollapse || !this.state.started) return false;
+    const energyEmpty = this.state.energy <= 0;
+    const hungerEmpty = this.state.hunger <= 0;
+    if (!energyEmpty && !hungerEmpty) return false;
+
+    this.isHandlingCollapse = true;
+    try {
+      const causeText =
+        energyEmpty && hungerEmpty
+          ? 'kelelahan dan kelaparan'
+          : energyEmpty
+            ? 'kehabisan energi'
+            : 'kelaparan';
+
+      const feeInfo = this.getEmergencyKlinikCost();
+      const needsNextDay = this.state.hour > 8 || (this.state.hour === 8 && this.state.minute > 0);
+      let nextState = needsNextDay ? this.applyDayRollover(this.state, 1) : { ...this.state };
+
+      const actualPaid = Math.min(nextState.money, feeInfo.cost);
+      const waivedRemainder = feeInfo.cost - actualPaid;
+
+      nextState = {
+        ...nextState,
+        location: 'klinik',
+        hour: 8,
+        minute: 0,
+        money: Math.max(0, nextState.money - actualPaid),
+        energy: this.clampStat(Math.max(nextState.energy, 65)),
+        hunger: this.clampStat(Math.max(nextState.hunger, 65)),
+        mood: this.clampStat(Math.max(30, nextState.mood - 8)),
+      };
+
+      this.state = nextState;
+      this.pendingSpawn = { x: 356, y: 562 };
+      this.resetRealtimeAccumulators();
+      if (needsNextDay) {
+        this.evaluateFamilyArcTriggers({ isDayRollover: true });
+      }
+      soundFX.morningChime();
+
+      let feeSummary: string;
+      if (feeInfo.isPartnerFree) {
+        feeSummary = 'Biaya GRATIS karena kamu pacar dr. Karin ❤️';
+      } else if (feeInfo.discountPct > 0) {
+        feeSummary =
+          waivedRemainder > 0
+            ? `Biaya ${formatRupiah(actualPaid)} (${feeInfo.label}, sisanya dibantu dr. Karin).`
+            : `Biaya ${formatRupiah(actualPaid)} (${feeInfo.label}).`;
+      } else {
+        feeSummary =
+          waivedRemainder > 0
+            ? `Biaya ${formatRupiah(actualPaid)} (tarif Rp100.000, sisa dibantu keringanan klinik).`
+            : `Biaya perawatan ${formatRupiah(actualPaid)}.`;
+      }
+
+      this.notify(
+        `Kamu pingsan karena ${causeText} dan dibawa ke Klinik 24 Jam (bangun 08:00)! ${feeSummary}`,
+        feeInfo.isPartnerFree ? 'info' : 'warning'
+      );
+
+      this.pushWasapMessage({
+        npcId: 'karin',
+        sender: 'npc',
+        emergency: true,
+        text: feeInfo.isPartnerFree
+          ? `Untung kamu cepat dibawa ke klinik, ${this.state.playerName}! Jangan sampai ${causeText} lagi ya, aku khawatir banget. Biayanya gratis buat kamu, yang penting sekarang makan & istirahat cukup!`
+          : `Halo ${this.state.playerName}, kamu barusan dirawat di Klinik 24 Jam karena ${causeText}. ${feeSummary} Lain kali jangan lupa makan & istirahat sebelum tumbang ya!`,
+      });
+
+      this.saveToStorage();
+      this.listeners.forEach((l) => l());
+      this.sceneSyncListeners.forEach((l) => l('full_reload'));
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('sak-emergency-klinik'));
+      }
+      return true;
+    } finally {
+      this.isHandlingCollapse = false;
+    }
+  }
+
+  public visitKlinik(service: 'vitamin' | 'checkup'): { ok: boolean; message: string } {
+    const cost = this.getKlinikCost(service);
+    if (this.state.money < cost) {
+      return { ok: false, message: `Uang tidak cukup (butuh ${formatRupiah(cost)}).` };
+    }
+    const energyGain = service === 'checkup' ? 100 : 45;
+    const moodGain = service === 'checkup' ? 30 : 14;
+    this.state = {
+      ...this.state,
+      money: this.state.money - cost,
+      energy: this.clampStat(service === 'checkup' ? 100 : this.state.energy + energyGain),
+      mood: this.clampStat(this.state.mood + moodGain),
+    };
+    this.advanceTime(1, { skipDecay: true });
+    soundFX.heart();
+    const discountNote =
+      this.state.partnerNpcId === 'karin'
+        ? ' (Gratis Pacar dr. Karin!)'
+        : (this.state.affinity.karin || 0) >= 70
+          ? ' (Diskon dr. Karin -25%)'
+          : '';
+    const msg =
+      service === 'checkup'
+        ? `Periksa kesehatan & infus vitamin selesai${discountNote}! Energi penuh 100 & Mood +30.`
+        : `Beli paket vitamin anak kos${discountNote}! Energi +45 & Mood +14.`;
+    this.notify(msg, 'success');
+    return { ok: true, message: msg };
+  }
+
+  public confessToNpc(npcId: string): { ok: boolean; message: string } {
+    const npc = getNpcById(npcId);
+    if (!npc || !npc.romanceable) {
+      return { ok: false, message: 'NPC ini tidak dapat diajak pacaran.' };
+    }
+    if (this.state.partnerNpcId) {
+      const current = getNpcById(this.state.partnerNpcId)?.name || 'pasanganmu';
+      return {
+        ok: false,
+        message: `Kamu sudah berpacaran dengan ${current}. Hanya bisa punya 1 pasangan tetap.`,
+      };
+    }
+    const score = this.state.affinity[npcId] || 0;
+    if (score < 80) {
+      return { ok: false, message: `Butuh afinitas minimal 80 untuk menyatakan perasaan (saat ini ${score}).` };
+    }
+    this.state = {
+      ...this.state,
+      partnerNpcId: npcId,
+      datingDays: 1,
+      mood: this.clampStat(this.state.mood + 12),
+    };
+    this.pushWasapMessage({
+      npcId,
+      sender: 'npc',
+      text: `Makasih udah jujur sama perasaanmu, ${this.state.playerName}! Aku senang banget sekarang kita resmi pacaran. Jangan lupa jaga kesehatan ya!`,
+    });
+    soundFX.fanfare();
+    const msg = `Selamat! Kamu dan ${npc.name} resmi berpacaran! (Mood +12)`;
+    this.notify(msg, 'success');
+    this.emit();
+    return { ok: true, message: msg };
+  }
+
+  public datePartner(
+    npcId: string,
+    spotId: DateSpotId = 'taman'
+  ): { ok: boolean; message: string; dialogueLine?: string } {
+    const npc = getNpcById(npcId);
+    if (!npc || this.state.partnerNpcId !== npcId) {
+      return { ok: false, message: 'Bukan pasanganmu saat ini.' };
+    }
+    if (this.state.lastDateDay === this.state.totalDaysPlayed) {
+      return { ok: false, message: `Kamu sudah kencan dengan ${npc.name} hari ini.` };
+    }
+    const spot = DATE_SPOTS.find((d) => d.id === spotId) || DATE_SPOTS[2];
+    if (spot.cost > 0 && this.state.money < spot.cost) {
+      return {
+        ok: false,
+        message: `Saldo belum cukup untuk kencan di ${spot.name} (butuh ${formatRupiah(spot.cost)}).`,
+      };
+    }
+
+    const nextAff = { ...this.state.affinity };
+    const nextGainsToday = { ...(this.state.affinityGainsToday || {}) };
+    this.applyAffinityDeltaWithCap(
+      nextAff,
+      nextGainsToday,
+      npcId,
+      ACADEMIC_CONFIG.affinityBalance.gains.date
+    );
+    this.state = {
+      ...this.state,
+      money: Math.max(0, this.state.money - spot.cost),
+      mood: this.clampStat(this.state.mood + spot.moodGain),
+      energy: this.clampStat(this.state.energy + spot.energyGain),
+      hunger: this.clampStat(this.state.hunger + spot.hungerGain),
+      lastDateDay: this.state.totalDaysPlayed,
+      affinity: nextAff,
+      affinityGainsToday: nextGainsToday,
+    };
+    this.advanceTime(1, { skipDecay: true });
+    soundFX.heart();
+
+    const bonuses = [
+      `Mood +${spot.moodGain}`,
+      spot.energyGain > 0 ? `Energi +${spot.energyGain}` : '',
+      spot.hungerGain > 0 ? `Lapar +${spot.hungerGain}` : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    const msg = `Kencan di ${spot.name} bareng ${npc.name}! ${bonuses} (Hari ke-${this.state.datingDays || 1}).`;
+    const dialogueLine = `${spot.getDialogue(npc.name, this.state.playerName)}\n(${spot.name} · ${bonuses})`;
+    this.notify(msg, 'success');
+    this.emit();
+    return { ok: true, message: msg, dialogueLine };
+  }
+
+  public breakUpWithPartner(): { ok: boolean; message: string } {
+    if (!this.state.partnerNpcId) {
+      return { ok: false, message: 'Kamu belum memiliki pasangan.' };
+    }
+    const prevName = getNpcById(this.state.partnerNpcId)?.name || 'pasanganmu';
+    this.state = {
+      ...this.state,
+      partnerNpcId: null,
+      datingDays: 0,
+      lastDateDay: 0,
+      mood: this.clampStat(this.state.mood - 10),
+    };
+    const msg = `Hubungan dengan ${prevName} berakhir secara baik-baik. (Mood -10)`;
+    this.notify(msg, 'warning');
+    this.emit();
+    return { ok: true, message: msg };
+  }
+
+  public relaxAtTaman() {
+    this.state = {
+      ...this.state,
+      mood: this.clampStat(this.state.mood + 24),
+      energy: this.clampStat(this.state.energy + 12),
+    };
+    this.advanceTime(1, { skipDecay: true });
+    this.markDailyGoalComplete('relax_or_pray');
+    soundFX.heart();
+    this.notify('Santai menikmati angin sore di Gazebo Taman! Mood +24, Energi +12.', 'success');
+  }
+
+  public drinkOfficeCoffee() {
+    this.state = {
+      ...this.state,
+      energy: this.clampStat(this.state.energy + 14),
+      mood: this.clampStat(this.state.mood + 8),
+    };
+    this.advanceTime(0.5, { skipDecay: true });
+    soundFX.heart();
+    this.notify('Menyeduh kopi gratis di pantry Kantor Nusantara Digital! Energi +14, Mood +8.', 'success');
+  }
+
+  public useFotokopiService(
+    service: 'fotokopi_diktat' | 'print_tugas' | 'cetak_cv'
+  ): { ok: boolean; message: string } {
+    const config = {
+      fotokopi_diktat: {
+        cost: 8000,
+        moodGain: 12,
+        energyCost: 4,
+        npcId: 'rendi',
+        affinityGain: 3,
+        msg: 'Fotokopi diktat & catatan kuliah selesai! Mood +12, Akrab Rendi +3.',
+      },
+      print_tugas: {
+        cost: 12000,
+        moodGain: 16,
+        energyCost: 4,
+        npcId: 'pak_bambang',
+        affinityGain: 2,
+        msg: 'Print warna & jilid mika laporan selesai rapi! Mood +16, Akrab Pak Bambang +2.',
+      },
+      cetak_cv: {
+        cost: 18000,
+        moodGain: 20,
+        energyCost: 4,
+        npcId: 'gustavo',
+        affinityGain: 3,
+        msg: 'Cetak CV & portofolio kertas tebal selesai! Mood +20, Akrab Gustavo +3.',
+      },
+    }[service];
+
+    if (this.state.money < config.cost) {
+      return { ok: false, message: `Uang tidak cukup (butuh ${formatRupiah(config.cost)}).` };
+    }
+
+    const nextAff = { ...this.state.affinity };
+    const nextGainsToday = { ...(this.state.affinityGainsToday || {}) };
+    const affRes = this.applyAffinityDeltaWithCap(
+      nextAff,
+      nextGainsToday,
+      config.npcId,
+      config.affinityGain
+    );
+
+    this.state = {
+      ...this.state,
+      money: this.state.money - config.cost,
+      energy: this.clampStat(this.state.energy - config.energyCost),
+      mood: this.clampStat(this.state.mood + config.moodGain),
+      affinityGainsToday: nextGainsToday,
+      affinity: nextAff,
+    };
+    this.advanceTime(1, { skipDecay: true });
+    soundFX.coin();
+    const finalMsg = affRes.capped
+      ? `${config.msg.split(', Akrab')[0]} (afinitas harian sudah 2/2).`
+      : config.msg;
+    this.notify(finalMsg, 'success');
+    return { ok: true, message: finalMsg };
+  }
+
+  public getEstimatedMonthlyRent(): { rent: number; hasDiscount: boolean; kosName: string } {
+    const kosCfg = PROGRESSION.kosTiers.find((k) => k.tier === this.state.kosTier) || PROGRESSION.kosTiers[0];
+    const hasDiscount = this.state.kosTier === 1 && (this.state.affinity.bu_retno || 0) >= 70;
+    return {
+      rent: Math.round(kosCfg.monthlyRent * (hasDiscount ? 0.85 : 1)),
+      hasDiscount,
+      kosName: kosCfg.name,
+    };
+  }
+
+  public talkToNpc(
+    npcId: string,
+    lastLine?: string | null
+  ): { line: string; affinityGain: number; bonusText?: string; expression: NpcExpression } {
+    const npc = getNpcById(npcId);
+    if (!npc) return { line: 'Halo!', affinityGain: 0, expression: 'neutral' };
+
+    const alreadyTalked = Boolean(this.state.talkedToday[npcId]);
+    const nextAffinityMap = { ...this.state.affinity };
+    const nextGainsToday = { ...(this.state.affinityGainsToday || {}) };
+    const prevScore = this.state.affinity[npcId] || 0;
+    const affRes = this.applyAffinityDeltaWithCap(
+      nextAffinityMap,
+      nextGainsToday,
+      npcId,
+      ACADEMIC_CONFIG.affinityBalance.gains.talk
+    );
+    const gain = affRes.applied;
+    const canGainAffinity = !affRes.capped;
+    const nextScore = nextAffinityMap[npcId] || prevScore;
+    const level = getAffinityLevel(nextScore);
+    const isNight = this.state.hour >= 21 || this.state.hour < 5;
+
+    const isPartner = this.state.partnerNpcId === npcId;
+    const basePool: NpcDialogueEntry[] =
+      isPartner && npc.dialogues.pacaran && npc.dialogues.pacaran.length > 0
+        ? npc.dialogues.pacaran
+        : level === 'Akrab'
+          ? npc.dialogues.akrab
+          : level === 'Teman'
+            ? npc.dialogues.teman
+            : npc.dialogues.kenalan;
+    const pool: NpcDialogueEntry[] =
+      isNight && npc.dialogues.night && npc.dialogues.night.length > 0
+        ? [...npc.dialogues.night, ...basePool]
+        : basePool;
+
+    const playerGender = this.state.appearance.gender;
+    const getEntryText = (entry: NpcDialogueEntry) => resolveGenderText(entry, playerGender);
+
+    const nonRepeatingPool =
+      lastLine && pool.length > 1
+        ? pool.filter((e) => getEntryText(e) !== lastLine.replace(/^"|"$/g, ''))
+        : pool;
+    const chosenPool = nonRepeatingPool.length > 0 ? nonRepeatingPool : pool;
+    const picked = chosenPool[Math.floor(Math.random() * chosenPool.length)];
+    const line = getEntryText(picked);
+    const expression: NpcExpression =
+      typeof picked !== 'string' && picked.expression
+        ? picked.expression
+        : isNight
+          ? 'tired'
+          : gain > 0
+            ? 'happy'
+            : 'neutral';
+
+    let moodGain = alreadyTalked ? 2 : 7;
+    let energyGain = 0;
+    let bonusText: string | undefined;
+
+    if (!alreadyTalked && level === 'Akrab') {
+      if (npcId === 'lia') {
+        moodGain += 12;
+        bonusText = 'Bonus Akrab Lia: Mood +12!';
+      } else if (npcId === 'ferry' && this.state.hour <= 10) {
+        energyGain += 12;
+        bonusText = 'Bonus Akrab Ferry: Energi +12!';
+      } else if (npcId === 'dinda') {
+        moodGain += 8;
+        bonusText = 'Bonus Akrab Dinda: Mood +8!';
+      }
+    }
+
+    if (!canGainAffinity && !bonusText) {
+      bonusText = `Afinitas ${npc.name} sudah maksimal hari ini (${MAX_AFFINITY_GAINS_PER_DAY}/${MAX_AFFINITY_GAINS_PER_DAY}).`;
+    }
+
+    this.state = {
+      ...this.state,
+      mood: this.clampStat(this.state.mood + moodGain),
+      energy: this.clampStat(this.state.energy + energyGain),
+      talkedToday: { ...this.state.talkedToday, [npcId]: true },
+      affinityGainsToday: nextGainsToday,
+      affinity: nextAffinityMap,
+    };
+
+    this.markDailyGoalComplete('hangout_npc', npcId);
+
+    if (prevScore < 70 && nextScore >= 70) {
+      soundFX.fanfare();
+      this.notify(`Kamu sekarang Akrab dengan ${npc.name}! Perk aktif: ${npc.perkTitle}`, 'success');
+    } else {
+      soundFX.heart();
+    }
+    this.emit();
+    return { line, affinityGain: gain, bonusText, expression };
+  }
+
+  public giveGiftToNpc(
+    npcId: string,
+    itemId: string
+  ): { ok: boolean; reaction: string; gain: number; expression: NpcExpression } {
+    const npc = getNpcById(npcId);
+    const count = this.state.inventory[itemId] || 0;
+    if (!npc || count <= 0) {
+      return { ok: false, reaction: 'Kamu tidak punya item itu di tas.', gain: 0, expression: 'tired' };
+    }
+    if (this.state.giftedToday[npcId]) {
+      return {
+        ok: false,
+        reaction: `Kamu sudah memberi hadiah ke ${npc.name} hari ini.`,
+        gain: 0,
+        expression: 'tired',
+      };
+    }
+    const isFav = npc.favoriteGifts.includes(itemId);
+    const baseGiftGain = isFav
+      ? ACADEMIC_CONFIG.affinityBalance.gains.giftFavorite
+      : ACADEMIC_CONFIG.affinityBalance.gains.giftNormal;
+    const nextAff = { ...this.state.affinity };
+    const nextGainsToday = { ...(this.state.affinityGainsToday || {}) };
+    const prevScore = this.state.affinity[npcId] || 0;
+    const affRes = this.applyAffinityDeltaWithCap(nextAff, nextGainsToday, npcId, baseGiftGain);
+    if (affRes.capped) {
+      return {
+        ok: false,
+        reaction: `Afinitas dengan ${npc.name} sudah maksimal hari ini (${MAX_AFFINITY_GAINS_PER_DAY}/${MAX_AFFINITY_GAINS_PER_DAY}). Beri hadiah besok saja ya!`,
+        gain: 0,
+        expression: 'neutral',
+      };
+    }
+    const gain = affRes.applied;
+    const nextScore = nextAff[npcId] || prevScore;
+
+    const nextInv = { ...this.state.inventory, [itemId]: count - 1 };
+    if (nextInv[itemId] <= 0) delete nextInv[itemId];
+
+    this.state = {
+      ...this.state,
+      inventory: nextInv,
+      mood: this.clampStat(this.state.mood + (isFav ? 10 : 4)),
+      giftedToday: { ...this.state.giftedToday, [npcId]: true },
+      affinityGainsToday: nextGainsToday,
+      affinity: nextAff,
+    };
+
+    this.markDailyGoalComplete('give_gift');
+
+    if (prevScore < 70 && nextScore >= 70) {
+      soundFX.fanfare();
+      this.notify(`Akrab dengan ${npc.name}! Perk aktif: ${npc.perkTitle}`, 'success');
+    } else {
+      soundFX.heart();
+    }
+    this.emit();
+
+    return {
+      ok: true,
+      gain,
+      expression: isFav ? 'happy' : 'neutral',
+      reaction: isFav
+        ? `"Wah! Kok tahu ini kesukaanku?! Terima kasih banyak ya, ${this.state.playerName}!" (+${gain} Afinitas)`
+        : `"Makasih banyak hadiahnya, ${this.state.playerName}! Baik banget deh." (+${gain} Afinitas)`,
+    };
+  }
+
+  public getItemPrice(item: ShopItem): number {
+    let mult = 1;
+    if (item.vendor === 'warteg' && (this.state.affinity.pak_joko || 0) >= 70) mult = 0.75;
+    if (item.vendor === 'warkop' && (this.state.affinity.bang_den || 0) >= 70) mult = 0.75;
+    if ((item.category === 'outfit' || item.category === 'furnitur') && (this.state.affinity.jessyln || 0) >= 70) {
+      mult = 0.8;
+    }
+    return Math.round(item.price * mult);
+  }
+
+  public buyShopItem(
+    itemId: string,
+    options?: { online?: boolean }
+  ): { ok: boolean; message: string } {
+    const item = PROGRESSION.shopItems.find((i) => i.id === itemId);
+    if (!item) return { ok: false, message: 'Item tidak ditemukan.' };
+    const isOnline = Boolean(options?.online);
+    const freeWifi = hasFreeWifi(this.state.location, this.state.kosTier);
+    if (isOnline && !freeWifi && this.state.internetQuota === 0) {
+      return {
+        ok: false,
+        message: 'Kuota habis! Beli paket data dulu atau numpang WiFi di Kafe Kopi Senja.',
+      };
+    }
+    const price = this.getItemPrice(item);
+
+    if (this.state.money < price) {
+      return { ok: false, message: `Uang tidak cukup (butuh ${formatRupiah(price)}).` };
+    }
+
+    const consumeOnlineQuota = () => {
+      if (!isOnline || freeWifi) return;
+      const nextQuota = Math.max(0, this.state.internetQuota - 5);
+      this.state = { ...this.state, internetQuota: nextQuota };
+      if (nextQuota <= 20) {
+        this.notify(
+          nextQuota === 0 ? 'Kuota habis!' : `Kuota menipis (${nextQuota}%)!`,
+          'warning'
+        );
+      }
+    };
+
+    if (item.category === 'makanan' || item.category === 'minuman') {
+      const eff = item.effects || {};
+      this.state = {
+        ...this.state,
+        money: this.state.money - price,
+        hunger: this.clampStat(this.state.hunger + (eff.hunger || 0)),
+        energy: this.clampStat(this.state.energy + (eff.energy || 0)),
+        mood: this.clampStat(this.state.mood + (eff.mood || 0)),
+      };
+      consumeOnlineQuota();
+      this.markDailyGoalComplete('eat_meal');
+      soundFX.coin();
+      this.notify(`Menikmati ${item.name}!`, 'success');
+      this.emit();
+      return { ok: true, message: `Berhasil memesan ${item.name}!` };
+    }
+
+    if (item.category === 'hadiah') {
+      this.state = {
+        ...this.state,
+        money: this.state.money - price,
+        inventory: {
+          ...this.state.inventory,
+          [item.id]: (this.state.inventory[item.id] || 0) + 1,
+        },
+      };
+      consumeOnlineQuota();
+      soundFX.coin();
+      this.notify(`${item.name} masuk ke tas hadiah!`, 'success');
+      this.emit();
+      return { ok: true, message: `${item.name} dibeli!` };
+    }
+
+    if (item.category === 'outfit' && item.outfitId) {
+      if (this.state.ownedOutfits.includes(item.outfitId)) {
+        return { ok: false, message: 'Outfit ini sudah kamu miliki di lemari!' };
+      }
+      this.state = {
+        ...this.state,
+        money: this.state.money - price,
+        ownedOutfits: [...this.state.ownedOutfits, item.outfitId as OutfitId],
+      };
+      consumeOnlineQuota();
+      soundFX.coin();
+      this.notify(`Outfit "${item.name}" terbuka di Lemari Kos!`, 'success');
+      this.emit();
+      return { ok: true, message: `${item.name} tersedia di Lemari Kamar Kos!` };
+    }
+
+    if (item.category === 'furnitur' && item.furnitureType) {
+      const roomKey = this.getActiveKosLocation();
+      const loc = LOCATIONS[roomKey];
+      const newFurn: PlacedFurniture = {
+        uid: `bought_${item.furnitureType}_${Date.now()}`,
+        type: item.furnitureType,
+        x: loc.spawn.x - 40,
+        y: loc.spawn.y - 30,
+        layer: item.furnitureLayer || 'floor',
+        label: item.furnitureLayer === 'chair_back_away' ? `Duduk di ${item.name}` : undefined,
+        action: item.furnitureLayer === 'chair_back_away' ? 'sit' : undefined,
+        seatDir: item.seatDir,
+        movable: true,
+        footprint: item.furnitureLayer === 'rug' ? undefined : { w: 34, h: 18 },
+      };
+      this.state = {
+        ...this.state,
+        money: this.state.money - price,
+        mood: this.clampStat(this.state.mood + 10),
+        ownedFurnitureTypes: [...this.state.ownedFurnitureTypes, item.furnitureType],
+        roomFurniture: {
+          ...this.state.roomFurniture,
+          [roomKey]: [...this.state.roomFurniture[roomKey], newFurn],
+        },
+      };
+      consumeOnlineQuota();
+      soundFX.coin();
+      this.notify(`${item.name} dipasang di kamarmu! Gunakan Mode Dekor untuk memindahkan.`, 'success');
+      this.emit('furniture');
+      return { ok: true, message: `${item.name} sudah masuk ke kamarmu!` };
+    }
+
+    return { ok: false, message: 'Tidak dapat membeli item.' };
+  }
+
+  public buyUtilityTopup(
+    itemId: UtilityTopupId,
+    viaSmartphone = false
+  ): { ok: boolean; message: string } {
+    const item = UTILITY_TOPUP_ITEMS.find((u) => u.id === itemId);
+    if (!item) return { ok: false, message: 'Paket tidak ditemukan.' };
+    if (item.kind === 'electricity' && hasIncludedElectricity(this.state.kosTier)) {
+      return { ok: false, message: 'Listrik sudah termasuk (Included) di Cave!' };
+    }
+
+    const totalCost = item.price + (viaSmartphone ? SMARTPHONE_UTILITY_ADMIN_FEE : 0);
+    if (this.state.money < totalCost) {
+      return { ok: false, message: `Uang tidak cukup (butuh ${formatRupiah(totalCost)}).` };
+    }
+
+    if (item.kind === 'internet') {
+      const nextQuota = Math.min(100, (this.state.internetQuota ?? 0) + item.amount);
+      this.state = {
+        ...this.state,
+        money: this.state.money - totalCost,
+        internetQuota: nextQuota,
+      };
+      soundFX.coin();
+      const msg = `${item.name} aktif! Kuota Internet sekarang ${nextQuota}%.`;
+      this.notify(msg, 'success');
+      this.emit();
+      return { ok: true, message: msg };
+    }
+
+    const nextToken = Math.min(100, (this.state.electricityToken ?? 0) + item.amount);
+    this.state = {
+      ...this.state,
+      money: this.state.money - totalCost,
+      electricityToken: nextToken,
+    };
+    soundFX.coin();
+    const msg = `${item.name} berhasil diisi! Token Listrik sekarang ${nextToken}%.`;
+    this.notify(msg, 'success');
+    this.emit('time');
+    return { ok: true, message: msg };
+  }
+
+  public upgradeKosTier(targetTier: KosTier): { ok: boolean; message: string } {
+    if (targetTier <= this.state.kosTier) {
+      return { ok: false, message: 'Kamu sudah menempati tier kos ini atau lebih tinggi.' };
+    }
+    const cfg = PROGRESSION.kosTiers.find((k) => k.tier === targetTier);
+    if (!cfg) return { ok: false, message: 'Tier kos tidak valid.' };
+    if (targetTier === 3 && !this.state.graduated) {
+      return { ok: false, message: 'Cave (Tier 3) terbuka setelah lulus kuliah (Fase 3)!' };
+    }
+    if (this.state.money < cfg.moveInCost) {
+      return { ok: false, message: `Biaya pindah belum cukup (butuh ${formatRupiah(cfg.moveInCost)}).` };
+    }
+
+    const nextPhase = Math.max(this.state.phase, targetTier === 2 ? 2 : 3) as 1 | 2 | 3;
+    this.state = {
+      ...this.state,
+      money: this.state.money - cfg.moveInCost,
+      kosTier: targetTier,
+      phase: nextPhase,
+      mood: 100,
+      location: cfg.locationId,
+      electricityToken: hasIncludedElectricity(targetTier) ? 100 : this.state.electricityToken,
+    };
+    this.pendingSpawn = null;
+    soundFX.fanfare();
+    this.notify(`Selamat pindah ke ${cfg.name}!`, 'success');
+    this.pushWasapMessage({
+      npcId: 'bu_retno',
+      sender: 'npc',
+      text: `Wah selamat menempati ${cfg.name}, ${this.state.playerName}! Ibu ikut bangga lihat kemajuanmu!`,
+    });
+    this.emit('location');
+    return { ok: true, message: `Berhasil pindah ke ${cfg.name}!` };
+  }
+
+  public upgradeBed(targetLevel: UpgradeLevel): { ok: boolean; message: string } {
+    if (targetLevel <= this.state.bedLevel) {
+      return { ok: false, message: 'Kamu sudah memiliki kasur level ini atau lebih tinggi.' };
+    }
+    const cfg = PROGRESSION.bedUpgrades.find((b) => b.level === targetLevel);
+    if (!cfg) return { ok: false, message: 'Upgrade kasur tidak ditemukan.' };
+    const price = this.getUpgradePrice(cfg);
+    if (this.state.money < price) {
+      return { ok: false, message: `Uang belum cukup (butuh ${formatRupiah(price)}).` };
+    }
+    this.state = {
+      ...this.state,
+      money: this.state.money - price,
+      bedLevel: targetLevel,
+      mood: this.clampStat(this.state.mood + 15),
+    };
+    soundFX.fanfare();
+    this.notify(`${cfg.name} langsung terpasang di kamar kosmu!`, 'success');
+    this.emit('furniture');
+    return { ok: true, message: `${cfg.name} terpasang!` };
+  }
+
+  public upgradeLaptop(targetLevel: UpgradeLevel): { ok: boolean; message: string } {
+    if (targetLevel <= this.state.laptopLevel) {
+      return { ok: false, message: 'Kamu sudah memiliki laptop level ini atau lebih tinggi.' };
+    }
+    const cfg = PROGRESSION.laptopUpgrades.find((l) => l.level === targetLevel);
+    if (!cfg) return { ok: false, message: 'Upgrade laptop tidak ditemukan.' };
+    const price = this.getUpgradePrice(cfg);
+    if (this.state.money < price) {
+      return { ok: false, message: `Uang belum cukup (butuh ${formatRupiah(price)}).` };
+    }
+    this.state = {
+      ...this.state,
+      money: this.state.money - price,
+      laptopLevel: targetLevel,
+      mood: this.clampStat(this.state.mood + 15),
+    };
+    soundFX.fanfare();
+    this.notify(`${cfg.name} sudah terpasang di meja belajarmu!`, 'success');
+    this.emit('furniture');
+    return { ok: true, message: `${cfg.name} terpasang!` };
+  }
+
+  public moveRoomFurniture(roomKey: 'kos_tier1' | 'kos_tier2' | 'kos_tier3', uid: string, x: number, y: number) {
+    const list = this.state.roomFurniture[roomKey].map((f) =>
+      f.uid === uid ? { ...f, x: Math.round(x), y: Math.round(y) } : f
+    );
+    this.state = {
+      ...this.state,
+      roomFurniture: {
+        ...this.state.roomFurniture,
+        [roomKey]: list,
+      },
+    };
+    this.saveToStorage();
+  }
+
+  // ============================================================================
+  // BATCH C+: CAMPUS CURFEW, WEEKLY ASSIGNMENTS, UKT, THESIS (CG4B), SP/DO, ENDING
+  // ============================================================================
+
+  private checkCampusCurfew(s: GameState) {
+    if (!s.started || !isInsideCampusBuilding(s.location)) return;
+    const cfg = ACADEMIC_CONFIG.campusCurfew;
+    if (s.hour >= cfg.labCloseHour) {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('sak-campus-curfew-22'));
+      }
+      return;
+    }
+    if (
+      s.hour === cfg.warningHour &&
+      s.minute >= cfg.warningMinute &&
+      s.campusWarningShownDay !== s.totalDaysPlayed
+    ) {
+      this.state = { ...this.state, campusWarningShownDay: s.totalDaysPlayed };
+      this.notify(cfg.warningMessage, 'warning');
+    }
+  }
+
+  public readManualNotesInRoom(): { ok: boolean; message: string } {
+    if (this.state.energy < 10) {
+      return { ok: false, message: 'Energi kurang untuk membaca catatan. Istirahat dulu ya!' };
+    }
+    const gain = ACADEMIC_CONFIG.weeklyAssignments.manualNotesProgress;
+    const curProg = this.state.weeklyAssignmentProgress || 0;
+    const nextProg = Math.min(100, curProg + gain);
+    const justCompleted =
+      !this.state.graduated &&
+      !this.state.nonDegreeTrack &&
+      !this.state.weeklyAssignmentCompleted &&
+      nextProg >= 100;
+
+    let nextIpk = this.state.ipk;
+    let extraMood = 0;
+    if (justCompleted) {
+      if (this.state.grades.length > 0) {
+        nextIpk = Math.min(4.0, Number((nextIpk + ACADEMIC_CONFIG.weeklyAssignments.completedRewardIpk).toFixed(2)));
+      }
+      extraMood = ACADEMIC_CONFIG.weeklyAssignments.completedRewardMood;
+    }
+
+    this.state = {
+      ...this.state,
+      energy: this.clampStat(this.state.energy - 10),
+      hunger: this.clampStat(this.state.hunger - 5),
+      mood: this.clampStat(this.state.mood + 2 + extraMood),
+      ipk: nextIpk,
+      weeklyAssignmentProgress: nextProg,
+      weeklyAssignmentCompleted: Boolean(this.state.weeklyAssignmentCompleted || justCompleted),
+    };
+    this.advanceTime(1, { skipDecay: true });
+    this.markDailyGoalComplete('study');
+    soundFX.pop();
+    const msg = justCompleted
+      ? `Catatan manual selesai — Tugas Mingguan tuntas 100%! (+0,05 IPK, Mood +${extraMood})`
+      : `Baca Catatan Manual selesai (+${gain}% Tugas Mingguan, total ${nextProg}%). Untuk progres penuh (+35%), gunakan Lab Komputer Kampus atau beli Laptop Bekas di KosMart!`;
+    this.notify(msg, 'success');
+    this.emit();
+    return { ok: true, message: msg };
+  }
+
+  public workOnWeeklyAssignment(
+    source: 'room' | 'lab',
+    requestedHours = 2
+  ): {
+    ok: boolean;
+    message: string;
+    curfewTriggered?: boolean;
+    completedNow?: boolean;
+    partialSaved?: boolean;
+  } {
+    const closeHour = ACADEMIC_CONFIG.campusCurfew.labCloseHour;
+    const curMinutes = this.state.hour * 60 + this.state.minute;
+    const remainingMinutesBeforeClose = Math.max(0, closeHour * 60 - curMinutes);
+
+    if (source === 'lab' && remainingMinutesBeforeClose <= 0) {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('sak-campus-curfew-22'));
+      }
+      return {
+        ok: false,
+        curfewTriggered: true,
+        message: 'Lab Komputer tutup pukul 22:00! Kang Igap meminta mahasiswa segera pulang.',
+      };
+    }
+
+    if (source === 'room') {
+      if (this.state.laptopLevel < 1) {
+        return {
+          ok: false,
+          message: `Belum punya laptop di kamar kos! Gunakan Lab Komputer Kampus atau beli Laptop Bekas (${formatRupiah(ACADEMIC_CONFIG.laptopPurchase.lv1Price)}) di KosMart.`,
+        };
+      }
+      const inTimedKos = this.state.location === 'kos_tier1' || this.state.location === 'kos_tier2';
+      if (inTimedKos && !hasIncludedElectricity(this.state.kosTier) && this.state.electricityToken === 0) {
+        return { ok: false, message: 'Listrik kamar habis! Isi token dulu di Toko Serba Ada atau lewat HP.' };
+      }
+      if (!hasFreeWifi(this.state.location, this.state.kosTier) && this.state.internetQuota === 0) {
+        return { ok: false, message: 'Kuota habis! Beli paket data dulu atau nugas gratis di Lab Komputer Kampus.' };
+      }
+    }
+
+    const clampedReqHours = Math.max(1, Math.min(4, Math.round(requestedHours)));
+    const requestedMinutes = clampedReqHours * 60;
+    const hitCurfew = source === 'lab' && requestedMinutes >= remainingMinutesBeforeClose;
+    const actualMinutes =
+      source === 'lab' ? Math.min(requestedMinutes, remainingMinutesBeforeClose) : requestedMinutes;
+    const actualHours = actualMinutes / 60;
+
+    const wa = ACADEMIC_CONFIG.weeklyAssignments;
+    const energyPerHour =
+      source === 'lab'
+        ? wa.energyCostPerHourLab || 7
+        : this.state.laptopLevel >= 3
+          ? 5
+          : this.state.laptopLevel === 2
+            ? 6
+            : 8;
+    const energyCost = Math.max(4, Math.round(energyPerHour * actualHours));
+    if (this.state.energy < energyCost) {
+      return {
+        ok: false,
+        message: `Energi kurang untuk ${clampedReqHours} jam (butuh minimal ${energyCost} Energi). Coba pilih durasi lebih singkat atau istirahat dulu!`,
+      };
+    }
+
+    const bonusMap = wa.laptopBonusProgress as Record<string, number>;
+    const laptopBonusPerHour = source === 'room' ? (bonusMap[String(this.state.laptopLevel)] || 0) : 0;
+    const ratePerHour = (wa.progressPerHour || 10) + laptopBonusPerHour;
+    const gain = Math.max(1, Math.round(ratePerHour * actualHours));
+    const prevProg = this.state.weeklyAssignmentProgress || 0;
+    const nextProg = Math.min(wa.targetProgress, prevProg + gain);
+    const justCompleted = !this.state.weeklyAssignmentCompleted && nextProg >= wa.targetProgress;
+
+    const freeWifi = source === 'lab' || hasFreeWifi(this.state.location, this.state.kosTier);
+    const quotaCost = freeWifi ? 0 : Math.max(2, Math.round(wa.quotaCostPerSession * actualHours));
+    const nextQuota = Math.max(0, this.state.internetQuota - quotaCost);
+    const hungerCost = Math.max(3, Math.round(4 * actualHours));
+
+    let nextIpk = this.state.ipk;
+    let bonusMood = Math.max(1, Math.round((source === 'lab' ? 2 : 1.5) * actualHours));
+    if (justCompleted) {
+      if (this.state.grades.length > 0) {
+        nextIpk = Math.min(4.0, Number((nextIpk + wa.completedRewardIpk).toFixed(2)));
+      }
+      bonusMood += wa.completedRewardMood;
+    }
+
+    this.state = {
+      ...this.state,
+      energy: this.clampStat(this.state.energy - energyCost),
+      hunger: this.clampStat(this.state.hunger - hungerCost),
+      mood: this.clampStat(this.state.mood + bonusMood),
+      internetQuota: nextQuota,
+      ipk: nextIpk,
+      weeklyAssignmentProgress: nextProg,
+      weeklyAssignmentCompleted: Boolean(this.state.weeklyAssignmentCompleted || justCompleted),
+    };
+
+    if (hitCurfew) {
+      // Stop strictly at 22:00, save partial progress, and trigger Kang Igap curfew (unless player fainted to Klinik)!
+      this.state = { ...this.state, hour: closeHour, minute: 0 };
+      this.resetRealtimeAccumulators();
+      this.markDailyGoalComplete('study');
+      const collapsed = this.state.energy <= 0 || this.state.hunger <= 0;
+      if (collapsed) {
+        this.emit('time');
+        return {
+          ok: true,
+          message: 'Kamu kelelahan saat mengerjakan tugas di Lab dan dibawa ke Klinik 24 Jam.',
+          partialSaved: true,
+          completedNow: justCompleted,
+        };
+      }
+      soundFX.pop();
+      const partialMsg = `Sudah pukul 22:00! Progres sebagian (+${gain}% → ${nextProg}%) berhasil disimpan sebelum Lab ditutup.`;
+      this.notify(partialMsg, 'warning');
+      this.emit('time');
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('sak-campus-curfew-22'));
+      }
+      return {
+        ok: true,
+        message: partialMsg,
+        curfewTriggered: true,
+        partialSaved: true,
+        completedNow: justCompleted,
+      };
+    }
+
+    this.advanceTime(actualHours, { skipDecay: true });
+    this.markDailyGoalComplete('study');
+    soundFX.fanfare();
+    const locNote = source === 'lab' ? 'di Lab Komputer (Gratis Kuota & Token)' : 'di Laptop Kos';
+    const msg = justCompleted
+      ? `Tugas Mingguan selesai 100% (${clampedReqHours} jam ${locNote})! IPK +${wa.completedRewardIpk.toFixed(2)} & Mood +${bonusMood}.`
+      : `Tugas Mingguan +${gain}% → ${nextProg}% (${clampedReqHours} jam ${locNote})!`;
+    this.notify(msg, 'success');
+    this.emit();
+    return { ok: true, message: msg, completedNow: justCompleted };
+  }
+
+  public payUkt(mode: 'full' | 'installment'): { ok: boolean; message: string } {
+    const due = this.state.uktDueAmount || 0;
+    if (due <= 0) {
+      return { ok: false, message: 'Tidak ada tagihan UKT aktif saat ini.' };
+    }
+    const payAmount =
+      mode === 'full' ? due : Math.min(due, ACADEMIC_CONFIG.ukt.minInstallment);
+    if (this.state.money < payAmount) {
+      return {
+        ok: false,
+        message: `Saldo belum cukup (butuh ${formatRupiah(payAmount)}).`,
+      };
+    }
+    const remaining = Math.max(0, due - payAmount);
+    this.state = {
+      ...this.state,
+      money: this.state.money - payAmount,
+      uktDueAmount: remaining,
+      uktOverdueCycles: remaining === 0 ? 0 : this.state.uktOverdueCycles,
+      mood: this.clampStat(this.state.mood + (remaining === 0 ? 8 : 3)),
+    };
+    soundFX.coin();
+    const msg =
+      remaining === 0
+        ? `UKT LUNAS sebesar ${formatRupiah(payAmount)}! Status keuangan akademik aman.`
+        : `Cicilan UKT ${formatRupiah(payAmount)} diterima! Sisa tagihan: ${formatRupiah(remaining)}.`;
+    this.notify(msg, 'success');
+    this.emit();
+    return { ok: true, message: msg };
+  }
+
+  public workOnThesis(
+    source: 'room' | 'lab',
+    requestedHours = 2
+  ): {
+    ok: boolean;
+    message: string;
+    shouldTriggerCg4b?: boolean;
+    curfewTriggered?: boolean;
+    partialSaved?: boolean;
+  } {
+    if (this.state.graduated || !this.state.thesisStage || this.state.thesisStage === 'locked') {
+      return { ok: false, message: 'Skripsi baru terbuka saat memasuki Semester 8 (56 pertemuan).' };
+    }
+    const closeHour = ACADEMIC_CONFIG.campusCurfew.labCloseHour;
+    const curMinutes = this.state.hour * 60 + this.state.minute;
+    const remainingMinutesBeforeClose = Math.max(0, closeHour * 60 - curMinutes);
+
+    if (source === 'lab' && remainingMinutesBeforeClose <= 0) {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('sak-campus-curfew-22'));
+      }
+      return {
+        ok: false,
+        curfewTriggered: true,
+        message: 'Lab Komputer tutup pukul 22:00! Lanjutkan revisi di kamar kos atau besok ya.',
+      };
+    }
+    if (source === 'room') {
+      if (this.state.laptopLevel < 1) {
+        return {
+          ok: false,
+          message: 'Butuh Laptop minimal Lv. 1 untuk mengerjakan Skripsi dari kamar kos.',
+        };
+      }
+      const inTimedKos = this.state.location === 'kos_tier1' || this.state.location === 'kos_tier2';
+      if (inTimedKos && !hasIncludedElectricity(this.state.kosTier) && this.state.electricityToken === 0) {
+        return { ok: false, message: 'Listrik kamar habis! Isi token dulu sebelum ngerjain Skripsi.' };
+      }
+    }
+
+    const clampedReqHours = Math.max(1, Math.min(4, Math.round(requestedHours)));
+    const requestedMinutes = clampedReqHours * 60;
+    const hitCurfew = source === 'lab' && requestedMinutes >= remainingMinutesBeforeClose;
+    const actualMinutes =
+      source === 'lab' ? Math.min(requestedMinutes, remainingMinutesBeforeClose) : requestedMinutes;
+    const actualHours = actualMinutes / 60;
+
+    const energyCost = Math.max(6, Math.round(8 * actualHours));
+    if (this.state.energy < energyCost) {
+      return { ok: false, message: `Energi kurang untuk menyusun Skripsi (butuh minimal ${energyCost}).` };
+    }
+
+    const th = ACADEMIC_CONFIG.thesis;
+    const laptopExtraPerHour = source === 'room' ? (this.state.laptopLevel >= 3 ? 4 : this.state.laptopLevel === 2 ? 2 : 0) : 0;
+    const gainPerHour = 10 + laptopExtraPerHour;
+    const gain = Math.max(1, Math.round(gainPerHour * actualHours));
+    const prevStage = this.state.thesisStage;
+    const nextProg = Math.min(th.targetProgress, (this.state.thesisProgress || 0) + gain);
+    const nextStage = getThesisStageFromProgress(nextProg);
+
+    const isLateNightRoom =
+      source === 'room' &&
+      (this.state.hour >= th.lateNightStartHour || this.state.hour < th.lateNightEndHour);
+    const enteredRevisi = prevStage !== th.lateNightTriggerStage && nextStage === th.lateNightTriggerStage;
+    const shouldTriggerCg4b =
+      !this.state.hasSeenThesisLateNightCg &&
+      !this.state.storyFlags?.seen_cg4b_thesis_late_night &&
+      (enteredRevisi || isLateNightRoom);
+
+    this.state = {
+      ...this.state,
+      energy: this.clampStat(this.state.energy - energyCost),
+      hunger: this.clampStat(this.state.hunger - Math.max(4, Math.round(5 * actualHours))),
+      mood: this.clampStat(this.state.mood + 2),
+      thesisProgress: nextProg,
+      thesisStage: nextStage,
+    };
+
+    const collapsedDuringThesis = this.state.energy <= 0 || this.state.hunger <= 0;
+
+    if (hitCurfew) {
+      this.state = { ...this.state, hour: closeHour, minute: 0 };
+      this.resetRealtimeAccumulators();
+      if (collapsedDuringThesis) {
+        this.emit('time');
+        return {
+          ok: true,
+          message: 'Kamu kelelahan saat mengerjakan Skripsi di Lab dan dibawa ke Klinik 24 Jam.',
+          partialSaved: true,
+        };
+      }
+      soundFX.pop();
+      const partialMsg = `Sudah pukul 22:00! Progres sebagian Skripsi (+${gain}% → ${nextProg}%) berhasil disimpan sebelum Lab ditutup.`;
+      this.notify(partialMsg, 'warning');
+      this.emit('time');
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('sak-campus-curfew-22'));
+      }
+      return { ok: true, message: partialMsg, curfewTriggered: true, partialSaved: true };
+    }
+
+    if (collapsedDuringThesis) {
+      this.emit();
+      return {
+        ok: true,
+        message: 'Kamu kelelahan saat mengerjakan Skripsi dan dibawa ke Klinik 24 Jam.',
+        shouldTriggerCg4b: false,
+      };
+    }
+
+    this.advanceTime(actualHours, { skipDecay: true });
+    const collapsedAfterAdvance = this.state.location === 'klinik';
+    if (!collapsedAfterAdvance) {
+      soundFX.pop();
+      const msg = `Progres Skripsi +${gain}% → ${nextProg}% (${clampedReqHours} jam · Tahap: ${nextStage.replace('_', ' ')}).`;
+      this.notify(msg, 'success');
+      this.emit();
+      return { ok: true, message: msg, shouldTriggerCg4b };
+    }
+    return { ok: true, message: 'Dibawa ke Klinik 24 Jam.', shouldTriggerCg4b: false };
+  }
+
+  public completeThesisCg4b() {
+    const th = ACADEMIC_CONFIG.thesis;
+    this.state = {
+      ...this.state,
+      hasSeenThesisLateNightCg: true,
+      storyFlags: { ...(this.state.storyFlags || {}), seen_cg4b_thesis_late_night: true },
+      energy: this.clampStat(Math.max(5, this.state.energy + th.lateNightEnergyDelta)),
+      mood: this.clampStat(this.state.mood + th.lateNightMoodDelta),
+    };
+    this.emit();
+  }
+
+  public doThesisGuidance(npcId: 'pak_bambang' | 'dimas'): { ok: boolean; message: string } {
+    if (this.state.graduated || !this.state.thesisStage || this.state.thesisStage === 'locked') {
+      return { ok: false, message: 'Skripsi belum terbuka.' };
+    }
+    const flagKey = `thesis_guidance_d${this.state.totalDaysPlayed}`;
+    if (this.state.storyFlags?.[flagKey]) {
+      return { ok: false, message: 'Kamu sudah melakukan Bimbingan Skripsi hari ini.' };
+    }
+    const gain = ACADEMIC_CONFIG.thesis.guidanceProgress;
+    const nextProg = Math.min(100, (this.state.thesisProgress || 0) + gain);
+    const nextStage = getThesisStageFromProgress(nextProg);
+    const npcName = npcId === 'dimas' ? 'Mas Dimas' : 'Pak Bambang';
+    this.state = {
+      ...this.state,
+      thesisProgress: nextProg,
+      thesisStage: nextStage,
+      mood: this.clampStat(this.state.mood + 6),
+      storyFlags: { ...(this.state.storyFlags || {}), [flagKey]: true },
+    };
+    this.advanceTime(1, { skipDecay: true });
+    soundFX.heart();
+    const msg = `Bimbingan Skripsi bersama ${npcName} selesai! Progres +${gain}% (${nextProg}% · ${nextStage.replace('_', ' ')}).`;
+    this.notify(msg, 'success');
+    this.emit();
+    return { ok: true, message: msg };
+  }
+
+  public reloadLastSave(): boolean {
+    const loaded = this.loadFromStorage();
+    if (!loaded) return false;
+    this.state = loaded;
+    this.emit('location');
+    return true;
+  }
+
+  public chooseNonDegreeTrack() {
+    this.state = {
+      ...this.state,
+      droppedOut: false,
+      nonDegreeTrack: true,
+      phase: Math.max(2, this.state.phase) as 1 | 2 | 3,
+      weeklyAssignmentTitle: null,
+      uktDueAmount: 0,
+      mood: this.clampStat(this.state.mood - 5),
+    };
+    this.notify('Kamu memilih bangkit melalui Jalur Non-Sarjana! Kerja & bisnis tetap terbuka.', 'info');
+    this.emit();
+  }
+
+  public computeEndingId(s: GameState = this.state): string {
+    if (s.droppedOut || s.nonDegreeTrack) return 'drop_out';
+    if (s.graduated && s.ipk >= 3.3 && (s.money >= 1500000 || s.kosTier >= 2)) {
+      return 'sukses_gemilang';
+    }
+    if (s.familySupportActive || s.storyFlags?.ibu_recovered) {
+      return 'pejuang_keluarga';
+    }
+    if (s.money >= 300000 && s.rentOverdueDays === 0) {
+      return 'stabil_bertahan';
+    }
+    return 'terjebak_tuntutan';
+  }
+
+  public markEndingReached(endingId?: string) {
+    const resolved = endingId || this.computeEndingId(this.state);
+    this.state = {
+      ...this.state,
+      hasReachedEnding: true,
+      endingId: resolved,
+    };
+    this.emit();
+  }
+
+  public enterEndlessMode() {
+    this.state = {
+      ...this.state,
+      hasReachedEnding: true,
+      endlessMode: true,
+    };
+    this.notify('Endless Mode aktif! Nikmati kehidupan di kos tanpa batas hari.', 'success');
+    this.emit();
+  }
+
+  // Dev debug helpers (Batch C+)
+  public sleepEmergency(spot: 'warkop' | 'masjid'): { ok: boolean; message: string } {
+    const { hour, minute } = this.state;
+    if (hour >= 6 && hour < 21) {
+      return {
+        ok: false,
+        message: 'Numpang tidur di luar kos hanya tersedia saat malam hari (mulai pukul 21:00).',
+      };
+    }
+
+    const isWarkop = spot === 'warkop';
+    const minEnergy = isWarkop ? 62 : 58;
+    const moodGain = isWarkop ? 4 : 6;
+    const npcId = isWarkop ? 'bang_den' : 'pak_haji_dede';
+
+    const curMinutes = hour * 60 + minute;
+    const targetMinutes = 7 * 60 + 55; // 07:55 next morning
+    const diffMinutes =
+      curMinutes >= targetMinutes
+        ? 24 * 60 - curMinutes + targetMinutes
+        : targetMinutes - curMinutes;
+    const hoursToWake = Math.max(1, diffMinutes / 60);
+
+    const nextAff = { ...this.state.affinity };
+    const nextGainsToday = { ...(this.state.affinityGainsToday || {}) };
+    this.applyAffinityDeltaWithCap(
+      nextAff,
+      nextGainsToday,
+      npcId,
+      ACADEMIC_CONFIG.affinityBalance.gains.activity
+    );
+
+    this.state = {
+      ...this.state,
+      energy: this.clampStat(Math.max(this.state.energy + 25, minEnergy)),
+      mood: this.clampStat(this.state.mood + moodGain),
+      hunger: this.clampStat(Math.max(8, this.state.hunger - 12)),
+      affinity: nextAff,
+      affinityGainsToday: nextGainsToday,
+    };
+
+    this.advanceTime(hoursToWake, { skipDecay: true, reason: 'sleep', wakeMinute: 55 });
+    soundFX.sleep();
+    const msg = isWarkop
+      ? 'Numpang tidur di bangku Warkop Bang Den — terbangun pukul 07:55! Buruan siap-siap kalau ada kelas pagi!'
+      : 'Numpang istirahat di serambi Masjid Jami — terbangun pukul 07:55!';
+    this.notify(msg, 'info');
+    this.emit('time');
+    return { ok: true, message: msg };
+  }
+
+  public debugSetLaptopLevel(level: 0 | 1 | 2 | 3) {
+    this.state = { ...this.state, laptopLevel: level };
+    this.emit('furniture');
+  }
+
+  public debugSetTime(hour: number, minute = 0) {
+    const h = Math.max(0, Math.min(23, Math.floor(hour)));
+    const m = Math.max(0, Math.min(59, Math.floor(minute)));
+    this.state = { ...this.state, hour: h, minute: m };
+    this.checkCampusCurfew(this.state);
+    this.emit('time');
+  }
+
+  public debugSetWeeklyAssignmentProgress(progress: number) {
+    const p = Math.max(0, Math.min(100, Math.round(progress)));
+    this.state = {
+      ...this.state,
+      weeklyAssignmentTitle:
+        this.state.weeklyAssignmentTitle ||
+        getWeeklyAssignmentTitleForSemester(getAcademicProgress(this.state.classesAttended).currentSemester),
+      weeklyAssignmentProgress: p,
+      weeklyAssignmentCompleted: p >= 100,
+    };
+    this.emit();
+  }
+
+  public debugBillNextUkt() {
+    const nextSem = Math.min(TOTAL_SEMESTERS, Math.max(2, (this.state.lastBilledSemester || 1) + 1));
+    const eligible = this.state.ipk >= ACADEMIC_CONFIG.ukt.scholarshipIpkThreshold;
+    const bill = eligible
+      ? Math.round(ACADEMIC_CONFIG.ukt.amountPerSemester * (1 - ACADEMIC_CONFIG.ukt.scholarshipDiscountRate))
+      : ACADEMIC_CONFIG.ukt.amountPerSemester;
+    this.state = {
+      ...this.state,
+      lastBilledSemester: nextSem,
+      uktDueAmount: (this.state.uktDueAmount || 0) + bill,
+      scholarshipDiscountActive: eligible,
+    };
+    this.notify(`[DEV] Tagihan UKT Smt ${nextSem} diterbitkan: ${formatRupiah(bill)}`, 'info');
+    this.emit();
+  }
+
+  public debugSetAcademicWarnings(warnings: number) {
+    const w = Math.max(0, Math.min(3, Math.floor(warnings)));
+    this.state = {
+      ...this.state,
+      academicWarnings: w,
+      academicWarningReason: w > 0 ? '[DEV] Simulasi Surat Peringatan Akademik' : null,
+      droppedOut: w >= 3,
+    };
+    this.emit();
+  }
+}
+
+export const gameStore = new GameStore();

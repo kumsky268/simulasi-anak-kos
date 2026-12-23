@@ -1,0 +1,1568 @@
+import { useEffect, useState } from 'react';
+import {
+  Award,
+  BedDouble,
+  Briefcase,
+  Building2,
+  CalendarClock,
+  CheckCircle2,
+  GraduationCap,
+  Heart,
+  Laptop,
+  MapPin,
+  MessageSquare,
+  ShoppingBag,
+  Signal,
+  Sparkles,
+  TrendingUp,
+  Users,
+  Wallet,
+  Wifi,
+  WifiOff,
+  X,
+  Zap,
+} from 'lucide-react';
+import { getPaperDollOutfitDef } from '../game/art/PaperDollSprites';
+import {
+  CAREER_RANKS,
+  calculateSemesterSummaries,
+  FAMILY_ARC,
+  formatRupiah,
+  formatTextForMajor,
+  gameStore,
+  getAcademicProgress,
+  getAffinityLevel,
+  getCareerRank,
+  getGraduationPredicate,
+  getNpcActiveSlot,
+  getNpcById,
+  hasFreeWifi,
+  hasIncludedElectricity,
+  LOCATIONS,
+  MEETINGS_PER_SEMESTER,
+  NPCS,
+  PHONE_TUTORIAL_CONFIG,
+  PLAYER_MAJOR,
+  PROGRESSION,
+  SMARTPHONE_UTILITY_ADMIN_FEE,
+  TOTAL_SEMESTERS,
+  UTILITY_TOPUP_ITEMS,
+} from '../game/state/GameStore';
+import type { GameState, KosTier } from '../game/types';
+import { soundFX } from '../game/audio/SoundFX';
+import { ChibiPreviewCanvas } from './ChibiPreviewCanvas';
+
+export type PhoneTab = 'wasap' | 'kontak' | 'karier' | 'toko';
+export type PhoneShopFilter = 'upgrade' | 'hadiah' | 'outfit' | 'kuota';
+
+interface Props {
+  open: boolean;
+  state: GameState;
+  initialTab?: PhoneTab;
+  initialShopFilter?: PhoneShopFilter;
+  initialChatNpc?: string | null;
+  onClose: () => void;
+}
+
+export function SmartphoneModal({
+  open,
+  state,
+  initialTab,
+  initialShopFilter,
+  initialChatNpc,
+  onClose,
+}: Props) {
+  const [tab, setTab] = useState<PhoneTab>(initialTab || 'wasap');
+  const [activeChatNpc, setActiveChatNpc] = useState<string | null>(initialChatNpc || null);
+  const [shopFilter, setShopFilter] = useState<PhoneShopFilter>(initialShopFilter || 'upgrade');
+
+  useEffect(() => {
+    if (!open) return;
+    if (initialTab) setTab(initialTab);
+    if (initialShopFilter) setShopFilter(initialShopFilter);
+    if (initialChatNpc) {
+      gameStore.markChatRead(initialChatNpc);
+      setActiveChatNpc(initialChatNpc);
+    } else {
+      setActiveChatNpc(null);
+    }
+  }, [open, initialTab, initialShopFilter, initialChatNpc]);
+
+  if (!open) return null;
+
+  const unreadCount = state.messages.filter((m) => m.unread).length;
+  const onFreeWifi = hasFreeWifi(state.location, state.kosTier);
+  const elecIncluded = hasIncludedElectricity(state.kosTier);
+  const hasInternetAccess = onFreeWifi || state.internetQuota > 0;
+  const phoneClock = `${String(Math.floor(state.hour)).padStart(2, '0')}:${String(
+    Math.floor(state.minute)
+  ).padStart(2, '0')}`;
+  const batteryPct = Math.max(12, Math.min(100, Math.round(state.energy)));
+  const metNpcSet = new Set(state.metNpcs || []);
+  const knownContacts = NPCS.filter((npc) => metNpcSet.has(npc.id));
+
+  const appHeaderStyle =
+    tab === 'wasap'
+      ? { bg: 'bg-[#1F6B50]', sub: 'text-[#CBEFE1]', title: 'Wasap' }
+      : tab === 'kontak'
+        ? {
+            bg: 'bg-[#365775]',
+            sub: 'text-[#D4E6F7]',
+            title: `Kontak (${knownContacts.length} Kenalan)`,
+          }
+        : tab === 'karier'
+          ? { bg: 'bg-[#5D3F2E]', sub: 'text-[#EED9BD]', title: 'Profil, IPK & Karier' }
+          : { bg: 'bg-[#B8592A]', sub: 'text-[#FDE2D1]', title: 'KosMart Online' };
+
+  // Group Wasap threads by NPC (non-map family contacts ayah & ibu + met NPCs)
+  const threadNpcIds = Array.from(new Set(state.messages.map((m) => m.npcId)));
+  const ayahIsMemorial = Boolean(state.storyFlags?.[FAMILY_ARC.cg2.flagDone]);
+  const isEmergencyThread = (npcId: string) =>
+    state.messages.some((m) => m.npcId === npcId && Boolean(m.emergency));
+  const emergencyThreadIds = threadNpcIds.filter((id) => isEmergencyThread(id));
+  const canOpenActiveChat = Boolean(
+    activeChatNpc && (hasInternetAccess || isEmergencyThread(activeChatNpc))
+  );
+  const currentAllowance = gameStore.getCurrentAllowance(state);
+  const hospitalDebt = state.hospitalDebtRemaining || 0;
+  const hospitalInst = state.hospitalInstallmentAmount || FAMILY_ARC.cg5.installmentAmount;
+
+  const renderQuickUtilityTopupCard = (emergencyMode = false) => (
+    <div
+      className={`p-3 rounded-2xl border space-y-2 ${
+        emergencyMode
+          ? 'bg-[#FFF5F0] border-[#D95C4C]/55'
+          : 'bg-[#FFFDF8] border-[#4A3123]/15'
+      }`}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-xs font-display font-bold text-[#4A3123] flex items-center gap-1.5">
+            <Zap className="w-3.5 h-3.5 text-[#D9822B]" />
+            {emergencyMode ? 'Beli Paket Data Darurat & Token' : 'Isi Kuota & Token'}
+          </p>
+          <p className="text-[10px] text-[#7A543E]">
+            Bisa dibeli meski kuota 0% · Admin HP +{formatRupiah(SMARTPHONE_UTILITY_ADMIN_FEE)}
+          </p>
+        </div>
+        <div className="text-right text-[10px] font-bold shrink-0 tabular-nums">
+          <div className={onFreeWifi ? 'text-[#2E6E54]' : state.internetQuota <= 20 ? 'text-[#C24535]' : 'text-[#4A3123]'}>
+            {onFreeWifi ? 'WiFi Gratis' : `Kuota ${state.internetQuota}%`}
+          </div>
+          <div className={elecIncluded ? 'text-[#2C5B82]' : state.electricityToken <= 20 ? 'text-[#C24535]' : 'text-[#7A543E]'}>
+            {elecIncluded ? 'Listrik Included' : `Token ${state.electricityToken}%`}
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-1.5">
+        {UTILITY_TOPUP_ITEMS.map((item) => {
+          const total = item.price + SMARTPHONE_UTILITY_ADMIN_FEE;
+          const disabled = item.kind === 'electricity' && elecIncluded;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              disabled={disabled}
+              onClick={() => {
+                const res = gameStore.buyUtilityTopup(item.id, true);
+                if (!res.ok) gameStore.notify(res.message, 'warning');
+              }}
+              className={`p-2 rounded-xl border text-left transition-colors ${
+                disabled
+                  ? 'bg-[#EFE8DD] border-[#4A3123]/10 text-[#9B8572] cursor-not-allowed'
+                  : item.kind === 'internet'
+                    ? 'bg-[#EDF7F1] hover:bg-[#DCF0E4] border-[#4E7A5B]/35 text-[#255034]'
+                    : 'bg-[#FFF7E8] hover:bg-[#FCECD0] border-[#D9822B]/35 text-[#6D3F14]'
+              }`}
+            >
+              <div className="flex items-center gap-1 text-[11px] font-bold leading-tight">
+                {item.kind === 'internet' ? (
+                  <Wifi className="w-3 h-3 shrink-0" />
+                ) : (
+                  <Zap className="w-3 h-3 shrink-0" />
+                )}
+                <span className="truncate">{item.name}</span>
+              </div>
+              <div className="text-[9.5px] opacity-85 mt-0.5">{item.description}</div>
+              <div className="text-[10.5px] font-extrabold tabular-nums mt-1">
+                {disabled ? 'Included' : formatRupiah(total)}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  return (
+    <div
+      className="absolute inset-0 z-50 bg-[#1A130F]/80 backdrop-blur-[4px] flex items-center justify-center p-2.5 sm:p-4"
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (e.target === e.currentTarget) {
+          soundFX.tap();
+          onClose();
+        }
+      }}
+    >
+      {/* Realistic Smartphone Hardware Frame */}
+      <div className="relative w-full max-w-[382px] h-[93%] max-h-[710px] rounded-[44px] bg-gradient-to-b from-[#4B4643] via-[#2B2725] to-[#1B1817] p-[3px] shadow-[0_24px_60px_rgba(0,0,0,0.65),0_0_0_1px_rgba(255,255,255,0.12)_inset] flex">
+        {/* Left hardware buttons: Mute switch + Volume Up / Down */}
+        <div
+          className="pointer-events-none absolute -left-[4px] top-[96px] w-[3px] h-[22px] rounded-l-sm bg-gradient-to-b from-[#66605C] to-[#3A3532]"
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute -left-[4px] top-[134px] w-[3px] h-[44px] rounded-l-sm bg-gradient-to-b from-[#66605C] to-[#3A3532]"
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute -left-[4px] top-[188px] w-[3px] h-[44px] rounded-l-sm bg-gradient-to-b from-[#66605C] to-[#3A3532]"
+          aria-hidden="true"
+        />
+
+        {/* Right hardware button: Power / Lock (clickable to close phone) */}
+        <button
+          type="button"
+          onClick={() => {
+            soundFX.tap();
+            onClose();
+          }}
+          aria-label="Kunci layar HP"
+          title="Tutup HP"
+          className="absolute -right-[5px] top-[148px] w-[4px] h-[64px] rounded-r-sm bg-gradient-to-b from-[#6E6762] to-[#3A3532] hover:brightness-125 transition-all"
+        />
+
+        {/* Inner Black Glass Bezel */}
+        <div className="flex-1 rounded-[41px] bg-[#0D0C0C] p-[8px] flex flex-col overflow-hidden">
+          {/* Active Phone Display Screen */}
+          <div className="flex-1 rounded-[33px] bg-[#FBF4E7] text-[#4A3123] flex flex-col overflow-hidden shadow-inner">
+            {/* Realistic Top Phone Status Bar + Dynamic Island */}
+            <div
+              className={`relative px-5 pt-2.5 pb-1.5 ${appHeaderStyle.bg} text-white flex items-center justify-between text-[10.5px] font-bold select-none shrink-0`}
+            >
+              {/* Left: Live In-Game Clock */}
+              <span className="tabular-nums tracking-tight w-[64px]">{phoneClock}</span>
+
+              {/* Center: Dynamic Island / Front Camera & Speaker Pill */}
+              <div
+                className="w-[88px] h-[20px] rounded-full bg-[#09090A] border border-white/10 shadow-inner flex items-center justify-end pr-2 gap-1.5"
+                aria-hidden="true"
+              >
+                <span className="w-6 h-[3px] rounded-full bg-[#242428]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[#152033] border border-[#2D4466] flex items-center justify-center">
+                  <span className="w-1 h-1 rounded-full bg-[#4E7AB8]/80" />
+                </span>
+              </div>
+
+              {/* Right: Signal/WiFi + Battery */}
+              <div className="flex items-center justify-end gap-1.5 w-[72px] tabular-nums">
+                {onFreeWifi ? (
+                  <Wifi className="w-3.5 h-3.5 text-[#A7F3D0]" />
+                ) : state.internetQuota === 0 ? (
+                  <WifiOff className="w-3.5 h-3.5 text-[#FCA5A5]" />
+                ) : (
+                  <span className="flex items-center gap-0.5 text-[9.5px]">
+                    <Signal className="w-3 h-3" />
+                    <span>4G</span>
+                  </span>
+                )}
+                {/* Realistic Battery Icon */}
+                <div className="flex items-center" title={`Baterai ${batteryPct}%`}>
+                  <div className="w-[20px] h-[10px] rounded-[3px] border border-white/80 p-[1.5px] flex items-center">
+                    <div
+                      className={`h-full rounded-[1.5px] ${
+                        batteryPct <= 20
+                          ? 'bg-[#F87171]'
+                          : batteryPct <= 45
+                            ? 'bg-[#FBBF24]'
+                            : 'bg-[#86EFAC]'
+                      }`}
+                      style={{ width: `${batteryPct}%` }}
+                    />
+                  </div>
+                  <div className="w-[2px] h-[4.5px] rounded-r-xs bg-white/75 ml-[1px]" />
+                </div>
+              </div>
+            </div>
+
+            {/* Active App Navigation Header */}
+            <div
+              className={`px-4 pt-1 pb-2.5 ${appHeaderStyle.bg} text-[#FFF8EC] flex items-center justify-between gap-2 shrink-0 shadow-sm`}
+            >
+              <div className="min-w-0">
+                <h2 className="font-display font-bold text-[15px] leading-tight truncate">
+                  {appHeaderStyle.title}
+                </h2>
+                <p className={`text-[10.5px] ${appHeaderStyle.sub} tabular-nums flex items-center gap-1.5`}>
+                  <span>Saldo {formatRupiah(state.money)}</span>
+                  <span aria-hidden="true">&middot;</span>
+                  <span>
+                    {onFreeWifi ? 'WiFi' : `Kuota ${state.internetQuota}%`}
+                  </span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  soundFX.tap();
+                  onClose();
+                }}
+                className="w-7 h-7 rounded-full bg-black/20 hover:bg-black/30 flex items-center justify-center shrink-0 transition-colors"
+                aria-label="Tutup HP"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+          {/* Content Area */}
+          <div className="flex-1 overflow-y-auto cozy-scroll p-3">
+            {/* TAB 1: WASAP */}
+            {tab === 'wasap' && (
+              <>
+                {canOpenActiveChat && activeChatNpc ? (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <button
+                        onClick={() => setActiveChatNpc(null)}
+                        className="text-xs font-bold text-[#C96B36] hover:underline"
+                      >
+                        &larr; Kembali ke Daftar Chat
+                      </button>
+                      {activeChatNpc === 'ayah' && ayahIsMemorial && (
+                        <span className="px-2 py-0.5 rounded-full bg-[#E8DFD5] border border-[#B8A695] text-[#6B5A4C] text-[10px] font-bold">
+                          {FAMILY_ARC.contacts.ayah.memorialLabel}
+                        </span>
+                      )}
+                    </div>
+
+                    {activeChatNpc === 'ayah' && ayahIsMemorial && (
+                      <div className="px-3 py-2 rounded-xl bg-[#F2EBE2] border border-[#CBBBA8] text-[11px] text-[#6B5443] leading-relaxed">
+                        Pesan-pesan terakhir dari Ayah tersimpan di sini sebagai kenangan.
+                      </div>
+                    )}
+
+                    <div className="space-y-2.5">
+                      {state.messages
+                        .filter((m) => m.npcId === activeChatNpc)
+                        .slice()
+                        .reverse()
+                        .map((msg) => (
+                          <div
+                            key={msg.id}
+                            className={`flex flex-col ${
+                              msg.sender === 'player' ? 'items-end' : 'items-start'
+                            }`}
+                          >
+                            <div
+                              className={`max-w-[85%] px-3 py-2 rounded-2xl text-xs leading-relaxed ${
+                                msg.sender === 'player'
+                                  ? 'bg-[#DCF2D8] text-[#2A422B] rounded-br-sm'
+                                  : 'bg-[#FFFDF8] border border-[#4A3123]/15 text-[#4A3123] rounded-bl-sm'
+                              }`}
+                            >
+                              {formatTextForMajor(msg.text, state.majorId)}
+                              <div className="text-[10px] text-[#8B6F5B] mt-1">{msg.timestamp}</div>
+                            </div>
+
+                            {msg.quickReplies && msg.quickReplies.length > 0 && (
+                              <div className="mt-2 flex flex-col gap-1.5 w-full">
+                                {msg.quickReplies.map((qr, idx) => (
+                                  <button
+                                    key={idx}
+                                    onClick={() => gameStore.replyToWasap(msg.id, idx)}
+                                    className="px-3 py-2 rounded-xl bg-[#4E8254] hover:bg-[#3F6B44] text-white text-xs font-semibold text-left"
+                                  >
+                                    Balas: &ldquo;{formatTextForMajor(qr.label, state.majorId)}&rdquo;
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    {!hasInternetAccess && (
+                      <div className="p-3.5 rounded-2xl bg-[#FFFDF8] border-2 border-[#D95C4C]/40 text-center space-y-2">
+                        <div className="w-9 h-9 mx-auto rounded-full bg-[#FCE2DD] text-[#B84A39] flex items-center justify-center">
+                          <WifiOff className="w-4 h-4" />
+                        </div>
+                        <h3 className="font-display font-bold text-xs text-[#4A3123]">
+                          Chat Reguler Terkunci (Kuota 0%)
+                        </h3>
+                        <p className="text-[11px] text-[#7A543E] leading-relaxed">
+                          Kuota habis! Beli paket data dulu atau numpang WiFi di Kafe Kopi Senja.
+                          {emergencyThreadIds.length > 0
+                            ? ' Pesan darurat keluarga tetap bisa dibuka di bawah.'
+                            : ''}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            soundFX.tap();
+                            setTab('toko');
+                            setShopFilter('kuota');
+                          }}
+                          className="mt-0.5 px-3.5 py-1.5 rounded-xl bg-[#2E6E54] hover:bg-[#235843] text-white text-[11px] font-bold inline-flex items-center gap-1.5"
+                        >
+                          <Wifi className="w-3.5 h-3.5" />
+                          Beli Paket Data Darurat
+                        </button>
+                      </div>
+                    )}
+
+                    <div className="space-y-2">
+                      {(hasInternetAccess ? threadNpcIds : emergencyThreadIds).map((npcId) => {
+                        const npc = getNpcById(npcId);
+                        const isAyah = npcId === 'ayah';
+                        const isIbu = npcId === 'ibu';
+                        const isDira = npcId === 'dira';
+                        const isBima = npcId === 'bima';
+                        const isFamily = isAyah || isIbu || isDira || isBima;
+                        const latest = state.messages.find((m) => m.npcId === npcId);
+                        const hasUnread = state.messages.some((m) => m.npcId === npcId && m.unread);
+                        if ((!npc && !isFamily) || !latest) return null;
+                        const displayName = isAyah
+                          ? PHONE_TUTORIAL_CONFIG.ayahSenderName
+                          : isIbu
+                            ? FAMILY_ARC.contacts.ibu.name
+                            : isDira
+                              ? FAMILY_ARC.contacts.dira.name
+                              : isBima
+                                ? FAMILY_ARC.contacts.bima.name
+                                : npc!.name;
+                        const familyInitial = isAyah
+                          ? FAMILY_ARC.contacts.ayah.initials
+                          : isIbu
+                            ? FAMILY_ARC.contacts.ibu.initials
+                            : isDira
+                              ? FAMILY_ARC.contacts.dira.initials
+                              : FAMILY_ARC.contacts.bima.initials;
+                        const familyRole = isIbu
+                          ? FAMILY_ARC.contacts.ibu.role
+                          : isDira
+                            ? FAMILY_ARC.contacts.dira.role
+                            : FAMILY_ARC.contacts.bima.role;
+                        const avatarBg = isAyah
+                          ? ayahIsMemorial
+                            ? 'bg-[#E2D9CE] text-[#635448]'
+                            : 'bg-[#EFE0C7] text-[#5D3F2E]'
+                          : isIbu
+                            ? 'bg-[#F6DFD7] text-[#8E3F2E]'
+                            : isDira
+                              ? 'bg-[#FCE3EC] text-[#A23B61]'
+                              : isBima
+                                ? 'bg-[#DCEBF7] text-[#2F5B84]'
+                                : 'bg-[#EFE0C7]';
+                        return (
+                          <button
+                            key={npcId}
+                            onClick={() => {
+                              soundFX.tap();
+                              gameStore.markChatRead(npcId);
+                              setActiveChatNpc(npcId);
+                            }}
+                            className="w-full p-2.5 rounded-xl bg-[#FFFDF8] hover:bg-[#F5E9D3] border border-[#4A3123]/12 flex items-center gap-3 text-left transition-colors"
+                          >
+                            <div
+                              className={`w-11 h-11 rounded-full flex items-center justify-center overflow-hidden shrink-0 ${avatarBg}`}
+                            >
+                              {isFamily ? (
+                                <span className="font-display font-bold text-base">
+                                  {familyInitial}
+                                </span>
+                              ) : (
+                                <ChibiPreviewCanvas
+                                  appearance={npc!.appearance}
+                                  walksheetId={npc!.id}
+                                  fallbackInitials={npc!.name.slice(0, 1)}
+                                  dir="down_right"
+                                  cardinalDir="down"
+                                  width={48}
+                                  height={60}
+                                />
+                              )}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-bold text-xs truncate flex items-center gap-1.5">
+                                  <span>{displayName}</span>
+                                  {isAyah && ayahIsMemorial ? (
+                                    <span className="px-1.5 py-0.2 rounded-full bg-[#EAE2D8] text-[#6B5A4C] text-[9px] font-bold">
+                                      {FAMILY_ARC.contacts.ayah.memorialLabel}
+                                    </span>
+                                  ) : isFamily ? (
+                                    <span className="text-[9.5px] font-semibold text-[#7A543E]">
+                                      ({familyRole})
+                                    </span>
+                                  ) : state.partnerNpcId === npcId ? (
+                                    <span className="px-1.5 py-0.2 rounded-full bg-[#FCE3EA] text-[#B83B5E] text-[9px] font-bold">
+                                      ♥ Pasangan
+                                    </span>
+                                  ) : null}
+                                </span>
+                                <span className="text-[10px] text-[#8B6F5B] shrink-0">
+                                  {latest.timestamp.split('•').pop()?.trim()}
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-[#7A543E] truncate mt-0.5">
+                                {formatTextForMajor(latest.text, state.majorId)}
+                              </p>
+                            </div>
+                            {hasUnread && (
+                              <span className="w-5 h-5 rounded-full bg-[#4E8254] text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+                                !
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* TAB 2: KONTAK (ONLY MET NPCS + LIVE SCHEDULE LOCATION!) */}
+            {tab === 'kontak' && (
+              <div className="space-y-2.5">
+                {knownContacts.length === 0 ? (
+                  <div className="p-5 rounded-2xl bg-[#FFFDF8] border border-[#4A3123]/12 text-center space-y-1.5">
+                    <div className="w-10 h-10 mx-auto rounded-full bg-[#E9DFCE] text-[#6B4A35] flex items-center justify-center">
+                      <Users className="w-5 h-5" />
+                    </div>
+                    <p className="font-display font-bold text-xs text-[#4A3123]">
+                      Belum Ada Kontak Tersimpan
+                    </p>
+                    <p className="text-[11px] text-[#7A543E] leading-relaxed">
+                      Sapa dan kenalan dengan warga kos, teman kampus, atau pemilik warung agar kontak mereka muncul di sini.
+                    </p>
+                  </div>
+                ) : (
+                  knownContacts.map((npc) => {
+                    const score = state.affinity[npc.id] || 0;
+                    const level = getAffinityLevel(score);
+                    const buddyId = state.appearance.gender === 'cewek' ? 'lia' : 'rendi';
+                    const isDay1BuddyAtCampus =
+                      Boolean(state.storyFlags?.intro_buddy_campus_done) &&
+                      state.totalDaysPlayed === 1 &&
+                      state.hour >= 7 &&
+                      state.hour <= 15 &&
+                      npc.id === buddyId;
+                    const slot = getNpcActiveSlot(npc, state.hour, state.dayOfWeek);
+                    const locName = isDay1BuddyAtCampus
+                      ? LOCATIONS.kampus?.name || 'Kampus Universitas'
+                      : slot
+                        ? LOCATIONS[slot.location]?.name
+                        : 'Istirahat di kamar';
+                    return (
+                      <div
+                        key={npc.id}
+                        className="p-2.5 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/12 flex items-center gap-3"
+                      >
+                        <div className="w-12 h-12 rounded-xl bg-[#F3E5CE] flex items-center justify-center overflow-hidden shrink-0">
+                          <ChibiPreviewCanvas
+                            appearance={npc.appearance}
+                            walksheetId={npc.id}
+                            dir="down_right"
+                            cardinalDir="down"
+                            width={52}
+                            height={64}
+                          />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-bold text-xs truncate flex items-center gap-1.5">
+                              <span className="truncate">{npc.name}</span>
+                              {state.partnerNpcId === npc.id && (
+                                <span className="px-1.5 py-0.5 rounded-full bg-[#FCE3EA] text-[#B83B5E] text-[9px] font-extrabold shrink-0">
+                                  Pasangan
+                                </span>
+                              )}
+                            </span>
+                            <span className="text-[11px] font-semibold text-[#C95C4B] flex items-center gap-1 shrink-0 tabular-nums">
+                              <Heart className="w-3 h-3 fill-[#C95C4B]" />
+                              {level} ({score})
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-[#7A543E] truncate">
+                            {formatTextForMajor(npc.role, state.majorId)}
+                          </p>
+                          <p className="text-[10px] text-[#4E7A5B] font-semibold mt-0.5 flex items-center gap-1 truncate">
+                            <MapPin className="w-3 h-3 shrink-0" />
+                            Sekarang: {locName}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            )}
+
+            {/* TAB 3: PROFIL, IPK, KARIER & UPGRADE KOS */}
+            {tab === 'karier' && (
+              <div className="space-y-3">
+                {/* MENU CEPAT ISI KUOTA & TOKEN LISTRIK */}
+                {renderQuickUtilityTopupCard(!hasInternetAccess || (!elecIncluded && state.electricityToken <= 20))}
+
+                {/* STATUS KEUANGAN KELUARGA & CICILAN RS IBU */}
+                {(hospitalDebt > 0 || state.storyFlags?.[FAMILY_ARC.cg2.flagDone] || state.familySupportActive) && (
+                  <div
+                    className={`p-3 rounded-2xl border space-y-1.5 ${
+                      hospitalDebt > 0
+                        ? 'bg-[#FFF5F2] border-[#C95C4B]/45'
+                        : 'bg-[#FFFDF8] border-[#4A3123]/15'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-display font-bold text-[#4A3123] flex items-center gap-1.5">
+                        <Heart className="w-3.5 h-3.5 text-[#C95C4B] fill-[#C95C4B]" />
+                        Keuangan Keluarga
+                      </span>
+                      {state.familySupportActive && (
+                        <span className="px-2 py-0.5 rounded-full bg-[#E5F4E9] text-[#2F6842] text-[9.5px] font-extrabold">
+                          Mandiri &amp; Bantu Ibu
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-[#6D4832]">
+                      <span>Kiriman Keluarga / Siklus</span>
+                      <span className="font-bold tabular-nums text-[#4A3123]">
+                        {currentAllowance > 0
+                          ? `${formatRupiah(currentAllowance)}${
+                              (state.familyAllowanceOverrideCycles || 0) > 0
+                                ? ` (${state.familyAllowanceOverrideCycles}× lagi)`
+                                : ''
+                            }`
+                          : 'Rp0 (Mandiri)'}
+                      </span>
+                    </div>
+                    {hospitalDebt > 0 && (
+                      <div className="pt-1.5 border-t border-[#C95C4B]/20 flex items-center justify-between gap-2 text-[11px]">
+                        <span className="font-bold text-[#A63426]">Cicilan RS Ibu</span>
+                        <span className="font-extrabold tabular-nums text-[#A63426]">
+                          Sisa {formatRupiah(hospitalDebt)} ({formatRupiah(hospitalInst)}/siklus)
+                        </span>
+                      </div>
+                    )}
+                    {hospitalDebt === 0 && state.storyFlags?.[FAMILY_ARC.cg5.flagRecovered] && (
+                      <div className="pt-1 text-[10.5px] font-bold text-[#2F6842]">
+                        ✓ Biaya RS Ibu sudah lunas &amp; Ibu pulih.
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* TUGAS MINGGUAN, UKT SEMESTER, SKRIPSI & STATUS SP (AKADEMIK) */}
+                {!state.graduated && !state.nonDegreeTrack && (
+                  <div className="space-y-2">
+                    {state.weeklyAssignmentTitle && (
+                      <div className="p-3 rounded-2xl bg-[#FFFDF8] border border-[#3D6582]/30 shadow-sm space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10.5px] font-bold text-[#2E5470]">
+                            Tugas Mingguan (Deadline Minggu 23:59)
+                          </span>
+                          <span
+                            className={`text-[10.5px] font-extrabold tabular-nums ${
+                              state.weeklyAssignmentCompleted ? 'text-[#2F6842]' : 'text-[#C96B36]'
+                            }`}
+                          >
+                            {state.weeklyAssignmentProgress || 0}%
+                          </span>
+                        </div>
+                        <p className="text-xs font-bold text-[#4A2E1B]">
+                          {state.weeklyAssignmentTitle}
+                        </p>
+                        <div className="w-full h-2 rounded-full bg-[#E8DFD1] overflow-hidden">
+                          <div
+                            className={`h-full transition-all ${
+                              state.weeklyAssignmentCompleted ? 'bg-[#4E7A5B]' : 'bg-[#3D6582]'
+                            }`}
+                            style={{ width: `${Math.min(100, state.weeklyAssignmentProgress || 0)}%` }}
+                          />
+                        </div>
+                        <p className="text-[10px] text-[#7A543E]">
+                          {state.laptopLevel === 0
+                            ? 'Belum punya laptop: kerjakan gratis di Lab Komputer (tutup 22:00) atau beli Laptop Bekas di Toko!'
+                            : 'Bisa dikerjakan di Laptop Kos atau gratis di Lab Komputer Kampus.'}
+                        </p>
+                      </div>
+                    )}
+
+                    {(state.uktDueAmount || 0) > 0 && (
+                      <div className="p-3 rounded-2xl bg-[#FFF6EB] border-2 border-[#C96B36]/55 shadow-sm space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-extrabold text-[#9A471A]">
+                            Tagihan UKT Semester {state.lastBilledSemester || 2}
+                          </span>
+                          <span className="font-display font-extrabold text-sm text-[#B84A39] tabular-nums">
+                            {formatRupiah(state.uktDueAmount || 0)}
+                          </span>
+                        </div>
+                        {state.scholarshipDiscountActive && (
+                          <p className="text-[10px] font-bold text-[#2F6842]">
+                            ✓ Termasuk diskon Beasiswa Prestasi -25% (IPK ≥ 3,75)!
+                          </p>
+                        )}
+                        <div className="grid grid-cols-2 gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const res = gameStore.payUkt('full');
+                              if (!res.ok) gameStore.notify(res.message, 'warning');
+                            }}
+                            className="py-1.5 px-2 rounded-xl bg-[#4E7A5B] hover:bg-[#3F654B] text-white text-[11px] font-bold"
+                          >
+                            Bayar Lunas
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const res = gameStore.payUkt('installment');
+                              if (!res.ok) gameStore.notify(res.message, 'warning');
+                            }}
+                            className="py-1.5 px-2 rounded-xl bg-[#C96B36] hover:bg-[#B45C2B] text-white text-[11px] font-bold"
+                          >
+                            Cicil Rp150rb
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {state.thesisStage && state.thesisStage !== 'locked' && state.thesisStage !== 'selesai' && (
+                      <div className="p-3 rounded-2xl bg-[#F8F3FC] border border-[#6B4E8A]/35 shadow-sm space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10.5px] font-bold text-[#5A3D78]">
+                            Skripsi Semester 8 · {state.thesisStage.replace('_', ' ').toUpperCase()}
+                          </span>
+                          <span className="text-[10.5px] font-extrabold text-[#5A3D78] tabular-nums">
+                            {state.thesisProgress || 0}%
+                          </span>
+                        </div>
+                        <div className="w-full h-2 rounded-full bg-[#E6DDF0] overflow-hidden">
+                          <div
+                            className="h-full bg-[#6B4E8A] transition-all"
+                            style={{ width: `${Math.min(100, state.thesisProgress || 0)}%` }}
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {(state.academicWarnings || 0) > 0 && (
+                      <div className="px-3 py-2 rounded-xl bg-[#FCE8E4] border border-[#B84A39]/40 text-[11px] font-bold text-[#8E2B1E]">
+                        Peringatan Akademik: SP {state.academicWarnings}/3
+                        {state.academicWarningReason ? ` — ${state.academicWarningReason}` : ''}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* STATUS HUBUNGAN / PASANGAN */}
+                {(() => {
+                  const partnerNpc = state.partnerNpcId ? getNpcById(state.partnerNpcId) : null;
+                  const datedToday = state.lastDateDay === state.totalDaysPlayed;
+                  return (
+                    <div className="p-3 rounded-2xl bg-[#FFFDF8] border border-[#C84B68]/25 shadow-sm flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-[10.5px] font-bold text-[#A63D57] flex items-center gap-1">
+                          <Heart className="w-3 h-3 fill-[#C84B68] text-[#C84B68]" />
+                          Status Hubungan
+                        </p>
+                        {partnerNpc ? (
+                          <>
+                            <p className="font-display font-bold text-xs text-[#4A2E1B] truncate mt-0.5">
+                              Berpacaran dengan {partnerNpc.name}
+                            </p>
+                            <p className="text-[10.5px] text-[#7A543E]">
+                              Hari ke-{state.datingDays || 1} &middot;{' '}
+                              {datedToday ? 'Sudah kencan hari ini' : 'Kencan harian tersedia (Mood +10)'}
+                            </p>
+                          </>
+                        ) : (
+                          <>
+                            <p className="font-display font-bold text-xs text-[#4A2E1B] mt-0.5">
+                              Lajang
+                            </p>
+                            <p className="text-[10.5px] text-[#7A543E]">
+                              Capai afinitas 80+ dengan NPC romanceable untuk Konfesi.
+                            </p>
+                          </>
+                        )}
+                      </div>
+                      {partnerNpc && (
+                        <span className="px-2 py-1 rounded-full bg-[#FCE3EA] text-[#B83B5E] text-[10px] font-extrabold shrink-0">
+                          Pasangan
+                        </span>
+                      )}
+                    </div>
+                  );
+                })()}
+
+                {/* PROFIL AKADEMIK (8 SEMESTER × Q1-Q8) ATAU DASHBOARD KARIER & GAJI JUMAT */}
+                {(() => {
+                  const ipkValue = Number.isFinite(state.ipk) ? state.ipk : 0;
+                  const ipkPct = Math.max(0, Math.min(100, (ipkValue / 4) * 100));
+                  const predicateInfo = getGraduationPredicate(ipkValue);
+                  const isCumlaude = ipkValue >= 3.5;
+                  const isGood = ipkValue >= 3.0;
+                  const acad = getAcademicProgress(state.classesAttended);
+                  const semSummaries = calculateSemesterSummaries(state.grades);
+                  const activeSemSummary =
+                    semSummaries[Math.min(TOTAL_SEMESTERS - 1, acad.currentSemester - 1)];
+
+                  const barColor =
+                    state.grades.length === 0
+                      ? 'bg-[#B99E84]'
+                      : isCumlaude
+                        ? 'bg-gradient-to-r from-[#E69A28] to-[#F5C04C]'
+                        : isGood
+                          ? 'bg-[#4E7A5B]'
+                          : 'bg-[#C96B36]';
+
+                  if (state.graduated) {
+                    const rank = getCareerRank(state.careerLevel);
+                    const nextRank =
+                      rank.level < CAREER_RANKS.length ? CAREER_RANKS[rank.level] : null;
+                    const careerJob = PROGRESSION.jobs.find((j) => j.id === 'karir_profesional');
+                    const payInfo = careerJob
+                      ? gameStore.getEffectiveJobPay(careerJob)
+                      : { pay: rank.dailyBasePay, bonusPct: 0, rankTitle: rank.title };
+                    const shiftPct =
+                      rank.nextShiftsNeeded && rank.nextShiftsNeeded > 0
+                        ? Math.min(100, Math.round((state.careerTotalShifts / rank.nextShiftsNeeded) * 100))
+                        : 100;
+                    const workDayLabels = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum'];
+
+                    return (
+                      <div className="space-y-3">
+                        {/* Dashboard Dunia Kerja & Slip Gaji Jumat */}
+                        <div className="p-3.5 rounded-2xl bg-[#FFFDF8] border-2 border-[#3D6582]/40 shadow-sm space-y-2.5">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#DCEBF7] text-[#284E6B] text-[10px] font-extrabold">
+                                  <Briefcase className="w-3 h-3" />
+                                  Tahun {state.careerYear} &middot; Q{state.careerQuarter}
+                                </span>
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E5F4E9] text-[#2F6842] text-[10px] font-extrabold">
+                                  Gajian Tiap Jumat
+                                </span>
+                              </div>
+                              <h3 className="font-display font-bold text-sm text-[#4A2E1B] mt-1">
+                                {rank.title}
+                              </h3>
+                              <p className="text-[10.5px] text-[#7A543E]">
+                                Lv.{rank.level}/{CAREER_RANKS.length} &middot; {formatRupiah(payInfo.pay)}/hari
+                                {payInfo.bonusPct > 0 ? ` (+${payInfo.bonusPct}% IPK)` : ''}
+                              </p>
+                            </div>
+                            <div className="text-right shrink-0">
+                              <div className="text-[10px] font-bold text-[#7A543E]">KPI Rata-rata</div>
+                              <div className="font-display font-extrabold text-lg leading-tight text-[#2D5E7E] tabular-nums">
+                                {state.careerKpiAvg}
+                                <span className="text-[10px] font-bold text-[#8B6A53]">/100</span>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Slip Gaji Jumat Card */}
+                          <div className="p-2.5 rounded-xl bg-[#F4EFE4] border border-[#4A2E1B]/15 space-y-2">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[11px] font-bold text-[#5C3D2B] flex items-center gap-1">
+                                <Wallet className="w-3.5 h-3.5 text-[#3E7A50]" />
+                                Slip Gaji Jumat Ini
+                              </span>
+                              <span className="font-display font-extrabold text-sm text-[#3E7A50] tabular-nums">
+                                {formatRupiah(state.weeklyPendingSalary)}
+                              </span>
+                            </div>
+
+                            <div className="grid grid-cols-5 gap-1">
+                              {workDayLabels.map((label, idx) => {
+                                const filled = idx < state.weeklyWorkDays;
+                                const isFriday = idx === 4;
+                                return (
+                                  <div
+                                    key={label}
+                                    className={`py-1 rounded-lg border text-center text-[10px] font-bold ${
+                                      filled
+                                        ? 'bg-[#E5F4E9] border-[#4E7A5B]/50 text-[#2F5B3D]'
+                                        : isFriday
+                                          ? 'bg-[#FFF5D6] border-[#E5AE3C]/60 text-[#9A5B06]'
+                                          : 'bg-[#FFFDF8] border-[#4A2E1B]/10 text-[#9B826E]'
+                                    }`}
+                                  >
+                                    {label}
+                                  </div>
+                                );
+                              })}
+                            </div>
+
+                            <p className="text-[10px] text-[#7A543E] flex items-center gap-1">
+                              <CalendarClock className="w-3 h-3 shrink-0 text-[#C96B36]" />
+                              <span>
+                                Jam kantor 08:00&ndash;17:00 (Sen&ndash;Jum, {state.weeklyWorkDays}/5 hari). Telat masuk potong gaji harian &middot; Cair tiap Jumat!
+                              </span>
+                            </p>
+                          </div>
+
+                          {/* Career Promotion Progress */}
+                          {nextRank && rank.nextShiftsNeeded && rank.nextKpiNeeded ? (
+                            <div className="space-y-1">
+                              <div className="flex items-center justify-between text-[10.5px] font-bold text-[#4A2E1B]">
+                                <span className="flex items-center gap-1">
+                                  <TrendingUp className="w-3.5 h-3.5 text-[#C96B36]" />
+                                  Promosi ke {nextRank.title}
+                                </span>
+                                <span className="tabular-nums text-[#7A543E]">
+                                  {state.careerTotalShifts}/{rank.nextShiftsNeeded} shift
+                                </span>
+                              </div>
+                              <div className="h-2 w-full rounded-full bg-[#EFE0C7] overflow-hidden">
+                                <div
+                                  className="h-full rounded-full bg-gradient-to-r from-[#3D6582] to-[#4E7A5B] transition-all duration-500"
+                                  style={{ width: `${shiftPct}%` }}
+                                />
+                              </div>
+                              <p className="text-[10px] text-[#7A543E]">
+                                Syarat promosi: {rank.nextShiftsNeeded} shift &amp; KPI rata-rata &ge; {rank.nextKpiNeeded} (dicek tiap gajian Jumat).
+                              </p>
+                            </div>
+                          ) : (
+                            <div className="p-2 rounded-xl bg-[#FFF6DB] border border-[#E5AE3C]/60 flex items-center gap-1.5 text-[10.5px] font-bold text-[#8A510A]">
+                              <Sparkles className="w-3.5 h-3.5 text-[#D9822B] shrink-0" />
+                              <span>
+                                Jabatan Puncak tercapai! Target Sukses: Cave + Tabungan Rp5.000.000.
+                              </span>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Compact Ijazah Alumni S1 TI */}
+                        <div className="p-3 rounded-2xl bg-[#FFFDF8] border border-[#4A2E1B]/20 space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <Award className="w-4 h-4 text-[#C9851E] shrink-0" />
+                              <div className="min-w-0">
+                                <p className="text-xs font-bold truncate">
+                                  Alumni {state.major || PLAYER_MAJOR}
+                                </p>
+                                <p className="text-[10px] text-[#7A543E]">
+                                  8 Semester Selesai &middot; {state.graduationTitle || predicateInfo.title}
+                                </p>
+                              </div>
+                            </div>
+                            <span className="font-display font-extrabold text-sm text-[#4A2E1B] tabular-nums shrink-0">
+                              IPK {ipkValue.toFixed(2)}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-4 gap-1">
+                            {semSummaries.map((sm) => (
+                              <div
+                                key={sm.semester}
+                                className="px-1 py-1 rounded-lg bg-[#F7F1E6] border border-[#4A2E1B]/10 text-center tabular-nums"
+                              >
+                                <div className="text-[8.5px] font-bold text-[#8B6A53]">
+                                  Smt {sm.semester}
+                                </div>
+                                <div className="text-[10.5px] font-extrabold text-[#4A2E1B]">
+                                  {sm.ips !== null ? sm.ips.toFixed(2) : '—'}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div className="p-3.5 rounded-2xl bg-[#FFFDF8] border-2 border-[#6D4832]/30 shadow-sm space-y-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1 flex-wrap">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EFE0C7] text-[#5D3A24] text-[10px] font-extrabold">
+                              <GraduationCap className="w-3 h-3 text-[#C96B36]" />
+                              {state.majorId === 'manajemen' ? 'S1 Manajemen' : 'S1 TI'}
+                            </span>
+                            <span
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                                acad.isUas
+                                  ? 'bg-[#FCE2DD] text-[#A83223] border border-[#D95C4C]/50'
+                                  : 'bg-[#FFF3CC] text-[#8A510A] border border-[#E5AE3C]/50'
+                              }`}
+                            >
+                              {acad.shortLabel}
+                              {acad.isUas ? ' · UAS!' : ''}
+                            </span>
+                          </div>
+                          <h3 className="font-display font-bold text-sm text-[#4A2E1B] mt-1">
+                            IPK Kumulatif
+                          </h3>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <div className="font-display font-extrabold text-xl leading-none text-[#4A2E1B] tabular-nums">
+                            {ipkValue.toFixed(2)}
+                            <span className="text-[11px] font-bold text-[#8B6A53]"> / 4.00</span>
+                          </div>
+                          <span
+                            className={`inline-flex items-center gap-0.5 text-[10px] font-extrabold mt-1 px-1.5 py-0.5 rounded-md ${
+                              state.grades.length === 0
+                                ? 'bg-[#EFE5D6] text-[#7A5D48]'
+                                : isCumlaude
+                                  ? 'bg-[#FFF3CC] text-[#9A5B06] border border-[#E5AE3C]/50'
+                                  : isGood
+                                    ? 'bg-[#E5F4E9] text-[#2F6842]'
+                                    : 'bg-[#FBEAD6] text-[#9B4F22]'
+                            }`}
+                          >
+                            {state.grades.length === 0
+                              ? 'Belum ada nilai'
+                              : `Proyeksi: ${predicateInfo.title}`}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* IPK Progress Bar */}
+                      <div className="space-y-1">
+                        <div className="h-2.5 w-full rounded-full bg-[#EFE0C7] overflow-hidden border border-[#4A2E1B]/10">
+                          <div
+                            className={`h-full rounded-full transition-all duration-500 ${barColor}`}
+                            style={{ width: `${ipkPct}%` }}
+                          />
+                        </div>
+                        <div className="flex items-center justify-between text-[10px] font-semibold text-[#7A543E] tabular-nums">
+                          <span>
+                            Semester {acad.currentSemester}/{TOTAL_SEMESTERS} &middot; Total {state.classesAttended}/{state.classesNeededToGraduate}
+                          </span>
+                          <span>Q8 = UAS (2&times;)</span>
+                        </div>
+                      </div>
+
+                      {/* Current Semester Q1-Q8 Grid */}
+                      <div className="space-y-1 pt-0.5">
+                        <div className="flex items-center justify-between text-[10px] font-bold text-[#6D4832]">
+                          <span>Progres Semester {acad.currentSemester} (Q1&ndash;Q8)</span>
+                          <span className="tabular-nums text-[#7A543E]">
+                            IPS: {activeSemSummary?.ips !== null ? activeSemSummary.ips.toFixed(2) : '—'}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-4 gap-1.5">
+                          {Array.from({ length: MEETINGS_PER_SEMESTER }).map((_, i) => {
+                            const g = activeSemSummary?.grades[i];
+                            const hasGrade = typeof g === 'number';
+                            const isQ8 = i === MEETINGS_PER_SEMESTER - 1;
+                            const isNext = i + 1 === acad.nextQ;
+                            return (
+                              <div
+                                key={i}
+                                className={`px-1.5 py-1 rounded-lg border text-center tabular-nums ${
+                                  hasGrade
+                                    ? g >= 3.5
+                                      ? 'bg-[#FFF6DB] border-[#E3AE3D]/60 text-[#7A4908]'
+                                      : g >= 3.0
+                                        ? 'bg-[#EBF6EE] border-[#4E7A5B]/35 text-[#2F5B3D]'
+                                        : 'bg-[#F7ECE0] border-[#C96B36]/30 text-[#8D4A22]'
+                                    : isNext
+                                      ? isQ8
+                                        ? 'bg-[#FCE2DD] border-[#D95C4C] text-[#A83223]'
+                                        : 'bg-[#FFF7DC] border-[#E5AE3C] text-[#8A510A]'
+                                      : isQ8
+                                        ? 'bg-[#FBF0E4] border-dashed border-[#D9822B]/60 text-[#A86B2D]'
+                                        : 'bg-[#F7F1E6] border-[#4A2E1B]/10 text-[#A8927E]'
+                                }`}
+                              >
+                                <div className="text-[9px] font-bold opacity-85">
+                                  {isQ8 ? 'Q8 UAS' : `Q${i + 1}`}
+                                </div>
+                                <div className="text-[11px] font-extrabold leading-tight">
+                                  {hasGrade ? g.toFixed(2) : isNext ? 'Berikut' : '—'}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* 8-Semester IPS Transcript Grid */}
+                      <div className="space-y-1 pt-1 border-t border-[#4A2E1B]/10">
+                        <p className="text-[10px] font-bold text-[#6D4832]">
+                          Transkrip 8 Semester (IPS per Semester)
+                        </p>
+                        <div className="grid grid-cols-4 gap-1">
+                          {semSummaries.map((sm) => {
+                            const isCurr = sm.semester === acad.currentSemester;
+                            return (
+                              <div
+                                key={sm.semester}
+                                className={`px-1 py-1 rounded-lg border text-center tabular-nums ${
+                                  sm.completed
+                                    ? 'bg-[#EBF6EE] border-[#4E7A5B]/40 text-[#2F5B3D]'
+                                    : isCurr
+                                      ? 'bg-[#FFF6DB] border-[#E3AE3D] text-[#7A4908]'
+                                      : 'bg-[#F7F1E6] border-[#4A2E1B]/10 text-[#A8927E]'
+                                }`}
+                              >
+                                <div className="text-[8.5px] font-bold">
+                                  Smt {sm.semester}
+                                  {sm.semester === 4 && !sm.completed && !isCurr ? ' ★' : ''}
+                                </div>
+                                <div className="text-[10.5px] font-extrabold leading-tight">
+                                  {sm.ips !== null ? sm.ips.toFixed(2) : '—'}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="p-2 rounded-xl bg-[#F7ECDA] border border-[#4A2E1B]/10 flex items-center gap-1.5 text-[10px] font-semibold text-[#6D4832]">
+                        <Sparkles className="w-3.5 h-3.5 text-[#D9822B] shrink-0" />
+                        <span>
+                          Smt 4 buka Fase 2 (Magang &amp; Kos Menengah) &middot; Cumlaude (&ge;3.50): +Rp250rb &amp; +20% gaji karier Jumat!
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {/* Life Phase Card */}
+                <div className="p-3 rounded-xl bg-[#EFE0C7] border border-[#4A3123]/15 space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-[#6D4832]">
+                      {PROGRESSION.phases[state.phase - 1].title}
+                    </span>
+                    <span className="text-[11px] font-bold text-[#4E7A5B]">
+                      {state.graduated
+                        ? state.majorId === 'manajemen'
+                          ? 'Sarjana S1 Manajemen'
+                          : 'Sarjana S1 TI'
+                        : state.majorId === 'manajemen'
+                          ? 'Mahasiswa S1 Manajemen'
+                          : 'Mahasiswa S1 TI'}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#5C3D2B]">
+                    {PROGRESSION.phases[state.phase - 1].goal}
+                  </p>
+                </div>
+
+                {/* Kosan Tier Upgrades */}
+                <div className="space-y-2">
+                  <p className="text-xs font-bold text-[#6D4832] flex items-center gap-1.5">
+                    <Building2 className="w-3.5 h-3.5" />
+                    Pilihan Kelas Kosan (3 Tier)
+                  </p>
+                  {PROGRESSION.kosTiers.map((tier) => {
+                    const isCurrent = state.kosTier === tier.tier;
+                    const isLower = tier.tier < state.kosTier;
+                    const needsGrad = tier.tier === 3 && !state.graduated;
+                    return (
+                      <div
+                        key={tier.tier}
+                        className={`p-3 rounded-xl border ${
+                          isCurrent
+                            ? 'bg-[#E9F4EC] border-[#4E7A5B]'
+                            : 'bg-[#FFFDF8] border-[#4A3123]/15'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <p className="text-xs font-bold flex items-center gap-1">
+                              {tier.name}
+                              {isCurrent && <CheckCircle2 className="w-3.5 h-3.5 text-[#4E7A5B]" />}
+                            </p>
+                            <p className="text-[11px] text-[#7A543E] tabular-nums">
+                              Sewa {formatRupiah(tier.monthlyRent)}/bln ·{' '}
+                              {tier.curfewHour ? `Jam malam ${tier.curfewHour}:00` : 'Akses 24 Jam'}
+                            </p>
+                          </div>
+                          {!isCurrent && !isLower && (
+                            <button
+                              disabled={needsGrad}
+                              onClick={() => {
+                                const res = gameStore.upgradeKosTier(tier.tier as KosTier);
+                                if (res.ok) onClose();
+                                else gameStore.notify(res.message, 'warning');
+                              }}
+                              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap ${
+                                needsGrad
+                                  ? 'bg-[#C9B8A3] text-[#7A6A5B]'
+                                  : 'bg-[#C96B36] hover:bg-[#B45C2B] text-white'
+                              }`}
+                            >
+                              {needsGrad ? 'Lulus Dulu' : `Pindah (${formatRupiah(tier.moveInCost)})`}
+                            </button>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-[#6D4832] mt-1">{tier.description}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* TAB 4: TOKO ONLINE (UPGRADE KASUR & LAPTOP, HADIAH, OUTFIT, KUOTA/TOKEN) */}
+            {tab === 'toko' && (
+              <div className="space-y-3">
+                <div className="grid grid-cols-4 gap-1">
+                  {(
+                    [
+                      { id: 'upgrade', label: 'Upgrade' },
+                      { id: 'hadiah', label: 'Hadiah' },
+                      { id: 'outfit', label: 'Outfit' },
+                      { id: 'kuota', label: 'Kuota/Token' },
+                    ] as const
+                  ).map((f) => (
+                    <button
+                      key={f.id}
+                      onClick={() => {
+                        soundFX.tap();
+                        setShopFilter(f.id);
+                      }}
+                      className={`py-1.5 rounded-lg text-[10.5px] font-bold transition-colors whitespace-nowrap ${
+                        shopFilter === f.id
+                          ? f.id === 'kuota'
+                            ? 'bg-[#2E6E54] text-white'
+                            : 'bg-[#C96B36] text-white'
+                          : 'bg-[#EFE0C7] text-[#6D4832]'
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+
+                {shopFilter === 'kuota' ? (
+                  renderQuickUtilityTopupCard(!hasInternetAccess)
+                ) : !hasInternetAccess ? (
+                  <div className="space-y-3">
+                    <div className="p-3.5 rounded-2xl bg-[#FFFDF8] border-2 border-[#D95C4C]/40 text-center space-y-1.5">
+                      <div className="w-9 h-9 mx-auto rounded-full bg-[#FCE2DD] text-[#B84A39] flex items-center justify-center">
+                        <WifiOff className="w-4 h-4" />
+                      </div>
+                      <h3 className="font-display font-bold text-xs text-[#4A3123]">
+                        Toko Online Terkunci
+                      </h3>
+                      <p className="text-[11px] text-[#7A543E] leading-relaxed">
+                        Kuota habis! Beli paket data dulu atau numpang WiFi di Kafe Kopi Senja.
+                      </p>
+                    </div>
+                    {renderQuickUtilityTopupCard(true)}
+                  </div>
+                ) : shopFilter === 'upgrade' ? (
+                  <div className="space-y-4">
+                    {/* Upgrade Kasur */}
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs font-bold text-[#6D4832] flex items-center gap-1.5">
+                          <BedDouble className="w-3.5 h-3.5 text-[#C96B36]" />
+                          Upgrade Kasur Kos
+                        </p>
+                        <span className="text-[11px] text-[#7A543E]">
+                          Lv.{state.bedLevel} · {gameStore.getActiveBedUpgrade().name}
+                        </span>
+                      </div>
+
+                      {PROGRESSION.bedUpgrades
+                        .filter((b) => b.level > 1)
+                        .map((bed) => {
+                          const owned = state.bedLevel >= bed.level;
+                          const isCurrent = state.bedLevel === bed.level;
+                          const price = gameStore.getUpgradePrice(bed);
+                          return (
+                            <div
+                              key={`bed_${bed.level}`}
+                              className={`p-2.5 rounded-xl border flex items-center gap-2.5 ${
+                                isCurrent
+                                  ? 'bg-[#E9F4EC] border-[#4E7A5B]'
+                                  : 'bg-[#FFFDF8] border-[#4A3123]/12'
+                              }`}
+                            >
+                              {bed.imageUrl && (
+                                <div className="w-14 h-14 rounded-lg bg-white border border-[#4A3123]/10 overflow-hidden shrink-0 flex items-center justify-center p-1">
+                                  <img
+                                    src={bed.imageUrl}
+                                    alt={bed.name}
+                                    referrerPolicy="no-referrer"
+                                    className="w-full h-full object-contain"
+                                  />
+                                </div>
+                              )}
+                              <div className="flex-1 min-w-0">
+                                <p className="text-xs font-bold truncate flex items-center gap-1">
+                                  Lv.{bed.level} {bed.name}
+                                  {isCurrent && (
+                                    <CheckCircle2 className="w-3.5 h-3.5 text-[#4E7A5B] shrink-0" />
+                                  )}
+                                </p>
+                                <p className="text-[11px] text-[#7A543E] leading-snug mt-0.5">
+                                  {bed.perks.slice(0, 2).join(' · ')}
+                                </p>
+                              </div>
+                              <button
+                                disabled={owned}
+                                onClick={() => {
+                                  const res = gameStore.upgradeBed(bed.level);
+                                  if (!res.ok) gameStore.notify(res.message, 'warning');
+                                }}
+                                className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold tabular-nums shrink-0 whitespace-nowrap ${
+                                  owned
+                                    ? 'bg-[#D6CFC5] text-[#6D5F52]'
+                                    : 'bg-[#4E7A5B] hover:bg-[#3F654B] text-white'
+                                }`}
+                              >
+                                {isCurrent ? 'Terpasang' : owned ? 'Dimiliki' : formatRupiah(price)}
+                              </button>
+                            </div>
+                          );
+                        })}
+                    </div>
+
+                    {/* Upgrade Laptop */}
+                    <div className="space-y-2 pt-2 border-t border-[#4A3123]/12">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs font-bold text-[#6D4832] flex items-center gap-1.5">
+                          <Laptop className="w-3.5 h-3.5 text-[#3D6582]" />
+                          Upgrade Laptop & Setup
+                        </p>
+                        <span className="text-[11px] text-[#7A543E]">
+                          Lv.{state.laptopLevel} · {gameStore.getActiveLaptopUpgrade().name}
+                        </span>
+                      </div>
+
+                      {PROGRESSION.laptopUpgrades.map((lap) => {
+                          const owned = state.laptopLevel >= lap.level;
+                          const isCurrent = state.laptopLevel === lap.level;
+                          const price = gameStore.getUpgradePrice(lap);
+                          return (
+                            <div
+                              key={`lap_${lap.level}`}
+                              className={`p-2.5 rounded-xl border flex items-center gap-2.5 ${
+                                isCurrent
+                                  ? 'bg-[#E9F4EC] border-[#4E7A5B]'
+                                  : 'bg-[#FFFDF8] border-[#4A3123]/12'
+                              }`}
+                            >
+                              <div className="w-14 h-14 rounded-lg bg-white border border-[#4A3123]/10 overflow-hidden shrink-0 flex items-center justify-center p-1">
+                                {lap.imageUrl ? (
+                                  <img
+                                    src={lap.imageUrl}
+                                    alt={lap.name}
+                                    referrerPolicy="no-referrer"
+                                    className="w-full h-full object-contain"
+                                  />
+                                ) : (
+                                  <div className="w-full h-full rounded-md bg-[#EEF4F8] flex flex-col items-center justify-center text-[#3D6582]">
+                                    <Laptop className="w-6 h-6" />
+                                    <span className="text-[9px] font-extrabold mt-0.5">Lv.{lap.level}</span>
+                                  </div>
+                                )}
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="text-xs font-bold leading-snug line-clamp-2 flex items-start gap-1">
+                                  <span>
+                                    Lv.{lap.level} {lap.name}
+                                  </span>
+                                  {isCurrent && (
+                                    <CheckCircle2 className="w-3.5 h-3.5 text-[#4E7A5B] shrink-0 mt-0.5" />
+                                  )}
+                                </p>
+                                <p className="text-[11px] text-[#7A543E] leading-snug mt-0.5">
+                                  {lap.perks.slice(0, 2).join(' · ')}
+                                </p>
+                              </div>
+                              <button
+                                disabled={owned}
+                                onClick={() => {
+                                  const res = gameStore.upgradeLaptop(lap.level);
+                                  if (!res.ok) gameStore.notify(res.message, 'warning');
+                                }}
+                                className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold tabular-nums shrink-0 whitespace-nowrap ${
+                                  owned
+                                    ? 'bg-[#D6CFC5] text-[#6D5F52]'
+                                    : 'bg-[#3D6582] hover:bg-[#30536C] text-white'
+                                }`}
+                              >
+                                {isCurrent ? 'Terpasang' : owned ? 'Dimiliki' : formatRupiah(price)}
+                              </button>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {PROGRESSION.shopItems
+                      .filter((i) => i.category === shopFilter)
+                      .map((item) => {
+                        const price = gameStore.getItemPrice(item);
+                        const alreadyOwnedOutfit =
+                          item.category === 'outfit' &&
+                          item.outfitId &&
+                          state.ownedOutfits.includes(item.outfitId);
+                        const outfitDef =
+                          item.category === 'outfit' && item.outfitId
+                            ? getPaperDollOutfitDef(item.outfitId, state.appearance.gender)
+                            : null;
+                        const discounted = price < item.price;
+                        return (
+                          <div
+                            key={item.id}
+                            className={`p-2.5 rounded-xl border flex items-center justify-between gap-2.5 ${
+                              alreadyOwnedOutfit
+                                ? 'bg-[#E9F4EC] border-[#4E7A5B]/50'
+                                : 'bg-[#FFFDF8] border-[#4A3123]/12'
+                            }`}
+                          >
+                            {outfitDef && (
+                              <div className="relative w-12 h-12 rounded-xl bg-[#F3E5CE] border border-[#4A3123]/15 overflow-hidden shrink-0">
+                                <img
+                                  src={outfitDef.url}
+                                  alt={outfitDef.label}
+                                  className="absolute -left-[20%] -top-[46%] w-[560%] h-[420%] max-w-none pointer-events-none select-none"
+                                />
+                              </div>
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5">
+                                <p className="text-xs font-bold truncate">{item.name}</p>
+                                {outfitDef && (
+                                  <span className="text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-[#EFE0C7] text-[#6D4832] shrink-0">
+                                    {outfitDef.gender === 'unisex'
+                                      ? 'Unisex'
+                                      : outfitDef.gender === 'cewek'
+                                        ? 'Cewek'
+                                        : 'Cowok'}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-[11px] text-[#7A543E] leading-snug mt-0.5">
+                                {item.description}
+                              </p>
+                            </div>
+                            <button
+                              disabled={Boolean(alreadyOwnedOutfit)}
+                              onClick={() => {
+                                const res = gameStore.buyShopItem(item.id, { online: true });
+                                if (!res.ok) gameStore.notify(res.message, 'warning');
+                              }}
+                              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold tabular-nums shrink-0 whitespace-nowrap ${
+                                alreadyOwnedOutfit
+                                  ? 'bg-[#D6CFC5] text-[#6D5F52]'
+                                  : 'bg-[#4E7A5B] hover:bg-[#3F654B] text-white'
+                              }`}
+                            >
+                              {alreadyOwnedOutfit
+                                ? 'Dimiliki'
+                                : `${formatRupiah(price)}${discounted ? ' ★' : ''}`}
+                            </button>
+                          </div>
+                        );
+                      })}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Realistic Smartphone Bottom App Dock + Home Indicator */}
+          <div className="bg-[#EFE3CE]/95 backdrop-blur-xs border-t border-[#4A3123]/12 px-2.5 pt-2 pb-1.5 shrink-0">
+            <div className="grid grid-cols-4 gap-1.5">
+              {(
+                [
+                  {
+                    id: 'wasap',
+                    label: 'Wasap',
+                    icon: MessageSquare,
+                    badge: unreadCount,
+                    iconBg: 'from-[#34A853] to-[#1E7E45]',
+                  },
+                  {
+                    id: 'kontak',
+                    label: 'Kontak',
+                    icon: Users,
+                    badge: 0,
+                    iconBg: 'from-[#4A89C7] to-[#2D5E8E]',
+                  },
+                  {
+                    id: 'karier',
+                    label: 'Profil',
+                    icon: Briefcase,
+                    badge: 0,
+                    iconBg: 'from-[#E59B38] to-[#B86A1B]',
+                  },
+                  {
+                    id: 'toko',
+                    label: 'Toko',
+                    icon: ShoppingBag,
+                    badge: 0,
+                    iconBg: 'from-[#DF6E38] to-[#B4461E]',
+                  },
+                ] as const
+              ).map((item) => {
+                const Icon = item.icon;
+                const active = tab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      soundFX.tap();
+                      setTab(item.id);
+                      setActiveChatNpc(null);
+                    }}
+                    className={`relative py-1 rounded-2xl flex flex-col items-center justify-center gap-0.5 transition-all active:scale-95 ${
+                      active ? 'bg-[#FFFDF8] shadow-xs ring-1 ring-[#4A3123]/15' : 'hover:bg-[#E5D5BA]/70'
+                    }`}
+                  >
+                    <span
+                      className={`relative w-8 h-8 rounded-[11px] bg-gradient-to-b ${item.iconBg} text-white flex items-center justify-center shadow-sm transition-transform ${
+                        active ? 'scale-105' : 'opacity-85'
+                      }`}
+                    >
+                      <Icon className="w-4 h-4" />
+                      {item.badge > 0 && (
+                        <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#E0463A] text-white text-[9.5px] font-extrabold flex items-center justify-center ring-2 ring-[#EFE3CE]">
+                          {item.badge}
+                        </span>
+                      )}
+                    </span>
+                    <span
+                      className={`text-[10px] leading-tight ${
+                        active ? 'font-extrabold text-[#4A3123]' : 'font-semibold text-[#7A5A43]'
+                      }`}
+                    >
+                      {item.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Home Gesture Indicator Bar (tap to close phone) */}
+            <div className="pt-2 pb-0.5 flex justify-center">
+              <button
+                type="button"
+                onClick={() => {
+                  soundFX.tap();
+                  onClose();
+                }}
+                aria-label="Kembali ke game"
+                title="Ketuk untuk menutup HP"
+                className="w-28 h-1.5 rounded-full bg-[#4A3123]/30 hover:bg-[#4A3123]/55 transition-colors"
+              />
+            </div>
+          </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,1176 @@
+{
+  "settings": {
+    "typewriterCharsPerSec": 48
+  },
+  "phoneTutorial": {
+    "ayahSenderName": "Ayah",
+    "ayahSenderRole": "Keluarga",
+    "ayahMessageText": "Nak, sudah sampai depan Nawasena University ya? Langsung menuju Kos Bu Retno yang ada di belakang kampus (ikuti jalan Gang Kosan di ujung kanan atas). Kalau sudah sampai, temui Bu Retno ya. Ayah & Ibu selalu mendoakanmu.",
+    "ayahQuickReplyLabel": "Siap Yah, aku jalan ke Kos Bu Retno sekarang!",
+    "ayahQuickReplyText": "Siap Yah! Baru sampai gerbang kampus, aku langsung jalan ke Kos Bu Retno sekarang.",
+    "ayahFollowUp": "Hati-hati di jalan ya Nak. Jangan lupa makan dan jaga kesehatan.",
+    "objectiveText": "Ke Kos Bu Retno (belakang kampus)"
+  },
+  "nodes": {
+    "bu_retno_opening_wait": {
+      "id": "bu_retno_opening_wait",
+      "speaker": "Ibu Kos",
+      "npcId": "bu_retno",
+      "mood": "happy",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        "Eh, Nak! Akhirnya sampai juga! Dari tadi Ibu tunggu di depan gang biar kamu nggak bingung cari kosannya.",
+        "Kamu anak baru Nawasena University yang tadi dikabari Ayahmu, kan?"
+      ],
+      "nextNodeId": "bu_retno_opening_2"
+    },
+    "bu_retno_opening_2": {
+      "id": "bu_retno_opening_2",
+      "speaker": "Bu Retno",
+      "npcId": "bu_retno",
+      "mood": "happy",
+      "isIntro": true,
+      "revealName": true,
+      "pauseClock": true,
+      "lines": [
+        "Kenalkan, Saya Bu Retno, pemilik Kos Bu Retno di gang ini. Yuk, ikut Ibu masuk kamarmu sudah Ibu rapikan dari pagi!"
+      ],
+      "choices": [
+        {
+          "label": "Halo Bu Retno! Terima kasih banyak sudah ditungguin.",
+          "nextNodeId": "bu_retno_opening_warm",
+          "effects": {
+            "affinityDelta": 8,
+            "moodDelta": 6,
+            "setFlag": "met_bu_retno_polite"
+          }
+        },
+        {
+          "label": "Siap Bu Retno, mari antar saya ke kamar!",
+          "nextNodeId": "bu_retno_opening_rules",
+          "effects": {
+            "affinityDelta": 5,
+            "moodDelta": 4
+          }
+        }
+      ]
+    },
+    "bu_retno_opening_warm": {
+      "id": "bu_retno_opening_warm",
+      "speaker": "Bu Retno",
+      "npcId": "bu_retno",
+      "mood": "happy",
+      "isIntro": true,
+      "lines": [
+        "Wah, sopan sekali! Ayo jalan di belakang Ibu ya, kosannya cuma lurus sedikit dari sini."
+      ],
+      "effects": {
+        "setFlag": "reached_kos_bu_retno"
+      },
+      "triggerAction": "escort_to_kos_room"
+    },
+    "bu_retno_opening_rules": {
+      "id": "bu_retno_opening_rules",
+      "speaker": "Bu Retno",
+      "npcId": "bu_retno",
+      "mood": "normal",
+      "isIntro": true,
+      "lines": [
+        "Ayo ikut Ibu! Sekalian Ibu kenalkan lingkungan gang—nanti kalau lapar ada Warteg Pak Joko dan Warkop Bang Den di dekat sini."
+      ],
+      "effects": {
+        "setFlag": "reached_kos_bu_retno"
+      },
+      "triggerAction": "escort_to_kos_room"
+    },
+    "bu_retno_intro": {
+      "id": "bu_retno_intro",
+      "speaker": "Ibu Kos",
+      "npcId": "bu_retno",
+      "mood": "happy",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        "Halo Nak! Penghuni di Kos Bu Retno ya? Senang lihat kamu mampir menyapa Ibu."
+      ],
+      "nextNodeId": "bu_retno_intro_2"
+    },
+    "bu_retno_intro_2": {
+      "id": "bu_retno_intro_2",
+      "speaker": "Bu Retno",
+      "npcId": "bu_retno",
+      "mood": "happy",
+      "isIntro": true,
+      "revealName": true,
+      "lines": [
+        "Kenalkan, Saya Bu Retno. Jangan lupa gerbang kos tutup jam 22:00, jaga kebersihan kamar, dan semangat kuliahnya ya!"
+      ]
+    },
+    "bu_retno_room_intro": {
+      "id": "bu_retno_room_intro",
+      "speaker": "Bu Retno",
+      "npcId": "bu_retno",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Nah, ini dia kamarmu! Ada kasur, lemari, sama meja belajar yang sudah siap dipakai.",
+        "Jangan lupa ya Nak: gerbang kos dikunci jam 22:00, sewa dibayar tiap akhir minggu, dan cek token listrik kamar secara berkala."
+      ],
+      "nextNodeId": "bu_retno_room_remind_class"
+    },
+    "bu_retno_room_remind_class": {
+      "id": "bu_retno_room_remind_class",
+      "speaker": "Bu Retno",
+      "npcId": "bu_retno",
+      "mood": "serious",
+      "pauseClock": true,
+      "lines": [
+        "Oh iya! Hari ini hari Senin kan? Sebentar lagi jam 08:00 ada kuliah pertamamu di Nawasena University!",
+        "Jangan sampai telat masuk kelas Pak Bambang ya. Kalau barangmu sudah ditaruh, langsung keluar kamar dan berangkat ke kampus sekarang!"
+      ],
+      "effects": {
+        "setFlags": [
+          "intro_retno_done",
+          "intro_room_briefing_done"
+        ],
+        "setObjective": "Keluar kosan dan berangkat kuliah ke Kampus"
+      },
+      "triggerAction": "bu_retno_leave_room"
+    },
+    "rendi_kos_exit_intro": {
+      "id": "rendi_kos_exit_intro",
+      "speaker": "Mahasiswa",
+      "npcId": "rendi",
+      "mood": "happy",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        {
+          "text": "Eh bro! Penghuni kamar baru di Kos Bu Retno ya? Pas banget baru keluar kamar!",
+          "byGender": {
+            "cowok": "Eh bro! Penghuni kamar baru di Kos Bu Retno ya? Pas banget baru keluar kamar!",
+            "cewek": "Hai! Kamu penghuni kamar baru di Kos Bu Retno ya? Pas banget baru keluar kamar!"
+          }
+        }
+      ],
+      "nextNodeId": "rendi_kos_exit_2"
+    },
+    "rendi_kos_exit_2": {
+      "id": "rendi_kos_exit_2",
+      "speaker": "Rendi",
+      "npcId": "rendi",
+      "mood": "happy",
+      "isIntro": true,
+      "revealName": true,
+      "pauseClock": true,
+      "lines": [
+        {
+          "text": "Kenalin, gue Rendi anak kos sebelah sekaligus satu jurusan Teknik Informatika di Nawasena University. Mau berangkat kuliah juga kan? Bareng gue aja yuk!",
+          "byGender": {
+            "cowok": "Kenalin, gue Rendi anak kos sebelah sekaligus satu jurusan Teknik Informatika di Nawasena University. Mau berangkat kuliah juga kan? Bareng gue aja yuk!",
+            "cewek": "Kenalin, aku Rendi anak kos sebelah sekaligus satu jurusan Teknik Informatika di Nawasena University. Mau berangkat kuliah juga kan? Bareng aku aja yuk!"
+          }
+        }
+      ],
+      "choices": [
+        {
+          "label": "Kebetulan banget! Yuk berangkat bareng, Ren!",
+          "nextNodeId": "rendi_kos_exit_go",
+          "effects": {
+            "affinityDelta": 10,
+            "moodDelta": 6
+          }
+        },
+        {
+          "label": "Salam kenal Ren! Aku ikut di belakangmu ya.",
+          "nextNodeId": "rendi_kos_exit_go",
+          "effects": {
+            "affinityDelta": 6,
+            "moodDelta": 4
+          }
+        }
+      ]
+    },
+    "rendi_kos_exit_go": {
+      "id": "rendi_kos_exit_go",
+      "speaker": "Rendi",
+      "npcId": "rendi",
+      "mood": "happy",
+      "isIntro": true,
+      "lines": [
+        {
+          "text": "Gass! Lewat jalan pintas ujung gang sini cepet kok. Nanti gue tunjukin gerbang kampusnya biar nggak telat kelas Pak Bambang!",
+          "byGender": {
+            "cowok": "Gass! Lewat jalan pintas ujung gang sini cepet kok. Nanti gue tunjukin gerbang kampusnya biar nggak telat kelas Pak Bambang!",
+            "cewek": "Ayo! Lewat jalan pintas ujung gang sini cepat kok. Nanti aku tunjukin gerbang kampusnya biar nggak telat kelas Pak Bambang!"
+          }
+        }
+      ],
+      "triggerAction": "escort_to_campus"
+    },
+    "rendi_campus_arrived": {
+      "id": "rendi_campus_arrived",
+      "speaker": "Rendi",
+      "npcId": "rendi",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Nah, sampai juga di depan Nawasena University! Langsung masuk ke gedung kampus ya, kelas mulai jam 08:00.",
+        {
+          "text": "Gue duluan cari bangku di dalam—sampai ketemu di kelas bro!",
+          "byGender": {
+            "cowok": "Gue duluan cari bangku di dalam—sampai ketemu di kelas bro!",
+            "cewek": "Aku duluan cari bangku di dalam ya—sampai ketemu di kelas!"
+          }
+        }
+      ],
+      "effects": {
+        "setFlag": "intro_buddy_campus_done",
+        "setObjective": "Masuk ke gedung Kampus untuk kuliah pertama"
+      },
+      "triggerAction": "buddy_enter_campus"
+    },
+    "lia_kos_exit_intro": {
+      "id": "lia_kos_exit_intro",
+      "speaker": "Mahasiswi",
+      "npcId": "lia",
+      "mood": "happy",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        "Hai! Kamu penghuni baru di Kos Bu Retno ya? Wah, pas banget kita ketemu di depan pintu!"
+      ],
+      "nextNodeId": "lia_kos_exit_2"
+    },
+    "lia_kos_exit_2": {
+      "id": "lia_kos_exit_2",
+      "speaker": "Lia",
+      "npcId": "lia",
+      "mood": "happy",
+      "isIntro": true,
+      "revealName": true,
+      "pauseClock": true,
+      "lines": [
+        "Kenalkan, aku Lia tetangga kosmu di sini dan kuliah di Nawasena University juga! Mau berangkat ke kampus sekarang? Yuk jalan bareng, aku temani!"
+      ],
+      "choices": [
+        {
+          "label": "Asyik! Makasih banyak Lia, yuk berangkat bareng!",
+          "nextNodeId": "lia_kos_exit_go",
+          "effects": {
+            "affinityDelta": 10,
+            "moodDelta": 6
+          }
+        },
+        {
+          "label": "Salam kenal Lia! Boleh banget, ayo bareng.",
+          "nextNodeId": "lia_kos_exit_go",
+          "effects": {
+            "affinityDelta": 6,
+            "moodDelta": 4
+          }
+        }
+      ]
+    },
+    "lia_kos_exit_go": {
+      "id": "lia_kos_exit_go",
+      "speaker": "Lia",
+      "npcId": "lia",
+      "mood": "happy",
+      "isIntro": true,
+      "lines": [
+        "Ayo! Jalan dari gang kosan ke kampus lumayan adem pagi-pagi begini. Ikuti aku ya!"
+      ],
+      "triggerAction": "escort_to_campus"
+    },
+    "lia_campus_arrived": {
+      "id": "lia_campus_arrived",
+      "speaker": "Lia",
+      "npcId": "lia",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Nah, kita sudah sampai di gerbang Nawasena University! Kamu langsung masuk ke gedung kampus ya biar nggak telat kelas pertamamu.",
+        "Semangat hari pertamanya! Nanti sore kalau senggang kita ngobrol lagi di kosan ya!"
+      ],
+      "effects": {
+        "setFlag": "intro_buddy_campus_done",
+        "setObjective": "Masuk ke gedung Kampus untuk kuliah pertama"
+      },
+      "triggerAction": "buddy_enter_campus"
+    },
+    "lia_intro": {
+      "id": "lia_intro",
+      "speaker": "Mahasiswi",
+      "npcId": "lia",
+      "mood": "happy",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        "Hai! Kamu penghuni baru di Kos Bu Retno ya? Pagi-pagi udara gang ini enak banget buat stretching!"
+      ],
+      "nextNodeId": "lia_intro_2"
+    },
+    "lia_intro_2": {
+      "id": "lia_intro_2",
+      "speaker": "Lia",
+      "npcId": "lia",
+      "mood": "happy",
+      "isIntro": true,
+      "revealName": true,
+      "lines": [
+        "Aku Lia! Kalau nanti butuh teman jalan santai ke taman atau kafe sepulang kuliah, ajak aku aja ya."
+      ]
+    },
+    "rendi_intro": {
+      "id": "rendi_intro",
+      "speaker": "Mahasiswa",
+      "npcId": "rendi",
+      "mood": "happy",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        {
+          "text": "Eh bro, anak baru di Kos Bu Retno juga? Kelihatan dari koper sama muka masih segar semester 1 nih!",
+          "byGender": {
+            "cowok": "Eh bro, anak baru di Kos Bu Retno juga? Kelihatan dari koper sama muka masih segar semester 1 nih!",
+            "cewek": "Hai! Anak baru di Kos Bu Retno juga ya? Kelihatan dari koper sama muka masih segar semester 1 nih!"
+          }
+        }
+      ],
+      "nextNodeId": "rendi_intro_2"
+    },
+    "rendi_intro_2": {
+      "id": "rendi_intro_2",
+      "speaker": "Rendi",
+      "npcId": "rendi",
+      "mood": "normal",
+      "isIntro": true,
+      "revealName": true,
+      "lines": [
+        {
+          "text": "Gue Rendi, satu jurusan Teknik Informatika di Nawasena University. Kalau kelas pagi, berangkat bareng aja!",
+          "byGender": {
+            "cowok": "Gue Rendi, satu jurusan Teknik Informatika di Nawasena University. Kalau kelas pagi, berangkat bareng aja!",
+            "cewek": "Kenalin, aku Rendi, satu jurusan Teknik Informatika di Nawasena University. Kalau kelas pagi, kita berangkat bareng aja ya!"
+          }
+        }
+      ],
+      "choices": [
+        {
+          "label": "Mantap Ren! Nanti ajarin trik survive kuliah IT ya.",
+          "nextNodeId": "rendi_intro_friendly",
+          "effects": {
+            "affinityDelta": 10,
+            "moodDelta": 5
+          }
+        },
+        {
+          "label": "Salam kenal, Ren. Aku mau beres-beres kamar dulu.",
+          "nextNodeId": "rendi_intro_casual",
+          "effects": {
+            "affinityDelta": 4
+          }
+        }
+      ]
+    },
+    "rendi_intro_friendly": {
+      "id": "rendi_intro_friendly",
+      "speaker": "Rendi",
+      "npcId": "rendi",
+      "mood": "happy",
+      "isIntro": true,
+      "lines": [
+        "Siap! Kuncinya cuma dua: jangan telat masuk kelas Pak Bambang lewat 08:05, dan jangan lupa ngopi!"
+      ]
+    },
+    "rendi_intro_casual": {
+      "id": "rendi_intro_casual",
+      "speaker": "Rendi",
+      "npcId": "rendi",
+      "mood": "normal",
+      "isIntro": true,
+      "lines": [
+        {
+          "text": "Santai aja! Kalau butuh temen nugas atau makan warteg, panggil gue aja.",
+          "byGender": {
+            "cowok": "Santai aja! Kalau butuh temen nugas atau makan warteg, panggil gue aja.",
+            "cewek": "Santai aja! Kalau butuh teman nugas atau cari makan di warteg, panggil aku aja ya."
+          }
+        }
+      ]
+    },
+    "arfi_intro": {
+      "id": "arfi_intro",
+      "speaker": "Senior IT",
+      "npcId": "arfi",
+      "mood": "normal",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        "Halo, mahasiswa baru Nawasena University ya? Kelihatan semangat banget hari pertamanya."
+      ],
+      "nextNodeId": "arfi_intro_2"
+    },
+    "arfi_intro_2": {
+      "id": "arfi_intro_2",
+      "speaker": "Arfi",
+      "npcId": "arfi",
+      "mood": "happy",
+      "isIntro": true,
+      "revealName": true,
+      "lines": [
+        "Aku Arfi, mahasiswa kelas karyawan sambil kerja di kantor IT. Kalau nanti sudah siap ambil proyek sampingan, kabari aku ya!"
+      ],
+      "choices": [
+        {
+          "label": "Keren banget Kak Arfi! Aku pengen belajar banyak nanti.",
+          "nextNodeId": "arfi_intro_reply",
+          "effects": {
+            "affinityDelta": 8,
+            "moodDelta": 4
+          }
+        },
+        {
+          "label": "Siap Kak, salam kenal!",
+          "nextNodeId": "arfi_intro_reply",
+          "effects": {
+            "affinityDelta": 4
+          }
+        }
+      ]
+    },
+    "arfi_intro_reply": {
+      "id": "arfi_intro_reply",
+      "speaker": "Arfi",
+      "npcId": "arfi",
+      "mood": "happy",
+      "isIntro": true,
+      "lines": [
+        "Semangat kuliahnya! Mulai dari jaga IPK dan manajemen waktu yang rapi dulu ya."
+      ]
+    },
+    "dinda_intro": {
+      "id": "dinda_intro",
+      "speaker": "Mahasiswi",
+      "npcId": "dinda",
+      "mood": "happy",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        "Halo! Kamu mahasiswa baru di Nawasena University juga ya?"
+      ],
+      "nextNodeId": "dinda_intro_2"
+    },
+    "dinda_intro_2": {
+      "id": "dinda_intro_2",
+      "speaker": "Dinda",
+      "npcId": "dinda",
+      "mood": "happy",
+      "isIntro": true,
+      "revealName": true,
+      "lines": [
+        "Kenalkan, aku Dinda! Aku tinggal di Kos Ci Popon. Kalau butuh bahan catatan kuliah atau diskusi di Kafe Kopi Senja, bilang aja ya!"
+      ]
+    },
+    "ferry_intro": {
+      "id": "ferry_intro",
+      "speaker": "Pelari Pagi",
+      "npcId": "ferry",
+      "mood": "happy",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        "Pagi! Semangat banget mukanya, anak kos baru sekitar sini ya?"
+      ],
+      "nextNodeId": "ferry_intro_2"
+    },
+    "ferry_intro_2": {
+      "id": "ferry_intro_2",
+      "speaker": "Ferry",
+      "npcId": "ferry",
+      "mood": "happy",
+      "isIntro": true,
+      "revealName": true,
+      "lines": [
+        {
+          "text": "Gue Ferry, anak Kos Ci Popon yang rutin jogging pagi! Jangan lupa jaga stamina dan tidur cukup biar kuat kuliah!",
+          "byGender": {
+            "cowok": "Gue Ferry, anak Kos Ci Popon yang rutin jogging pagi! Jangan lupa jaga stamina dan tidur cukup biar kuat kuliah!",
+            "cewek": "Hai, aku Ferry, anak Kos Ci Popon yang rutin jogging pagi! Jangan lupa jaga stamina dan tidur cukup biar kamu selalu fit ya!"
+          }
+        }
+      ]
+    },
+    "gustavo_intro": {
+      "id": "gustavo_intro",
+      "speaker": "Pebisnis",
+      "npcId": "gustavo",
+      "mood": "normal",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        {
+          "text": "Halo. Mahasiswa baru ya? Senang melihat anak muda yang semangat merantau.",
+          "byGender": {
+            "cowok": "Halo. Mahasiswa baru ya? Senang melihat anak muda yang semangat merantau.",
+            "cewek": "Halo. Mahasiswi baru ya? Senang melihat anak muda yang semangat merantau."
+          }
+        }
+      ],
+      "nextNodeId": "gustavo_intro_2"
+    },
+    "gustavo_intro_2": {
+      "id": "gustavo_intro_2",
+      "speaker": "Gustavo",
+      "npcId": "gustavo",
+      "mood": "happy",
+      "isIntro": true,
+      "revealName": true,
+      "lines": [
+        "Saya Gustavo, tinggal di Cave. Kelola arus kasmu dengan baik sejak awal—nanti kalau sudah lulus, siapa tahu kita bisa berbisnis bersama."
+      ]
+    },
+    "jessyln_intro": {
+      "id": "jessyln_intro",
+      "speaker": "Desainer Gaya",
+      "npcId": "jessyln",
+      "mood": "happy",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        "Hai! Suka deh sama vibe hangat sekitar sini. Kamu baru pindah ke kawasan kampus ini ya?"
+      ],
+      "nextNodeId": "jessyln_intro_2"
+    },
+    "jessyln_intro_2": {
+      "id": "jessyln_intro_2",
+      "speaker": "Jessyln",
+      "npcId": "jessyln",
+      "mood": "happy",
+      "isIntro": true,
+      "revealName": true,
+      "lines": [
+        "Kenalkan, aku Jessyln dari Cave! Kalau butuh inspirasi outfit atau dekor kamar kos biar makin estetik, mampir ngobrol aja ya!"
+      ]
+    },
+    "pak_joko_intro": {
+      "id": "pak_joko_intro",
+      "speaker": "Pemilik Warteg",
+      "npcId": "pak_joko",
+      "mood": "happy",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        {
+          "text": "Monggo Mas! Wajah baru nih di gang kosan, mahasiswa baru ya?",
+          "byGender": {
+            "cowok": "Monggo Mas! Wajah baru nih di gang kosan, mahasiswa baru ya?",
+            "cewek": "Monggo Mbak! Wajah baru nih di gang kosan, mahasiswi baru ya?"
+          }
+        }
+      ],
+      "nextNodeId": "pak_joko_intro_2"
+    },
+    "pak_joko_intro_2": {
+      "id": "pak_joko_intro_2",
+      "speaker": "Pak Joko",
+      "npcId": "pak_joko",
+      "mood": "happy",
+      "isIntro": true,
+      "revealName": true,
+      "lines": [
+        "Kenalkan, Bapak Pak Joko pemilik warteg sini. Kalau lapar habis kuliah atau tanggal tua, mampir aja—lauk rumahan selalu hangat!"
+      ]
+    },
+    "pak_bambang_intro": {
+      "id": "pak_bambang_intro",
+      "speaker": "Dosen",
+      "npcId": "pak_bambang",
+      "mood": "normal",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        "Selamat datang di Nawasena University. Anda mahasiswa baru Prodi S1 Teknik Informatika?"
+      ],
+      "nextNodeId": "pak_bambang_intro_2"
+    },
+    "pak_bambang_intro_2": {
+      "id": "pak_bambang_intro_2",
+      "speaker": "Pak Bambang",
+      "npcId": "pak_bambang",
+      "mood": "serious",
+      "isIntro": true,
+      "revealName": true,
+      "lines": [
+        "Saya Pak Bambang, dosen wali Anda. Kelas reguler berjalan Senin–Kamis pukul 08:00. Hadir tepat waktu sebelum 08:05 agar tidak terkena penalti keterlambatan."
+      ]
+    },
+    "pak_haji_dede_intro": {
+      "id": "pak_haji_dede_intro",
+      "speaker": "Tokoh Masjid",
+      "npcId": "pak_haji_dede",
+      "mood": "happy",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        "Assalamualaikum Nak. Baru pertama kali Bapak lihat di sekitar Masjid Jami, perantau baru ya?"
+      ],
+      "nextNodeId": "pak_haji_dede_intro_2"
+    },
+    "pak_haji_dede_intro_2": {
+      "id": "pak_haji_dede_intro_2",
+      "speaker": "Pak Haji Dede",
+      "npcId": "pak_haji_dede",
+      "mood": "happy",
+      "isIntro": true,
+      "revealName": true,
+      "lines": [
+        "Kenalkan, Bapak Pak Haji Dede. Kalau pikiran lagi penat urusan kuliah atau perantauan, mampir saja ke masjid untuk menenangkan hati."
+      ]
+    },
+    "bang_den_intro": {
+      "id": "bang_den_intro",
+      "speaker": "Penjaga Warkop",
+      "npcId": "bang_den",
+      "mood": "happy",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        {
+          "text": "Woi Bro, anak baru di Gang Kosan nih! Sini merapat, jangan sungkan!",
+          "byGender": {
+            "cowok": "Woi Bro, anak baru di Gang Kosan nih! Sini merapat, jangan sungkan!",
+            "cewek": "Eh Mbak, penghuni baru di Gang Kosan nih! Sini mampir, jangan sungkan ya!"
+          }
+        }
+      ],
+      "nextNodeId": "bang_den_intro_2"
+    },
+    "bang_den_intro_2": {
+      "id": "bang_den_intro_2",
+      "speaker": "Bang Den",
+      "npcId": "bang_den",
+      "mood": "happy",
+      "isIntro": true,
+      "revealName": true,
+      "lines": [
+        {
+          "text": "Kenalin, gue Bang Den yang jaga warkop sini. Butuh kopi begadang, mi dokdok, atau info part-time sekitar kampus? Tanya Abang aja!",
+          "byGender": {
+            "cowok": "Kenalin, gue Bang Den yang jaga warkop sini. Butuh kopi begadang, mi dokdok, atau info part-time sekitar kampus? Tanya Abang aja!",
+            "cewek": "Kenalin, Abang Bang Den yang jaga warkop sini. Butuh minuman hangat, mi dokdok, atau info part-time sekitar kampus? Tanya Abang aja ya Dek!"
+          }
+        }
+      ]
+    },
+    "kang_epat_intro": {
+      "id": "kang_epat_intro",
+      "speaker": "Driver Ojol",
+      "npcId": "kang_epat",
+      "mood": "happy",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        "Halo Bos! Anak kos baru di Gang Bu Retno ya? Siap meluncur ke mana aja nih?"
+      ],
+      "nextNodeId": "kang_epat_intro_2"
+    },
+    "kang_epat_intro_2": {
+      "id": "kang_epat_intro_2",
+      "speaker": "Kang Epat",
+      "npcId": "kang_epat",
+      "mood": "happy",
+      "isIntro": true,
+      "revealName": true,
+      "lines": [
+        "Kenalin, Akang Kang Epat, ojol langganan anak kos sini! Kalau buru-buru ke Kampus, Kafe, atau Perkantoran, panggil Akang aja!"
+      ]
+    },
+    "ci_popon_intro": {
+      "id": "ci_popon_intro",
+      "speaker": "Ibu Kos",
+      "npcId": "ci_popon",
+      "mood": "normal",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        "Hai! Lagi jalan-jalan lihat area Jalan Kafe ya? Anak baru di sekitar kampus?"
+      ],
+      "nextNodeId": "ci_popon_intro_2"
+    },
+    "ci_popon_intro_2": {
+      "id": "ci_popon_intro_2",
+      "speaker": "Ci Popon",
+      "npcId": "ci_popon",
+      "mood": "happy",
+      "isIntro": true,
+      "revealName": true,
+      "lines": [
+        "Kenalkan, Ci Popon, pemilik Kos Eksklusif di depan sini. Nanti kalau tabunganmu sudah cukup dan mau kamar ber-AC plus WiFi Kosan gratis, pindah ke tempat Ci ya!"
+      ]
+    },
+    "kang_igap_intro": {
+      "id": "kang_igap_intro",
+      "speaker": "Security Kampus",
+      "npcId": "kang_igap",
+      "mood": "normal",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        "Selamat datang di Nawasena University, Dek! Mahasiswa baru ya? Akang yang jaga gerbang kampus sama kawasan sekitar sini."
+      ],
+      "nextNodeId": "kang_igap_intro_2"
+    },
+    "kang_igap_intro_2": {
+      "id": "kang_igap_intro_2",
+      "speaker": "Kang Igap",
+      "npcId": "kang_igap",
+      "mood": "happy",
+      "isIntro": true,
+      "revealName": true,
+      "lines": [
+        "Kenalin, Akang Kang Igap, Security Kampus. Kalau mau nugas di Lab Komputer boleh banget, gratis kuota & listrik—tapi ingat ya, tepat jam 22:00 gedung kampus tutup!"
+      ]
+    },
+    "debug_cg3_story": {
+      "id": "debug_cg3_story",
+      "speaker": "player",
+      "mood": "sad",
+      "pauseClock": true,
+      "lines": [
+        "Malam ini pikiranku melayang ke rumah... Ibu pasti masih terjaga menyelesaikan jahitan."
+      ],
+      "triggerCutsceneId": "cg3",
+      "nextNodeId": "family_cg3_reflection"
+    },
+    "debug_cg3_after": {
+      "id": "debug_cg3_after",
+      "speaker": "player",
+      "mood": "serious",
+      "pauseClock": true,
+      "lines": [
+        "Aku harus lebih hemat dan rajin cari penghasilan tambahan supaya bisa meringankan beban Ibu."
+      ],
+      "effects": {
+        "moodDelta": 4,
+        "setFlag": "seen_cg3_reflection"
+      }
+    },
+    "family_cg3_reflection": {
+      "id": "family_cg3_reflection",
+      "speaker": "player",
+      "mood": "sad",
+      "pauseClock": true,
+      "lines": [
+        "Ibu selalu bilang semuanya aman, padahal suara mesin jahitnya masih terdengar sampai tengah malam...",
+        "Sekarang aku sudah masuk fase kuliah lanjut. Keputusan apa yang harus kuambil soal kiriman dari Ibu?"
+      ],
+      "choices": [
+        {
+          "label": "Kirim bantu Ibu Rp100.000 & stop kiriman (Mood +8)",
+          "conditions": {
+            "minMoney": 100000
+          },
+          "nextNodeId": "family_cg3_after_help",
+          "effects": {
+            "triggerAction": "family_cg3_send_help"
+          }
+        },
+        {
+          "label": "Minta dibantu tipis Rp60.000 selama 2 siklus (Mood -8)",
+          "nextNodeId": "family_cg3_after_temp",
+          "effects": {
+            "triggerAction": "family_cg3_temp_help"
+          }
+        },
+        {
+          "label": "Bilang aman & mulai cari kerja/magang sendiri (Kiriman Rp0, Energi -5)",
+          "nextNodeId": "family_cg3_after_self",
+          "effects": {
+            "triggerAction": "family_cg3_self_reliant"
+          }
+        }
+      ]
+    },
+    "family_cg3_after_help": {
+      "id": "family_cg3_after_help",
+      "speaker": "player",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Transfer Rp100.000 ke Ibu sudah terkirim. Mulai sekarang biar aku yang mencukupi biaya kos sendiri agar Ibu bisa istirahat lebih awal."
+      ],
+      "effects": {
+        "setFlags": [
+          "story_cg3_done",
+          "seen_cg3_reflection"
+        ]
+      }
+    },
+    "family_cg3_after_temp": {
+      "id": "family_cg3_after_temp",
+      "speaker": "player",
+      "mood": "sad",
+      "pauseClock": true,
+      "lines": [
+        "Rasanya berat masih merepotkan Ibu, tapi aku janji hanya untuk 2 siklus ke depan sambil menabung dari kerja dan magang."
+      ],
+      "effects": {
+        "setFlags": [
+          "story_cg3_done",
+          "seen_cg3_reflection"
+        ]
+      }
+    },
+    "family_cg3_after_self": {
+      "id": "family_cg3_after_self",
+      "speaker": "player",
+      "mood": "serious",
+      "pauseClock": true,
+      "lines": [
+        "Sudah waktunya aku berdiri di atas kaki sendiri. Mulai hari ini aku akan atur waktu antara kuliah, part-time, dan magang tanpa membebani Ibu lagi."
+      ],
+      "effects": {
+        "setFlags": [
+          "story_cg3_done",
+          "seen_cg3_reflection"
+        ]
+      }
+    },
+    "family_cg5_decision": {
+      "id": "family_cg5_decision",
+      "speaker": "player",
+      "mood": "serious",
+      "pauseClock": true,
+      "lines": [
+        "Ibu harus dirawat di rumah sakit dan total biayanya Rp600.000.",
+        "Aku harus segera menentukan cara pembayaran terbaik supaya perawatan Ibu tidak tertunda."
+      ],
+      "choices": [
+        {
+          "label": "Bayar Lunas Rp600.000 sekarang (Mood +15 · Ibu segera pulih)",
+          "conditions": {
+            "minMoney": 600000
+          },
+          "nextNodeId": "family_cg5_after_full",
+          "effects": {
+            "triggerAction": "family_cg5_pay_full"
+          }
+        },
+        {
+          "label": "Bayar Sebagian Rp200.000 + cicilan ringan Rp140.000/siklus (Total Rp600.000)",
+          "conditions": {
+            "minMoney": 200000
+          },
+          "nextNodeId": "family_cg5_after_partial",
+          "effects": {
+            "triggerAction": "family_cg5_partial"
+          }
+        },
+        {
+          "label": "Ajukan Cicilan 3× Rp220.000 tiap siklus 7 hari (Total Rp660.000)",
+          "nextNodeId": "family_cg5_after_installment",
+          "effects": {
+            "triggerAction": "family_cg5_installment"
+          }
+        }
+      ]
+    },
+    "family_cg5_after_full": {
+      "id": "family_cg5_after_full",
+      "speaker": "player",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Alhamdulillah, seluruh biaya rumah sakit Ibu sudah lunas! Semua kerja keras dan tabungan selama ini benar-benar terbayar untuk kesembuhan Ibu."
+      ],
+      "effects": {
+        "setFlags": [
+          "story_cg5_done",
+          "ibu_recovered"
+        ]
+      }
+    },
+    "family_cg5_after_partial": {
+      "id": "family_cg5_after_partial",
+      "speaker": "player",
+      "mood": "normal",
+      "pauseClock": true,
+      "lines": [
+        "Uang muka Rp200.000 sudah kubayarkan. Sisanya Rp400.000 akan terpotong otomatis Rp140.000 per siklus—aku harus jaga saldo tetap aman!"
+      ],
+      "effects": {
+        "setFlag": "story_cg5_done"
+      }
+    },
+    "family_cg5_after_installment": {
+      "id": "family_cg5_after_installment",
+      "speaker": "player",
+      "mood": "serious",
+      "pauseClock": true,
+      "lines": [
+        "Cicilan 3× Rp220.000 per siklus sudah disetujui rumah sakit. Aku bisa memantau sisa cicilannya di tab Profil HP dan melunasinya sedikit demi sedikit."
+      ],
+      "effects": {
+        "setFlag": "story_cg5_done"
+      }
+    },
+    "karin_intro": {
+      "id": "karin_intro",
+      "speaker": "Dokter Muda",
+      "npcId": "karin",
+      "mood": "happy",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        {
+          "text": "Halo! Selamat datang di Klinik 24 Jam. Kamu mahasiswa baru di sekitar Nawasena University ya?",
+          "byGender": {
+            "cowok": "Halo! Selamat datang di Klinik 24 Jam. Kamu mahasiswa baru di sekitar Nawasena University ya?",
+            "cewek": "Halo! Selamat datang di Klinik 24 Jam. Kamu mahasiswi baru di sekitar Nawasena University ya?"
+          }
+        }
+      ],
+      "choices": [
+        {
+          "label": "Iya Dok, sekalian mau kenalan buat jaga-jaga kalau kecapekan.",
+          "nextNodeId": "karin_intro_warm",
+          "effects": {
+            "affinityDelta": 5,
+            "moodDelta": 4
+          }
+        },
+        {
+          "label": "Betul, saya lagi cek lokasi penting sekitar kampus.",
+          "nextNodeId": "karin_intro_calm",
+          "effects": {
+            "affinityDelta": 3
+          }
+        }
+      ]
+    },
+    "karin_intro_warm": {
+      "id": "karin_intro_warm",
+      "speaker": "dr. Karin",
+      "npcId": "karin",
+      "mood": "happy",
+      "isIntro": true,
+      "revealName": true,
+      "lines": [
+        "Wah, bijak banget! Kenalin, aku dr. Karin. Kalau butuh vitamin, infus, atau sekadar cek kesehatan habis begadang kuliah, langsung mampir ya!"
+      ]
+    },
+    "karin_intro_calm": {
+      "id": "karin_intro_calm",
+      "speaker": "dr. Karin",
+      "npcId": "karin",
+      "mood": "normal",
+      "isIntro": true,
+      "revealName": true,
+      "lines": [
+        "Bagus sekali! Kenalkan, saya dr. Karin. Klinik 24 Jam selalu siap bantu jaga stamina anak kos kapan pun dibutuhkan."
+      ]
+    },
+    "dimas_intro": {
+      "id": "dimas_intro",
+      "speaker": "Dosen Praktikum IT",
+      "npcId": "dimas",
+      "mood": "normal",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        {
+          "text": "Eh, muka baru di Lab Komputer nih! Mahasiswa Teknik Informatika yang lagi cari colokan atau lagi perang sama bug?",
+          "byGender": {
+            "cowok": "Eh, muka baru di Lab Komputer nih! Mahasiswa Teknik Informatika yang lagi cari colokan atau lagi perang sama bug?",
+            "cewek": "Hai, muka baru di Lab Komputer nih! Mahasiswi Teknik Informatika yang lagi cari colokan atau lagi perang sama bug?"
+          }
+        }
+      ],
+      "choices": [
+        {
+          "label": "Dua-duanya Mas! Boleh sekalian minta bimbingan praktikum?",
+          "nextNodeId": "dimas_intro_eager",
+          "effects": {
+            "affinityDelta": 5,
+            "moodDelta": 4
+          }
+        },
+        {
+          "label": "Lagi lihat-lihat fasilitas lab dulu biar akrab.",
+          "nextNodeId": "dimas_intro_chill",
+          "effects": {
+            "affinityDelta": 3
+          }
+        }
+      ]
+    },
+    "dimas_intro_eager": {
+      "id": "dimas_intro_eager",
+      "speaker": "Mas Dimas",
+      "npcId": "dimas",
+      "mood": "happy",
+      "isIntro": true,
+      "revealName": true,
+      "lines": [
+        "Haha, semangat gitu dong! Panggil aja Mas Dimas, dosen praktikum di sini. Senin–Kamis siang sampai sore aku standby di lab. Kalau kode error, bawa kopi hitam terus kita bedah bareng!"
+      ]
+    },
+    "dimas_intro_chill": {
+      "id": "dimas_intro_chill",
+      "speaker": "Mas Dimas",
+      "npcId": "dimas",
+      "mood": "normal",
+      "isIntro": true,
+      "revealName": true,
+      "lines": [
+        "Boleh banget. Kenalin, aku Mas Dimas, dosen praktikum IT di Lab Komputer ini. Kalau butuh bantuan praktikum atau revisi proyek, mampir aja Senin–Kamis!"
+      ]
+    },
+    "hendra_intro": {
+      "id": "hendra_intro",
+      "speaker": "Manajer Kantor",
+      "npcId": "hendra",
+      "mood": "normal",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        "Selamat datang di Nusantara Digital. Anda lulusan Nawasena University yang baru bergabung di tim IT kami?"
+      ],
+      "choices": [
+        {
+          "label": "Siap Pak! Saya siap belajar cepat dan kejar target KPI.",
+          "nextNodeId": "hendra_intro_impressed",
+          "effects": {
+            "affinityDelta": 5,
+            "moodDelta": 4
+          }
+        },
+        {
+          "label": "Betul Pak, mohon arahannya untuk alur kerja di sini.",
+          "nextNodeId": "hendra_intro_formal",
+          "effects": {
+            "affinityDelta": 3
+          }
+        }
+      ]
+    },
+    "hendra_intro_impressed": {
+      "id": "hendra_intro_impressed",
+      "speaker": "Pak Hendra",
+      "npcId": "hendra",
+      "mood": "happy",
+      "isIntro": true,
+      "revealName": true,
+      "lines": [
+        "Inisiatif yang bagus! Saya Pak Hendra, manajer di kantor ini. Jaga kedisiplinan jam masuk 08:00 dan kualitas kerja—kalau performa bagus, evaluasi KPI dan karier Anda akan melesat."
+      ]
+    },
+    "hendra_intro_formal": {
+      "id": "hendra_intro_formal",
+      "speaker": "Pak Hendra",
+      "npcId": "hendra",
+      "mood": "normal",
+      "isIntro": true,
+      "revealName": true,
+      "lines": [
+        "Saya Pak Hendra, manajer operasional. Jam kerja Senin–Jumat pukul 08:00–17:00 dan gaji cair tiap Jumat. Jangan ragu berdiskusi bila ada hambatan sprint."
+      ]
+    },
+    "tania_intro": {
+      "id": "tania_intro",
+      "speaker": "Rekan Kerja Kantor",
+      "npcId": "tania",
+      "mood": "happy",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        "Haii! Kamu rekan baru di Nusantara Digital kan? Welcome aboard! Meja kerjamu dekat pantry tuh, strategis buat refill kopi!"
+      ],
+      "choices": [
+        {
+          "label": "Haha makasih! Mohon bantuannya ya, nanti aku traktir es kopi!",
+          "nextNodeId": "tania_intro_cheerful",
+          "effects": {
+            "affinityDelta": 5,
+            "moodDelta": 5
+          }
+        },
+        {
+          "label": "Halo! Senang bisa kerja satu tim, salam kenal.",
+          "nextNodeId": "tania_intro_friendly",
+          "effects": {
+            "affinityDelta": 3
+          }
+        }
+      ]
+    },
+    "tania_intro_cheerful": {
+      "id": "tania_intro_cheerful",
+      "speaker": "Tania",
+      "npcId": "tania",
+      "mood": "happy",
+      "isIntro": true,
+      "revealName": true,
+      "lines": [
+        "Deal banget, aku pegang janji es kopinya ya! Kenalin, aku Tania. Kalau kerjaan kantor lagi padat, kita kolaborasi aja biar nggak cepat capek!"
+      ]
+    },
+    "tania_intro_friendly": {
+      "id": "tania_intro_friendly",
+      "speaker": "Tania",
+      "npcId": "tania",
+      "mood": "happy",
+      "isIntro": true,
+      "revealName": true,
+      "lines": [
+        "Salam kenal juga! Aku Tania, rekan satu timmu di sini. Kalau butuh info soal sprint atau tempat makan siang enak, tanya aku aja!"
+      ]
+    },
+    "kang_igap_curfew_22": {
+      "id": "kang_igap_curfew_22",
+      "speaker": "Kang Igap",
+      "npcId": "kang_igap",
+      "mood": "tired",
+      "pauseClock": true,
+      "lines": [
+        "Permisi Dek, sudah jam 22:00 pas nih! Gedung kampus dan Lab Komputer harus Akang kunci sekarang.",
+        "Progres tugasmu sudah aman tersimpan kok. Yuk pulang ke kosan dulu, istirahat—besok lanjut lagi ya!"
+      ],
+      "effects": {
+        "triggerAction": "campus_curfew_exit"
+      }
+    },
+    "thesis_cg4b_monologue": {
+      "id": "thesis_cg4b_monologue",
+      "speaker": "player",
+      "mood": "tired",
+      "pauseClock": true,
+      "lines": [
+        "Sudah pukul 02:00 pagi... mata perih, revisi Bab 4 baru saja beres sedikit demi sedikit.",
+        "Tarik napas. Sedikit lagi sampai sidang—semua begadang ini nggak akan sia-sia."
+      ],
+      "effects": {
+        "setFlag": "seen_cg4b_thesis_late_night"
+      }
+    },
+    "pak_bambang_classroom_orientation": {
+      "id": "pak_bambang_classroom_orientation",
+      "speaker": "Pak Bambang",
+      "npcId": "pak_bambang",
+      "mood": "normal",
+      "pauseClock": true,
+      "lines": [
+        "Selamat datang di Ruang Kelas Teori Prodi S1 Teknik Informatika! Sebelum mulai kuliah, perhatikan dua aturan penting dari saya.",
+        "Pertama, kelas reguler berjalan Senin–Kamis mulai pukul 08:00. Batas toleransi kehadiran adalah pukul 08:05—terlambat akan memotong nilai pertemuan, dan pertemuan ke-8 tiap semester adalah UAS berbobot 2×.",
+        "Kedua, setiap minggu ada 1 Tugas Kuliah Mingguan dengan batas pengumpulan Minggu pukul 23:59. Kalau belum punya laptop di kamar kos, kamu boleh mengerjakan tugas secara gratis di Lab Komputer Kampus.",
+        "Ingat, Lab Komputer tutup tepat pukul 22:00 dan dijaga Kang Igap. Atur durasi belajarmu dengan bijak—silakan duduk di kursi kuliah atau dekati podium jika siap mengikuti kelas!"
+      ],
+      "effects": {
+        "setFlag": "seen_classroom_orientation"
+      }
+    }
+  }
+}

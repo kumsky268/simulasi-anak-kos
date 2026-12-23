@@ -1,0 +1,232 @@
+{
+  "settings": {
+    "minDayGapBetweenEvents": 1,
+    "baseAllowance": 220000
+  },
+  "contacts": {
+    "ayah": {
+      "id": "ayah",
+      "name": "Ayah",
+      "role": "Keluarga",
+      "memorialLabel": "Kenangan",
+      "initials": "A"
+    },
+    "ibu": {
+      "id": "ibu",
+      "name": "Ibu",
+      "role": "Keluarga",
+      "initials": "I"
+    },
+    "dira": {
+      "id": "dira",
+      "name": "Dira",
+      "role": "Adik",
+      "initials": "D"
+    },
+    "bima": {
+      "id": "bima",
+      "name": "Bima",
+      "role": "Adik",
+      "initials": "B"
+    }
+  },
+  "siblingChats": [
+    {
+      "npcId": "dira",
+      "text": "Kaaak! Nilai ulangan Matematikaku hari ini dapat 95 lho! Keren kan kayak Kakak di kampus? Hehe 😆",
+      "quickReplies": [
+        {
+          "label": "Keren banget! Kirim uang jajan Rp15.000",
+          "replyText": "Wih mantap banget Dira! Nih Kakak transfer Rp15.000 buat beli es krim ya!",
+          "npcFollowUp": "YEAYYY makasih banyak Kaaak! Kakak emang terbaik, semangat kuliahnya di sana ya! 🍦✨",
+          "moneyDelta": -15000,
+          "moodDelta": 10
+        },
+        {
+          "label": "Hebat! Nanti pas pulang Kakak traktir ya",
+          "replyText": "Keren banget adikku! Pertahankan terus ya, nanti pas Kakak pulang liburan Kakak traktir!",
+          "npcFollowUp": "Siap Kak! Dira pegang janjinya ya, jangan lupa makan teratur di kosan! 😄",
+          "moodDelta": 6
+        }
+      ]
+    },
+    {
+      "npcId": "bima",
+      "text": "Kak, di rumah tadi Ibu masak sayur sop sama perkedel kesukaan Kakak. Bima jadi kangen deh, kosan Kakak aman kan?",
+      "quickReplies": [
+        {
+          "label": "Aman Bim! Jagain Ibu sama Dira ya",
+          "replyText": "Aman kok Bim, di sini seru. Bima rajin sekolah sama bantuin Ibu di rumah ya!",
+          "npcFollowUp": "Siap Bos! Bima jagain rumah sama Ibu. Kapan-kapan Kakak cerita dong soal temen-temen kampus!",
+          "moodDelta": 7
+        },
+        {
+          "label": "Kirim Rp15.000 buat jajan bareng Dira",
+          "replyText": "Wah bikin ngiler aja! Nih Kakak kirim Rp15.000 buat jajan sore bareng Dira ya.",
+          "npcFollowUp": "Wihh asyik! Makasih banyak Kak, Bima bagi sama Dira nanti. Semangat merantaunya Kak!",
+          "moneyDelta": -15000,
+          "moodDelta": 10
+        }
+      ]
+    },
+    {
+      "npcId": "dira",
+      "text": "Kak, kalau lagi capek nugas atau tanggal tua jangan dipendam sendiri ya. Dira sama Bima selalu doain Kakak dari rumah 💛",
+      "quickReplies": [
+        {
+          "label": "Makasih Dira, Kakak jadi semangat lagi!",
+          "replyText": "Makasih banyak ya Dira, baca chat kamu langsung bikin capek Kakak hilang!",
+          "npcFollowUp": "Hehe gitu dong! Semangat terus ya Kak, kita bangga banget sama Kakak!",
+          "moodDelta": 8
+        }
+      ]
+    },
+    {
+      "npcId": "bima",
+      "text": "Kak! Tim futsal sekolah Bima barusan menang lomba antar kelas! Bima cetak 2 gol lho! ⚽🔥",
+      "quickReplies": [
+        {
+          "label": "Gokil! Kirim hadiah jajan Rp15.000",
+          "replyText": "Gokil banget striker andalan! Nih Rp15.000 buat traktir es teh habis tanding!",
+          "npcFollowUp": "WOOHOO makasih Kak! Nanti kalau Kakak pulang kita main bareng ya! ⚽😄",
+          "moneyDelta": -15000,
+          "moodDelta": 10
+        },
+        {
+          "label": "Mantap! Keren banget adikku!",
+          "replyText": "Keren banget Bim! Jangan lupa jaga kondisi badan dan tetap rajin belajar ya!",
+          "npcFollowUp": "Siap Kak! Doain juara 1 minggu depan ya!",
+          "moodDelta": 6
+        }
+      ]
+    }
+  ],
+  "partnerDailyChats": [
+    {
+      "text": "Pagi! Jangan lupa sarapan sebelum berangkat aktivitas ya, nanti kalau senggang kita ketemuan yuk ❤️",
+      "quickReplies": [
+        {
+          "label": "Pagi juga! Nanti kita kencan ya ❤️",
+          "replyText": "Pagi juga! Siap, nanti pas ada waktu kosong aku langsung samperin kamu ya!",
+          "npcFollowUp": "Asyik! Aku tunggu ya, semangat jalanin hari ini!",
+          "moodDelta": 6
+        }
+      ]
+    },
+    {
+      "text": "Hai kamu, gimana harinya sejauh ini? Kalau lagi capek atau pusing sama tugas/kerjaan, mampir cerita ke aku ya.",
+      "quickReplies": [
+        {
+          "label": "Kangen nih, pengen ketemu bentar",
+          "replyText": "Lumayan padat sih, tapi baca chat kamu langsung bikin adem. Nanti ketemu yuk!",
+          "npcFollowUp": "Aku juga kangen! Jangan terlalu diporsir ya tenaganya, sampai ketemu nanti ❤️",
+          "moodDelta": 6
+        }
+      ]
+    },
+    {
+      "text": "Cuaca belakangan suka nggak ketebak nih. Jaga kesehatan ya sayang, jangan sampai telat makan atau kehujanan!",
+      "quickReplies": [
+        {
+          "label": "Siap, makasih udah selalu perhatian!",
+          "replyText": "Makasih ya udah selalu ingetin. Kamu juga jaga kesehatan di sana ya!",
+          "npcFollowUp": "Pasti dong! Pokoknya kita harus sama-sama sehat terus ❤️",
+          "moodDelta": 6
+        }
+      ]
+    }
+  ],
+  "cg2": {
+    "flagDone": "story_cg2_done",
+    "thresholds": {
+      "minClasses": 12,
+      "minDays": 21
+    },
+    "newAllowance": 120000,
+    "moodDelta": -20,
+    "energyDelta": -15,
+    "urgentObjective": "Baca pesan mendesak dari Ibu",
+    "urgentMessage": {
+      "text": "Nak, cepat pulang sekarang ya... Ayah mendadak jatuh dan kondisinya drop berat. Ibu butuh kamu di rumah.",
+      "quickReplies": [
+        {
+          "label": "Aku langsung ke stasiun sekarang, Bu!",
+          "replyText": "Bu, aku langsung beres-beres dan lari ke stasiun sekarang juga! Tunggu aku ya Bu!",
+          "npcFollowUp": "Hati-hati di jalan ya Nak... Ibu tunggu di rumah."
+        }
+      ]
+    },
+    "followUpMessage": {
+      "text": "Terima kasih sudah pulang mengantar Ayah sampai peristirahatan terakhirnya, Nak. Fokus lagi kuliahmu di sana ya. Mulai bulan ini Ibu cuma bisa kirim Rp120.000 per siklus dari hasil jahitan Ibu, tapi jangan khawatirkan Ibu.",
+      "quickReplies": [
+        {
+          "label": "Aku kuat kok Bu. Jaga kesehatan Ibu ya.",
+          "replyText": "Aku janji bakal jaga diri dan rajin kuliah demi Ayah dan Ibu. Ibu jangan terlalu capek ya.",
+          "npcFollowUp": "Iya Nak, doa Ibu selalu menyertaimu setiap hari."
+        }
+      ]
+    }
+  },
+  "cg3": {
+    "flagDone": "story_cg3_done",
+    "flagReflection": "seen_cg3_reflection",
+    "thresholds": {
+      "minClasses": 24,
+      "minDays": 35
+    },
+    "sendHelpAmount": 100000,
+    "sendHelpMoodDelta": 8,
+    "tempAllowance": 60000,
+    "tempAllowanceCycles": 2,
+    "tempHelpMoodDelta": -8,
+    "selfReliantEnergyDelta": -5,
+    "selfReliantObjective": "Cari kerja part-time / magang untuk biaya hidup mandiri",
+    "preMessage": {
+      "text": "Halo Nak, gimana kuliah semester barunya? Di rumah semua aman kok, jahitan Ibu lumayan ramai jadi Ibu sering lembur sedikit. Kamu fokus belajar saja ya.",
+      "quickReplies": [
+        {
+          "label": "Ibu jangan begadang terus ya...",
+          "replyText": "Bu, jangan dipaksain lembur tiap malam ya. Kalau butuh apa-apa bilang ke aku.",
+          "npcFollowUp": "Ibu kuat kok Nak, yang penting kamu makan teratur di kosan."
+        }
+      ]
+    },
+    "replySendHelp": "Ya Allah Nak, terima kasih banyak kirimannya... Ibu simpan buat kebutuhan rumah. Kamu hebat sekali sudah bisa mandiri, semoga rezekimu makin lancar.",
+    "replyTempHelp": "Nggak apa-apa Nak, Ibu kirim Rp60.000 dulu untuk 2 siklus ke depan ya sambil kamu pelan-pelan cari magang atau part-time.",
+    "replySelfReliant": "Ibu bangga sekali dengar kamu sudah siap berdiri sendiri. Jangan lupa istirahat kalau capek kerja sambil kuliah ya Nak."
+  },
+  "cg5": {
+    "flagDone": "story_cg5_done",
+    "flagRecovered": "ibu_recovered",
+    "thresholds": {
+      "minClasses": 48,
+      "minPhase": 3,
+      "minDays": 70,
+      "avoidGraduationClasses": 64
+    },
+    "totalBill": 600000,
+    "installmentCount": 3,
+    "installmentAmount": 220000,
+    "installmentTotal": 660000,
+    "partialDownPayment": 200000,
+    "partialRemainingDebt": 400000,
+    "partialInstallmentAmount": 140000,
+    "fullPayMoodDelta": 15,
+    "graceMoodPenalty": -8,
+    "emergencyMessage": {
+      "text": "Nak, maaf baru bisa kabari... Ibu kemarin pingsan kecapekan dan sekarang dirawat di rumah sakit. Dokter bilang perlu perawatan lanjutan dengan total biaya Rp600.000.",
+      "quickReplies": [
+        {
+          "label": "Ibu tenang saja, aku urus biayanya!",
+          "replyText": "Bu, jangan pikirin biayanya! Aku segera urus pembayaran rumah sakit Ibu sekarang.",
+          "npcFollowUp": "Terima kasih Nak... maaf Ibu jadi merepotkanmu."
+        }
+      ]
+    },
+    "replyPaidFull": "Alhamdulillah Nak, semua tagihan rumah sakit sudah lunas! Dokter bilang kondisi Ibu membaik pesat dan boleh pulang istirahat. Terima kasih banyak, Nak.",
+    "replyInstallment": "Baik Nak, pihak rumah sakit menyetujui cicilan 3× Rp220.000 per siklus. Jangan lupa jaga kesehatanmu sendiri ya saat bekerja.",
+    "replyPartial": "Terima kasih uang mukanya Rp200.000 sudah diterima rumah sakit, Nak. Sisanya Rp400.000 dicicil ringan Rp140.000 per siklus.",
+    "graceReminderMessage": "Nak, cicilan RS Ibu bulan ini belum terpotong karena saldomu sedang ketat. Nggak apa-apa, pelan-pelan saja ya, yang penting kamu tetap makan di kosan.",
+    "recoveredMessage": "Alhamdulillah Nak! Cicilan rumah sakit Ibu akhirnya lunas seluruhnya dan kondisi Ibu sudah benar-benar pulih. Ibu bangga sekali padamu."
+  }
+}

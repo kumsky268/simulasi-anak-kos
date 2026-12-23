@@ -1,0 +1,1808 @@
+{
+  "locations": {
+    "gang_kos": {
+      "id": "gang_kos",
+      "name": "Gang Kosan Bu Retno",
+      "subtitle": "Kos Bu Retno, Warteg, Toko, Warkop Bang Den & Ojol",
+      "theme": "outdoor_gang",
+      "bgTextureKey": "bg_art_map_gang_kos",
+      "width": 1000,
+      "height": 1000,
+      "spawn": { "x": 412, "y": 525 },
+      "walkPolygon": [
+        { "x": 0, "y": 895 },
+        { "x": 210, "y": 760 },
+        { "x": 345, "y": 668 },
+        { "x": 382, "y": 622 },
+        { "x": 388, "y": 578 },
+        { "x": 376, "y": 525 },
+        { "x": 336, "y": 462 },
+        { "x": 286, "y": 418 },
+        { "x": 278, "y": 380 },
+        { "x": 312, "y": 320 },
+        { "x": 378, "y": 272 },
+        { "x": 462, "y": 236 },
+        { "x": 658, "y": 138 },
+        { "x": 855, "y": 0 },
+        { "x": 978, "y": 0 },
+        { "x": 998, "y": 25 },
+        { "x": 810, "y": 152 },
+        { "x": 660, "y": 248 },
+        { "x": 725, "y": 292 },
+        { "x": 698, "y": 336 },
+        { "x": 616, "y": 328 },
+        { "x": 632, "y": 365 },
+        { "x": 706, "y": 420 },
+        { "x": 744, "y": 488 },
+        { "x": 740, "y": 565 },
+        { "x": 692, "y": 632 },
+        { "x": 535, "y": 725 },
+        { "x": 330, "y": 855 },
+        { "x": 115, "y": 995 },
+        { "x": 0, "y": 995 }
+      ],
+      "walkPolygons": [
+        [
+          { "x": 0, "y": 895 },
+          { "x": 210, "y": 760 },
+          { "x": 345, "y": 668 },
+          { "x": 382, "y": 622 },
+          { "x": 388, "y": 578 },
+          { "x": 376, "y": 525 },
+          { "x": 336, "y": 462 },
+          { "x": 286, "y": 418 },
+          { "x": 278, "y": 380 },
+          { "x": 312, "y": 320 },
+          { "x": 378, "y": 272 },
+          { "x": 462, "y": 236 },
+          { "x": 658, "y": 138 },
+          { "x": 855, "y": 0 },
+          { "x": 978, "y": 0 },
+          { "x": 998, "y": 25 },
+          { "x": 810, "y": 152 },
+          { "x": 660, "y": 248 },
+          { "x": 725, "y": 292 },
+          { "x": 698, "y": 336 },
+          { "x": 616, "y": 328 },
+          { "x": 632, "y": 365 },
+          { "x": 706, "y": 420 },
+          { "x": 744, "y": 488 },
+          { "x": 740, "y": 565 },
+          { "x": 692, "y": 632 },
+          { "x": 535, "y": 725 },
+          { "x": 330, "y": 855 },
+          { "x": 115, "y": 995 },
+          { "x": 0, "y": 995 }
+        ],
+        [
+          { "x": 665, "y": 420 },
+          { "x": 790, "y": 442 },
+          { "x": 920, "y": 452 },
+          { "x": 1000, "y": 456 },
+          { "x": 1000, "y": 494 },
+          { "x": 910, "y": 512 },
+          { "x": 785, "y": 516 },
+          { "x": 680, "y": 548 }
+        ]
+      ],
+      "blockedZones": [
+        { "x": 506, "y": 444, "rx": 58, "ry": 38 },
+        { "x": 245, "y": 340, "rx": 32, "ry": 32 },
+        { "x": 288, "y": 295, "rx": 28, "ry": 26 },
+        { "x": 275, "y": 530, "rx": 86, "ry": 74 },
+        { "x": 310, "y": 606, "rx": 46, "ry": 44 },
+        { "x": 340, "y": 832, "rx": 72, "ry": 50 },
+        { "x": 188, "y": 900, "rx": 46, "ry": 36 },
+        { "x": 968, "y": 556, "rx": 58, "ry": 68 },
+        { "x": 725, "y": 665, "rx": 55, "ry": 52 }
+      ],
+      "portals": [
+        {
+          "id": "portal_kos",
+          "x": 378,
+          "y": 305,
+          "radius": 74,
+          "label": "Masuk Kos Bu Retno",
+          "target": "active_kos"
+        },
+        {
+          "id": "portal_toko",
+          "x": 675,
+          "y": 288,
+          "radius": 76,
+          "label": "Belanja di Toko Serba Ada",
+          "target": "toko_serba_ada"
+        },
+        {
+          "id": "portal_warteg",
+          "x": 598,
+          "y": 672,
+          "radius": 80,
+          "label": "Masuk Warteg Pak Joko",
+          "target": "warteg"
+        },
+        {
+          "id": "portal_warkop",
+          "x": 362,
+          "y": 655,
+          "radius": 76,
+          "label": "Masuk Warkop Bang Den",
+          "target": "warkop"
+        },
+        {
+          "id": "portal_ojol",
+          "x": 242,
+          "y": 818,
+          "radius": 74,
+          "label": "Pangkalan Ojol (Fast Travel)",
+          "target": "ojol_menu"
+        },
+        {
+          "id": "exit_to_kafe",
+          "x": 865,
+          "y": 95,
+          "radius": 68,
+          "label": "Ke Jalan Kafe & Kos Ci Popon →",
+          "signText": "Kafe & Kos Ci Popon ↗",
+          "target": "area_kafe",
+          "spawnX": 148,
+          "spawnY": 895
+        },
+        {
+          "id": "exit_to_kantor",
+          "x": 935,
+          "y": 482,
+          "radius": 68,
+          "label": "Ke Kawasan Perkantoran →",
+          "signText": "Perkantoran →",
+          "target": "area_kantor",
+          "spawnX": 162,
+          "spawnY": 902
+        },
+        {
+          "id": "exit_to_kampus",
+          "x": 85,
+          "y": 925,
+          "radius": 68,
+          "label": "← Ke Kawasan Kampus & Masjid",
+          "signText": "↙ Kampus & Masjid",
+          "target": "area_kampus",
+          "spawnX": 785,
+          "spawnY": 115
+        }
+      ],
+      "defaultFurniture": [],
+      "customSprites": []
+    },
+    "area_kafe": {
+      "id": "area_kafe",
+      "name": "Jalan Kafe & Taman",
+      "subtitle": "Kafe Kopi Senja, Kos Ci Popon, Cave & Taman",
+      "theme": "outdoor_gang",
+      "bgTextureKey": "bg_art_map_area_kafe",
+      "width": 1000,
+      "height": 1000,
+      "spawn": { "x": 345, "y": 302 },
+      "walkPolygon": [
+        { "x": 0, "y": 940 },
+        { "x": 128, "y": 840 },
+        { "x": 194, "y": 745 },
+        { "x": 196, "y": 650 },
+        { "x": 136, "y": 558 },
+        { "x": 120, "y": 458 },
+        { "x": 148, "y": 368 },
+        { "x": 228, "y": 298 },
+        { "x": 355, "y": 258 },
+        { "x": 525, "y": 225 },
+        { "x": 645, "y": 172 },
+        { "x": 705, "y": 92 },
+        { "x": 748, "y": 0 },
+        { "x": 855, "y": 0 },
+        { "x": 805, "y": 92 },
+        { "x": 765, "y": 178 },
+        { "x": 688, "y": 252 },
+        { "x": 568, "y": 305 },
+        { "x": 372, "y": 336 },
+        { "x": 272, "y": 378 },
+        { "x": 235, "y": 448 },
+        { "x": 236, "y": 535 },
+        { "x": 288, "y": 622 },
+        { "x": 308, "y": 720 },
+        { "x": 278, "y": 818 },
+        { "x": 188, "y": 915 },
+        { "x": 88, "y": 1000 },
+        { "x": 0, "y": 1000 }
+      ],
+      "walkPolygons": [
+        [
+          { "x": 0, "y": 940 },
+          { "x": 128, "y": 840 },
+          { "x": 194, "y": 745 },
+          { "x": 196, "y": 650 },
+          { "x": 136, "y": 558 },
+          { "x": 120, "y": 458 },
+          { "x": 148, "y": 368 },
+          { "x": 228, "y": 298 },
+          { "x": 355, "y": 258 },
+          { "x": 525, "y": 225 },
+          { "x": 645, "y": 172 },
+          { "x": 705, "y": 92 },
+          { "x": 748, "y": 0 },
+          { "x": 855, "y": 0 },
+          { "x": 805, "y": 92 },
+          { "x": 765, "y": 178 },
+          { "x": 688, "y": 252 },
+          { "x": 568, "y": 305 },
+          { "x": 372, "y": 336 },
+          { "x": 272, "y": 378 },
+          { "x": 235, "y": 448 },
+          { "x": 236, "y": 535 },
+          { "x": 288, "y": 622 },
+          { "x": 308, "y": 720 },
+          { "x": 278, "y": 818 },
+          { "x": 188, "y": 915 },
+          { "x": 88, "y": 1000 },
+          { "x": 0, "y": 1000 }
+        ],
+        [
+          { "x": 230, "y": 448 },
+          { "x": 272, "y": 370 },
+          { "x": 368, "y": 324 },
+          { "x": 525, "y": 310 },
+          { "x": 632, "y": 292 },
+          { "x": 626, "y": 420 },
+          { "x": 608, "y": 484 },
+          { "x": 568, "y": 524 },
+          { "x": 522, "y": 552 },
+          { "x": 390, "y": 562 },
+          { "x": 292, "y": 532 },
+          { "x": 230, "y": 495 }
+        ],
+        [
+          { "x": 482, "y": 520 },
+          { "x": 544, "y": 514 },
+          { "x": 534, "y": 566 },
+          { "x": 510, "y": 606 },
+          { "x": 534, "y": 624 },
+          { "x": 584, "y": 636 },
+          { "x": 628, "y": 660 },
+          { "x": 658, "y": 694 },
+          { "x": 624, "y": 722 },
+          { "x": 588, "y": 680 },
+          { "x": 552, "y": 656 },
+          { "x": 500, "y": 652 },
+          { "x": 470, "y": 622 },
+          { "x": 466, "y": 578 }
+        ],
+        [
+          { "x": 618, "y": 718 },
+          { "x": 652, "y": 694 },
+          { "x": 750, "y": 756 },
+          { "x": 798, "y": 788 },
+          { "x": 790, "y": 822 },
+          { "x": 708, "y": 868 },
+          { "x": 652, "y": 840 },
+          { "x": 606, "y": 796 },
+          { "x": 614, "y": 754 }
+        ],
+        [
+          { "x": 595, "y": 288 },
+          { "x": 718, "y": 248 },
+          { "x": 858, "y": 344 },
+          { "x": 772, "y": 408 },
+          { "x": 636, "y": 446 },
+          { "x": 590, "y": 414 }
+        ]
+      ],
+      "blockedZones": [
+        { "x": 426, "y": 442, "rx": 52, "ry": 42 },
+        { "x": 440, "y": 344, "rx": 80, "ry": 21 },
+        { "x": 448, "y": 369, "rx": 31, "ry": 16 },
+        { "x": 270, "y": 428, "rx": 28, "ry": 48 },
+        { "x": 308, "y": 430, "rx": 19, "ry": 26 },
+        { "x": 382, "y": 537, "rx": 84, "ry": 24 },
+        { "x": 404, "y": 518, "rx": 32, "ry": 15 },
+        { "x": 560, "y": 456, "rx": 28, "ry": 54 },
+        { "x": 542, "y": 448, "rx": 19, "ry": 26 },
+        { "x": 116, "y": 755, "rx": 62, "ry": 56 },
+        { "x": 52, "y": 826, "rx": 38, "ry": 34 },
+        { "x": 103, "y": 468, "rx": 18, "ry": 18 },
+        { "x": 182, "y": 306, "rx": 26, "ry": 20 },
+        { "x": 224, "y": 282, "rx": 18, "ry": 18 },
+        { "x": 632, "y": 118, "rx": 24, "ry": 26 },
+        { "x": 342, "y": 742, "rx": 24, "ry": 26 },
+        { "x": 348, "y": 656, "rx": 18, "ry": 18 },
+        { "x": 474, "y": 684, "rx": 26, "ry": 24 },
+        { "x": 562, "y": 608, "rx": 34, "ry": 18 },
+        { "x": 642, "y": 800, "rx": 22, "ry": 24 },
+        { "x": 606, "y": 330, "rx": 28, "ry": 26 },
+        { "x": 706, "y": 260, "rx": 26, "ry": 24 },
+        { "x": 786, "y": 418, "rx": 22, "ry": 22 }
+      ],
+      "portals": [
+        {
+          "id": "portal_kafe",
+          "x": 288,
+          "y": 292,
+          "radius": 76,
+          "label": "Masuk Kafe Kopi Senja",
+          "target": "kafe"
+        },
+        {
+          "id": "portal_kos_ci_popon",
+          "x": 488,
+          "y": 262,
+          "radius": 76,
+          "label": "Masuk Kos Ci Popon (Menengah)",
+          "target": "kos_ci_popon_portal"
+        },
+        {
+          "id": "portal_kos_mewah",
+          "x": 798,
+          "y": 348,
+          "radius": 84,
+          "label": "Masuk Cave (Tier 3)",
+          "target": "kos_mewah_portal"
+        },
+        {
+          "id": "portal_taman",
+          "x": 738,
+          "y": 782,
+          "radius": 88,
+          "label": "Santai di Gazebo Taman",
+          "target": "taman_santai"
+        },
+        {
+          "id": "portal_ojol_kafe",
+          "x": 208,
+          "y": 775,
+          "radius": 76,
+          "label": "Pangkalan Ojol (Fast Travel)",
+          "target": "ojol_menu"
+        },
+        {
+          "id": "kafe_to_gang",
+          "x": 92,
+          "y": 940,
+          "radius": 68,
+          "label": "← Kembali ke Gang Kosan",
+          "signText": "↙ Gang Kosan",
+          "target": "gang_kos",
+          "spawnX": 805,
+          "spawnY": 138
+        },
+        {
+          "id": "kafe_to_kantor",
+          "x": 792,
+          "y": 58,
+          "radius": 68,
+          "label": "Ke Kawasan Perkantoran →",
+          "signText": "Perkantoran ↗",
+          "target": "area_kantor",
+          "spawnX": 878,
+          "spawnY": 92
+        }
+      ],
+      "defaultFurniture": [],
+      "customSprites": []
+    },
+    "area_kampus": {
+      "id": "area_kampus",
+      "name": "Kawasan Kampus & Masjid",
+      "subtitle": "Nawasena University, Fotokopi, Masjid Jami, Klinik & Ojol",
+      "theme": "outdoor_gang",
+      "bgTextureKey": "bg_art_map_area_kampus",
+      "width": 1000,
+      "height": 1000,
+      "spawn": { "x": 395, "y": 428 },
+      "walkPolygon": [
+        { "x": 0, "y": 978 },
+        { "x": 132, "y": 882 },
+        { "x": 205, "y": 812 },
+        { "x": 185, "y": 725 },
+        { "x": 136, "y": 625 },
+        { "x": 132, "y": 505 },
+        { "x": 188, "y": 398 },
+        { "x": 288, "y": 315 },
+        { "x": 452, "y": 232 },
+        { "x": 625, "y": 138 },
+        { "x": 735, "y": 0 },
+        { "x": 905, "y": 0 },
+        { "x": 855, "y": 108 },
+        { "x": 772, "y": 208 },
+        { "x": 638, "y": 300 },
+        { "x": 562, "y": 358 },
+        { "x": 564, "y": 428 },
+        { "x": 518, "y": 498 },
+        { "x": 430, "y": 536 },
+        { "x": 350, "y": 555 },
+        { "x": 324, "y": 622 },
+        { "x": 374, "y": 695 },
+        { "x": 460, "y": 775 },
+        { "x": 464, "y": 845 },
+        { "x": 402, "y": 918 },
+        { "x": 275, "y": 1000 },
+        { "x": 0, "y": 1000 }
+      ],
+      "walkPolygons": [
+        [
+          { "x": 0, "y": 978 },
+          { "x": 132, "y": 882 },
+          { "x": 205, "y": 812 },
+          { "x": 185, "y": 725 },
+          { "x": 136, "y": 625 },
+          { "x": 132, "y": 505 },
+          { "x": 188, "y": 398 },
+          { "x": 288, "y": 315 },
+          { "x": 452, "y": 232 },
+          { "x": 625, "y": 138 },
+          { "x": 735, "y": 0 },
+          { "x": 905, "y": 0 },
+          { "x": 855, "y": 108 },
+          { "x": 772, "y": 208 },
+          { "x": 638, "y": 300 },
+          { "x": 562, "y": 358 },
+          { "x": 564, "y": 428 },
+          { "x": 518, "y": 498 },
+          { "x": 430, "y": 536 },
+          { "x": 350, "y": 555 },
+          { "x": 324, "y": 622 },
+          { "x": 374, "y": 695 },
+          { "x": 460, "y": 775 },
+          { "x": 464, "y": 845 },
+          { "x": 402, "y": 918 },
+          { "x": 275, "y": 1000 },
+          { "x": 0, "y": 1000 }
+        ],
+        [
+          { "x": 485, "y": 498 },
+          { "x": 562, "y": 504 },
+          { "x": 628, "y": 568 },
+          { "x": 658, "y": 635 },
+          { "x": 705, "y": 682 },
+          { "x": 658, "y": 720 },
+          { "x": 608, "y": 665 },
+          { "x": 586, "y": 598 },
+          { "x": 535, "y": 545 },
+          { "x": 465, "y": 522 }
+        ]
+      ],
+      "blockedZones": [
+        { "x": 100, "y": 838, "rx": 58, "ry": 54 },
+        { "x": 162, "y": 845, "rx": 34, "ry": 28 },
+        { "x": 162, "y": 410, "rx": 28, "ry": 24 },
+        { "x": 480, "y": 175, "rx": 26, "ry": 22 },
+        { "x": 668, "y": 342, "rx": 32, "ry": 24 },
+        { "x": 495, "y": 635, "rx": 34, "ry": 28 },
+        { "x": 722, "y": 635, "rx": 32, "ry": 26 }
+      ],
+      "portals": [
+        {
+          "id": "portal_kampus",
+          "x": 328,
+          "y": 322,
+          "radius": 78,
+          "label": "Masuk Nawasena University",
+          "target": "campus_hallway",
+          "spawnX": 356,
+          "spawnY": 562
+        },
+        {
+          "id": "portal_fotokopi",
+          "x": 524,
+          "y": 176,
+          "radius": 78,
+          "label": "Ruko Fotokopi & Print",
+          "target": "ruko_fotokopi"
+        },
+        {
+          "id": "portal_klinik",
+          "x": 616,
+          "y": 314,
+          "radius": 76,
+          "label": "Masuk Klinik 24 Jam",
+          "target": "klinik",
+          "spawnX": 356,
+          "spawnY": 562
+        },
+        {
+          "id": "portal_masjid",
+          "x": 652,
+          "y": 680,
+          "radius": 78,
+          "label": "Masuk Masjid Jami",
+          "target": "masjid"
+        },
+        {
+          "id": "portal_ojol_kampus",
+          "x": 218,
+          "y": 882,
+          "radius": 76,
+          "label": "Pangkalan Ojol (Fast Travel)",
+          "target": "ojol_menu"
+        },
+        {
+          "id": "kampus_to_gang",
+          "x": 805,
+          "y": 75,
+          "radius": 68,
+          "label": "Kembali ke Gang Kosan →",
+          "signText": "Gang Kosan ↗",
+          "target": "gang_kos",
+          "spawnX": 118,
+          "spawnY": 868
+        },
+        {
+          "id": "kampus_to_kantor",
+          "x": 115,
+          "y": 938,
+          "radius": 68,
+          "label": "← Ke Kawasan Perkantoran",
+          "signText": "↙ Perkantoran",
+          "target": "area_kantor",
+          "spawnX": 878,
+          "spawnY": 725
+        }
+      ],
+      "defaultFurniture": [],
+      "customSprites": []
+    },
+    "area_kantor": {
+      "id": "area_kantor",
+      "name": "Kawasan Perkantoran",
+      "subtitle": "Gedung Kantor, Co-Working, Kantin, Bank & Ojol",
+      "theme": "outdoor_gang",
+      "bgTextureKey": "bg_art_map_area_kantor",
+      "width": 1000,
+      "height": 1000,
+      "spawn": { "x": 388, "y": 418 },
+      "walkPolygon": [
+        { "x": 0, "y": 965 },
+        { "x": 165, "y": 862 },
+        { "x": 212, "y": 818 },
+        { "x": 148, "y": 695 },
+        { "x": 128, "y": 560 },
+        { "x": 165, "y": 430 },
+        { "x": 262, "y": 325 },
+        { "x": 410, "y": 232 },
+        { "x": 568, "y": 285 },
+        { "x": 560, "y": 465 },
+        { "x": 450, "y": 520 },
+        { "x": 345, "y": 535 },
+        { "x": 318, "y": 608 },
+        { "x": 378, "y": 695 },
+        { "x": 448, "y": 790 },
+        { "x": 438, "y": 868 },
+        { "x": 352, "y": 945 },
+        { "x": 248, "y": 1000 },
+        { "x": 0, "y": 1000 }
+      ],
+      "walkPolygons": [
+        [
+          { "x": 0, "y": 965 },
+          { "x": 165, "y": 862 },
+          { "x": 212, "y": 818 },
+          { "x": 148, "y": 695 },
+          { "x": 128, "y": 560 },
+          { "x": 165, "y": 430 },
+          { "x": 262, "y": 325 },
+          { "x": 410, "y": 232 },
+          { "x": 568, "y": 285 },
+          { "x": 560, "y": 465 },
+          { "x": 450, "y": 520 },
+          { "x": 345, "y": 535 },
+          { "x": 318, "y": 608 },
+          { "x": 378, "y": 695 },
+          { "x": 448, "y": 790 },
+          { "x": 438, "y": 868 },
+          { "x": 352, "y": 945 },
+          { "x": 248, "y": 1000 },
+          { "x": 0, "y": 1000 }
+        ],
+        [
+          { "x": 360, "y": 265 },
+          { "x": 530, "y": 155 },
+          { "x": 735, "y": 38 },
+          { "x": 815, "y": 0 },
+          { "x": 1000, "y": 0 },
+          { "x": 1000, "y": 130 },
+          { "x": 740, "y": 275 },
+          { "x": 585, "y": 365 },
+          { "x": 515, "y": 385 }
+        ],
+        [
+          { "x": 475, "y": 425 },
+          { "x": 575, "y": 395 },
+          { "x": 745, "y": 515 },
+          { "x": 998, "y": 682 },
+          { "x": 998, "y": 845 },
+          { "x": 855, "y": 765 },
+          { "x": 635, "y": 618 },
+          { "x": 458, "y": 505 }
+        ]
+      ],
+      "blockedZones": [
+        { "x": 100, "y": 838, "rx": 58, "ry": 54 },
+        { "x": 162, "y": 845, "rx": 34, "ry": 28 },
+        { "x": 362, "y": 235, "rx": 24, "ry": 24 },
+        { "x": 405, "y": 222, "rx": 14, "ry": 14 },
+        { "x": 725, "y": 55, "rx": 46, "ry": 24 },
+        { "x": 342, "y": 600, "rx": 16, "ry": 16 },
+        { "x": 482, "y": 568, "rx": 16, "ry": 16 },
+        { "x": 588, "y": 420, "rx": 16, "ry": 16 },
+        { "x": 660, "y": 448, "rx": 30, "ry": 22 },
+        { "x": 755, "y": 506, "rx": 32, "ry": 22 },
+        { "x": 612, "y": 652, "rx": 24, "ry": 22 },
+        { "x": 805, "y": 782, "rx": 24, "ry": 22 }
+      ],
+      "portals": [
+        {
+          "id": "portal_kantor",
+          "x": 556,
+          "y": 208,
+          "radius": 78,
+          "label": "Masuk Gedung Kantor",
+          "target": "kantor"
+        },
+        {
+          "id": "portal_coworking",
+          "x": 305,
+          "y": 305,
+          "radius": 76,
+          "label": "Co-Working & Proyek Lepas",
+          "target": "coworking_hub"
+        },
+        {
+          "id": "portal_kantin_kantor",
+          "x": 728,
+          "y": 258,
+          "radius": 78,
+          "label": "Makan & Kopi di Kantin Kantor",
+          "target": "kantin_kantor"
+        },
+        {
+          "id": "portal_bank_atm",
+          "x": 815,
+          "y": 585,
+          "radius": 76,
+          "label": "Akses Bank & ATM Center",
+          "target": "bank_atm"
+        },
+        {
+          "id": "portal_ojol_kantor",
+          "x": 224,
+          "y": 882,
+          "radius": 76,
+          "label": "Pangkalan Ojol (Fast Travel)",
+          "target": "ojol_menu"
+        },
+        {
+          "id": "kantor_to_gang",
+          "x": 115,
+          "y": 945,
+          "radius": 68,
+          "label": "← Kembali ke Gang Kosan",
+          "signText": "↙ Gang Kosan",
+          "target": "gang_kos",
+          "spawnX": 872,
+          "spawnY": 502
+        },
+        {
+          "id": "kantor_to_kafe",
+          "x": 935,
+          "y": 52,
+          "radius": 68,
+          "label": "Ke Jalan Kafe & Kos Ci Popon →",
+          "signText": "Kafe & Kos Ci Popon ↗",
+          "target": "area_kafe",
+          "spawnX": 758,
+          "spawnY": 112
+        },
+        {
+          "id": "kantor_to_kampus",
+          "x": 938,
+          "y": 745,
+          "radius": 68,
+          "label": "Ke Kawasan Kampus & Masjid ↘",
+          "signText": "Kampus & Masjid ↘",
+          "target": "area_kampus",
+          "spawnX": 148,
+          "spawnY": 912
+        }
+      ],
+      "defaultFurniture": [],
+      "customSprites": []
+    },
+    "kos_tier1": {
+      "id": "kos_tier1",
+      "name": "Kamar Kos Bu Retno",
+      "subtitle": "Tier 1 • Jam Malam 22:00",
+      "theme": "kos_murah",
+      "bgTextureKey": "bg_art_kos_tier1",
+      "width": 580,
+      "height": 773,
+      "spawn": { "x": 345, "y": 505 },
+      "isEditable": true,
+      "walkPolygon": [
+        { "x": 332, "y": 330 },
+        { "x": 388, "y": 392 },
+        { "x": 452, "y": 500 },
+        { "x": 302, "y": 574 },
+        { "x": 278, "y": 552 },
+        { "x": 276, "y": 484 },
+        { "x": 268, "y": 445 }
+      ],
+      "portals": [
+        {
+          "id": "exit_kos1",
+          "x": 392,
+          "y": 532,
+          "radius": 56,
+          "label": "Keluar ke Gang Kosan",
+          "target": "gang_kos",
+          "spawnX": 378,
+          "spawnY": 318
+        }
+      ],
+      "defaultFurniture": [
+        {
+          "uid": "k1_bed",
+          "type": "bed_single",
+          "x": 256,
+          "y": 432,
+          "layer": "hotspot",
+          "label": "Tidur / Istirahat",
+          "action": "sleep"
+        },
+        {
+          "uid": "k1_wardrobe",
+          "type": "wardrobe",
+          "x": 320,
+          "y": 342,
+          "layer": "hotspot",
+          "label": "Ganti Outfit & Tampilan",
+          "action": "wardrobe"
+        },
+        {
+          "uid": "k1_desk",
+          "type": "study_desk",
+          "x": 450,
+          "y": 392,
+          "layer": "hotspot",
+          "label": "Belajar / Kerjakan Tugas",
+          "action": "study"
+        },
+        {
+          "uid": "k1_chair",
+          "type": "kos_chair_wood",
+          "x": 414,
+          "y": 442,
+          "layer": "chair_back_away",
+          "label": "Duduk di Kursi",
+          "action": "sit",
+          "seatDir": "up_right",
+          "movable": false,
+          "footprint": { "w": 24, "h": 14 }
+        }
+      ]
+    },
+    "kos_tier2": {
+      "id": "kos_tier2",
+      "name": "Kamar Kos Ci Popon",
+      "subtitle": "Tier 2 (Menengah) • Luas & Ber-AC",
+      "theme": "kos_tengah",
+      "bgTextureKey": "bg_art_kos_tier2",
+      "width": 580,
+      "height": 773,
+      "spawn": { "x": 350, "y": 555 },
+      "isEditable": true,
+      "walkPolygon": [
+        { "x": 336, "y": 385 },
+        { "x": 375, "y": 445 },
+        { "x": 472, "y": 524 },
+        { "x": 290, "y": 646 },
+        { "x": 146, "y": 548 },
+        { "x": 255, "y": 470 }
+      ],
+      "portals": [
+        {
+          "id": "exit_kos2",
+          "x": 398,
+          "y": 568,
+          "radius": 56,
+          "label": "Keluar ke Jalan Kafe & Taman",
+          "target": "area_kafe",
+          "spawnX": 488,
+          "spawnY": 268
+        }
+      ],
+      "defaultFurniture": [
+        {
+          "uid": "k2_bed",
+          "type": "bed_comfy",
+          "x": 242,
+          "y": 482,
+          "layer": "hotspot",
+          "label": "Tidur Nyenyak",
+          "action": "sleep"
+        },
+        {
+          "uid": "k2_wardrobe",
+          "type": "wardrobe",
+          "x": 328,
+          "y": 392,
+          "layer": "hotspot",
+          "label": "Ganti Outfit & Tampilan",
+          "action": "wardrobe"
+        },
+        {
+          "uid": "k2_desk",
+          "type": "study_desk",
+          "x": 446,
+          "y": 434,
+          "layer": "hotspot",
+          "label": "Belajar / Proyek Magang",
+          "action": "study"
+        },
+        {
+          "uid": "k2_chair",
+          "type": "kos_chair_swivel",
+          "x": 396,
+          "y": 476,
+          "layer": "chair_back_away",
+          "label": "Duduk di Kursi",
+          "action": "sit",
+          "seatDir": "up_right",
+          "movable": false,
+          "footprint": { "w": 24, "h": 14 }
+        }
+      ]
+    },
+    "kos_tier3": {
+      "id": "kos_tier3",
+      "name": "Cave",
+      "subtitle": "Tier 3 • Akses 24 Jam & Ruang Kerja",
+      "theme": "kos_mewah",
+      "bgTextureKey": "bg_art_kos_tier3",
+      "width": 580,
+      "height": 773,
+      "spawn": { "x": 382, "y": 562 },
+      "isEditable": true,
+      "walkPolygon": [
+        { "x": 342, "y": 360 },
+        { "x": 415, "y": 435 },
+        { "x": 504, "y": 542 },
+        { "x": 340, "y": 636 },
+        { "x": 286, "y": 584 },
+        { "x": 260, "y": 495 }
+      ],
+      "portals": [
+        {
+          "id": "exit_kos3",
+          "x": 412,
+          "y": 576,
+          "radius": 56,
+          "label": "Keluar ke Jalan Kafe & Taman",
+          "target": "area_kafe",
+          "spawnX": 732,
+          "spawnY": 326
+        }
+      ],
+      "defaultFurniture": [
+        {
+          "uid": "k3_bed",
+          "type": "bed_luxury",
+          "x": 268,
+          "y": 482,
+          "layer": "hotspot",
+          "label": "Tidur Mewah",
+          "action": "sleep"
+        },
+        {
+          "uid": "k3_wardrobe",
+          "type": "wardrobe",
+          "x": 336,
+          "y": 372,
+          "layer": "hotspot",
+          "label": "Ganti Outfit & Tampilan",
+          "action": "wardrobe"
+        },
+        {
+          "uid": "k3_workstation",
+          "type": "pc_workstation",
+          "x": 466,
+          "y": 436,
+          "layer": "hotspot",
+          "label": "Kerja Remote / Kelola Bisnis",
+          "action": "remote_work"
+        },
+        {
+          "uid": "k3_chair",
+          "type": "kos_chair_ergo",
+          "x": 420,
+          "y": 488,
+          "layer": "chair_back_away",
+          "label": "Duduk di Kursi Kerja",
+          "action": "sit",
+          "seatDir": "up_right",
+          "movable": false,
+          "footprint": { "w": 24, "h": 14 }
+        },
+        {
+          "uid": "k3_sofa",
+          "type": "sofa_cozy",
+          "x": 256,
+          "y": 576,
+          "layer": "hotspot",
+          "label": "Santai di Sofa",
+          "action": "sit",
+          "seatDir": "up_right"
+        }
+      ]
+    },
+    "campus_hallway": {
+      "id": "campus_hallway",
+      "name": "Lorong Kelas",
+      "subtitle": "Nawasena University • Akses R. Teori, Lab Komputer & R. Dosen",
+      "theme": "campus_hallway",
+      "bgTextureKey": "bg_art_campus_hallway",
+      "width": 720,
+      "height": 1280,
+      "spawn": { "x": 360, "y": 1020 },
+      "walkPolygon": [
+        { "x": 236, "y": 256 },
+        { "x": 484, "y": 256 },
+        { "x": 484, "y": 1152 },
+        { "x": 236, "y": 1152 }
+      ],
+      "portals": [
+        {
+          "id": "exit_campus_hallway",
+          "x": 360,
+          "y": 1142,
+          "radius": 64,
+          "label": "Keluar ke Kawasan Kampus",
+          "target": "area_kampus",
+          "spawnX": 364,
+          "spawnY": 408
+        },
+        {
+          "id": "hallway_to_classroom",
+          "x": 244,
+          "y": 690,
+          "radius": 68,
+          "label": "Masuk R. Teori",
+          "target": "campus_classroom",
+          "spawnX": 360,
+          "spawnY": 1015
+        },
+        {
+          "id": "hallway_to_lab",
+          "x": 476,
+          "y": 690,
+          "radius": 68,
+          "label": "Masuk Lab Komputer",
+          "target": "campus_lab",
+          "spawnX": 360,
+          "spawnY": 1015
+        },
+        {
+          "id": "hallway_to_dosen",
+          "x": 360,
+          "y": 258,
+          "radius": 72,
+          "label": "R. Dosen / Bimbingan",
+          "target": "campus_dosen_door"
+        }
+      ],
+      "defaultFurniture": [
+        {
+          "uid": "hw_mading",
+          "type": "campus_mading",
+          "x": 248,
+          "y": 456,
+          "layer": "hotspot",
+          "label": "Baca Mading & Spanduk",
+          "action": "campus_mading"
+        },
+        {
+          "uid": "hw_fotokopi",
+          "type": "campus_fotokopi",
+          "x": 472,
+          "y": 920,
+          "layer": "hotspot",
+          "label": "Pojok Fotokopi Lorong",
+          "action": "campus_fotokopi"
+        }
+      ]
+    },
+    "campus_classroom": {
+      "id": "campus_classroom",
+      "name": "Ruang Kelas Teori",
+      "subtitle": "Nawasena University • Perkuliahan S1 Teknik Informatika",
+      "theme": "campus_classroom",
+      "bgTextureKey": "bg_art_campus_classroom",
+      "width": 720,
+      "height": 1280,
+      "spawn": { "x": 360, "y": 1015 },
+      "walkPolygons": [
+        [
+          { "x": 140, "y": 272 },
+          { "x": 580, "y": 272 },
+          { "x": 580, "y": 478 },
+          { "x": 140, "y": 478 }
+        ],
+        [
+          { "x": 266, "y": 462 },
+          { "x": 454, "y": 462 },
+          { "x": 454, "y": 1152 },
+          { "x": 266, "y": 1152 }
+        ]
+      ],
+      "walkPolygon": [
+        { "x": 266, "y": 272 },
+        { "x": 454, "y": 272 },
+        { "x": 454, "y": 1152 },
+        { "x": 266, "y": 1152 }
+      ],
+      "portals": [
+        {
+          "id": "exit_campus_classroom",
+          "x": 360,
+          "y": 1142,
+          "radius": 64,
+          "label": "Kembali ke Lorong Kelas",
+          "target": "campus_hallway",
+          "spawnX": 330,
+          "spawnY": 690
+        }
+      ],
+      "defaultFurniture": [
+        {
+          "uid": "cls_blackboard",
+          "type": "campus_blackboard",
+          "x": 360,
+          "y": 276,
+          "layer": "hotspot",
+          "label": "Lihat Papan Tulis",
+          "action": "campus_blackboard"
+        },
+        {
+          "uid": "cls_mc_desk",
+          "type": "podium_dosen",
+          "x": 272,
+          "y": 686,
+          "layer": "hotspot",
+          "label": "Ikut Kuliah / Absen (Meja MC)",
+          "action": "attend_class"
+        }
+      ]
+    },
+    "campus_lab": {
+      "id": "campus_lab",
+      "name": "Lab Komputer",
+      "subtitle": "Nawasena University • Praktikum, Coding & Cek Repo",
+      "theme": "campus_lab",
+      "bgTextureKey": "bg_art_campus_lab",
+      "width": 720,
+      "height": 1280,
+      "spawn": { "x": 360, "y": 1015 },
+      "walkPolygons": [
+        [
+          { "x": 150, "y": 276 },
+          { "x": 570, "y": 276 },
+          { "x": 570, "y": 468 },
+          { "x": 150, "y": 468 }
+        ],
+        [
+          { "x": 266, "y": 454 },
+          { "x": 454, "y": 454 },
+          { "x": 454, "y": 1152 },
+          { "x": 266, "y": 1152 }
+        ]
+      ],
+      "walkPolygon": [
+        { "x": 266, "y": 276 },
+        { "x": 454, "y": 276 },
+        { "x": 454, "y": 1152 },
+        { "x": 266, "y": 1152 }
+      ],
+      "portals": [
+        {
+          "id": "exit_campus_lab",
+          "x": 360,
+          "y": 1142,
+          "radius": 64,
+          "label": "Kembali ke Lorong Kelas",
+          "target": "campus_hallway",
+          "spawnX": 390,
+          "spawnY": 690
+        }
+      ],
+      "defaultFurniture": [
+        {
+          "uid": "lab_whiteboard",
+          "type": "campus_whiteboard",
+          "x": 255,
+          "y": 280,
+          "layer": "hotspot",
+          "label": "Baca Whiteboard Lab",
+          "action": "campus_lab_whiteboard"
+        },
+        {
+          "uid": "lab_pc_station",
+          "type": "study_desk",
+          "x": 272,
+          "y": 678,
+          "layer": "hotspot",
+          "label": "Gunakan PC Lab (Praktikum / Proyek)",
+          "action": "campus_lab_pc"
+        }
+      ]
+    },
+    "kampus": {
+      "id": "kampus",
+      "name": "Kampus Universitas",
+      "subtitle": "Kelas Reguler (Pagi-Siang) & Kelas Karyawan (Malam)",
+      "theme": "kampus",
+      "bgTextureKey": "bg_art_kampus",
+      "width": 580,
+      "height": 773,
+      "spawn": { "x": 382, "y": 574 },
+      "walkPolygon": [
+        { "x": 318, "y": 398 },
+        { "x": 452, "y": 468 },
+        { "x": 466, "y": 514 },
+        { "x": 292, "y": 640 },
+        { "x": 92, "y": 512 },
+        { "x": 152, "y": 476 },
+        { "x": 176, "y": 494 },
+        { "x": 300, "y": 416 }
+      ],
+      "portals": [
+        {
+          "id": "exit_kampus",
+          "x": 402,
+          "y": 558,
+          "radius": 46,
+          "label": "Keluar ke Kawasan Kampus",
+          "target": "area_kampus",
+          "spawnX": 336,
+          "spawnY": 332
+        }
+      ],
+      "defaultFurniture": [
+        {
+          "uid": "cmp_podium",
+          "type": "podium_dosen",
+          "x": 236,
+          "y": 462,
+          "layer": "hotspot",
+          "label": "Ikut Kuliah / Urus Akademik",
+          "action": "attend_class"
+        },
+        {
+          "uid": "cmp_desk1",
+          "type": "study_desk",
+          "spriteKey": "prop_campus_desk",
+          "displayWidth": 96,
+          "x": 236,
+          "y": 556,
+          "depthOffset": -16,
+          "layer": "floor",
+          "footprint": { "w": 74, "h": 38, "offsetY": -20 }
+        },
+        {
+          "uid": "cmp_chair1",
+          "type": "chair_campus_ul",
+          "x": 282,
+          "y": 572,
+          "layer": "chair_back_away",
+          "label": "Duduk di Kursi Kuliah",
+          "action": "sit",
+          "seatDir": "up_left",
+          "seatOffsetX": -2,
+          "seatOffsetY": -16,
+          "footprint": { "w": 38, "h": 24, "offsetY": -12 }
+        },
+        {
+          "uid": "cmp_desk2",
+          "type": "study_desk",
+          "spriteKey": "prop_campus_desk",
+          "displayWidth": 96,
+          "x": 332,
+          "y": 492,
+          "depthOffset": -16,
+          "layer": "floor",
+          "footprint": { "w": 74, "h": 38, "offsetY": -20 }
+        },
+        {
+          "uid": "cmp_chair2",
+          "type": "chair_campus_ul",
+          "x": 378,
+          "y": 508,
+          "layer": "chair_back_away",
+          "label": "Duduk di Kursi Kuliah",
+          "action": "sit",
+          "seatDir": "up_left",
+          "seatOffsetX": -2,
+          "seatOffsetY": -16,
+          "footprint": { "w": 38, "h": 24, "offsetY": -12 }
+        }
+      ]
+    },
+    "kafe": {
+      "id": "kafe",
+      "name": "Kafe Kopi Senja",
+      "subtitle": "Nongkrong, Part-Time Barista & Jejaring",
+      "theme": "kafe",
+      "bgTextureKey": "bg_art_kafe",
+      "width": 780,
+      "height": 1040,
+      "spawn": { "x": 504, "y": 682 },
+      "walkPolygon": [
+        { "x": 394, "y": 504 },
+        { "x": 522, "y": 534 },
+        { "x": 574, "y": 562 },
+        { "x": 676, "y": 622 },
+        { "x": 682, "y": 656 },
+        { "x": 390, "y": 822 },
+        { "x": 64, "y": 638 },
+        { "x": 188, "y": 566 },
+        { "x": 258, "y": 590 }
+      ],
+      "portals": [
+        {
+          "id": "exit_kafe",
+          "x": 554,
+          "y": 708,
+          "radius": 54,
+          "label": "Keluar ke Jalan Kafe & Taman",
+          "target": "area_kafe",
+          "spawnX": 298,
+          "spawnY": 298
+        }
+      ],
+      "defaultFurniture": [
+        {
+          "uid": "kf_bar",
+          "type": "cafe_counter",
+          "x": 326,
+          "y": 552,
+          "layer": "hotspot",
+          "label": "Pesan Kopi / Kerja Part-Time Barista",
+          "action": "cafe_counter"
+        },
+        {
+          "uid": "kf_chair_l_1",
+          "type": "chair_wood",
+          "spriteKey": "prop_cafe_chair_dl",
+          "displayWidth": 52,
+          "flipX": true,
+          "x": 142,
+          "y": 650,
+          "depthOffset": -10,
+          "layer": "floor",
+          "label": "Duduk Santai di Kafe",
+          "action": "sit",
+          "seatDir": "down_right",
+          "seatOffsetX": 2,
+          "seatOffsetY": -16,
+          "footprint": { "w": 36, "h": 22, "offsetY": -12 }
+        },
+        {
+          "uid": "kf_table_l",
+          "type": "cafe_table",
+          "spriteKey": "prop_cafe_table",
+          "displayWidth": 72,
+          "x": 186,
+          "y": 674,
+          "depthOffset": -14,
+          "layer": "floor",
+          "footprint": { "w": 56, "h": 30, "offsetY": -16 }
+        },
+        {
+          "uid": "kf_chair_l_2",
+          "type": "chair_campus_ul",
+          "x": 230,
+          "y": 698,
+          "layer": "chair_back_away",
+          "label": "Duduk Santai di Kafe",
+          "action": "sit",
+          "seatDir": "up_left",
+          "seatOffsetX": -2,
+          "seatOffsetY": -16,
+          "footprint": { "w": 38, "h": 24, "offsetY": -12 }
+        },
+        {
+          "uid": "kf_chair_b_1",
+          "type": "chair_wood",
+          "spriteKey": "prop_cafe_chair_dl",
+          "displayWidth": 52,
+          "flipX": true,
+          "x": 314,
+          "y": 738,
+          "depthOffset": -10,
+          "layer": "floor",
+          "label": "Duduk Santai di Kafe",
+          "action": "sit",
+          "seatDir": "down_right",
+          "seatOffsetX": 2,
+          "seatOffsetY": -16,
+          "footprint": { "w": 36, "h": 22, "offsetY": -12 }
+        },
+        {
+          "uid": "kf_table_b",
+          "type": "cafe_table",
+          "spriteKey": "prop_cafe_table",
+          "displayWidth": 72,
+          "x": 358,
+          "y": 762,
+          "depthOffset": -14,
+          "layer": "floor",
+          "footprint": { "w": 56, "h": 30, "offsetY": -16 }
+        },
+        {
+          "uid": "kf_chair_b_2",
+          "type": "chair_campus_ul",
+          "x": 402,
+          "y": 786,
+          "layer": "chair_back_away",
+          "label": "Duduk Santai di Kafe",
+          "action": "sit",
+          "seatDir": "up_left",
+          "seatOffsetX": -2,
+          "seatOffsetY": -16,
+          "footprint": { "w": 38, "h": 24, "offsetY": -12 }
+        },
+        {
+          "uid": "kf_chair_r_1",
+          "type": "chair_wood",
+          "spriteKey": "prop_cafe_chair_dl",
+          "displayWidth": 52,
+          "flipX": true,
+          "x": 548,
+          "y": 590,
+          "depthOffset": -10,
+          "layer": "floor",
+          "label": "Duduk Santai di Kafe",
+          "action": "sit",
+          "seatDir": "down_right",
+          "seatOffsetX": 2,
+          "seatOffsetY": -16,
+          "footprint": { "w": 36, "h": 22, "offsetY": -12 }
+        },
+        {
+          "uid": "kf_table_r",
+          "type": "cafe_table",
+          "spriteKey": "prop_cafe_table",
+          "displayWidth": 72,
+          "x": 592,
+          "y": 614,
+          "depthOffset": -14,
+          "layer": "floor",
+          "footprint": { "w": 56, "h": 30, "offsetY": -16 }
+        },
+        {
+          "uid": "kf_chair_r_2",
+          "type": "chair_campus_ul",
+          "x": 636,
+          "y": 638,
+          "layer": "chair_back_away",
+          "label": "Duduk Santai di Kafe",
+          "action": "sit",
+          "seatDir": "up_left",
+          "seatOffsetX": -2,
+          "seatOffsetY": -16,
+          "footprint": { "w": 38, "h": 24, "offsetY": -12 }
+        }
+      ]
+    },
+    "warteg": {
+      "id": "warteg",
+      "name": "Warteg Pak Joko",
+      "subtitle": "Makan Hemat Penyelamat Anak Kos",
+      "theme": "warteg",
+      "bgTextureKey": "bg_art_warteg",
+      "width": 580,
+      "height": 773,
+      "spawn": { "x": 394, "y": 550 },
+      "walkPolygon": [
+        { "x": 324, "y": 414 },
+        { "x": 402, "y": 456 },
+        { "x": 452, "y": 506 },
+        { "x": 468, "y": 530 },
+        { "x": 356, "y": 608 },
+        { "x": 222, "y": 584 },
+        { "x": 168, "y": 546 }
+      ],
+      "portals": [
+        {
+          "id": "exit_warteg",
+          "x": 404,
+          "y": 558,
+          "radius": 46,
+          "label": "Keluar ke Gang Kosan",
+          "target": "gang_kos",
+          "spawnX": 598,
+          "spawnY": 668
+        }
+      ],
+      "defaultFurniture": [
+        {
+          "uid": "wt_etalase",
+          "type": "warteg_etalase",
+          "x": 324,
+          "y": 458,
+          "layer": "hotspot",
+          "label": "Pesan Makan Warteg",
+          "action": "warteg_order"
+        },
+        {
+          "uid": "wt_bench",
+          "type": "wood_bench",
+          "spriteKey": "prop_bench_warteg",
+          "displayWidth": 146,
+          "x": 270,
+          "y": 554,
+          "depthOffset": -24,
+          "layer": "floor",
+          "label": "Duduk di Bangku Warteg",
+          "action": "sit",
+          "seatDir": "up_left",
+          "seatOffsetX": 0,
+          "seatOffsetY": -30,
+          "footprint": { "w": 42, "h": 20, "offsetX": -44, "offsetY": -14 },
+          "extraFootprints": [
+            { "w": 42, "h": 20, "offsetX": 0, "offsetY": -34 },
+            { "w": 42, "h": 20, "offsetX": 44, "offsetY": -54 }
+          ]
+        },
+        {
+          "uid": "wt_kerupuk_table",
+          "type": "cafe_table",
+          "spriteKey": "prop_kerupuk_table",
+          "displayWidth": 86,
+          "x": 302,
+          "y": 634,
+          "depthOffset": -18,
+          "layer": "floor",
+          "footprint": { "w": 66, "h": 36, "offsetY": -22 }
+        }
+      ]
+    },
+    "warkop": {
+      "id": "warkop",
+      "name": "Warkop Bang Den",
+      "subtitle": "Kopi, Mi Instan & Obrolan Malam",
+      "theme": "warkop",
+      "bgTextureKey": "bg_art_warkop",
+      "width": 580,
+      "height": 773,
+      "spawn": { "x": 400, "y": 544 },
+      "walkPolygon": [
+        { "x": 340, "y": 414 },
+        { "x": 392, "y": 446 },
+        { "x": 496, "y": 514 },
+        { "x": 292, "y": 642 },
+        { "x": 144, "y": 546 }
+      ],
+      "portals": [
+        {
+          "id": "exit_warkop",
+          "x": 416,
+          "y": 550,
+          "radius": 46,
+          "label": "Keluar ke Gang Kosan",
+          "target": "gang_kos",
+          "spawnX": 368,
+          "spawnY": 658
+        }
+      ],
+      "defaultFurniture": [
+        {
+          "uid": "wk_counter",
+          "type": "warkop_counter",
+          "x": 274,
+          "y": 472,
+          "layer": "hotspot",
+          "label": "Pesan Kopi / Mi Instan",
+          "action": "warkop_order"
+        },
+        {
+          "uid": "wk_bench_r",
+          "type": "wood_bench",
+          "spriteKey": "prop_bench_warkop",
+          "displayWidth": 162,
+          "flipX": true,
+          "x": 452,
+          "y": 504,
+          "depthOffset": -26,
+          "layer": "floor",
+          "label": "Nongkrong di Bangku",
+          "action": "sit",
+          "seatDir": "down_left",
+          "seatOffsetX": -4,
+          "seatOffsetY": -36,
+          "footprint": { "w": 46, "h": 22, "offsetX": -48, "offsetY": -56 },
+          "extraFootprints": [
+            { "w": 46, "h": 22, "offsetX": 0, "offsetY": -34 },
+            { "w": 46, "h": 22, "offsetX": 48, "offsetY": -12 }
+          ]
+        },
+        {
+          "uid": "wk_table_front",
+          "type": "cafe_table",
+          "spriteKey": "prop_warkop_table",
+          "displayWidth": 94,
+          "x": 244,
+          "y": 596,
+          "depthOffset": -18,
+          "layer": "floor",
+          "footprint": { "w": 68, "h": 36, "offsetY": -22 }
+        },
+        {
+          "uid": "wk_bench_front",
+          "type": "wood_bench",
+          "spriteKey": "prop_bench_warteg",
+          "displayWidth": 122,
+          "x": 322,
+          "y": 632,
+          "depthOffset": -20,
+          "layer": "floor",
+          "label": "Nongkrong di Bangku",
+          "action": "sit",
+          "seatDir": "up_left",
+          "seatOffsetX": 0,
+          "seatOffsetY": -24,
+          "footprint": { "w": 36, "h": 18, "offsetX": -36, "offsetY": -12 },
+          "extraFootprints": [
+            { "w": 36, "h": 18, "offsetX": 0, "offsetY": -28 },
+            { "w": 36, "h": 18, "offsetX": 36, "offsetY": -44 }
+          ]
+        }
+      ]
+    },
+    "masjid": {
+      "id": "masjid",
+      "name": "Masjid Al-Ikhlas",
+      "subtitle": "Ketenangan Batin & Pemulihan Mood",
+      "theme": "masjid",
+      "bgTextureKey": "bg_art_masjid",
+      "width": 580,
+      "height": 773,
+      "spawn": { "x": 386, "y": 544 },
+      "walkPolygon": [
+        { "x": 288, "y": 376 },
+        { "x": 384, "y": 438 },
+        { "x": 464, "y": 504 },
+        { "x": 292, "y": 640 },
+        { "x": 96, "y": 512 },
+        { "x": 204, "y": 432 }
+      ],
+      "portals": [
+        {
+          "id": "exit_masjid",
+          "x": 398,
+          "y": 556,
+          "radius": 52,
+          "label": "Keluar ke Kawasan Kampus",
+          "target": "area_kampus",
+          "spawnX": 648,
+          "spawnY": 672
+        }
+      ],
+      "defaultFurniture": [
+        {
+          "uid": "ms_sajadah",
+          "type": "sajadah_row",
+          "x": 282,
+          "y": 498,
+          "layer": "hotspot",
+          "label": "Ibadah & Menenangkan Hati",
+          "action": "pray"
+        },
+        {
+          "uid": "ms_mihrab_pray",
+          "type": "sajadah_row",
+          "x": 220,
+          "y": 448,
+          "layer": "hotspot",
+          "label": "Ibadah & Menenangkan Hati",
+          "action": "pray"
+        },
+        {
+          "uid": "ms_serambi_sleep",
+          "type": "sajadah_row",
+          "x": 348,
+          "y": 514,
+          "layer": "hotspot",
+          "label": "Numpang Tidur di Serambi Masjid (Malam · 07:55)",
+          "action": "masjid_sleep"
+        }
+      ]
+    },
+    "kantor": {
+      "id": "kantor",
+      "name": "Kantor Nusantara Digital",
+      "subtitle": "Magang Kantor, Kerja Penuh Waktu & Proyek Bisnis",
+      "theme": "kantor",
+      "bgTextureKey": "bg_art_kantor",
+      "width": 580,
+      "height": 773,
+      "spawn": { "x": 388, "y": 556 },
+      "walkPolygon": [
+        { "x": 318, "y": 392 },
+        { "x": 518, "y": 506 },
+        { "x": 292, "y": 644 },
+        { "x": 182, "y": 566 },
+        { "x": 208, "y": 524 },
+        { "x": 258, "y": 462 }
+      ],
+      "portals": [
+        {
+          "id": "exit_kantor",
+          "x": 402,
+          "y": 558,
+          "radius": 52,
+          "label": "Keluar ke Kawasan Perkantoran",
+          "target": "area_kantor",
+          "spawnX": 556,
+          "spawnY": 218
+        }
+      ],
+      "defaultFurniture": [
+        {
+          "uid": "knt_desk",
+          "type": "pc_workstation",
+          "x": 236,
+          "y": 464,
+          "layer": "hotspot",
+          "label": "Kerja Kantor / Proyek Karier",
+          "action": "office_work"
+        },
+        {
+          "uid": "knt_pantry",
+          "type": "cafe_counter",
+          "x": 316,
+          "y": 406,
+          "layer": "hotspot",
+          "label": "Seduh Kopi Pantry Gratis",
+          "action": "office_coffee"
+        },
+        {
+          "uid": "knt_chair_work",
+          "type": "chair_campus_ul",
+          "x": 256,
+          "y": 488,
+          "layer": "chair_back_away",
+          "label": "Duduk di Meja Kerja",
+          "action": "sit",
+          "seatDir": "up_left",
+          "seatOffsetX": -2,
+          "seatOffsetY": -16,
+          "footprint": { "w": 36, "h": 22, "offsetY": -12 }
+        },
+        {
+          "uid": "knt_m_chair_1",
+          "type": "chair_wood",
+          "spriteKey": "prop_cafe_chair_dl",
+          "displayWidth": 50,
+          "flipX": true,
+          "x": 362,
+          "y": 474,
+          "depthOffset": -10,
+          "layer": "floor",
+          "label": "Duduk di Ruang Meeting",
+          "action": "sit",
+          "seatDir": "down_right",
+          "seatOffsetX": 2,
+          "seatOffsetY": -16,
+          "footprint": { "w": 36, "h": 22, "offsetY": -12 }
+        },
+        {
+          "uid": "knt_meeting_table",
+          "type": "cafe_table",
+          "spriteKey": "prop_cafe_table",
+          "displayWidth": 68,
+          "x": 404,
+          "y": 494,
+          "depthOffset": -14,
+          "layer": "floor",
+          "footprint": { "w": 54, "h": 30, "offsetY": -16 }
+        },
+        {
+          "uid": "knt_m_chair_2",
+          "type": "chair_campus_ul",
+          "x": 442,
+          "y": 514,
+          "layer": "chair_back_away",
+          "label": "Duduk di Ruang Meeting",
+          "action": "sit",
+          "seatDir": "up_left",
+          "seatOffsetX": -2,
+          "seatOffsetY": -16,
+          "footprint": { "w": 36, "h": 22, "offsetY": -12 }
+        }
+      ]
+    },
+    "klinik": {
+      "id": "klinik",
+      "name": "Klinik 24 Jam",
+      "subtitle": "Balai Kesehatan • Periksa Dokter, Infus Vitamin & Apotek",
+      "theme": "klinik",
+      "bgTextureKey": "bg_art_klinik",
+      "width": 580,
+      "height": 773,
+      "spawn": { "x": 356, "y": 562 },
+      "walkPolygon": [
+        { "x": 266, "y": 454 },
+        { "x": 326, "y": 446 },
+        { "x": 458, "y": 526 },
+        { "x": 472, "y": 544 },
+        { "x": 290, "y": 662 },
+        { "x": 74, "y": 530 },
+        { "x": 142, "y": 542 },
+        { "x": 266, "y": 470 }
+      ],
+      "portals": [
+        {
+          "id": "exit_klinik",
+          "x": 396,
+          "y": 580,
+          "radius": 52,
+          "label": "Keluar ke Kawasan Kampus",
+          "target": "area_kampus",
+          "spawnX": 538,
+          "spawnY": 344
+        }
+      ],
+      "defaultFurniture": [
+        {
+          "uid": "kln_counter",
+          "type": "clinic_counter",
+          "x": 224,
+          "y": 496,
+          "layer": "hotspot",
+          "label": "Resepsionis & Apotek (Vitamin / Periksa)",
+          "action": "klinik_24_jam"
+        },
+        {
+          "uid": "kln_bed",
+          "type": "clinic_bed",
+          "x": 386,
+          "y": 492,
+          "layer": "hotspot",
+          "label": "Ranjang Periksa & Infus Vitamin",
+          "action": "klinik_24_jam"
+        },
+        {
+          "uid": "kln_chair_1",
+          "type": "chair_campus_ul",
+          "x": 214,
+          "y": 572,
+          "layer": "chair_back_away",
+          "label": "Duduk di Kursi Tunggu Klinik",
+          "action": "sit",
+          "seatDir": "up_left",
+          "seatOffsetX": -2,
+          "seatOffsetY": -16,
+          "footprint": { "w": 38, "h": 24, "offsetY": -12 }
+        },
+        {
+          "uid": "kln_chair_2",
+          "type": "chair_campus_ul",
+          "x": 268,
+          "y": 604,
+          "layer": "chair_back_away",
+          "label": "Duduk di Kursi Tunggu Klinik",
+          "action": "sit",
+          "seatDir": "up_left",
+          "seatOffsetX": -2,
+          "seatOffsetY": -16,
+          "footprint": { "w": 38, "h": 24, "offsetY": -12 }
+        }
+      ]
+    }
+  }
+}

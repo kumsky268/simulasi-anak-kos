@@ -1236,7 +1236,7 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
       setBambangMood('happy');
       triggerFloating('+1 Bug Diperbaiki!');
 
-      if (nextFixed.length >= 3) {
+      if (nextFixed.length >= currentRound.bugList.length) {
         soundFX.coin();
         if (debugRoundIdx + 1 < debugRounds.length) {
           setDebugTransitioning(true);
@@ -1692,7 +1692,7 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
 
   const progressText =
     mode === 'debug'
-      ? `File ${debugRoundIdx + 1}/${debugRounds.length} · Bug: ${fixedBugLines.length}/3`
+      ? `File ${debugRoundIdx + 1}/${debugRounds.length} · ${isManajemen ? 'Kesalahan' : 'Bug'}: ${fixedBugLines.length}/${currentDebugRound.bugList.length}`
       : mode === 'flowchart'
         ? `Ronde ${flowRoundIdx + 1}/${flowchartRounds.length} · ${flowchartRounds[flowRoundIdx].title}`
         : mode === 'cable'

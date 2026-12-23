@@ -5,6 +5,11 @@ import {
   openTrakteerSupport,
   SUPPORT_PITCH_TEXT,
 } from '../../config/support';
+
+const TEXT_RES =
+  typeof window !== 'undefined'
+    ? Math.min(Math.max(window.devicePixelRatio || 2, 2), 3)
+    : 2;
 import { soundFX } from '../audio/SoundFX';
 import { gameStore } from '../state/GameStore';
 import { SaveManager } from '../../utils/SaveManager';
@@ -53,20 +58,22 @@ export class PauseScene extends Phaser.Scene {
 
     // Header
     this.add
-      .text(w / 2, cardTop + 36, 'Jeda Permainan', {
+      .text(Math.round(w / 2), Math.round(cardTop + 36), 'Jeda Permainan', {
         fontFamily: '"Fredoka", sans-serif',
         fontSize: `${Math.max(21, Math.round(w * 0.052))}px`,
         fontStyle: 'bold',
         color: '#4A2E1B',
+        resolution: TEXT_RES,
       })
       .setOrigin(0.5);
 
     this.add
-      .text(w / 2, cardTop + 62, 'Simulasi Anak Kos', {
+      .text(Math.round(w / 2), Math.round(cardTop + 62), 'Simulasi Anak Kos', {
         fontFamily: '"Plus Jakarta Sans", sans-serif',
         fontSize: '11.5px',
         fontStyle: 'bold',
         color: '#8C6242',
+        resolution: TEXT_RES,
       })
       .setOrigin(0.5);
 
@@ -184,13 +191,14 @@ export class PauseScene extends Phaser.Scene {
       box.strokeRoundedRect(w / 2 - btnW / 2, boxTop, btnW, boxH, 16);
 
       this.add
-        .text(w / 2, boxTop + 31, SUPPORT_PITCH_TEXT, {
+        .text(Math.round(w / 2), Math.round(boxTop + 31), SUPPORT_PITCH_TEXT, {
           fontFamily: '"Plus Jakarta Sans", sans-serif',
           fontSize: '10.5px',
           color: '#5C3A22',
           align: 'center',
           wordWrap: { width: btnW - 22 },
           lineSpacing: 2,
+          resolution: TEXT_RES,
         })
         .setOrigin(0.5);
 
@@ -214,11 +222,12 @@ export class PauseScene extends Phaser.Scene {
 
     // Credits link + local storage note
     const creditsTxt = this.add
-      .text(w / 2, afterY + 12, 'Credits & Special Thanks', {
+      .text(Math.round(w / 2), Math.round(afterY + 12), 'Credits & Special Thanks', {
         fontFamily: '"Plus Jakarta Sans", sans-serif',
         fontSize: '11.5px',
         fontStyle: 'bold',
         color: '#8E4E24',
+        resolution: TEXT_RES,
       })
       .setOrigin(0.5)
       .setInteractive({ useHandCursor: true });
@@ -228,12 +237,13 @@ export class PauseScene extends Phaser.Scene {
     });
 
     this.add
-      .text(w / 2, cardTop + cardH - 22, LOCAL_SAVE_NOTE_TEXT, {
+      .text(Math.round(w / 2), Math.round(cardTop + cardH - 22), LOCAL_SAVE_NOTE_TEXT, {
         fontFamily: '"Plus Jakarta Sans", sans-serif',
         fontSize: '9.5px',
         color: '#7A5942',
         align: 'center',
         wordWrap: { width: btnW },
+        resolution: TEXT_RES,
       })
       .setOrigin(0.5);
   }
@@ -276,6 +286,7 @@ export class PauseScene extends Phaser.Scene {
         fontSize: '14px',
         fontStyle: 'bold',
         color: '#FFFFFF',
+        resolution: TEXT_RES,
       })
       .setOrigin(0.5);
 
@@ -336,6 +347,7 @@ export class PauseScene extends Phaser.Scene {
         fontSize: '16px',
         fontStyle: 'bold',
         color: textColor,
+        resolution: TEXT_RES,
       })
       .setOrigin(0.5);
 

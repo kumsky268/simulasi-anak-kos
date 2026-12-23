@@ -4,6 +4,11 @@ import {
   LOCAL_SAVE_NOTE_TEXT,
   openTrakteerSupport,
 } from '../../config/support';
+
+const TEXT_RES =
+  typeof window !== 'undefined'
+    ? Math.min(Math.max(window.devicePixelRatio || 2, 2), 3)
+    : 2;
 import { soundFX } from '../audio/SoundFX';
 import { SaveManager } from '../../utils/SaveManager';
 
@@ -93,7 +98,7 @@ export class TitleScene extends Phaser.Scene {
       });
     } else {
       const titleText = this.add
-        .text(w / 2, logoY, 'SIMULASI\nANAK KOS', {
+        .text(Math.round(w / 2), Math.round(logoY), 'SIMULASI\nANAK KOS', {
           fontFamily: '"Fredoka", sans-serif',
           fontSize: `${Math.round(w * 0.105)}px`,
           fontStyle: 'bold',
@@ -101,6 +106,7 @@ export class TitleScene extends Phaser.Scene {
           stroke: '#4A2E1B',
           strokeThickness: 8,
           align: 'center',
+          resolution: TEXT_RES,
         })
         .setOrigin(0.5)
         .setScale(0);
@@ -126,13 +132,14 @@ export class TitleScene extends Phaser.Scene {
 
     // Subtitle badge
     this.add
-      .text(w / 2, h * 0.455, 'Hidup Mandiri di Kota Nawasena', {
+      .text(Math.round(w / 2), Math.round(h * 0.455), 'Hidup Mandiri di Kota Nawasena', {
         fontFamily: '"Plus Jakarta Sans", sans-serif',
         fontSize: `${Math.max(12, Math.round(w * 0.031))}px`,
         fontStyle: 'bold',
         color: '#FFE7BD',
         stroke: '#2E1C12',
         strokeThickness: 4,
+        resolution: TEXT_RES,
       })
       .setOrigin(0.5);
 
@@ -251,26 +258,28 @@ export class TitleScene extends Phaser.Scene {
       );
     }
 
-    // 1-line local storage notice + footer version
+    // 1-line local storage notice + footer version (anchored below buttons so ENVELOP never clips them)
     this.add
-      .text(w / 2, h - 42, LOCAL_SAVE_NOTE_TEXT, {
+      .text(Math.round(w / 2), Math.round(pillY + 40), LOCAL_SAVE_NOTE_TEXT, {
         fontFamily: '"Plus Jakarta Sans", sans-serif',
         fontSize: '10px',
         color: '#F2E2CC',
         align: 'center',
-        wordWrap: { width: w * 0.88 },
+        wordWrap: { width: w * 0.86 },
+        resolution: TEXT_RES,
       })
       .setOrigin(0.5)
-      .setAlpha(0.88);
+      .setAlpha(0.9);
 
     this.add
-      .text(w / 2, h - 18, 'v1.0 • Web Early Access • Nawasena Games', {
+      .text(Math.round(w / 2), Math.round(pillY + 66), 'v1.0 • Web Early Access • Nawasena Games', {
         fontFamily: '"Plus Jakarta Sans", sans-serif',
         fontSize: '10.5px',
         color: '#E7D5BC',
+        resolution: TEXT_RES,
       })
       .setOrigin(0.5)
-      .setAlpha(0.75);
+      .setAlpha(0.78);
   }
 
   private createCompactPill(
@@ -298,6 +307,7 @@ export class TitleScene extends Phaser.Scene {
         fontSize: '12px',
         fontStyle: 'bold',
         color: textColor,
+        resolution: TEXT_RES,
       })
       .setOrigin(0.5);
 
@@ -355,6 +365,7 @@ export class TitleScene extends Phaser.Scene {
         fontSize: `${Math.max(17, Math.round(h * 0.34))}px`,
         fontStyle: 'bold',
         color: textColor,
+        resolution: TEXT_RES,
       })
       .setOrigin(0.5);
 
@@ -419,18 +430,19 @@ export class TitleScene extends Phaser.Scene {
     card.strokeRoundedRect(w / 2 - boxW / 2, h / 2 - boxH / 2, boxW, boxH, 22);
 
     const heading = this.add
-      .text(w / 2, h / 2 - 58, 'Mulai Game Baru?', {
+      .text(Math.round(w / 2), Math.round(h / 2 - 58), 'Mulai Game Baru?', {
         fontFamily: '"Fredoka", sans-serif',
         fontSize: '21px',
         fontStyle: 'bold',
         color: '#4A2E1B',
+        resolution: TEXT_RES,
       })
       .setOrigin(0.5);
 
     const body = this.add
       .text(
-        w / 2,
-        h / 2 - 12,
+        Math.round(w / 2),
+        Math.round(h / 2 - 12),
         'Data simpanan lama akan tertimpa\njika kamu memulai permainan baru.',
         {
           fontFamily: '"Plus Jakarta Sans", sans-serif',
@@ -438,6 +450,7 @@ export class TitleScene extends Phaser.Scene {
           color: '#6D4832',
           align: 'center',
           lineSpacing: 5,
+          resolution: TEXT_RES,
         }
       )
       .setOrigin(0.5);
@@ -500,11 +513,12 @@ export class TitleScene extends Phaser.Scene {
     card.strokeRoundedRect(w / 2 - boxW / 2, h / 2 - boxH / 2, boxW, boxH, 22);
 
     const heading = this.add
-      .text(w / 2, h / 2 - 118, 'Pengaturan', {
+      .text(Math.round(w / 2), Math.round(h / 2 - 118), 'Pengaturan', {
         fontFamily: '"Fredoka", sans-serif',
         fontSize: '21px',
         fontStyle: 'bold',
         color: '#4A2E1B',
+        resolution: TEXT_RES,
       })
       .setOrigin(0.5);
 
@@ -603,6 +617,7 @@ export class TitleScene extends Phaser.Scene {
         fontSize: '15px',
         fontStyle: 'bold',
         color: textColor,
+        resolution: TEXT_RES,
       })
       .setOrigin(0.5);
 

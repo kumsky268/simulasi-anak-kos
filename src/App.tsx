@@ -20,6 +20,8 @@ import { ActivityMiniGames, type MiniGameRequest } from './components/ActivityMi
 import { CgCutsceneViewer } from './components/CgCutsceneViewer';
 import { CharacterCreator } from './components/CharacterCreator';
 import { CreditsModal } from './components/CreditsModal';
+import { PauseMenuOverlay } from './components/PauseMenuOverlay';
+import { TitleMenuOverlay } from './components/TitleMenuOverlay';
 import { DailyChecklistWidget } from './components/DailyChecklistWidget';
 import { InteractionModals, type ModalRequest } from './components/InteractionModals';
 import { KosEventModal } from './components/KosEventModal';
@@ -1039,6 +1041,48 @@ export default function App() {
               gameStore.resetToTitle();
               setScreenMode('title');
             }}
+          />
+
+          {/* Crisp HiDPI React Title Menu Overlay (sits over Phaser animated logo + backdrop) */}
+          {screenMode === 'title' && (
+            <TitleMenuOverlay
+              onContinue={() => {
+                gameStore.continueSavedGame();
+                setScreenMode('play');
+                setIsPaused(false);
+                bridgeRef.current?.startGameplay();
+              }}
+              onStartNew={() => {
+                bridgeRef.current?.openCharacterCreator();
+                setScreenMode('create');
+                setIsPaused(false);
+              }}
+              onAudioToggle={(nextMuted) => setMuted(nextMuted)}
+              onControlModeChange={(mode) => setControlMode(mode)}
+              onOpenCredits={() => setCreditsOpen(true)}
+            />
+          )}
+
+          {/* Crisp HiDPI React Pause Menu Overlay */}
+          <PauseMenuOverlay
+            open={screenMode === 'play' && isPaused}
+            onResume={() => {
+              bridgeRef.current?.resumeGame();
+              setIsPaused(false);
+            }}
+            onReturnToTitle={() => {
+              bridgeRef.current?.returnToTitle();
+              setPhoneOpen(false);
+              setWardrobeOpen(false);
+              setCreditsOpen(false);
+              setActiveModal(null);
+              setMiniGame(null);
+              setIsPaused(false);
+              gameStore.resetToTitle();
+              setScreenMode('title');
+            }}
+            onOpenCredits={() => setCreditsOpen(true)}
+            onControlModeChange={(mode) => setControlMode(mode)}
           />
 
           {/* Character Creator overlay when starting a New Game */}

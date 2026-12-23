@@ -280,7 +280,7 @@ export function CharacterCreator({
       </div>
 
       {/* Customization Controls */}
-      <div className="flex-1 overflow-y-auto cozy-scroll px-4 py-2 space-y-4">
+      <div className="flex-1 min-h-0 overflow-y-auto cozy-scroll px-4 py-2 space-y-4">
         {mode === 'create' && tab === 'dasar' && (
           <>
             {mode === 'create' && (
@@ -569,7 +569,10 @@ export function CharacterCreator({
       </div>
 
       {/* Footer CTA */}
-      <div className="p-4 bg-[#F5E8D3] border-t border-[#4A3123]/15 space-y-2 shrink-0">
+      <div
+        style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 12px)' }}
+        className="px-4 pt-3 bg-[#F5E8D3] border-t border-[#4A3123]/15 space-y-2 shrink-0"
+      >
         <button
           type="button"
           onClick={() =>

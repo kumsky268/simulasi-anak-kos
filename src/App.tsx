@@ -843,7 +843,7 @@ export default function App() {
   );
 
   return (
-    <div className="w-screen h-screen bg-[#231914] flex items-center justify-center overflow-hidden">
+    <div className="w-full h-full bg-[#231914] flex items-center justify-center overflow-hidden">
       <div className="w-full h-full max-w-[1160px] flex items-center justify-center lg:gap-8 lg:px-6">
         {/* Desktop Cozy Side Guide Panel (hidden on mobile so 9:16 fills viewport cleanly) */}
         <aside className="hidden lg:flex flex-col w-[300px] max-h-[820px] h-[94vh] rounded-3xl bg-[#2E211B] border border-[#5D4334] p-6 text-[#F5E6D0] justify-between shrink-0">

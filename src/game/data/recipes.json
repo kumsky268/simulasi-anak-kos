@@ -1,0 +1,81 @@
+{
+  "recipes": [
+    {
+      "id": "mie_instan",
+      "name": "Mie Instan",
+      "unlockNpcId": "rendi",
+      "unlockNpcName": "Rendi",
+      "durationMinutes": 10,
+      "description": "Mie rebus hangat andalan anak kos saat lapar mendadak.",
+      "ingredients": [{ "itemId": "bahan_mie", "qty": 1 }],
+      "effects": { "hunger": 38, "energy": 8, "mood": 8 }
+    },
+    {
+      "id": "nasi_telor_ceplok",
+      "name": "Nasi Telor Ceplok",
+      "unlockNpcId": "bu_retno",
+      "unlockNpcName": "Bu Retno",
+      "durationMinutes": 15,
+      "description": "Menu rumahan hemat ala Bu Retno, simpel tapi bikin kangen rumah.",
+      "ingredients": [
+        { "itemId": "bahan_beras", "qty": 1 },
+        { "itemId": "bahan_telur", "qty": 1 }
+      ],
+      "effects": { "hunger": 52, "energy": 14, "mood": 12 }
+    },
+    {
+      "id": "indomie_telur_kornet",
+      "name": "Indomie Telur Kornet",
+      "unlockNpcId": "bang_den",
+      "unlockNpcName": "Bang Den",
+      "durationMinutes": 15,
+      "description": "Racikan legendaris Warkop Bang Den — gurih, mengenyangkan, bikin melek!",
+      "ingredients": [
+        { "itemId": "bahan_mie", "qty": 1 },
+        { "itemId": "bahan_telur", "qty": 1 },
+        { "itemId": "bahan_kornet", "qty": 1 }
+      ],
+      "effects": { "hunger": 68, "energy": 18, "mood": 20 }
+    },
+    {
+      "id": "nasi_goreng_spesial",
+      "name": "Nasi Goreng Spesial",
+      "unlockNpcId": "pak_joko",
+      "unlockNpcName": "Pak Joko",
+      "durationMinutes": 20,
+      "description": "Resep bumbu wangi dari Pak Joko untuk makan malam mantap di kos.",
+      "ingredients": [
+        { "itemId": "bahan_beras", "qty": 1 },
+        { "itemId": "bahan_telur", "qty": 1 },
+        { "itemId": "bahan_bumbu", "qty": 1 }
+      ],
+      "effects": { "hunger": 72, "energy": 16, "mood": 18 }
+    },
+    {
+      "id": "omelet_sayur",
+      "name": "Omelet Sayur",
+      "unlockNpcId": "lia",
+      "unlockNpcName": "Lia",
+      "durationMinutes": 15,
+      "description": "Omelet praktis bergizi rekomendasi Lia biar tetap fit saat kuliah.",
+      "ingredients": [
+        { "itemId": "bahan_telur", "qty": 2 },
+        { "itemId": "bahan_sayur", "qty": 1 }
+      ],
+      "effects": { "hunger": 48, "energy": 16, "mood": 16 }
+    },
+    {
+      "id": "sup_hangat_jahe",
+      "name": "Sup Hangat Jahe",
+      "unlockNpcId": "karin",
+      "unlockNpcName": "dr. Karin",
+      "durationMinutes": 15,
+      "description": "Sup bening hangat rekomendasi dr. Karin, cocok setelah kehujanan.",
+      "ingredients": [
+        { "itemId": "bahan_sayur", "qty": 1 },
+        { "itemId": "bahan_bumbu", "qty": 1 }
+      ],
+      "effects": { "hunger": 40, "energy": 22, "mood": 20 }
+    }
+  ]
+}

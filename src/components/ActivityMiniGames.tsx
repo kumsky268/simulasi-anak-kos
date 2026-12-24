@@ -15,6 +15,7 @@ import type { MiniGamePerformance } from '../game/state/GameStore';
 import type { GameState, JobConfig } from '../game/types';
 import { BaristaMiniGame } from './BaristaMiniGame';
 import { KuliahITMiniGame } from './KuliahITMiniGame';
+import { MiniGameTutorialGate, type MiniGameTutorialId } from './MiniGameTutorialGate';
 import { WarkopMiniGame } from './WarkopMiniGame';
 
 export type MiniGameRequest =
@@ -659,10 +660,17 @@ export function ActivityMiniGames({ request, state, onComplete, onCancel }: Prop
   if (!request) return null;
 
   if (request.kind === 'class') {
+    const isMnj = state.majorId === 'manajemen';
+    const day = state.dayOfWeek;
+    const modeSuffix =
+      day === 1 ? 'debug' : day === 2 ? 'flowchart' : day === 3 ? 'cable' : 'notes';
+    const tutId = `${isMnj ? 'kuliah_mnj' : 'kuliah_it'}_${modeSuffix}` as MiniGameTutorialId;
     return (
       <div className="absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-3">
         <div className="w-full max-w-[420px] max-h-[95%] bg-[#FBF4E7] border-2 border-[#4A2E1B] rounded-2xl shadow-2xl overflow-hidden text-[#4A2E1B] flex flex-col">
-          <KuliahITMiniGame state={state} onFinish={onComplete} onCancel={onCancel} />
+          <MiniGameTutorialGate tutorialId={tutId} onCancel={onCancel}>
+            <KuliahITMiniGame state={state} onFinish={onComplete} onCancel={onCancel} />
+          </MiniGameTutorialGate>
         </div>
       </div>
     );
@@ -672,12 +680,14 @@ export function ActivityMiniGames({ request, state, onComplete, onCancel }: Prop
     return (
       <div className="absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-2.5 sm:p-3">
         <div className="w-full max-w-[420px] bg-[#FBF4E7] border-2 border-[#4A2E1B] rounded-2xl shadow-2xl overflow-hidden text-[#4A2E1B]">
-          <BaristaMiniGame
-            job={request.job}
-            onFinish={onComplete}
-            onSkip={() => onComplete({ grade: 'C', scoreLabel: 'Dilewati' })}
-            onCancel={onCancel}
-          />
+          <MiniGameTutorialGate tutorialId="barista" onCancel={onCancel}>
+            <BaristaMiniGame
+              job={request.job}
+              onFinish={onComplete}
+              onSkip={() => onComplete({ grade: 'C', scoreLabel: 'Dilewati' })}
+              onCancel={onCancel}
+            />
+          </MiniGameTutorialGate>
         </div>
       </div>
     );
@@ -687,12 +697,14 @@ export function ActivityMiniGames({ request, state, onComplete, onCancel }: Prop
     return (
       <div className="absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-2.5 sm:p-3">
         <div className="w-full max-w-[420px] bg-[#FBF4E7] border-2 border-[#4A2E1B] rounded-2xl shadow-2xl overflow-hidden text-[#4A2E1B]">
-          <WarkopMiniGame
-            job={request.job}
-            onFinish={onComplete}
-            onSkip={() => onComplete({ grade: 'C', scoreLabel: 'Dilewati' })}
-            onCancel={onCancel}
-          />
+          <MiniGameTutorialGate tutorialId="warkop" onCancel={onCancel}>
+            <WarkopMiniGame
+              job={request.job}
+              onFinish={onComplete}
+              onSkip={() => onComplete({ grade: 'C', scoreLabel: 'Dilewati' })}
+              onCancel={onCancel}
+            />
+          </MiniGameTutorialGate>
         </div>
       </div>
     );
@@ -726,49 +738,58 @@ export function ActivityMiniGames({ request, state, onComplete, onCancel }: Prop
 
   const Icon = header.icon;
 
+  const genericTutorialId: MiniGameTutorialId =
+    request.kind === 'study'
+      ? 'study'
+      : isServingJob
+        ? 'barista'
+        : 'project_work';
+
   return (
     <div className="absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-3">
       <div className="w-full max-w-[400px] bg-[#FBF4E7] border-2 border-[#6D4832] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]">
-        <div className={`flex items-center justify-between px-4 py-3 text-[#FFF8EC] ${header.bg}`}>
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-black/20 flex items-center justify-center shrink-0">
-              <Icon className="w-5 h-5" />
+        <MiniGameTutorialGate tutorialId={genericTutorialId} onCancel={onCancel}>
+          <div className={`flex items-center justify-between px-4 py-3 text-[#FFF8EC] ${header.bg}`}>
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-black/20 flex items-center justify-center shrink-0">
+                <Icon className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="font-display font-bold text-sm truncate">{header.title}</h2>
+                <p className="text-[11px] text-white/85 truncate">{header.sub}</p>
+              </div>
             </div>
-            <div className="min-w-0">
-              <h2 className="font-display font-bold text-sm truncate">{header.title}</h2>
-              <p className="text-[11px] text-white/85 truncate">{header.sub}</p>
-            </div>
+            <button
+              type="button"
+              onClick={onCancel}
+              className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-black/20 hover:bg-black/30 shrink-0"
+            >
+              Batal
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onCancel}
-            className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-black/20 hover:bg-black/30 shrink-0"
-          >
-            Batal
-          </button>
-        </div>
 
-        {request.kind === 'study' && (
-          <StudyMiniGame
-            laptopName={request.laptopName}
-            onFinish={onComplete}
-            onSkip={() => onComplete({ grade: 'C', scoreLabel: 'Dilewati' })}
-          />
-        )}
-        {request.kind === 'work' && isServingJob && (
-          <ServingWorkMiniGame
-            job={request.job}
-            onFinish={onComplete}
-            onSkip={() => onComplete({ grade: 'C', scoreLabel: 'Dilewati' })}
-          />
-        )}
-        {request.kind === 'work' && !isServingJob && (
-          <ProjectWorkMiniGame
-            job={request.job}
-            onFinish={onComplete}
-            onSkip={() => onComplete({ grade: 'C', scoreLabel: 'Dilewati' })}
-          />
-        )}
+          {request.kind === 'study' && (
+            <StudyMiniGame
+              laptopName={request.laptopName}
+              onFinish={onComplete}
+              onSkip={() => onComplete({ grade: 'C', scoreLabel: 'Dilewati' })}
+            />
+          )}
+          {request.kind === 'work' && isServingJob && (
+            <ServingWorkMiniGame
+              job={request.job}
+              onFinish={onComplete}
+              onSkip={() => onComplete({ grade: 'C', scoreLabel: 'Dilewati' })}
+            />
+          )}
+          {request.kind === 'work' && !isServingJob && (
+            <ProjectWorkMiniGame
+              job={request.job}
+              onFinish={onComplete}
+              onSkip={() => onComplete({ grade: 'C', scoreLabel: 'Dilewati' })}
+            />
+          )}
+        </MiniGameTutorialGate>
       </div>
     </div>
   );

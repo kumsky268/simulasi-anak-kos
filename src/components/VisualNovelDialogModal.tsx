@@ -23,6 +23,7 @@ import {
   getDialogueNode,
   getNpcById,
   hasIncludedElectricity,
+  isNaturalRainActive,
   PROGRESSION,
   resolveGenderText,
 } from '../game/state/GameStore';
@@ -354,6 +355,15 @@ export function VisualNovelDialogModal({
   const handleTalk = () => {
     if (!npc) return;
     const res = gameStore.talkToNpc(npc.id, lastTalkLine);
+    if (res.triggerNodeId) {
+      setShowGiftList(false);
+      window.dispatchEvent(
+        new CustomEvent('sak-open-dialogue-node', {
+          detail: { nodeId: res.triggerNodeId, npcId: npc.id },
+        })
+      );
+      return;
+    }
     setLastTalkLine(res.line);
     setFreeText(res.line);
     setFreeMood(res.expression);
@@ -455,7 +465,7 @@ export function VisualNovelDialogModal({
             <p className="text-[11px] font-bold text-[#6D4832]">Pilih hadiah dari tas:</p>
             {giftItems.length === 0 ? (
               <p className="text-xs text-[#7A543E]">
-                Tas hadiah kosong. Beli hadiah dulu di Toko Serba Ada atau HP.
+                Tas hadiah kosong. Beli hadiah dulu di Warung Madura atau HP.
               </p>
             ) : (
               giftItems.map((item) => (
@@ -748,6 +758,40 @@ export function VisualNovelDialogModal({
                       <GraduationCap className="w-4 h-4" />
                       Ikut Kelas {state.majorId === 'manajemen' ? 'S1 Manajemen' : 'S1 TI'} ({acad.shortLabel}
                       {acad.isUas ? ' · UAS!' : ''})
+                    </button>
+                  );
+                })()}
+
+                {npc?.id === 'kang_epat' && Boolean(state.storyFlags?.ojol_unlocked) && (() => {
+                  const check = gameStore.canStartOjolShift();
+                  const raining = isNaturalRainActive(state);
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!check.ok) {
+                          setFreeText(check.reason || 'Belum bisa narik sekarang.');
+                          setFreeMood('tired');
+                          return;
+                        }
+                        onClose();
+                        window.dispatchEvent(new CustomEvent('sak-start-ojol-shift'));
+                      }}
+                      className={`w-full min-h-[44px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-transform ${
+                        check.ok
+                          ? 'bg-[#1F8A4C] hover:bg-[#19743F] active:scale-[0.98] text-white shadow-sm'
+                          : 'bg-[#C9B8A3] text-[#6E5C4E]'
+                      }`}
+                    >
+                      <span>🛵</span>
+                      <span>
+                        Pinjam Motor (Narik Sanajek) · {check.remaining}/3
+                      </span>
+                      {raining && check.ok && (
+                        <span className="px-1.5 py-0.5 rounded-full bg-[#2E5E7E] text-[9.5px] font-extrabold">
+                          +30% Hujan
+                        </span>
+                      )}
                     </button>
                   );
                 })()}

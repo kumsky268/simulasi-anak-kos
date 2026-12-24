@@ -1,0 +1,159 @@
+{
+  "bubbles_apek": [
+    "Eh... bau apa nih ya?",
+    "Kayaknya ada yang lupa mandi deh...",
+    "Aroma perjuangan anak kos nih.",
+    "Hmm, rada apek nih udara.",
+    "Jangan lupa mandi ya habis ini..."
+  ],
+  "bubbles_bau": [
+    "Waduh, radius 2 meter zona merah!",
+    "Geser dikit ya... mataku perih nih.",
+    "Panggil damkar, ada bau darurat!",
+    "Astaga, ini lupa mandi berapa hari?!",
+    "Maaf ya, aku pindah ke ujung dulu!"
+  ],
+  "npc_reactions": {
+    "bu_retno": {
+      "apek": [
+        "Nak, kamu habis lari-lari atau lupa mandi pagi? Keringatnya nyengat banget.",
+        "Jangan lupa sempatin mandi ya, air kosan lagi lancar kok."
+      ],
+      "bau": [
+        "Ya ampun Nak... ini kamu habis nugas apa habis berendam di got belakang kos? Kamar mandi kosong tuh!",
+        "Ibu nggak tahan baunya, Nak. Mandi dulu sana, nanti baru ngobrol lagi sama Ibu."
+      ]
+    },
+    "bang_den": {
+      "apek": [
+        "Wuih, bau matahari nih. Habis muter-muter di luar ya?",
+        "Nanti sebelum jaga warkop, bilas badan dulu ya biar segar."
+      ],
+      "bau": [
+        "Waduh! Kopi hitamku aja kalah nyengat nih! Mandi dulu lah, nanti pelanggan warkop pada kabur.",
+        "Gila, gorenganku sampai minder sama aromamu. Sono ke kamar mandi kos dulu!"
+      ]
+    },
+    "pak_joko": {
+      "apek": [
+        "Lho, habis kena keringat ya? Makan dulu nggak apa-apa, tapi nanti mandi ya.",
+        "Lumayan apek nih... tapi sambal Bapak masih menang baunya, haha."
+      ],
+      "bau": [
+        "Aduh maaf ya, geser sedikit dari etalase dulu... takut lauknya ikutan pingsan.",
+        "Makanannya tetap enak kok, tapi aromamu bikin nafsu makan Bapak libur dulu."
+      ]
+    },
+    "rendi": {
+      "apek": [
+        "Eh, serius nih... habis olahraga atau belum kena air?",
+        "Parfum mana parfum? Udah mulai semerbak nih."
+      ],
+      "bau": [
+        "Serius deh, radius dua meter udah berasa zona berbahaya. Aku geser ya!",
+        "Gila, nyawa belum habis tapi bau udah masuk semester akhir nih. Mandi sana!"
+      ]
+    },
+    "lia": {
+      "apek": [
+        "Eh... di sini AC-nya mati apa emang agak gerah ya?",
+        "Kayaknya kamu butuh istirahat sama mandi air hangat deh."
+      ],
+      "bau": [
+        "Eh... aku tiba-tiba inget ada urusan mendesak di meja ujung. Nanti lagi ya!",
+        "Maaf banget, aku agak sensitif sama bau menyengat... mandi dulu gih."
+      ]
+    },
+    "jessyln": {
+      "apek": [
+        "Hmm, kayaknya habis sibuk banget ya hari ini? Sempatin segar-segar dulu yuk.",
+        "Agak apek sedikit nih, tapi masih aman kok... tipis banget."
+      ],
+      "bau": [
+        "Sumpah ini bukan aroma kopi di cafe kan? Kamu belum mandi ya? Aku pindah meja dulu deh.",
+        "Please deh, ke kosan mandi dulu... kasihan tanaman cafe-nya ikut layu."
+      ]
+    },
+    "gustavo": {
+      "apek": [
+        "Harum kerja keras nih... sedikit terlalu pekat, tapi oke lah.",
+        "Kayaknya habis begadang banget ya? Jangan lupa mandi."
+      ],
+      "bau": [
+        "Di sini ventilasinya rusak atau emang aromamu yang nggak ramah lingkungan?",
+        "Mundur dua langkah dulu ya. Mandi dulu baru kita lanjut ngobrol santai."
+      ]
+    },
+    "mas_dimas": {
+      "apek": [
+        "Saya tahu kuliah itu padat, tapi kebersihan diri tetap perlu dijaga ya.",
+        "Agak lelah kelihatannya. Habis kelas jangan lupa istirahat dan mandi."
+      ],
+      "bau": [
+        "Untuk kebaikan bersama di ruangan ini, saya sarankan kamu mandi dulu sebelum bimbingan.",
+        "Mohon maaf, konsentrasi saya agak terganggu... silakan rapikan diri dulu di kos ya."
+      ]
+    },
+    "karin": {
+      "apek": [
+        "Lembap sama keringat numpuk bisa bikin kulit iritasi lho, sempatin mandi ya.",
+        "Kalau habis kehujanan atau keringatan parah, langsung bilas biar nggak masuk angin."
+      ],
+      "bau": [
+        "Sebentar... dari sisi medis, ini sudah level darurat kebersihan. Mandi pakai sabun ya!",
+        "Aku kasih masker dulu nggak nih? Mending langsung balik ke kos buat mandi sekarang."
+      ]
+    },
+    "kang_igap": {
+      "apek": [
+        "Waduh, habis patroli mana nih sampai keringatan gitu?",
+        "Aman sih... cuma agak asem dikit aja pas lewat pos."
+      ],
+      "bau": [
+        "Woi, lewat pos jangan bawa kabut beracun gini! Balik kos dulu sana mandi!",
+        "Baru kali ini saya jaga gerbang sampai tahan napas. Mandi dulu ya!"
+      ]
+    },
+    "kang_epat": {
+      "apek": [
+        "Sibuk banget kayaknya nih, sampai lupa kena air?",
+        "Agak semerbak nih, buruan mandi mumpung belum terlalu malam."
+      ],
+      "bau": [
+        "Aduh, geser sedikit dong... ini bau legendaris banget nih!",
+        "Nggak kuat deh, mending aku menyingkir dulu sampai kamu selesai mandi."
+      ]
+    },
+    "tania": {
+      "apek": [
+        "Eh, habis buru-buru ya? Sedikit kecium nih bau keringatnya.",
+        "Jangan lupa mandi biar makin enak diajak ngobrol."
+      ],
+      "bau": [
+        "Waduh, maaf ya... aku agak pusing sama baunya. Mandi dulu sana!",
+        "Aku tunggu sampai kamu udah wangi lagi deh baru ngobrol."
+      ]
+    },
+    "default": {
+      "apek": [
+        "Hmm, agak apek dikit nih. Jangan lupa mandi ya.",
+        "Habis sibuk banget kayaknya? Sempatin bilas badan nanti."
+      ],
+      "bau": [
+        "Waduh, baunya nyengat banget! Aku geser dikit ya.",
+        "Maaf, mending mandi dulu deh baru kita ngobrol lagi!"
+      ]
+    }
+  },
+  "bathroom": {
+    "title": "Kamar Mandi Kos",
+    "subtitle": "Segarkan badan biar nggak disindir warga kos & kampus.",
+    "mandi_label": "Mandi Penuh (Sabunan)",
+    "mandi_detail": "Hygiene 100 • +5 Mood • 20 menit",
+    "mandi_toast": "Segar banget! Badan wangi lagi ✨",
+    "cuci_muka_label": "Cuci Muka Cepat",
+    "cuci_muka_detail": "+20 Hygiene (maks. 60) • 5 menit",
+    "cuci_muka_toast": "Lumayan segar dikit, nanti tetap sempatin mandi ya.",
+    "already_clean": "Badanmu masih segar kok, belum perlu mandi."
+  }
+}

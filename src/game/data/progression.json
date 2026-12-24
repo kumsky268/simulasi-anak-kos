@@ -107,6 +107,8 @@
       "price": 1500000,
       "description": "Laptop bekas layak pakai untuk membuka fitur nugas & skripsi langsung dari kamar kos.",
       "perks": ["Buka Tugas Mingguan & Skripsi di kamar kos", "Biaya Energi -16 per sesi", "Mood +2 saat belajar"],
+      "imageUrl": "/assets/interiors/upgrade_laptop_lv1.jpg",
+      "textureKey": "upgrade_laptop_lv1",
       "studyEnergyCost": 16,
       "studyMoodBonus": 2,
       "studyBonusPay": 0
@@ -307,6 +309,54 @@
       "price": 18000,
       "description": "Kopi susu dingin praktis penyelamat ngantuk di jam kerja.",
       "effects": { "energy": 36, "mood": 16, "hunger": 6 }
+    },
+    {
+      "id": "bahan_mie",
+      "name": "Mie Instan Mentah",
+      "category": "bahan",
+      "vendor": "toko",
+      "price": 4000,
+      "description": "Bahan dasar untuk memasak Mie Instan & Indomie Telur Kornet."
+    },
+    {
+      "id": "bahan_telur",
+      "name": "Telur Ayam",
+      "category": "bahan",
+      "vendor": "toko",
+      "price": 3500,
+      "description": "Bahan masak serbaguna untuk Nasi Telor Ceplok, Omelet & Kornet."
+    },
+    {
+      "id": "bahan_beras",
+      "name": "Beras Pulen (1 Porsi)",
+      "category": "bahan",
+      "vendor": "toko",
+      "price": 5000,
+      "description": "Bahan masak Nasi Telor Ceplok & Nasi Goreng Spesial."
+    },
+    {
+      "id": "bahan_kornet",
+      "name": "Kornet Sapi Mini",
+      "category": "bahan",
+      "vendor": "toko",
+      "price": 12000,
+      "description": "Topping gurih andalan untuk resep Indomie Telur Kornet."
+    },
+    {
+      "id": "bahan_sayur",
+      "name": "Sayur Segar Campur",
+      "category": "bahan",
+      "vendor": "toko",
+      "price": 6000,
+      "description": "Bahan sehat untuk memasak Omelet Sayur & Sup Hangat Jahe."
+    },
+    {
+      "id": "bahan_bumbu",
+      "name": "Bumbu Dapur Lengkap",
+      "category": "bahan",
+      "vendor": "toko",
+      "price": 4500,
+      "description": "Racikan bumbu & jahe untuk Nasi Goreng Spesial & Sup Hangat."
     },
     {
       "id": "kopi_sachet",

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Calendar,
   Clock,
+  Droplets,
   Hand,
   Laptop,
   Moon,
@@ -20,6 +21,12 @@ import { ActivityMiniGames, type MiniGameRequest } from './components/ActivityMi
 import { CgCutsceneViewer } from './components/CgCutsceneViewer';
 import { CharacterCreator } from './components/CharacterCreator';
 import { CreditsModal } from './components/CreditsModal';
+import { MosquitoMiniGame, type MosquitoResult } from './components/MosquitoMiniGame';
+import {
+  createRandomOjolOrder,
+  OjolMiniGame,
+  type OjolOrder,
+} from './components/OjolMiniGame';
 import { PauseMenuOverlay } from './components/PauseMenuOverlay';
 import { TitleMenuOverlay } from './components/TitleMenuOverlay';
 import { DailyChecklistWidget } from './components/DailyChecklistWidget';
@@ -47,7 +54,7 @@ import {
   getLabWhiteboardContent,
 } from './game/data/campusInterior';
 import { SaveManager, type ControlMode } from './utils/SaveManager';
-import { soundFX } from './game/audio/SoundFX';
+import { soundFX, type BgmDuckMode, type BgmMood } from './game/audio/SoundFX';
 import {
   ACADEMIC_CONFIG,
   formatClock,
@@ -59,6 +66,7 @@ import {
   getShopOpenStatus,
   hasFreeWifi,
   hasIncludedElectricity,
+  isNaturalRainActive,
   LOCATIONS,
   PROGRESSION,
   type MiniGamePerformance,
@@ -86,6 +94,15 @@ export default function App() {
     onComplete?: () => void;
   } | null>(null);
   const [endingPreviewId, setEndingPreviewId] = useState<string | null>(null);
+  const [showerOverlay, setShowerOverlay] = useState(false);
+  const [mosquitoGame, setMosquitoGame] = useState<{
+    targetCount: number;
+    debugOnly?: boolean;
+  } | null>(null);
+  const [ojolOrder, setOjolOrder] = useState<{ order: OjolOrder; debugOnly?: boolean } | null>(
+    null
+  );
+  const [sanajekTransition, setSanajekTransition] = useState<string | null>(null);
   const [activityBanner, setActivityBanner] = useState<{
     kind: 'sleep' | 'study';
     title: string;
@@ -117,7 +134,11 @@ export default function App() {
       (window as unknown as {
         playCutscene?: typeof playCutscene;
         sakDebug?: Record<string, unknown>;
+        __setHygiene?: (val: number) => void;
       }).playCutscene = playCutscene;
+      (window as unknown as {
+        __setHygiene?: (val: number) => void;
+      }).__setHygiene = (val: number) => gameStore.setHygieneForDebug(val);
       (window as unknown as {
         sakDebug?: Record<string, unknown>;
       }).sakDebug = {
@@ -141,6 +162,15 @@ export default function App() {
         triggerEndingPreview: (endingId?: string) => {
           setEndingPreviewId(endingId || gameStore.computeEndingId());
         },
+        triggerRendiMieNight: () => gameStore.debugTriggerRendiMieNight(),
+        testRecipeGift: (npcId: string) => gameStore.debugTestRecipeGift(npcId),
+        triggerMosquitoGame: (count = 3) =>
+          setMosquitoGame({ targetCount: Math.max(1, Math.min(5, count)), debugOnly: true }),
+        testOjolUnlock: () => gameStore.debugTestOjolUnlock(),
+        triggerOjolGame: (isRaining = false) =>
+          setOjolOrder({ order: createRandomOjolOrder(Boolean(isRaining)), debugOnly: true }),
+        setBgmMood: (mood: BgmMood) => soundFX.setBgmMood(mood),
+        setBgmDuck: (mode: BgmDuckMode) => soundFX.setBgmDuck(mode),
       };
     }
 
@@ -156,15 +186,45 @@ export default function App() {
         setActiveModal({ type: 'dialogue_node', nodeId: 'thesis_cg4b_monologue' });
       });
     };
+    const onOpenDialogueNode = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ nodeId?: string; npcId?: string }>).detail;
+      if (!detail?.nodeId) return;
+      setActiveModal({
+        type: 'dialogue_node',
+        nodeId: detail.nodeId,
+        npcId: detail.npcId,
+      });
+    };
     const onStoryActionCurfew = (ev: Event) => {
       const detail = (ev as CustomEvent<{ action?: string }>).detail;
       if (detail?.action === 'campus_curfew_exit') {
         gameStore.travelTo('area_kampus', { x: 356, y: 398 });
+      } else if (detail?.action === 'complete_rendi_mie_night') {
+        gameStore.completeRendiMieNight();
+        window.dispatchEvent(
+          new CustomEvent('sak-story-action', { detail: { action: 'rendi_day1_night_leave' } })
+        );
+      } else if (detail?.action === 'unlock_ojol_kang_epat') {
+        gameStore.completeOjolUnlock();
+      } else if (detail?.action && detail.action.startsWith('unlock_recipe_')) {
+        const npcId = detail.action.replace('unlock_recipe_', '');
+        gameStore.completeRecipeGift(npcId);
       }
+    };
+    const onStartOjolShift = () => {
+      const check = gameStore.canStartOjolShift();
+      if (!check.ok) {
+        gameStore.notify(check.reason || 'Belum bisa narik sekarang.', 'warning');
+        return;
+      }
+      soundFX.playOjolOrderBell();
+      setOjolOrder({ order: createRandomOjolOrder(isNaturalRainActive(gameStore.state)) });
     };
     window.addEventListener('sak-campus-curfew-22', onCampusCurfew22);
     window.addEventListener('sak-trigger-thesis-cg4b', onTriggerThesisCg4b);
     window.addEventListener('sak-story-action', onStoryActionCurfew);
+    window.addEventListener('sak-open-dialogue-node', onOpenDialogueNode);
+    window.addEventListener('sak-start-ojol-shift', onStartOjolShift);
 
     const onDebugCutsceneKey = (e: KeyboardEvent) => {
       if (!e.altKey || e.ctrlKey || e.metaKey) return;
@@ -194,6 +254,8 @@ export default function App() {
       window.removeEventListener('sak-campus-curfew-22', onCampusCurfew22);
       window.removeEventListener('sak-trigger-thesis-cg4b', onTriggerThesisCg4b);
       window.removeEventListener('sak-story-action', onStoryActionCurfew);
+      window.removeEventListener('sak-open-dialogue-node', onOpenDialogueNode);
+      window.removeEventListener('sak-start-ojol-shift', onStartOjolShift);
     };
   }, []);
 
@@ -214,11 +276,41 @@ export default function App() {
     !state.hasCompletedPhoneTutorial &&
     !activeCutscene;
 
+  // Dynamic 4-mood BGM sync ('title' | 'day' | 'night' | 'minigame')
+  useEffect(() => {
+    const isAnyActiveMiniGame = Boolean(miniGame) || Boolean(ojolOrder);
+    const targetMood: BgmMood =
+      screenMode === 'title' || screenMode === 'create'
+        ? 'title'
+        : isAnyActiveMiniGame
+          ? 'minigame'
+          : state.hour >= 5 && state.hour < 17
+            ? 'day'
+            : 'night';
+    soundFX.setBgmMood(targetMood);
+  }, [screenMode, miniGame, ojolOrder, state.hour]);
+
+  // Smooth BGM auto-ducking ('silent' for Mosquito buzz, 'ducked' for VN dialogue/CG, 'normal' otherwise)
+  useEffect(() => {
+    const isDialogOpen =
+      activeModal?.type === 'npc' || activeModal?.type === 'dialogue_node';
+    const duckMode: BgmDuckMode = mosquitoGame
+      ? 'silent'
+      : isDialogOpen || Boolean(activeCutscene)
+        ? 'ducked'
+        : 'normal';
+    soundFX.setBgmDuck(duckMode);
+  }, [mosquitoGame, activeModal, activeCutscene]);
+
   const isWorldTimePaused =
     screenMode !== 'play' ||
     isPaused ||
     storyBusy ||
     Boolean(activeCutscene) ||
+    Boolean(mosquitoGame) ||
+    Boolean(ojolOrder) ||
+    Boolean(sanajekTransition) ||
+    showerOverlay ||
     phoneTutorialActive ||
     !state.started ||
     decorMode ||
@@ -350,7 +442,7 @@ export default function App() {
   // Safe Android/Capacitor hardware Back button handler (never force-closes mandatory cutscene or phone tutorial)
   useEffect(() => {
     const onAndroidBack = () => {
-      if (activeCutscene || storyBusy) return;
+      if (activeCutscene || storyBusy || mosquitoGame || ojolOrder || sanajekTransition || showerOverlay) return;
       if (creditsOpen) {
         setCreditsOpen(false);
         return;
@@ -393,7 +485,7 @@ export default function App() {
     };
     window.addEventListener('sak-android-back', onAndroidBack);
     return () => window.removeEventListener('sak-android-back', onAndroidBack);
-  }, [activeCutscene, storyBusy, creditsOpen, phoneTutorialActive, miniGame, phoneOpen, wardrobeOpen, activeModal, screenMode, isPaused]);
+  }, [activeCutscene, storyBusy, mosquitoGame, ojolOrder, sanajekTransition, showerOverlay, creditsOpen, phoneTutorialActive, miniGame, phoneOpen, wardrobeOpen, activeModal, screenMode, isPaused]);
 
   // Auto-advancing in-game clock (+1 in-game minute every 750ms = 45s per in-game hour)
   // with gradual Energy, Hunger & Mood decay while exploring; pauses cleanly in menus/mini-games
@@ -405,6 +497,61 @@ export default function App() {
     }, 750);
     return () => window.clearInterval(timer);
   }, [isWorldTimePaused]);
+
+  // Auto-trigger scripted scene: Day 1+ Night (19:00–23:59) inside Kos Bu Retno -> Rendi visits & gifts Mie Instan recipe
+  useEffect(() => {
+    if (
+      screenMode !== 'play' ||
+      !state.started ||
+      isPaused ||
+      storyBusy ||
+      phoneTutorialActive ||
+      phoneOpen ||
+      wardrobeOpen ||
+      activeModal ||
+      miniGame ||
+      activeCutscene ||
+      activityBanner ||
+      mosquitoGame ||
+      showerOverlay ||
+      showingKosEvent
+    ) {
+      return;
+    }
+    const inKosTier1 =
+      state.location === 'kos_tier1_common' || state.location === 'kos_tier1';
+    const isNightWindow = state.hour >= 19 && state.hour <= 23;
+    const alreadyDone = Boolean(state.storyFlags?.rendi_mie_night_done);
+    const hasMieRecipe = (state.unlockedRecipes || []).includes('mie_instan');
+    if (state.totalDaysPlayed >= 1 && inKosTier1 && isNightWindow && !alreadyDone && !hasMieRecipe) {
+      const timer = window.setTimeout(() => {
+        window.dispatchEvent(
+          new CustomEvent('sak-story-action', { detail: { action: 'rendi_day1_night_mie' } })
+        );
+      }, 650);
+      return () => window.clearTimeout(timer);
+    }
+  }, [
+    screenMode,
+    state.started,
+    state.totalDaysPlayed,
+    state.location,
+    state.hour,
+    state.storyFlags,
+    state.unlockedRecipes,
+    isPaused,
+    storyBusy,
+    phoneTutorialActive,
+    phoneOpen,
+    wardrobeOpen,
+    activeModal,
+    miniGame,
+    activeCutscene,
+    activityBanner,
+    mosquitoGame,
+    showerOverlay,
+    showingKosEvent,
+  ]);
 
   // Subtle meteran listrik beep every 12s when electricityToken <= 20 inside kos_tier1 / kos_tier2
   const inMeteredKosRoom =
@@ -540,6 +687,48 @@ export default function App() {
     [miniGame]
   );
 
+  const runActualSleep = useCallback((mosquitoOutcome?: MosquitoResult) => {
+    const bedCfg = gameStore.getActiveBedUpgrade();
+    const wakeInfo = gameStore.getSleepWakeTime();
+    setActivityBanner({
+      kind: 'sleep',
+      title: `Tidur di ${bedCfg.name}...`,
+      subtitle: wakeInfo.isLate
+        ? `Begadang lewat 23:00 — bangun pukul ${wakeInfo.label}`
+        : `Memulihkan energi sampai pagi pukul ${wakeInfo.label}`,
+    });
+    if (bridgeRef.current) {
+      bridgeRef.current.playSleepAnimation(
+        () => {
+          const res = gameStore.sleepInKos();
+          if (mosquitoOutcome) {
+            gameStore.applyMosquitoSleepOutcome(mosquitoOutcome);
+          }
+          setActivityBanner({
+            kind: 'sleep',
+            title: res.powerOut
+              ? 'Tidur Gerah (Listrik Habis)'
+              : res.wokeUpLate
+                ? `Kesiangan (${res.wakeLabel})!`
+                : 'Selamat Pagi!',
+            subtitle: res.powerOut
+              ? `Tidur gerah tanpa kipas/AC karena token habis. Energi ${res.energyRestored} · Mood +${res.moodGained}`
+              : `Energi pulih ke ${res.energyRestored} · Mood +${res.moodGained}`,
+          });
+        },
+        () => {
+          setActivityBanner(null);
+        }
+      );
+    } else {
+      gameStore.sleepInKos();
+      if (mosquitoOutcome) {
+        gameStore.applyMosquitoSleepOutcome(mosquitoOutcome);
+      }
+      setActivityBanner(null);
+    }
+  }, []);
+
   const handleActionPress = useCallback(() => {
     if (!activeInteraction || miniGame) return;
     soundFX.tap();
@@ -624,40 +813,18 @@ export default function App() {
     if (activeInteraction.kind === 'furniture') {
       switch (activeInteraction.action) {
         case 'sleep': {
-          if (activityBanner) return;
-          const bedCfg = gameStore.getActiveBedUpgrade();
-          const wakeInfo = gameStore.getSleepWakeTime();
-          setActivityBanner({
-            kind: 'sleep',
-            title: `Tidur di ${bedCfg.name}...`,
-            subtitle: wakeInfo.isLate
-              ? `Begadang lewat 23:00 — bangun pukul ${wakeInfo.label}`
-              : `Memulihkan energi sampai pagi pukul ${wakeInfo.label}`,
-          });
-          if (bridgeRef.current) {
-            bridgeRef.current.playSleepAnimation(
-              () => {
-                const res = gameStore.sleepInKos();
-                setActivityBanner({
-                  kind: 'sleep',
-                  title: res.powerOut
-                    ? 'Tidur Gerah (Listrik Habis)'
-                    : res.wokeUpLate
-                      ? `Kesiangan (${res.wakeLabel})!`
-                      : 'Selamat Pagi!',
-                  subtitle: res.powerOut
-                    ? `Tidur gerah tanpa kipas/AC karena token habis. Energi ${res.energyRestored} · Mood +${res.moodGained}`
-                    : `Energi pulih ke ${res.energyRestored} · Mood +${res.moodGained}`,
-                });
-              },
-              () => {
-                setActivityBanner(null);
-              }
-            );
-          } else {
-            gameStore.sleepInKos();
-            setActivityBanner(null);
+          if (activityBanner || mosquitoGame) return;
+          const canTriggerMosquito =
+            !state.pendingStoryEventId && !showingKosEvent && !storyBusy;
+          if (canTriggerMosquito) {
+            const tier = state.kosTier;
+            const chance = tier === 1 ? 0.45 : tier === 2 ? 0.15 : 0;
+            if (chance > 0 && Math.random() < chance) {
+              setMosquitoGame({ targetCount: tier === 1 ? 3 : 2 });
+              break;
+            }
           }
+          runActualSleep();
           break;
         }
         case 'wardrobe':
@@ -720,6 +887,15 @@ export default function App() {
           break;
         case 'klinik_24_jam':
           setActiveModal({ type: 'klinik_24_jam' });
+          break;
+        case 'bathroom':
+          setActiveModal({ type: 'bathroom' });
+          break;
+        case 'fridge':
+          setActiveModal({ type: 'fridge' });
+          break;
+        case 'stove':
+          setActiveModal({ type: 'stove' });
           break;
         case 'sit':
           if (activeInteraction.label === 'Berdiri') {
@@ -823,21 +999,28 @@ export default function App() {
     value,
     icon,
     color,
+    pulse,
+    overrideBarColor,
   }: {
     label: string;
     value: number;
     icon: React.ReactNode;
     color: string;
+    pulse?: boolean;
+    overrideBarColor?: boolean;
   }) => (
     <div
-      className="flex items-center gap-1 text-[10px] font-bold text-[#FFF7E8]"
+      className={`flex items-center gap-1 text-[10px] font-bold text-[#FFF7E8] ${pulse ? 'animate-pulse' : ''}`}
       title={`${label}: ${value}/100`}
     >
       <span className="shrink-0">{icon}</span>
-      <div className="w-9 h-1.5 rounded-full bg-[#2B1B13]/85 overflow-hidden">
+      <div className="w-7 sm:w-8 h-1.5 rounded-full bg-[#2B1B13]/85 overflow-hidden">
         <div
           className="h-full rounded-full transition-all duration-300"
-          style={{ width: `${value}%`, backgroundColor: value < 25 ? '#E05A47' : color }}
+          style={{
+            width: `${value}%`,
+            backgroundColor: overrideBarColor ? color : value < 25 ? '#E05A47' : color,
+          }}
         />
       </div>
       <span className="tabular-nums text-[9.5px] text-[#F2DEC2]">{value}</span>
@@ -1174,9 +1357,9 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Strip 2: Slim inline Energi/Lapar/Mood + Period Badge */}
+                {/* Strip 2: Slim inline Energi/Lapar/Mood/Hygiene + Period Badge */}
                 <div className="flex items-center justify-between gap-1.5 px-0.5">
-                  <div className="pointer-events-auto flex items-center gap-2 px-2 py-1 rounded-lg bg-[#4A3123]/82 border border-[#C9A77F]/45 backdrop-blur-xs shadow-sm">
+                  <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2 px-2 py-1 rounded-lg bg-[#4A3123]/82 border border-[#C9A77F]/45 backdrop-blur-xs shadow-sm">
                     <MiniStat
                       label="Energi"
                       value={state.energy}
@@ -1195,6 +1378,32 @@ export default function App() {
                       color="#8EC76E"
                       icon={<Smile className="w-3 h-3 text-[#FAD16B]" />}
                     />
+                    {(() => {
+                      const hy = typeof state.hygiene === 'number' ? state.hygiene : 100;
+                      const hyColor =
+                        hy >= 75
+                          ? '#38BDF8'
+                          : hy >= 40
+                            ? '#8EC76E'
+                            : hy >= 15
+                              ? '#F59E0B'
+                              : '#E05A47';
+                      return (
+                        <MiniStat
+                          label="Kebersihan"
+                          value={hy}
+                          color={hyColor}
+                          overrideBarColor
+                          pulse={hy < 15}
+                          icon={
+                            <Droplets
+                              className="w-3 h-3"
+                              style={{ color: hyColor }}
+                            />
+                          }
+                        />
+                      );
+                    })()}
                   </div>
 
                   {(() => {
@@ -1511,6 +1720,17 @@ export default function App() {
                 onStartClassMiniGame={startClassMiniGame}
                 onStartJobMiniGame={startJobMiniGame}
                 onRunRemoteJob={(jobId) => startJobMiniGame(jobId)}
+                onTakeFullShower={() => {
+                  setActiveModal(null);
+                  setShowerOverlay(true);
+                  soundFX.playShowerWater(1500);
+                  window.setTimeout(() => {
+                    gameStore.takeFullShower();
+                  }, 650);
+                  window.setTimeout(() => {
+                    setShowerOverlay(false);
+                  }, 1450);
+                }}
                 onStartLabStudy={() => {
                   if (activityBanner || miniGame) return;
                   const canStudy = gameStore.canStudyAtDesk();
@@ -1549,6 +1769,19 @@ export default function App() {
                   } else {
                     gameStore.onPhoneClosed();
                   }
+                }}
+                onBookSanajek={(destId, destName) => {
+                  if (activeCutscene || miniGame || storyBusy || ojolOrder) {
+                    gameStore.notify('Selesaikan aktivitas saat ini dulu sebelum pesan Sanajek.', 'warning');
+                    return;
+                  }
+                  setPhoneOpen(false);
+                  setSanajekTransition(destName);
+                  window.setTimeout(() => {
+                    const res = gameStore.bookSanajekRide(destId);
+                    if (!res.ok) gameStore.notify(res.message, 'warning');
+                    window.setTimeout(() => setSanajekTransition(null), 260);
+                  }, 380);
                 }}
               />
 
@@ -1727,6 +1960,63 @@ export default function App() {
 
           {/* Non-paywall Credits & Special Thanks Modal */}
           <CreditsModal open={creditsOpen} onClose={() => setCreditsOpen(false)} />
+
+          {/* Brief Shower Fade Transition Overlay */}
+          {showerOverlay && (
+            <div
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => e.stopPropagation()}
+              className="absolute inset-0 z-[70] bg-[#16100C]/88 backdrop-blur-xs flex flex-col items-center justify-center gap-2.5 text-[#FFF8EC] transition-opacity duration-300 select-none"
+            >
+              <Droplets className="w-9 h-9 text-[#7DD3FC] animate-bounce" />
+              <p className="font-display font-bold text-lg tracking-wide">Sedang mandi...</p>
+              <p className="text-xs text-[#E5D3BC]">Menyegarkan badan &amp; ganti baju bersih</p>
+            </div>
+          )}
+
+          {/* Tepuk Nyamuk Kosan Mini-Game Overlay before sleep */}
+          {mosquitoGame && (
+            <MosquitoMiniGame
+              targetCount={mosquitoGame.targetCount}
+              onFinish={(outcome) => {
+                const isDebugOnly = Boolean(mosquitoGame.debugOnly);
+                setMosquitoGame(null);
+                if (isDebugOnly) {
+                  gameStore.applyMosquitoSleepOutcome(outcome);
+                } else {
+                  runActualSleep(outcome);
+                }
+              }}
+            />
+          )}
+
+          {/* Sanajek Narik Ojol 3-Lane Mini-Game */}
+          {ojolOrder && (
+            <OjolMiniGame
+              order={ojolOrder.order}
+              onCancel={() => setOjolOrder(null)}
+              onFinish={(result) => {
+                const current = ojolOrder;
+                setOjolOrder(null);
+                gameStore.completeOjolShift(current.order, result);
+              }}
+            />
+          )}
+
+          {/* Sanajek Fast Travel Fade Overlay */}
+          {sanajekTransition && (
+            <div
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => e.stopPropagation()}
+              className="absolute inset-0 z-[72] bg-[#0F2418]/90 backdrop-blur-xs flex flex-col items-center justify-center gap-2 text-white select-none"
+            >
+              <span className="text-4xl animate-bounce">🛵</span>
+              <p className="font-display font-bold text-base tracking-wide">
+                Menuju {sanajekTransition} naik Sanajek...
+              </p>
+              <p className="text-[11px] text-[#C8F0D8]">+5 menit • Hemat energi di jalan</p>
+            </div>
+          )}
         </main>
       </div>
     </div>

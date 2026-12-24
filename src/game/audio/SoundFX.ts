@@ -1,30 +1,157 @@
 const BGM_STORAGE_KEY = 'sak_bgm_enabled';
 const LEGACY_BGM_STORAGE_KEY = 'simulasi_anak_kos_bgm_on';
 
-// Warm cozy lofi/acoustic chord progression (Cmaj7 -> Am7 -> Fmaj7 -> G6) in Hz
-const BGM_CHORDS: number[][] = [
-  [261.63, 329.63, 392.0, 493.88], // Cmaj7
-  [220.0, 261.63, 329.63, 392.0], // Am7
-  [174.61, 220.0, 261.63, 329.63], // Fmaj7
-  [196.0, 246.94, 293.66, 329.63], // G6
-];
+export type BgmMood = 'title' | 'day' | 'night' | 'minigame';
+export type BgmDuckMode = 'normal' | 'ducked' | 'silent';
 
-const BGM_MELODY_NOTES: number[] = [
-  523.25, 659.25, 587.33, 493.88,
-  523.25, 440.0, 392.0, 440.0,
-  523.25, 659.25, 783.99, 659.25,
-  587.33, 523.25, 493.88, 392.0,
-];
+interface BgmMoodConfig {
+  bpm: number;
+  filterHz: number;
+  chords: number[][]; // 8-bar progression in Hz
+  bass: number[]; // root per bar in Hz
+  melodyA: (number | null)[]; // 16 eighth-note slots (2 bars cycle)
+  melodyB: (number | null)[];
+  kickSteps: number[]; // 0..7 eighth-note slots per bar
+  hatSteps: number[];
+  rimSteps: number[];
+  chordGain: number;
+  bassGain: number;
+  leadGain: number;
+  drumGain: number;
+  vinyl: boolean;
+}
+
+const BGM_MOODS: Record<BgmMood, BgmMoodConfig> = {
+  // Title: warm hopeful Rhodes & soft bass, no heavy drums
+  title: {
+    bpm: 84,
+    filterHz: 1500,
+    chords: [
+      [261.63, 329.63, 392.0, 493.88], // Cmaj7
+      [220.0, 261.63, 329.63, 392.0], // Am7
+      [174.61, 220.0, 261.63, 329.63], // Fmaj7
+      [196.0, 246.94, 293.66, 392.0], // Gadd9
+      [261.63, 329.63, 392.0, 587.33], // Cadd9
+      [293.66, 349.23, 440.0, 523.25], // Dm7
+      [174.61, 220.0, 261.63, 329.63], // Fmaj7
+      [196.0, 246.94, 329.63, 392.0], // G6
+    ],
+    bass: [130.81, 110.0, 87.31, 98.0, 130.81, 146.83, 87.31, 98.0],
+    melodyA: [523.25, null, 659.25, null, 587.33, null, null, 493.88, 523.25, null, 440.0, null, 392.0, null, null, null],
+    melodyB: [659.25, null, 783.99, null, 659.25, null, 587.33, null, 523.25, null, 493.88, null, 440.0, null, 392.0, null],
+    kickSteps: [0],
+    hatSteps: [],
+    rimSteps: [],
+    chordGain: 0.022,
+    bassGain: 0.036,
+    leadGain: 0.024,
+    drumGain: 0.025,
+    vinyl: false,
+  },
+  // Day: cozy indie morning-afternoon lo-fi groove
+  day: {
+    bpm: 92,
+    filterHz: 1900,
+    chords: [
+      [261.63, 329.63, 392.0, 493.88], // Cmaj7
+      [293.66, 349.23, 440.0, 523.25], // Dm7
+      [246.94, 293.66, 392.0, 493.88], // G/B
+      [220.0, 261.63, 329.63, 392.0], // Am7
+      [174.61, 220.0, 261.63, 329.63], // Fmaj7
+      [220.0, 261.63, 329.63, 493.88], // Am9
+      [293.66, 349.23, 440.0, 523.25], // Dm7
+      [196.0, 246.94, 293.66, 349.23], // G7
+    ],
+    bass: [130.81, 146.83, 123.47, 110.0, 87.31, 110.0, 146.83, 98.0],
+    melodyA: [659.25, null, 587.33, 523.25, null, 659.25, 783.99, null, 659.25, null, 523.25, null, 587.33, null, null, 493.88],
+    melodyB: [523.25, null, 659.25, null, 783.99, 659.25, 587.33, null, 440.0, null, 523.25, null, 493.88, 440.0, 392.0, null],
+    kickSteps: [0, 5],
+    hatSteps: [0, 2, 4, 6, 7],
+    rimSteps: [2, 6],
+    chordGain: 0.02,
+    bassGain: 0.038,
+    leadGain: 0.022,
+    drumGain: 0.042,
+    vinyl: false,
+  },
+  // Night: mellow sleepy lo-fi with subtle vinyl crackle
+  night: {
+    bpm: 74,
+    filterHz: 1150,
+    chords: [
+      [220.0, 261.63, 329.63, 392.0], // Am7
+      [174.61, 220.0, 261.63, 329.63], // Fmaj7
+      [261.63, 329.63, 392.0, 493.88], // Cmaj7
+      [196.0, 246.94, 293.66, 392.0], // G6
+      [220.0, 261.63, 329.63, 493.88], // Am9
+      [293.66, 349.23, 440.0, 523.25], // Dm7
+      [164.81, 196.0, 246.94, 293.66], // Em7
+      [174.61, 220.0, 261.63, 329.63], // Fmaj7
+    ],
+    bass: [110.0, 87.31, 130.81, 98.0, 110.0, 146.83, 82.41, 87.31],
+    melodyA: [392.0, null, null, null, 440.0, null, 523.25, null, null, null, 493.88, null, 392.0, null, null, null],
+    melodyB: [523.25, null, null, 440.0, 392.0, null, null, null, 329.63, null, null, 392.0, 329.63, null, null, null],
+    kickSteps: [0],
+    hatSteps: [4],
+    rimSteps: [6],
+    chordGain: 0.022,
+    bassGain: 0.036,
+    leadGain: 0.017,
+    drumGain: 0.02,
+    vinyl: true,
+  },
+  // Minigame: upbeat bouncy lo-fi groove
+  minigame: {
+    bpm: 112,
+    filterHz: 1950,
+    chords: [
+      [261.63, 329.63, 392.0, 493.88], // Cmaj7
+      [196.0, 246.94, 293.66, 392.0], // G6
+      [220.0, 261.63, 329.63, 392.0], // Am7
+      [174.61, 220.0, 261.63, 329.63], // Fmaj7
+      [293.66, 349.23, 440.0, 523.25], // Dm7
+      [196.0, 246.94, 293.66, 349.23], // G7
+      [261.63, 329.63, 392.0, 587.33], // Cadd9
+      [196.0, 246.94, 293.66, 392.0], // G6
+    ],
+    bass: [130.81, 98.0, 110.0, 87.31, 146.83, 98.0, 130.81, 98.0],
+    melodyA: [523.25, 659.25, 783.99, null, 659.25, null, 587.33, 523.25, 659.25, null, 783.99, null, 880.0, 783.99, 659.25, null],
+    melodyB: [783.99, null, 659.25, 587.33, 523.25, null, 659.25, null, 587.33, 659.25, 783.99, null, 659.25, 523.25, 587.33, null],
+    kickSteps: [0, 3, 4],
+    hatSteps: [0, 1, 2, 3, 4, 5, 6, 7],
+    rimSteps: [2, 6],
+    chordGain: 0.017,
+    bassGain: 0.04,
+    leadGain: 0.025,
+    drumGain: 0.052,
+    vinyl: false,
+  },
+};
 
 class CozySoundFX {
   private ctx: AudioContext | null = null;
   private _muted = false;
   private bgmEnabled = true;
-  private bgmTimer: number | null = null;
+  private bgmMood: BgmMood = 'title';
+  private bgmDuckMode: BgmDuckMode = 'normal';
+  private bgmSchedulerTimer: number | null = null;
+  private bgmFadeTimer: number | null = null;
+  private bgmNextNoteTime = 0;
   private bgmStep = 0;
   private bgmAudioEl: HTMLAudioElement | null = null;
   private externalBgmUrl: string | null = null;
   private listenersBound = false;
+
+  // Dedicated BGM audio bus nodes
+  private bgmMasterGain: GainNode | null = null;
+  private bgmDuckGain: GainNode | null = null;
+  private bgmFilter: BiquadFilterNode | null = null;
+  private bgmDelay: DelayNode | null = null;
+  private bgmDelayFb: GainNode | null = null;
+  private bgmDelayWet: GainNode | null = null;
+  private bgmNoiseBuffer: AudioBuffer | null = null;
+  private vinylSource: AudioBufferSourceNode | null = null;
+  private vinylGain: GainNode | null = null;
 
   // Lightweight Web Audio rain ambience (outdoor crisp vs indoor muffled)
   private rainBuffer: AudioBuffer | null = null;
@@ -289,6 +416,327 @@ class CozySoundFX {
     }
   }
 
+  private ensureBgmBus(ctx: AudioContext): BiquadFilterNode | null {
+    if (this.bgmFilter && this.bgmMasterGain && this.bgmDuckGain) {
+      return this.bgmFilter;
+    }
+    try {
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = BGM_MOODS[this.bgmMood].filterHz;
+      filter.Q.value = 0.65;
+
+      const duckGain = ctx.createGain();
+      duckGain.gain.value = this.getDuckTarget(this.bgmDuckMode);
+
+      const masterGain = ctx.createGain();
+      masterGain.gain.value = 1.0;
+
+      // Subtle delay send for warm room depth
+      const delay = ctx.createDelay(1.0);
+      delay.delayTime.value = 0.28;
+      const delayFb = ctx.createGain();
+      delayFb.gain.value = 0.22;
+      const delayWet = ctx.createGain();
+      delayWet.gain.value = 0.12;
+
+      filter.connect(duckGain);
+      filter.connect(delay);
+      delay.connect(delayFb);
+      delayFb.connect(delay);
+      delay.connect(delayWet);
+      delayWet.connect(duckGain);
+
+      duckGain.connect(masterGain);
+      masterGain.connect(ctx.destination);
+
+      this.bgmFilter = filter;
+      this.bgmDuckGain = duckGain;
+      this.bgmMasterGain = masterGain;
+      this.bgmDelay = delay;
+      this.bgmDelayFb = delayFb;
+      this.bgmDelayWet = delayWet;
+      return filter;
+    } catch {
+      return null;
+    }
+  }
+
+  private ensureNoiseBuffer(ctx: AudioContext): AudioBuffer {
+    if (this.bgmNoiseBuffer && this.bgmNoiseBuffer.sampleRate === ctx.sampleRate) {
+      return this.bgmNoiseBuffer;
+    }
+    const len = Math.floor(ctx.sampleRate * 1.2);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    this.bgmNoiseBuffer = buf;
+    return buf;
+  }
+
+  private getDuckTarget(mode: BgmDuckMode): number {
+    if (mode === 'silent') return 0.04;
+    if (mode === 'ducked') return 0.38;
+    return 1.0;
+  }
+
+  public getBgmMood(): BgmMood {
+    return this.bgmMood;
+  }
+
+  public setBgmDuck(mode: BgmDuckMode) {
+    this.bgmDuckMode = mode;
+    if (!this.ctx || !this.bgmDuckGain) return;
+    try {
+      const now = this.ctx.currentTime;
+      const target = this.getDuckTarget(mode);
+      this.bgmDuckGain.gain.cancelScheduledValues(now);
+      this.bgmDuckGain.gain.setTargetAtTime(target, now, 0.12);
+    } catch {
+      // Ignore
+    }
+    if (this.bgmAudioEl) {
+      this.bgmAudioEl.volume = 0.25 * this.getDuckTarget(mode);
+    }
+  }
+
+  public setBgmMood(mood: BgmMood) {
+    if (mood === this.bgmMood) return;
+    this.bgmMood = mood;
+
+    if (this.bgmFadeTimer !== null && typeof window !== 'undefined') {
+      window.clearTimeout(this.bgmFadeTimer);
+      this.bgmFadeTimer = null;
+    }
+
+    const ctx = this.ctx;
+    if (!ctx || !this.bgmMasterGain || !this.bgmFilter || !this.bgmEnabled) {
+      this.bgmStep = 0;
+      return;
+    }
+
+    // Smooth crossfade out -> swap pattern/filter/vinyl -> fade back in
+    try {
+      const now = ctx.currentTime;
+      this.bgmMasterGain.gain.cancelScheduledValues(now);
+      this.bgmMasterGain.gain.setValueAtTime(this.bgmMasterGain.gain.value, now);
+      this.bgmMasterGain.gain.linearRampToValueAtTime(0.0001, now + 0.32);
+    } catch {
+      // Ignore
+    }
+
+    this.bgmFadeTimer = window.setTimeout(() => {
+      this.bgmFadeTimer = null;
+      this.bgmStep = 0;
+      this.bgmNextNoteTime = (this.ctx?.currentTime || 0) + 0.05;
+      if (this.ctx && this.bgmFilter) {
+        const now = this.ctx.currentTime;
+        this.bgmFilter.frequency.cancelScheduledValues(now);
+        this.bgmFilter.frequency.setTargetAtTime(BGM_MOODS[this.bgmMood].filterHz, now, 0.22);
+      }
+      this.syncVinylCrackle();
+      if (this.ctx && this.bgmMasterGain && this.bgmEnabled) {
+        const now = this.ctx.currentTime;
+        this.bgmMasterGain.gain.cancelScheduledValues(now);
+        this.bgmMasterGain.gain.setValueAtTime(0.0001, now);
+        this.bgmMasterGain.gain.linearRampToValueAtTime(1.0, now + 0.45);
+      }
+    }, 340);
+  }
+
+  private syncVinylCrackle() {
+    const wantVinyl =
+      this.bgmEnabled &&
+      BGM_MOODS[this.bgmMood].vinyl &&
+      typeof document !== 'undefined' &&
+      !document.hidden;
+    if (!wantVinyl) {
+      this.stopVinylCrackle();
+      return;
+    }
+    const ctx = this.ensureAudioContext(true);
+    if (!ctx || ctx.state !== 'running') return;
+    if (this.vinylSource) return;
+    const bus = this.ensureBgmBus(ctx);
+    if (!bus) return;
+    try {
+      const len = Math.floor(ctx.sampleRate * 2.5);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        // Ultra-sparse delicate vinyl ticks + soft floor
+        const r = Math.random();
+        data[i] = r < 0.0012 ? (Math.random() * 2 - 1) * 0.55 : (Math.random() * 2 - 1) * 0.018;
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 1800;
+
+      const g = ctx.createGain();
+      g.gain.value = 0.032;
+
+      src.connect(hp);
+      hp.connect(g);
+      g.connect(this.bgmMasterGain || ctx.destination);
+      src.start();
+      this.vinylSource = src;
+      this.vinylGain = g;
+    } catch {
+      this.stopVinylCrackle();
+    }
+  }
+
+  private stopVinylCrackle() {
+    if (this.vinylSource) {
+      try {
+        this.vinylSource.stop();
+        this.vinylSource.disconnect();
+      } catch {
+        // Ignore
+      }
+      this.vinylSource = null;
+    }
+    if (this.vinylGain) {
+      try {
+        this.vinylGain.disconnect();
+      } catch {
+        // Ignore
+      }
+      this.vinylGain = null;
+    }
+  }
+
+  private scheduleBgmStep(ctx: AudioContext, dest: AudioNode, time: number, step: number) {
+    const cfg = BGM_MOODS[this.bgmMood];
+    const eighthDur = 60 / cfg.bpm / 2;
+    const barIdx = Math.floor(step / 8) % cfg.chords.length;
+    const slotInBar = step % 8;
+    const slotIn2Bar = step % 16;
+
+    // 1. Warm Electric Piano (Rhodes-style: fundamental + gentle 2nd harmonic)
+    if (slotInBar === 0 || (this.bgmMood === 'minigame' && slotInBar === 4)) {
+      const chord = cfg.chords[barIdx];
+      const dur = this.bgmMood === 'minigame' ? eighthDur * 3.6 : eighthDur * 7.6;
+      chord.forEach((freq, i) => {
+        const t = time + i * 0.022;
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc1.type = 'sine';
+        osc2.type = 'triangle';
+        osc1.frequency.setValueAtTime(freq, t);
+        osc2.frequency.setValueAtTime(freq * 2, t);
+        const harmG = ctx.createGain();
+        harmG.gain.value = 0.16;
+
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(cfg.chordGain, t + 0.045);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+        osc1.connect(g);
+        osc2.connect(harmG);
+        harmG.connect(g);
+        g.connect(dest);
+        osc1.start(t);
+        osc2.start(t);
+        osc1.stop(t + dur + 0.05);
+        osc2.stop(t + dur + 0.05);
+      });
+    }
+
+    // 2. Soft Bass following chord root
+    if (slotInBar === 0 || (this.bgmMood === 'minigame' && slotInBar === 4)) {
+      const root = cfg.bass[barIdx];
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(root, time);
+      const dur = eighthDur * (this.bgmMood === 'minigame' ? 3.2 : 6.4);
+      g.gain.setValueAtTime(0.0001, time);
+      g.gain.linearRampToValueAtTime(cfg.bassGain, time + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+      osc.connect(g);
+      g.connect(dest);
+      osc.start(time);
+      osc.stop(time + dur + 0.04);
+    }
+
+    // 3. Gentle Pentatonic Lead / Pluck (alternating A/B phrasing every 2 bars)
+    const phrase = Math.floor(step / 16) % 2 === 0 ? cfg.melodyA : cfg.melodyB;
+    const note = phrase[slotIn2Bar];
+    if (note) {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(note, time);
+      const dur = eighthDur * 2.1;
+      g.gain.setValueAtTime(0.0001, time);
+      g.gain.linearRampToValueAtTime(cfg.leadGain, time + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+      osc.connect(g);
+      g.connect(dest);
+      osc.start(time);
+      osc.stop(time + dur + 0.04);
+    }
+
+    // 4. Lo-fi Percussion (soft kick, brushed shaker/hat, gentle rim)
+    if (cfg.kickSteps.includes(slotInBar)) {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(125, time);
+      osc.frequency.exponentialRampToValueAtTime(42, time + 0.11);
+      g.gain.setValueAtTime(0.0001, time);
+      g.gain.linearRampToValueAtTime(cfg.drumGain * 1.45, time + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, time + 0.16);
+      osc.connect(g);
+      g.connect(dest);
+      osc.start(time);
+      osc.stop(time + 0.18);
+    }
+
+    if (cfg.hatSteps.includes(slotInBar)) {
+      const src = ctx.createBufferSource();
+      src.buffer = this.ensureNoiseBuffer(ctx);
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 6200;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, time);
+      g.gain.linearRampToValueAtTime(cfg.drumGain * 0.35, time + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, time + 0.055);
+      src.connect(hp);
+      hp.connect(g);
+      g.connect(dest);
+      src.start(time);
+      src.stop(time + 0.07);
+    }
+
+    if (cfg.rimSteps.includes(slotInBar)) {
+      const src = ctx.createBufferSource();
+      src.buffer = this.ensureNoiseBuffer(ctx);
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 1800;
+      bp.Q.value = 1.6;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, time);
+      g.gain.linearRampToValueAtTime(cfg.drumGain * 0.48, time + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, time + 0.07);
+      src.connect(bp);
+      bp.connect(g);
+      g.connect(dest);
+      src.start(time);
+      src.stop(time + 0.09);
+    }
+  }
+
   public startBgmLoop() {
     if (!this.bgmEnabled) return;
     if (typeof document !== 'undefined' && document.hidden) return;
@@ -298,92 +746,76 @@ class CozySoundFX {
       if (!this.bgmAudioEl) {
         this.bgmAudioEl = new Audio(this.externalBgmUrl);
         this.bgmAudioEl.loop = true;
-        this.bgmAudioEl.volume = 0.25;
+        this.bgmAudioEl.volume = 0.25 * this.getDuckTarget(this.bgmDuckMode);
       }
       this.bgmAudioEl.play().catch(() => {});
       return;
     }
 
-    if (this.bgmTimer !== null) return;
+    if (this.bgmSchedulerTimer !== null) return;
     const ctx = this.ensureAudioContext(true);
     if (!ctx) return;
+    const bus = this.ensureBgmBus(ctx);
+    if (!bus) return;
 
-    const tickBgmStep = () => {
+    if (this.bgmMasterGain) {
+      const now = ctx.currentTime;
+      this.bgmMasterGain.gain.cancelScheduledValues(now);
+      this.bgmMasterGain.gain.setValueAtTime(Math.max(0.0001, this.bgmMasterGain.gain.value), now);
+      this.bgmMasterGain.gain.linearRampToValueAtTime(1.0, now + 0.35);
+    }
+    this.syncVinylCrackle();
+    this.bgmNextNoteTime = ctx.currentTime + 0.06;
+
+    // Lookahead scheduler: runs every 70ms, schedules 150ms ahead for rock-solid mobile timing
+    const lookaheadSec = 0.15;
+    this.bgmSchedulerTimer = window.setInterval(() => {
       if (!this.bgmEnabled || (typeof document !== 'undefined' && document.hidden)) {
         this.stopSynthTimer();
+        this.stopVinylCrackle();
         return;
       }
       const audioCtx = this.ensureAudioContext(true);
       if (!audioCtx || audioCtx.state !== 'running') return;
+      const dest = this.ensureBgmBus(audioCtx);
+      if (!dest) return;
 
-      const step = this.bgmStep++;
-      const chordIdx = Math.floor(step / 4) % BGM_CHORDS.length;
-      const beatInBar = step % 4;
-      const now = audioCtx.currentTime;
-
-      // Soft warm lofi pad on beat 0 of each bar
-      if (beatInBar === 0) {
-        const chord = BGM_CHORDS[chordIdx];
-        chord.forEach((freq, i) => {
-          const osc = audioCtx.createOscillator();
-          const filter = audioCtx.createBiquadFilter();
-          const gain = audioCtx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(freq, now + i * 0.03);
-          filter.type = 'lowpass';
-          filter.frequency.setValueAtTime(880, now);
-          gain.gain.setValueAtTime(0.0001, now);
-          gain.gain.linearRampToValueAtTime(0.011, now + 0.18);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.35);
-          osc.connect(filter);
-          filter.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now + i * 0.03);
-          osc.stop(now + 2.45);
-        });
+      const eighthDur = 60 / BGM_MOODS[this.bgmMood].bpm / 2;
+      if (this.bgmNextNoteTime < audioCtx.currentTime - 0.1) {
+        this.bgmNextNoteTime = audioCtx.currentTime + 0.04;
       }
-
-      // Gentle acoustic pluck melody every beat (resting softly on beat 3 occasionally)
-      if (beatInBar !== 3 || step % 8 === 7) {
-        const noteFreq = BGM_MELODY_NOTES[step % BGM_MELODY_NOTES.length];
-        const osc = audioCtx.createOscillator();
-        const filter = audioCtx.createBiquadFilter();
-        const gain = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(noteFreq, now);
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(1400, now);
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(0.018, now + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.56);
-        osc.connect(filter);
-        filter.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + 0.6);
+      while (this.bgmNextNoteTime < audioCtx.currentTime + lookaheadSec) {
+        this.scheduleBgmStep(audioCtx, dest, this.bgmNextNoteTime, this.bgmStep++);
+        this.bgmNextNoteTime += eighthDur;
       }
-    };
-
-    tickBgmStep();
-    this.bgmTimer = window.setInterval(tickBgmStep, 640);
+    }, 70);
   }
 
   private stopSynthTimer() {
-    if (this.bgmTimer !== null && typeof window !== 'undefined') {
-      window.clearInterval(this.bgmTimer);
-      this.bgmTimer = null;
+    if (this.bgmFadeTimer !== null && typeof window !== 'undefined') {
+      window.clearTimeout(this.bgmFadeTimer);
+      this.bgmFadeTimer = null;
+    }
+    if (this.bgmSchedulerTimer !== null && typeof window !== 'undefined') {
+      window.clearInterval(this.bgmSchedulerTimer);
+      this.bgmSchedulerTimer = null;
     }
   }
 
   private pauseBgmForBackground() {
     this.stopSynthTimer();
+    this.stopVinylCrackle();
     if (this.bgmAudioEl) {
       this.bgmAudioEl.pause();
+    }
+    if (this.ctx && this.ctx.state === 'running') {
+      this.ctx.suspend().catch(() => {});
     }
   }
 
   public stopBgmLoop() {
     this.stopSynthTimer();
+    this.stopVinylCrackle();
     if (this.bgmAudioEl) {
       this.bgmAudioEl.pause();
       this.bgmAudioEl.currentTime = 0;
@@ -472,6 +904,291 @@ class CozySoundFX {
   public tokenBeep() {
     this.playTone(2050, 0.08, 'sine', 0.032, 0);
     this.playTone(2050, 0.08, 'sine', 0.032, 0.15);
+  }
+
+  /**
+   * Procedural gentle running-water SFX (filtered white noise) for bathing/washing.
+   * Respects global mute state cleanly.
+   */
+  public playShowerWater(durationMs = 1500) {
+    if (this._muted) return;
+    const ctx = this.ensureAudioContext(false);
+    if (!ctx) return;
+    try {
+      const durationSec = Math.max(0.4, durationMs / 1000);
+      const length = Math.floor(ctx.sampleRate * durationSec);
+      const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      let prev = 0;
+      for (let i = 0; i < length; i++) {
+        const white = Math.random() * 2 - 1;
+        // Softly smoothed noise for natural water flow
+        prev = prev * 0.65 + white * 0.35;
+        data[i] = prev * 0.45;
+      }
+
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+
+      const bandpass = ctx.createBiquadFilter();
+      bandpass.type = 'bandpass';
+      bandpass.frequency.value = 1150;
+      bandpass.Q.value = 0.7;
+
+      const lowpass = ctx.createBiquadFilter();
+      lowpass.type = 'lowpass';
+      lowpass.frequency.value = 2600;
+
+      const gain = ctx.createGain();
+      const now = ctx.currentTime;
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.16, now + 0.18);
+      gain.gain.setValueAtTime(0.14, now + Math.max(0.22, durationSec - 0.32));
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+
+      source.connect(bandpass);
+      bandpass.connect(lowpass);
+      lowpass.connect(gain);
+      gain.connect(ctx.destination);
+
+      source.start(now);
+      source.stop(now + durationSec + 0.02);
+    } catch {
+      // Ignore Web Audio errors on restricted devices
+    }
+  }
+
+  private lastSizzleAtMs = 0;
+
+  /**
+   * Short throttled stove sizzle noise burst (respects global mute).
+   */
+  public playCookSizzle() {
+    if (this._muted) return;
+    const nowMs = Date.now();
+    if (nowMs - this.lastSizzleAtMs < 240) return;
+    this.lastSizzleAtMs = nowMs;
+
+    const ctx = this.ensureAudioContext(false);
+    if (!ctx) return;
+    try {
+      const durationSec = 0.2;
+      const length = Math.floor(ctx.sampleRate * durationSec);
+      const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < length; i++) {
+        data[i] = (Math.random() * 2 - 1) * 0.4;
+      }
+
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 1800;
+
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 3600;
+      bp.Q.value = 0.9;
+
+      const gain = ctx.createGain();
+      const now = ctx.currentTime;
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.055, now + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+
+      source.connect(hp);
+      hp.connect(bp);
+      bp.connect(gain);
+      gain.connect(ctx.destination);
+
+      source.start(now);
+      source.stop(now + durationSec + 0.02);
+    } catch {
+      // Ignore Web Audio errors
+    }
+  }
+
+  /**
+   * Plays a brief cheerful chime (perfect/normal) or comical low buzz (burnt).
+   */
+  public playCookResult(quality: 'perfect' | 'normal' | 'burnt') {
+    if (quality === 'perfect') {
+      this.playTone(523.25, 0.1, 'triangle', 0.08, 0);
+      this.playTone(659.25, 0.1, 'triangle', 0.08, 0.08);
+      this.playTone(783.99, 0.12, 'triangle', 0.085, 0.16);
+      this.playTone(1046.5, 0.28, 'triangle', 0.09, 0.25);
+    } else if (quality === 'normal') {
+      this.playTone(523.25, 0.1, 'sine', 0.07, 0);
+      this.playTone(659.25, 0.18, 'sine', 0.07, 0.09);
+    } else {
+      this.playTone(220, 0.13, 'sawtooth', 0.045, 0);
+      this.playTone(175, 0.16, 'triangle', 0.055, 0.11);
+      this.playTone(138, 0.24, 'triangle', 0.05, 0.23);
+    }
+  }
+
+  private mosquitoOsc: OscillatorNode | null = null;
+  private mosquitoLfo: OscillatorNode | null = null;
+  private mosquitoLfoGain: GainNode | null = null;
+  private mosquitoFilter: BiquadFilterNode | null = null;
+  private mosquitoGain: GainNode | null = null;
+
+  /**
+   * Soft, non-piercing singleton "ngiiing" mosquito buzz (Web Audio).
+   * Always guarded so nodes never stack or leak.
+   */
+  public startMosquitoBuzz() {
+    if (this._muted) return;
+    if (this.mosquitoOsc) return;
+    const ctx = this.ensureAudioContext(false);
+    if (!ctx) return;
+    try {
+      const osc = ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.value = 640;
+
+      const lfo = ctx.createOscillator();
+      lfo.type = 'sine';
+      lfo.frequency.value = 5.2;
+
+      const lfoGain = ctx.createGain();
+      lfoGain.gain.value = 55;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 700;
+      filter.Q.value = 2.6;
+
+      const gain = ctx.createGain();
+      const now = ctx.currentTime;
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.022, now + 0.25);
+
+      lfo.connect(lfoGain);
+      lfoGain.connect(osc.frequency);
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(now);
+      lfo.start(now);
+
+      this.mosquitoOsc = osc;
+      this.mosquitoLfo = lfo;
+      this.mosquitoLfoGain = lfoGain;
+      this.mosquitoFilter = filter;
+      this.mosquitoGain = gain;
+    } catch {
+      this.stopMosquitoBuzz();
+    }
+  }
+
+  public stopMosquitoBuzz() {
+    try {
+      if (this.mosquitoOsc) {
+        this.mosquitoOsc.stop();
+        this.mosquitoOsc.disconnect();
+      }
+      if (this.mosquitoLfo) {
+        this.mosquitoLfo.stop();
+        this.mosquitoLfo.disconnect();
+      }
+      this.mosquitoLfoGain?.disconnect();
+      this.mosquitoFilter?.disconnect();
+      this.mosquitoGain?.disconnect();
+    } catch {
+      // Ignore already-stopped nodes
+    }
+    this.mosquitoOsc = null;
+    this.mosquitoLfo = null;
+    this.mosquitoLfoGain = null;
+    this.mosquitoFilter = null;
+    this.mosquitoGain = null;
+  }
+
+  public playMosquitoSlap(hit: boolean) {
+    if (this._muted) return;
+    const ctx = this.ensureAudioContext(false);
+    if (!ctx) return;
+    try {
+      const durationSec = hit ? 0.11 : 0.08;
+      const length = Math.floor(ctx.sampleRate * durationSec);
+      const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < length; i++) {
+        data[i] = (Math.random() * 2 - 1) * (hit ? 0.8 : 0.3);
+      }
+
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = hit ? 1600 : 520;
+      filter.Q.value = hit ? 1.1 : 0.8;
+
+      const gain = ctx.createGain();
+      const now = ctx.currentTime;
+      gain.gain.setValueAtTime(hit ? 0.18 : 0.07, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+
+      source.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+
+      source.start(now);
+      source.stop(now + durationSec + 0.01);
+    } catch {
+      // Ignore Web Audio errors
+    }
+  }
+
+  public playMosquitoResult(won: boolean) {
+    if (won) {
+      this.playTone(523.25, 0.1, 'sine', 0.075, 0);
+      this.playTone(659.25, 0.1, 'sine', 0.075, 0.08);
+      this.playTone(783.99, 0.22, 'triangle', 0.08, 0.16);
+    } else {
+      this.playTone(300, 0.14, 'triangle', 0.06, 0);
+      this.playTone(235, 0.24, 'triangle', 0.055, 0.13);
+    }
+  }
+
+  public playOjolOrderBell() {
+    this.playTone(698.46, 0.1, 'sine', 0.075, 0);
+    this.playTone(880.0, 0.2, 'triangle', 0.08, 0.09);
+  }
+
+  public playOjolMove() {
+    this.playTone(380, 0.05, 'triangle', 0.04, 0);
+    this.playTone(520, 0.055, 'sine', 0.035, 0.025);
+  }
+
+  public playOjolCoin() {
+    this.playTone(987.77, 0.065, 'sine', 0.07, 0);
+    this.playTone(1318.51, 0.13, 'triangle', 0.075, 0.05);
+  }
+
+  public playOjolCrash() {
+    this.playTone(340, 0.09, 'sawtooth', 0.055, 0);
+    this.playTone(145, 0.16, 'square', 0.045, 0.05);
+  }
+
+  public playOjolFinish(stars: number) {
+    if (stars >= 4) {
+      this.playTone(523.25, 0.09, 'triangle', 0.075, 0);
+      this.playTone(659.25, 0.09, 'triangle', 0.075, 0.08);
+      this.playTone(783.99, 0.1, 'triangle', 0.08, 0.16);
+      this.playTone(1046.5, 0.24, 'triangle', 0.085, 0.24);
+    } else if (stars >= 2) {
+      this.playTone(523.25, 0.1, 'sine', 0.065, 0);
+      this.playTone(659.25, 0.18, 'sine', 0.065, 0.09);
+    } else {
+      this.playTone(260, 0.14, 'triangle', 0.055, 0);
+      this.playTone(195, 0.24, 'triangle', 0.05, 0.12);
+    }
   }
 }
 

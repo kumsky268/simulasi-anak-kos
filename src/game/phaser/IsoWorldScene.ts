@@ -30,6 +30,8 @@ import {
 } from '../state/GameStore';
 import { SaveManager } from '../../utils/SaveManager';
 import { InteriorAtmosphere } from '../systems/InteriorAtmosphere';
+import { pickHygieneBubble } from '../systems/HygieneHelper';
+import { PlayerHygieneVisual } from '../systems/PlayerHygieneVisual';
 import type {
   ActiveInteraction,
   Direction,
@@ -110,6 +112,11 @@ export class IsoWorldScene extends Phaser.Scene {
   private bgImage: Phaser.GameObjects.Image | null = null;
   private nightOverlay: Phaser.GameObjects.Rectangle | null = null;
   private interiorAtmosphere: InteriorAtmosphere | null = null;
+  private hygieneVisual: PlayerHygieneVisual | null = null;
+  private hygieneCheckAccumMs = 0;
+  private npcHygieneCooldown = new Map<string, number>();
+  private hygieneBubbles: Phaser.GameObjects.Container[] = [];
+  private bathroomMarkers: Phaser.GameObjects.Container[] = [];
   private activeSleepVeil: Phaser.GameObjects.Rectangle | null = null;
   private activeSleepGlow: Phaser.GameObjects.Arc | null = null;
   private lastTintHour = -1;
@@ -150,6 +157,7 @@ export class IsoWorldScene extends Phaser.Scene {
   private pendingStoryArrival: 'kos_room_briefing' | 'campus_arrived' | null = null;
   private storyActionListener: ((ev: Event) => void) | null = null;
   private scriptedWalkingChars = new Set<LayeredCharacter>();
+  private rendiMieSceneRunning = false;
 
   constructor() {
     super({ key: 'IsoWorldScene' });
@@ -937,6 +945,14 @@ export class IsoWorldScene extends Phaser.Scene {
         this.interiorAtmosphere.destroy();
         this.interiorAtmosphere = null;
       }
+      if (this.hygieneVisual) {
+        this.hygieneVisual.destroy();
+        this.hygieneVisual = null;
+      }
+      this.clearHygieneBubbles();
+      this.clearBathroomMarkers();
+      this.npcHygieneCooldown.clear();
+      this.rendiMieSceneRunning = false;
       this.clearOutdoorRainPuddles();
       soundFX.setRainAmbience(false, false);
       this.setActivityBusy(false);
@@ -1199,6 +1215,9 @@ export class IsoWorldScene extends Phaser.Scene {
     this.renderedNpcs = [];
     this.renderedSigns.forEach((s) => s.destroy());
     this.renderedSigns = [];
+    this.clearHygieneBubbles();
+    this.clearBathroomMarkers();
+    this.npcHygieneCooldown.clear();
     this.ambientMotes.forEach((m) => m.node.destroy());
     this.ambientMotes = [];
     this.ambientModeKey = '';
@@ -1771,6 +1790,94 @@ export class IsoWorldScene extends Phaser.Scene {
       return;
     }
 
+    if (
+      action === 'rendi_day1_night_mie' &&
+      (this.currentLoc.id === 'kos_tier1_common' || this.currentLoc.id === 'kos_tier1')
+    ) {
+      if (this.rendiMieSceneRunning) return;
+      this.rendiMieSceneRunning = true;
+
+      const isCommon = this.currentLoc.id === 'kos_tier1_common';
+      const spawnX = isCommon ? 236 : 386;
+      const spawnY = isCommon ? 488 : 522;
+      const rendi = this.ensureStoryNpc('rendi', spawnX, spawnY, 'down_right');
+      if (!rendi) {
+        this.rendiMieSceneRunning = false;
+        return;
+      }
+
+      // Compute friendly stop position near player without overlapping
+      const dx = this.player.x - spawnX;
+      const dy = this.player.y - spawnY;
+      const dist = Math.hypot(dx, dy) || 1;
+      const stopDist = Math.max(0, dist - 52);
+      const targetX = spawnX + (dx / dist) * stopDist;
+      const targetY = spawnY + (dy / dist) * stopDist;
+
+      this.setActivityBusy(true);
+      rendi.char.showBubble('Eh, masih melek ternyata!', 2000);
+      this.walkCharacterAlongPath(
+        rendi.char,
+        [{ x: targetX, y: targetY }],
+        125,
+        () => {
+          if (!this.sys?.isActive() || !this.player?.active) {
+            this.setActivityBusy(false);
+            this.rendiMieSceneRunning = false;
+            return;
+          }
+          rendi.char.setFacingFromVector(this.player.x - rendi.x, this.player.y - rendi.y);
+          this.player.setFacingFromVector(rendi.x - this.player.x, rendi.y - this.player.y);
+          this.setActivityBusy(false);
+          window.dispatchEvent(
+            new CustomEvent('sak-open-dialogue-node', {
+              detail: { nodeId: 'rendi_day1_night_mie_1', npcId: 'rendi' },
+            })
+          );
+        },
+        rendi
+      );
+      return;
+    }
+
+    if (
+      action === 'rendi_day1_night_leave' &&
+      (this.currentLoc.id === 'kos_tier1_common' || this.currentLoc.id === 'kos_tier1')
+    ) {
+      const rendi = this.renderedNpcs.find((n) => n.id === 'rendi');
+      if (!rendi) {
+        this.rendiMieSceneRunning = false;
+        return;
+      }
+      const isCommon = this.currentLoc.id === 'kos_tier1_common';
+      const exitX = isCommon ? 236 : 386;
+      const exitY = isCommon ? 488 : 522;
+      rendi.char.showBubble('Duluan ya, selamat istirahat!', 1800);
+      this.walkCharacterAlongPath(
+        rendi.char,
+        [{ x: exitX, y: exitY }],
+        120,
+        () => {
+          if (rendi.char.active) {
+            this.tweens.add({
+              targets: rendi.char,
+              alpha: 0,
+              duration: 280,
+              onComplete: () => {
+                rendi.char.destroy();
+                this.renderedNpcs = this.renderedNpcs.filter((n) => n.id !== 'rendi');
+                this.rendiMieSceneRunning = false;
+              },
+            });
+          } else {
+            this.rendiMieSceneRunning = false;
+          }
+        },
+        rendi
+      );
+      return;
+    }
+
     if (action === 'bu_retno_leave_room' && this.currentLoc.id === 'kos_tier1') {
       const buRetno = this.renderedNpcs.find((n) => n.id === 'bu_retno');
       if (!buRetno) return;
@@ -2108,6 +2215,9 @@ export class IsoWorldScene extends Phaser.Scene {
   private rebuildZoneSigns() {
     this.renderedSigns.forEach((s) => s.destroy());
     this.renderedSigns = [];
+    this.clearHygieneBubbles();
+    this.clearBathroomMarkers();
+    this.npcHygieneCooldown.clear();
 
     this.currentLoc.portals.forEach((portal) => {
       if (!portal.signText) return;
@@ -2182,6 +2292,9 @@ export class IsoWorldScene extends Phaser.Scene {
 
       // Illustrated rooms use invisible hotspot anchors for built-in wall/counter features
       if (f.layer === 'hotspot') {
+        if (f.action === 'bathroom') {
+          this.renderBathroomMarker(f.x, f.y);
+        }
         this.renderedFurniture.push({ data: f });
         return;
       }
@@ -2321,7 +2434,9 @@ export class IsoWorldScene extends Phaser.Scene {
     this.lastTintHour = gameStore.state.hour;
     const isOutdoor = this.currentLoc.theme === 'outdoor_gang';
     const isRoomBlackout =
-      (this.currentLoc.id === 'kos_tier1' || this.currentLoc.id === 'kos_tier2') &&
+      (this.currentLoc.id === 'kos_tier1' ||
+        this.currentLoc.id === 'kos_tier1_common' ||
+        this.currentLoc.id === 'kos_tier2') &&
       !hasIncludedElectricity(gameStore.state.kosTier) &&
       gameStore.state.electricityToken === 0;
     const isRainingGlobal =
@@ -2510,13 +2625,46 @@ export class IsoWorldScene extends Phaser.Scene {
 
     const isOutdoor = this.currentLoc.theme === 'outdoor_gang';
     const strollRadius = isOutdoor ? 68 : this.currentLoc.bgTextureKey ? 22 : 40;
+    const playerHygiene = typeof gameStore.state.hygiene === 'number' ? gameStore.state.hygiene : 100;
+    const isBauDarurat = playerHygiene < 15;
 
     for (const npc of this.renderedNpcs) {
       if (npc.storyLocked) continue;
       const distToPlayer = Math.hypot(this.player.x - npc.x, this.player.y - npc.y);
 
       // Pause and turn toward the player when close for natural interaction
-      if (distToPlayer < 92) {
+      // (When Bau Darurat < 15: turn away and gently back off ~1 step if path is clear!)
+      if (distToPlayer < (isBauDarurat ? 108 : 92)) {
+        if (isBauDarurat) {
+          const awayX = npc.x - this.player.x;
+          const awayY = npc.y - this.player.y;
+          const awayLen = Math.hypot(awayX, awayY) || 1;
+          npc.char.setFacingFromVector(awayX, awayY);
+          // Back off ~1 step gently only if close (< 84px) and path is collision-free
+          if (distToPlayer < 84) {
+            const stepDist = Math.min(26, npc.walkSpeed * 0.72 * (delta / 1000));
+            const rx = npc.x + (awayX / awayLen) * stepDist;
+            const ry = npc.y + (awayY / awayLen) * stepDist;
+            const midX = (npc.x + rx) * 0.5;
+            const midY = (npc.y + ry) * 0.5;
+            if (this.canMoveTo(rx, ry) && this.canMoveTo(midX, midY)) {
+              npc.x = rx;
+              npc.y = ry;
+              npc.char.setPosition(rx, ry);
+              npc.char.setDepth(ry);
+              npc.char.updateWalk(delta, true, 0.7);
+              npc.targetX = null;
+              npc.targetY = null;
+              npc.pauseTimerMs = Math.max(npc.pauseTimerMs, 1600);
+              continue;
+            }
+          }
+          npc.targetX = null;
+          npc.targetY = null;
+          npc.pauseTimerMs = Math.max(npc.pauseTimerMs, 1600);
+          npc.char.updateWalk(delta, false);
+          continue;
+        }
         npc.targetX = null;
         npc.targetY = null;
         npc.pauseTimerMs = Math.max(npc.pauseTimerMs, 1400);
@@ -2596,6 +2744,24 @@ export class IsoWorldScene extends Phaser.Scene {
 
     this.updateAmbientMotes(delta);
     this.interiorAtmosphere?.updateWindowRain(delta);
+
+    // Lightweight player odor puff & orbiting pixel-flies visual
+    if (!this.hygieneVisual) {
+      this.hygieneVisual = new PlayerHygieneVisual(this);
+    }
+    const curHygiene = typeof gameStore.state.hygiene === 'number' ? gameStore.state.hygiene : 100;
+    this.hygieneVisual.update(this.player.x, this.player.y, curHygiene, delta);
+
+    // Throttled (~400ms) NPC proximity hygiene reaction bubbles
+    if (curHygiene < 40 && this.renderedNpcs.length > 0) {
+      this.hygieneCheckAccumMs += delta;
+      if (this.hygieneCheckAccumMs >= 400) {
+        this.hygieneCheckAccumMs = 0;
+        this.checkNpcHygieneBubbles(curHygiene);
+      }
+    } else {
+      this.hygieneCheckAccumMs = 0;
+    }
 
     // Animate any character currently walking along a choreographed story path
     if (this.scriptedWalkingChars.size > 0) {
@@ -2803,5 +2969,120 @@ export class IsoWorldScene extends Phaser.Scene {
     }
 
     gameStore.setActiveInteraction(best ? best.interaction : null);
+  }
+
+  private renderBathroomMarker(x: number, y: number) {
+    const container = this.add.container(x, y - 14).setDepth(y + 12);
+    const g = this.add.graphics();
+    // Subtle cozy door frame badge at the wall corner
+    g.fillStyle(0x6d4832, 0.92);
+    g.fillRoundedRect(-22, -14, 44, 24, 8);
+    g.fillStyle(0xfbf4e7, 0.96);
+    g.fillRoundedRect(-20, -12, 40, 20, 6);
+    g.lineStyle(1.5, 0x3b8ea5, 0.85);
+    g.strokeRoundedRect(-20, -12, 40, 20, 6);
+
+    const lbl = this.add
+      .text(0, -2, '💧 KM', {
+        fontFamily: '"Plus Jakarta Sans", sans-serif',
+        fontSize: '9.5px',
+        fontStyle: 'bold',
+        color: '#2B5E73',
+        resolution: 2,
+      })
+      .setOrigin(0.5);
+
+    container.add([g, lbl]);
+    this.bathroomMarkers.push(container);
+  }
+
+  private clearBathroomMarkers() {
+    for (const m of this.bathroomMarkers) {
+      if (m && m.scene) m.destroy();
+    }
+    this.bathroomMarkers = [];
+  }
+
+  private clearHygieneBubbles() {
+    for (const b of this.hygieneBubbles) {
+      if (b && b.scene) b.destroy();
+    }
+    this.hygieneBubbles = [];
+  }
+
+  private checkNpcHygieneBubbles(hygiene: number) {
+    if (!this.player || this.renderedNpcs.length === 0) return;
+    if (gameStore.worldInputLocked || gameStore.storyBusy) return;
+
+    const now = this.time.now;
+    const tier: 'apek' | 'bau' = hygiene < 15 ? 'bau' : 'apek';
+    const cooldownMs = tier === 'bau' ? 7000 : 9000;
+    const radius = 108;
+
+    for (const npc of this.renderedNpcs) {
+      if (npc.storyLocked) continue;
+      const dist = Math.hypot(this.player.x - npc.x, this.player.y - npc.y);
+      if (dist > radius) continue;
+
+      const lastShown = this.npcHygieneCooldown.get(npc.id) || 0;
+      if (now - lastShown < cooldownMs) continue;
+
+      this.npcHygieneCooldown.set(npc.id, now);
+      this.spawnNpcHygieneBubble(npc.x, npc.y - 68, pickHygieneBubble(tier), tier === 'bau');
+      break; // max 1 bubble per throttle tick for clean readability
+    }
+  }
+
+  private spawnNpcHygieneBubble(x: number, y: number, text: string, urgent: boolean) {
+    const container = this.add.container(x, y).setDepth(4500).setAlpha(0);
+    const txt = this.add
+      .text(0, 0, text, {
+        fontFamily: '"Plus Jakarta Sans", sans-serif',
+        fontSize: '10px',
+        fontStyle: 'bold',
+        color: urgent ? '#7F1D1D' : '#4A2E1B',
+        align: 'center',
+        wordWrap: { width: 150 },
+        resolution: 2,
+      })
+      .setOrigin(0.5);
+
+    const padX = 9;
+    const padY = 5;
+    const bw = Math.min(168, txt.width + padX * 2);
+    const bh = txt.height + padY * 2;
+
+    const bg = this.add.graphics();
+    bg.fillStyle(urgent ? 0xfff1ed : 0xfbf4e7, 0.96);
+    bg.lineStyle(1.8, urgent ? 0xc9523b : 0x8f6647, 0.95);
+    bg.fillRoundedRect(-bw / 2, -bh / 2, bw, bh, 10);
+    bg.strokeRoundedRect(-bw / 2, -bh / 2, bw, bh, 10);
+
+    container.add([bg, txt]);
+    this.hygieneBubbles.push(container);
+
+    this.tweens.add({
+      targets: container,
+      alpha: 1,
+      y: y - 8,
+      duration: 200,
+      ease: 'Quad.easeOut',
+      onComplete: () => {
+        if (!container.scene) return;
+        this.time.delayedCall(2200, () => {
+          if (!container.scene) return;
+          this.tweens.add({
+            targets: container,
+            alpha: 0,
+            y: y - 16,
+            duration: 260,
+            onComplete: () => {
+              this.hygieneBubbles = this.hygieneBubbles.filter((b) => b !== container);
+              if (container.scene) container.destroy();
+            },
+          });
+        });
+      },
+    });
   }
 }

@@ -110,7 +110,7 @@
           "x": 675,
           "y": 288,
           "radius": 76,
-          "label": "Belanja di Toko Serba Ada",
+          "label": "Belanja di Warung Madura",
           "target": "toko_serba_ada"
         },
         {
@@ -738,10 +738,10 @@
           "x": 392,
           "y": 532,
           "radius": 56,
-          "label": "Keluar ke Gang Kosan",
-          "target": "gang_kos",
-          "spawnX": 378,
-          "spawnY": 318
+          "label": "Keluar ke Ruang Bersama",
+          "target": "kos_tier1_common",
+          "spawnX": 252,
+          "spawnY": 520
         }
       ],
       "defaultFurniture": [
@@ -783,6 +783,97 @@
           "seatDir": "up_right",
           "movable": false,
           "footprint": { "w": 24, "h": 14 }
+        }
+      ]
+    },
+    "kos_tier1_common": {
+      "id": "kos_tier1_common",
+      "name": "Ruang Bersama Kos Bu Retno",
+      "subtitle": "Dapur Bersama, Kulkas & Kamar Mandi",
+      "theme": "kos_murah",
+      "bgTextureKey": "bg_art_kos_tier1_common",
+      "width": 576,
+      "height": 1024,
+      "spawn": { "x": 362, "y": 662 },
+      "isEditable": false,
+      "walkPolygon": [
+        { "x": 208, "y": 492 },
+        { "x": 252, "y": 466 },
+        { "x": 296, "y": 492 },
+        { "x": 334, "y": 472 },
+        { "x": 392, "y": 508 },
+        { "x": 432, "y": 534 },
+        { "x": 462, "y": 562 },
+        { "x": 484, "y": 592 },
+        { "x": 518, "y": 612 },
+        { "x": 412, "y": 674 },
+        { "x": 380, "y": 698 },
+        { "x": 344, "y": 718 },
+        { "x": 298, "y": 726 },
+        { "x": 182, "y": 662 },
+        { "x": 112, "y": 616 },
+        { "x": 96, "y": 584 },
+        { "x": 134, "y": 548 },
+        { "x": 176, "y": 518 }
+      ],
+      "blockedZones": [
+        { "x": 318, "y": 706, "rx": 30, "ry": 22 },
+        { "x": 456, "y": 576, "rx": 18, "ry": 14 },
+        { "x": 328, "y": 480, "rx": 18, "ry": 14 },
+        { "x": 164, "y": 642, "rx": 22, "ry": 18 },
+        { "x": 118, "y": 616, "rx": 34, "ry": 24 },
+        { "x": 132, "y": 536, "rx": 46, "ry": 26 },
+        { "x": 66, "y": 566, "rx": 22, "ry": 24 }
+      ],
+      "portals": [
+        {
+          "id": "exit_common_to_gang",
+          "x": 376,
+          "y": 684,
+          "radius": 52,
+          "label": "Keluar ke Gang Kosan",
+          "target": "gang_kos",
+          "spawnX": 378,
+          "spawnY": 318
+        },
+        {
+          "id": "enter_kos1_room",
+          "x": 228,
+          "y": 484,
+          "radius": 52,
+          "label": "Masuk Kamar Kos",
+          "target": "kos_tier1",
+          "spawnX": 362,
+          "spawnY": 514
+        }
+      ],
+      "defaultFurniture": [
+        {
+          "uid": "kc_fridge",
+          "type": "fridge",
+          "x": 438,
+          "y": 546,
+          "layer": "hotspot",
+          "label": "Kulkas Bersama",
+          "action": "fridge"
+        },
+        {
+          "uid": "kc_stove",
+          "type": "stove",
+          "x": 358,
+          "y": 498,
+          "layer": "hotspot",
+          "label": "Kompor (Memasak)",
+          "action": "stove"
+        },
+        {
+          "uid": "kc_bathroom",
+          "type": "bathroom_door",
+          "x": 502,
+          "y": 604,
+          "layer": "hotspot",
+          "label": "Kamar Mandi Kos",
+          "action": "bathroom"
         }
       ]
     },
@@ -855,6 +946,15 @@
           "seatDir": "up_right",
           "movable": false,
           "footprint": { "w": 24, "h": 14 }
+        },
+        {
+          "uid": "k2_bathroom",
+          "type": "bathroom_door",
+          "x": 198,
+          "y": 578,
+          "layer": "hotspot",
+          "label": "Kamar Mandi Kos",
+          "action": "bathroom"
         }
       ]
     },
@@ -927,6 +1027,15 @@
           "seatDir": "up_right",
           "movable": false,
           "footprint": { "w": 24, "h": 14 }
+        },
+        {
+          "uid": "k3_bathroom",
+          "type": "bathroom_door",
+          "x": 284,
+          "y": 576,
+          "layer": "hotspot",
+          "label": "Kamar Mandi Kos",
+          "action": "bathroom"
         },
         {
           "uid": "k3_sofa",

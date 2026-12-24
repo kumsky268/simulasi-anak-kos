@@ -463,6 +463,7 @@ export async function ensureCustomMapAssets(
 
 export const INTERIOR_BG_DEFS: MapAssetDef[] = [
   { key: 'bg_art_kos_tier1', url: '/assets/interiors/kos_tier1.jpg', maxSize: 960 },
+  { key: 'bg_art_kos_tier1_common', url: '/assets/interiors/kos_tier1_common.jpg', maxSize: 1024 },
   { key: 'bg_art_kos_tier1_nolaptop', url: '/assets/interiors/kos_tier1_no_laptop.jpg', maxSize: 960 },
   { key: 'bg_art_kos_tier2', url: '/assets/interiors/kos_tier2.jpg', maxSize: 960 },
   { key: 'window_view_kos_tier2', url: '/assets/interiors/kos_tier2_window_view.png', maxSize: 384 },

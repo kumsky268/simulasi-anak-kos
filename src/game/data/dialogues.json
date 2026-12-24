@@ -1171,6 +1171,200 @@
       "effects": {
         "setFlag": "seen_classroom_orientation"
       }
+    },
+    "recipe_gift_bu_retno_1": {
+      "id": "recipe_gift_bu_retno_1",
+      "speaker": "Bu Retno",
+      "npcId": "bu_retno",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Wah, makin betah ya tinggal di sini? Ibu senang lihat kamu rajin dan rapi di kosan.",
+        "Karena kita udah akrab, nih Ibu kasih trik bikin Nasi Telor Ceplok kecap yang wanginya sampai ruang tamu—pakai api kecil biar pinggirannya garing!",
+        "Lumayan banget buat hemat di tanggal tua. Kapan pun mau masak, langsung aja pakai kompor di dapur bawah ya, Nak."
+      ],
+      "effects": {
+        "triggerAction": "unlock_recipe_bu_retno"
+      }
+    },
+    "recipe_gift_bang_den_1": {
+      "id": "recipe_gift_bang_den_1",
+      "speaker": "Bang Den",
+      "npcId": "bang_den",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Eh, pelanggan sekaligus kawan baik nih! Udah sering nongkrong di sini, masa belum tahu menu rahasia warkop?",
+        "Khusus buat teman sendiri, aku bocorin racikan Indomie Telur Kornet andalan Warkop Bang Den. Kuncinya, kornetnya ditumis bentar dulu sebelum masuk kuah!",
+        "Jangan disebar ke saingan sebelah ya, haha. Cobain gih di dapur kosanmu, dijamin bikin lupa revisi!"
+      ],
+      "effects": {
+        "triggerAction": "unlock_recipe_bang_den"
+      }
+    },
+    "recipe_gift_pak_joko_1": {
+      "id": "recipe_gift_pak_joko_1",
+      "speaker": "Pak Joko",
+      "npcId": "pak_joko",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Lho, kamu lagi! Senang Bapak lihat kamu sering mampir ngobrol, udah kayak keluarga sendiri aja.",
+        "Mumpung lagi santai, Bapak bagi rahasia Nasi Goreng Spesial ya. Pakai nasi yang agak pera, terus aduk cepat biar aromanya keluar.",
+        "Catat baik-baik! Kalau lagi nggak sempat ke warteg, kamu bisa bikin sendiri di kosan."
+      ],
+      "effects": {
+        "triggerAction": "unlock_recipe_pak_joko"
+      }
+    },
+    "recipe_gift_lia_1": {
+      "id": "recipe_gift_lia_1",
+      "speaker": "Lia",
+      "npcId": "lia",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Eh, aku baru sadar kita udah makin sering ngobrol ya belakangan ini. Enak banget diajak cerita!",
+        "Kamu suka masak di kos kan? Aku punya resep Omelet Sayur simpel yang sering kubikin biar nggak makan mie terus.",
+        "Bikinnya cepat, bahannya gampang dicari, tapi rasanya tetap enak. Nanti kabari ya kalau udah kamu cobain!"
+      ],
+      "effects": {
+        "triggerAction": "unlock_recipe_lia"
+      }
+    },
+    "recipe_gift_karin_1": {
+      "id": "recipe_gift_karin_1",
+      "speaker": "dr. Karin",
+      "npcId": "karin",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Halo! Senang deh lihat kamu sekarang kelihatan jauh lebih teratur jaga kondisi badan.",
+        "Sebagai teman, aku bagi resep Sup Hangat Jahe favoritku ya. Cocok banget diminum habis kehujanan atau pas badan mulai meriang karena begadang tugas.",
+        "Simpan resepnya baik-baik. Anak kos itu aset paling mahalnya kesehatan—jangan sampai tumbang pas lagi butuh-butuhnya!"
+      ],
+      "effects": {
+        "triggerAction": "unlock_recipe_karin"
+      }
+    },
+    "rendi_day1_night_mie_1": {
+      "id": "rendi_day1_night_mie_1",
+      "speaker": "Rendi",
+      "npcId": "rendi",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Eh, masih melek ternyata! Gimana hari pertama ngekos di tempat Bu Retno? Belum kangen kasur rumah, kan?"
+      ],
+      "choices": [
+        {
+          "label": "Lumayan capek sih, tapi seru juga.",
+          "nextNodeId": "rendi_day1_night_mie_a",
+          "effects": { "affinityDelta": 3 }
+        },
+        {
+          "label": "Jujur... laper banget malem-malem gini.",
+          "nextNodeId": "rendi_day1_night_mie_b",
+          "effects": { "affinityDelta": 3 }
+        }
+      ]
+    },
+    "rendi_day1_night_mie_a": {
+      "id": "rendi_day1_night_mie_a",
+      "speaker": "Rendi",
+      "npcId": "rendi",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Nah, itu tandanya mental anak kos udah mulai kebentuk! Minggu pertama emang paling kerasa adaptasinya."
+      ],
+      "nextNodeId": "rendi_day1_night_mie_2"
+    },
+    "rendi_day1_night_mie_b": {
+      "id": "rendi_day1_night_mie_b",
+      "speaker": "Rendi",
+      "npcId": "rendi",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Hahaha, pas banget! Jam segini emang jam rawan perut bunyi, apalagi kalau dompet mulai mikir dua kali buat jajan di luar."
+      ],
+      "nextNodeId": "rendi_day1_night_mie_2"
+    },
+    "rendi_day1_night_mie_2": {
+      "id": "rendi_day1_night_mie_2",
+      "speaker": "Rendi",
+      "npcId": "rendi",
+      "mood": "normal",
+      "pauseClock": true,
+      "lines": [
+        "Oh iya, mumpung ketemu—kamu udah ngecek Dapur Bersama di bawah belum? Di sana ada kompor sama kulkas bersama yang bebas dipakai penghuni kos.",
+        "Nih, aku bagi jurus bertahan hidup paling wajib buat anak kos baru: Resep Mie Instan andalanku! Simpel, cepat, yang penting perut aman pas tanggal tua.",
+        "Aku bawain satu bungkus bahan mie juga biar bisa langsung kamu coba masak di kompor bawah. Nanti kalau bahan habis, tinggal beli stok di Warung Madura bagian Bahan, atau simpan makanan bungkus di Kulkas Bersama.",
+        "Oh ya, warga sekitar sini juga banyak yang jago masak lho—kayak Bu Retno, Bang Den, sampai Pak Joko. Kalau udah akrab jadi teman, biasanya mereka nggak pelit bagi resep. Yaudah, jangan lupa istirahat ya. Duluan!"
+      ],
+      "effects": {
+        "triggerAction": "complete_rendi_mie_night"
+      }
+    },
+    "ojol_unlock_kang_epat_1": {
+      "id": "ojol_unlock_kang_epat_1",
+      "speaker": "Kang Epat",
+      "npcId": "kang_epat",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Eh, kamu lagi! Kelihatan makin giat aja nih kuliah sambil ngekosnya. Dompet masih aman buat nutup kebutuhan bulan ini?"
+      ],
+      "choices": [
+        {
+          "label": "Lumayan ketat sih, Kang. Lagi cari tambahan.",
+          "nextNodeId": "ojol_unlock_kang_epat_a",
+          "effects": { "affinityDelta": 2 }
+        },
+        {
+          "label": "Masih aman, tapi kalau ada peluang nambah ya mau banget.",
+          "nextNodeId": "ojol_unlock_kang_epat_b",
+          "effects": { "affinityDelta": 2 }
+        }
+      ]
+    },
+    "ojol_unlock_kang_epat_a": {
+      "id": "ojol_unlock_kang_epat_a",
+      "speaker": "Kang Epat",
+      "npcId": "kang_epat",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Hahaha, klasik anak kos! Tenang, aku ngerti banget rasanya."
+      ],
+      "nextNodeId": "ojol_unlock_kang_epat_2"
+    },
+    "ojol_unlock_kang_epat_b": {
+      "id": "ojol_unlock_kang_epat_b",
+      "speaker": "Kang Epat",
+      "npcId": "kang_epat",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Nah, mental pejuang tuh gitu! Selagi muda, sikat aja yang halal."
+      ],
+      "nextNodeId": "ojol_unlock_kang_epat_2"
+    },
+    "ojol_unlock_kang_epat_2": {
+      "id": "ojol_unlock_kang_epat_2",
+      "speaker": "Kang Epat",
+      "npcId": "kang_epat",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Kebetulan kita kan udah akrab jadi teman nih. Motorku sering nganggur kalau siang sampai sore. Daripada cuma diparkir, mending kamu pinjem buat narik Sanajek paruh waktu!",
+        "Jaket sama helm cadanganku udah ada di jok. Nggak usah mikir uang sewa—yang penting jaga rating biar penumpang senang, dan hati-hati di jalan apalagi kalau lagi hujan.",
+        "Kalau mau narik, tinggal samperin dan ngobrol sama aku langsung buat pinjam motornya ya. Maksimal 3 order sehari biar kamu nggak tepar kuliah!"
+      ],
+      "effects": {
+        "triggerAction": "unlock_ojol_kang_epat"
+      }
     }
   }
 }

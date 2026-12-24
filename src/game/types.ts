@@ -74,6 +74,7 @@ export type LocationId =
   | 'area_kampus'
   | 'area_kantor'
   | 'kos_tier1'
+  | 'kos_tier1_common'
   | 'kos_tier2'
   | 'kos_tier3'
   | 'kampus'
@@ -330,7 +331,7 @@ export interface NpcConfig {
 export interface ShopItem {
   id: string;
   name: string;
-  category: 'makanan' | 'minuman' | 'hadiah' | 'outfit' | 'furnitur';
+  category: 'makanan' | 'minuman' | 'bahan' | 'hadiah' | 'outfit' | 'furnitur';
   price: number;
   description: string;
   vendor?: 'warteg' | 'warkop' | 'kafe' | 'toko' | 'kantin';
@@ -344,6 +345,21 @@ export interface ShopItem {
   furnitureType?: string;
   furnitureLayer?: 'floor' | 'wall' | 'rug' | 'chair_back_away';
   seatDir?: Direction;
+}
+
+export interface RecipeConfig {
+  id: string;
+  name: string;
+  unlockNpcId: string;
+  unlockNpcName: string;
+  durationMinutes: number;
+  description: string;
+  ingredients: { itemId: string; qty: number }[];
+  effects: {
+    energy?: number;
+    hunger?: number;
+    mood?: number;
+  };
 }
 
 export interface JobConfig {
@@ -498,6 +514,7 @@ export interface GameState {
   energy: number; // 0..100
   hunger: number; // 0..100
   mood: number; // 0..100
+  hygiene: number; // 0..100
   internetQuota: number; // 0..100
   electricityToken: number; // 0..100
   phase: LifePhase;
@@ -531,6 +548,7 @@ export interface GameState {
   attendedClassToday: boolean;
   workedToday: boolean;
   workedJobIdsToday: string[];
+  ojolTripsToday?: number;
   prayedToday: boolean;
   talkedToday: Record<string, boolean>;
   giftedToday: Record<string, boolean>;
@@ -549,6 +567,8 @@ export interface GameState {
   datingDays?: number;
   lastDateDay?: number;
   inventory: Record<string, number>; // gift/consumable counts
+  fridgeInventory?: Record<string, number>; // shared kos fridge storage
+  unlockedRecipes?: string[]; // cooking recipes unlocked from NPC chats
   ownedOutfits: OutfitId[];
   ownedFurnitureTypes: string[];
   bedLevel: UpgradeLevel;

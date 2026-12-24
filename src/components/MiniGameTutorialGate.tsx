@@ -1,0 +1,329 @@
+import { useState, type ReactNode } from 'react';
+import { HelpCircle, Play, Sparkles } from 'lucide-react';
+import { soundFX } from '../game/audio/SoundFX';
+
+export type MiniGameTutorialId =
+  | 'kuliah_it_debug'
+  | 'kuliah_it_flowchart'
+  | 'kuliah_it_cable'
+  | 'kuliah_it_notes'
+  | 'kuliah_mnj_debug'
+  | 'kuliah_mnj_flowchart'
+  | 'kuliah_mnj_cable'
+  | 'kuliah_mnj_notes'
+  | 'barista'
+  | 'warkop'
+  | 'study'
+  | 'project_work';
+
+interface TutorialDef {
+  badge: string;
+  emoji: string;
+  title: string;
+  steps: string[];
+  tip: string;
+}
+
+export const MINIGAME_TUTORIALS: Record<MiniGameTutorialId, TutorialDef> = {
+  kuliah_it_debug: {
+    badge: 'Kuliah IT · Senin',
+    emoji: '🐞',
+    title: 'Cara Main: Cari Bug Kode',
+    steps: [
+      'Baca tiap baris kode di layar dengan cepat.',
+      'Ketuk baris yang tampak salah ketik / bug hingga berubah hijau.',
+      'Selesaikan semua bug di 3 file sebelum waktu habis!',
+    ],
+    tip: 'Salah ketuk memotong waktu -2 detik. Ikuti kilatan radar untuk petunjuk!',
+  },
+  kuliah_it_flowchart: {
+    badge: 'Kuliah IT · Selasa',
+    emoji: '🔀',
+    title: 'Cara Main: Susun Flowchart',
+    steps: [
+      'Lihat judul algoritma yang diminta di atas.',
+      'Ketuk kartu langkah secara berurutan dari Awal → Akhir.',
+      'Hindari kartu pengecoh yang tidak berhubungan!',
+    ],
+    tip: 'Urutan tepat tanpa salah menaikkan peluang dapat Grade A (IPK 4.00).',
+  },
+  kuliah_it_cable: {
+    badge: 'Kuliah IT · Rabu',
+    emoji: '🔌',
+    title: 'Cara Main: Sambung Kabel 4×4',
+    steps: [
+      'Ketuk petak kabel untuk memutarnya 90°.',
+      'Hubungkan jalur dari Router sampai ke Laptop.',
+      'Hati-hati jangan sampai mengarah ke petak korslet!',
+    ],
+    tip: 'Ikuti cahaya biru di dalam kabel untuk melihat arah arus yang sudah tersambung.',
+  },
+  kuliah_it_notes: {
+    badge: 'Kuliah IT · Kamis',
+    emoji: '📝',
+    title: 'Cara Main: Catat Poin Kuliah',
+    steps: [
+      'Perhatikan topik materi di atas papan.',
+      'Ketuk 3 kartu poin yang benar-benar sesuai topik.',
+      'Setiap kali benar, posisi kartu akan diacak ulang!',
+    ],
+    tip: 'Fokus pada kata kunci teknis, abaikan kartu distraksi kehidupan kos.',
+  },
+  kuliah_mnj_debug: {
+    badge: 'Kuliah Manajemen · Senin',
+    emoji: '📋',
+    title: 'Cara Main: Cek Laporan & Proposal',
+    steps: [
+      'Periksa tiap baris dokumen proposal / laporan kas.',
+      'Ketuk baris yang berisi typo atau angka janggal (mis. diskon 999%).',
+      'Selesaikan semua kesalahan di 3 dokumen sebelum waktu habis!',
+    ],
+    tip: 'Salah ketuk mengurangi waktu -2 detik. Santai tapi teliti ya!',
+  },
+  kuliah_mnj_flowchart: {
+    badge: 'Kuliah Manajemen · Selasa',
+    emoji: '📈',
+    title: 'Cara Main: Alur Kampanye Marketing',
+    steps: [
+      'Lihat judul strategi bisnis yang diminta.',
+      'Ketuk kartu langkah secara berurutan dari Riset → Eksekusi → Evaluasi.',
+      'Hindari kartu langkah keliru yang merugikan usaha!',
+    ],
+    tip: 'Makin sedikit salah pilih, makin tinggi nilai IPS & IPK semester.',
+  },
+  kuliah_mnj_cable: {
+    badge: 'Kuliah Manajemen · Rabu',
+    emoji: '🚚',
+    title: 'Cara Main: Saluran Distribusi Tim',
+    steps: [
+      'Ketuk petak jalur untuk memutar arah distribusi 90°.',
+      'Sambungkan alur dari sumber sampai ke tujuan akhir.',
+      'Hindari simpul yang menghambat / korslet!',
+    ],
+    tip: 'Ikuti jalur yang menyala agar lebih cepat menemukan sambungan.',
+  },
+  kuliah_mnj_notes: {
+    badge: 'Kuliah Manajemen · Kamis',
+    emoji: '💡',
+    title: 'Cara Main: Rangkum Rapat Bisnis',
+    steps: [
+      'Perhatikan topik rapat bisnis di papan atas.',
+      'Ketuk 3 kartu poin bisnis yang relevan.',
+      'Setelah tiap pilihan benar, posisi kartu diacak ulang!',
+    ],
+    tip: 'Abaikan kartu aktivitas santai di luar topik rapat.',
+  },
+  barista: {
+    badge: 'Part-Time Kafe',
+    emoji: '☕',
+    title: 'Cara Main: Shift Barista',
+    steps: [
+      'Lihat kartu pesanan pelanggan di atas (urutan bahan dari kiri ke kanan).',
+      'Ketuk tombol bahan / topping tepat sesuai urutan pesanan.',
+      'Sajikan sebelum kesabaran pelanggan habis untuk tip bonus!',
+    ],
+    tip: 'Selesai cepat & tanpa salah memberi bonus tip besar +35%!',
+  },
+  warkop: {
+    badge: 'Part-Time Warkop',
+    emoji: '🍜',
+    title: 'Cara Main: Asisten Warkop',
+    steps: [
+      'Perhatikan pesanan pelanggan Bang Den yang muncul.',
+      'Pilih / racik bahan sesuai urutan pesanan dengan cekatan.',
+      'Kerjakan sebanyak mungkin sebelum waktu shift selesai!',
+    ],
+    tip: 'Catatan: selesai shift Warkop membuat badan lebih cepat berkeringat (Hygiene turun).',
+  },
+  study: {
+    badge: 'Tugas & Skripsi',
+    emoji: '💻',
+    title: 'Cara Main: Sprint Ketik Tugas',
+    steps: [
+      'Ketuk tombol / target modul yang diminta secara berurutan.',
+      'Selesaikan progres tugas sebelum waktu habis.',
+      'Makin akurat & cepat, makin besar progres tugas dan bonus!',
+    ],
+    tip: 'Gunakan Lab Komputer kampus (tutup 22:00) jika belum punya laptop di kos.',
+  },
+  project_work: {
+    badge: 'Kantor & Freelance',
+    emoji: '💼',
+    title: 'Cara Main: Sprint Proyek & Kerja',
+    steps: [
+      'Baca brief / masalah klien yang tampil di atas.',
+      'Pilih kartu solusi yang paling tepat untuk menyelesaikannya.',
+      'Tuntaskan semua brief untuk KPI tinggi & bonus gaji!',
+    ],
+    tip: 'Di Fase 3, nilai KPI tinggi mempercepat kenaikan jabatan & gaji Jumat.',
+  },
+};
+
+const STORAGE_PREFIX = 'sak_mg_tut_v1_';
+
+function hasSeenTutorial(id: MiniGameTutorialId): boolean {
+  try {
+    return window.localStorage.getItem(STORAGE_PREFIX + id) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markTutorialSeen(id: MiniGameTutorialId) {
+  try {
+    window.localStorage.setItem(STORAGE_PREFIX + id, '1');
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+interface GateProps {
+  tutorialId: MiniGameTutorialId;
+  onCancel?: () => void;
+  children: ReactNode;
+}
+
+/**
+ * Displays a concise "Cara Main" card on the first open of any mini-game
+ * (before the mini-game mounts so the timer never drains while reading),
+ * plus a subtle "?" button to reopen the guide anytime.
+ */
+export function MiniGameTutorialGate({ tutorialId, onCancel, children }: GateProps) {
+  const [showGuide, setShowGuide] = useState<boolean>(() => !hasSeenTutorial(tutorialId));
+  const [startedOnce, setStartedOnce] = useState<boolean>(() => hasSeenTutorial(tutorialId));
+
+  const def = MINIGAME_TUTORIALS[tutorialId];
+
+  const handleDismiss = () => {
+    soundFX.tap();
+    markTutorialSeen(tutorialId);
+    setStartedOnce(true);
+    setShowGuide(false);
+  };
+
+  if (showGuide && !startedOnce) {
+    return (
+      <div className="p-4 sm:p-5 bg-[#FBF4E7] text-[#4A2E1B] flex flex-col gap-3.5">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-11 h-11 rounded-2xl bg-[#F4E2C4] border-2 border-[#C9A276] flex items-center justify-center text-2xl shrink-0">
+              {def.emoji}
+            </div>
+            <div className="min-w-0">
+              <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#EFE0C7] text-[#7A543E]">
+                {def.badge}
+              </span>
+              <h2 className="font-display font-bold text-base leading-tight mt-0.5">
+                {def.title}
+              </h2>
+            </div>
+          </div>
+          {onCancel && (
+            <button
+              type="button"
+              onClick={() => {
+                soundFX.tap();
+                onCancel();
+              }}
+              className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#EFE3D2] hover:bg-[#E2D1BA] text-[#6D4832] shrink-0"
+            >
+              Batal
+            </button>
+          )}
+        </div>
+
+        <ol className="space-y-2">
+          {def.steps.map((step, i) => (
+            <li
+              key={i}
+              className="flex items-start gap-2.5 p-2.5 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/12 text-xs leading-snug"
+            >
+              <span className="w-5 h-5 rounded-full bg-[#C96A2B] text-white text-[11px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">
+                {i + 1}
+              </span>
+              <span className="text-[#4A2E1B] font-medium">{step}</span>
+            </li>
+          ))}
+        </ol>
+
+        <div className="px-3 py-2 rounded-xl bg-[#FFF4E2] border border-[#E5B87B] text-[11px] text-[#7A4416] flex items-start gap-1.5 leading-snug">
+          <Sparkles className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#C96A2B]" />
+          <span>{def.tip}</span>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleDismiss}
+          className="w-full h-[46px] rounded-xl bg-[#C96A2B] hover:bg-[#B45C2B] active:scale-[0.98] text-white font-display font-bold text-base shadow-md flex items-center justify-center gap-2 transition-transform"
+        >
+          <Play className="w-4 h-4 fill-white" />
+          <span>Mulai Main!</span>
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative w-full">
+      {children}
+
+      {/* Reopen guide anytime via tiny unobtrusive "?" pill */}
+      <button
+        type="button"
+        onClick={() => {
+          soundFX.tap();
+          setShowGuide(true);
+        }}
+        title="Cara Main"
+        aria-label="Buka panduan cara main"
+        className="absolute bottom-2 left-2 z-20 px-2 py-1 rounded-full bg-[#4A2E1B]/80 hover:bg-[#4A2E1B] text-[#FFF7E8] text-[10px] font-bold flex items-center gap-1 shadow-md border border-[#F5E1C0]/40 active:scale-95 transition-transform"
+      >
+        <HelpCircle className="w-3 h-3" />
+        <span>Tips</span>
+      </button>
+
+      {showGuide && (
+        <div
+          onClick={() => setShowGuide(false)}
+          className="absolute inset-0 z-30 bg-[#1B120C]/75 backdrop-blur-[2px] flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[330px] rounded-2xl bg-[#FBF4E7] border-2 border-[#6D4832] p-4 shadow-2xl space-y-3 text-[#4A2E1B]"
+          >
+            <div className="flex items-center gap-2">
+              <span className="text-xl">{def.emoji}</span>
+              <div>
+                <p className="text-[10px] font-extrabold uppercase text-[#8C6242]">{def.badge}</p>
+                <h3 className="font-display font-bold text-sm leading-tight">{def.title}</h3>
+              </div>
+            </div>
+            <ol className="space-y-1.5 text-xs">
+              {def.steps.map((step, i) => (
+                <li key={i} className="flex items-start gap-2 leading-snug">
+                  <span className="w-4 h-4 rounded-full bg-[#C96A2B] text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                    {i + 1}
+                  </span>
+                  <span>{step}</span>
+                </li>
+              ))}
+            </ol>
+            <p className="text-[11px] bg-[#FFF4E2] border border-[#E5B87B] text-[#7A4416] rounded-lg px-2.5 py-1.5 leading-snug">
+              💡 {def.tip}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                soundFX.tap();
+                setShowGuide(false);
+              }}
+              className="w-full h-[38px] rounded-xl bg-[#C96A2B] hover:bg-[#B45C2B] text-white font-display font-bold text-sm"
+            >
+              Mengerti
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

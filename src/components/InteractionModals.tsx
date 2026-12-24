@@ -1,12 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Briefcase,
   Coffee,
+  Droplets,
   Gift,
   HeartPulse,
   MapPin,
   Printer,
   Shirt,
+  Sparkles,
   Store,
   Utensils,
   Wifi,
@@ -23,10 +25,13 @@ import {
   OFFICE_END_HOUR,
   OFFICE_START_HOUR,
   PROGRESSION,
+  RECIPES,
   UTILITY_TOPUP_ITEMS,
 } from '../game/state/GameStore';
 import type { CampusPopupContent } from '../game/data/campusInterior';
-import type { GameState } from '../game/types';
+import { HYGIENE_BATHROOM_TEXT } from '../game/systems/HygieneHelper';
+import type { GameState, RecipeConfig } from '../game/types';
+import { CookingMiniGame } from './CookingMiniGame';
 import { VisualNovelDialogModal } from './VisualNovelDialogModal';
 
 export type ModalRequest =
@@ -42,6 +47,9 @@ export type ModalRequest =
   | { type: 'toko_serba_ada' }
   | { type: 'klinik_24_jam' }
   | { type: 'study_desk' }
+  | { type: 'bathroom' }
+  | { type: 'fridge' }
+  | { type: 'stove' }
   | null;
 
 interface Props {
@@ -52,6 +60,54 @@ interface Props {
   onStartClassMiniGame?: () => void;
   onStartJobMiniGame?: (jobId: string) => void;
   onStartLabStudy?: () => void;
+  onTakeFullShower?: () => void;
+}
+
+function FoodThumb({
+  id,
+  alt,
+  size = 'md',
+  muted = false,
+}: {
+  id: string;
+  alt: string;
+  size?: 'xs' | 'sm' | 'md' | 'lg';
+  muted?: boolean;
+}) {
+  const [hidden, setHidden] = useState(false);
+  if (hidden) return null;
+  if (size === 'xs') {
+    return (
+      <img
+        src={`./assets/items/food/${id}.png`}
+        alt={alt}
+        draggable={false}
+        onError={() => setHidden(true)}
+        className="w-3.5 h-3.5 object-contain shrink-0"
+      />
+    );
+  }
+  const boxCls =
+    size === 'lg'
+      ? 'w-12 h-12 rounded-xl'
+      : size === 'sm'
+        ? 'w-9 h-9 rounded-lg'
+        : 'w-11 h-11 rounded-xl';
+  return (
+    <div
+      className={`${boxCls} bg-[#FAF2E4] border border-[#4A3123]/12 flex items-center justify-center p-1 shrink-0 ${
+        muted ? 'grayscale opacity-55' : ''
+      }`}
+    >
+      <img
+        src={`./assets/items/food/${id}.png`}
+        alt={alt}
+        draggable={false}
+        onError={() => setHidden(true)}
+        className="w-full h-full object-contain"
+      />
+    </div>
+  );
 }
 
 export function InteractionModals({
@@ -62,9 +118,17 @@ export function InteractionModals({
   onStartClassMiniGame,
   onStartJobMiniGame,
   onStartLabStudy,
+  onTakeFullShower,
 }: Props) {
-  const [tokoTab, setTokoTab] = useState<'hadiah' | 'outfit' | 'utilitas'>('utilitas');
+  const [tokoTab, setTokoTab] = useState<'hadiah' | 'bahan' | 'outfit' | 'utilitas'>('utilitas');
   const [studyHours, setStudyHours] = useState<number>(2);
+  const [activeCookRecipe, setActiveCookRecipe] = useState<RecipeConfig | null>(null);
+
+  useEffect(() => {
+    if (!modal || modal.type !== 'stove') {
+      setActiveCookRecipe(null);
+    }
+  }, [modal]);
 
   if (!modal) return null;
 
@@ -328,16 +392,30 @@ export function InteractionModals({
                         {item.effects?.mood ? `· Mood +${item.effects.mood}` : ''}
                       </p>
                     </div>
-                    <button
-                      onClick={() => {
-                        const res = gameStore.buyShopItem(item.id);
-                        if (!res.ok) gameStore.notify(res.message, 'warning');
-                      }}
-                      className="px-3 py-2 rounded-lg bg-[#C96B36] hover:bg-[#B45C2B] text-white text-xs font-bold tabular-nums shrink-0 whitespace-nowrap"
-                    >
-                      {formatRupiah(price)}
-                      {discounted ? ' (Diskon)' : ''}
-                    </button>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const res = gameStore.buyShopItem(item.id, { takeHome: true });
+                          if (!res.ok) gameStore.notify(res.message, 'warning');
+                        }}
+                        className="px-2 py-2 rounded-lg bg-[#EFE3D2] hover:bg-[#E4D3BC] border border-[#C4AE92] text-[#4A3123] text-[10.5px] font-bold whitespace-nowrap"
+                        title="Bungkus & simpan di tas (bisa ditaruh di kulkas kos)"
+                      >
+                        Bungkus
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const res = gameStore.buyShopItem(item.id);
+                          if (!res.ok) gameStore.notify(res.message, 'warning');
+                        }}
+                        className="px-2.5 py-2 rounded-lg bg-[#C96B36] hover:bg-[#B45C2B] text-white text-xs font-bold tabular-nums whitespace-nowrap"
+                      >
+                        {formatRupiah(price)}
+                        {discounted ? ' *' : ''}
+                      </button>
+                    </div>
                   </div>
                 );
               })}
@@ -443,7 +521,7 @@ export function InteractionModals({
         id: 'dest_gang',
         target: 'gang_kos',
         title: 'Gang Kosan & Warkop Bang Den',
-        subtitle: 'Kos Bu Retno, Warteg Pak Joko, Toko Serba Ada & Warkop',
+        subtitle: 'Kos Bu Retno, Warteg Pak Joko, Warung Madura & Warkop',
         spawn: { x: 242, y: 818 },
         isCurrent: state.location === 'gang_kos',
       },
@@ -649,6 +727,7 @@ export function InteractionModals({
 
   if (modal.type === 'toko_serba_ada') {
     const giftAndSnack = PROGRESSION.shopItems.filter((i) => i.category === 'hadiah');
+    const bahanMasak = PROGRESSION.shopItems.filter((i) => i.category === 'bahan');
     const premiumOutfits = PROGRESSION.shopItems.filter((i) => i.category === 'outfit');
     const elecIncluded = hasIncludedElectricity(state.kosTier);
     return (
@@ -662,7 +741,7 @@ export function InteractionModals({
             <div>
               <h2 className="font-display font-bold text-base flex items-center gap-1.5">
                 <Store className="w-4 h-4" />
-                Toko Serba Ada
+                Warung Madura
               </h2>
               <p className="text-[11px] text-[#DCEBF8]">
                 Kuota, Token Listrik, Hadiah &amp; Outfit • Saldo {formatRupiah(state.money)}
@@ -673,42 +752,54 @@ export function InteractionModals({
             </button>
           </div>
 
-          <div className="grid grid-cols-3 gap-1.5 px-4 pt-3 pb-1 shrink-0">
+          <div className="grid grid-cols-4 gap-1 px-4 pt-3 pb-1 shrink-0">
             <button
               type="button"
               onClick={() => setTokoTab('utilitas')}
-              className={`py-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition-colors ${
+              className={`py-2 rounded-xl text-[10px] font-bold flex items-center justify-center gap-0.5 transition-colors ${
                 tokoTab === 'utilitas'
                   ? 'bg-[#2E6E54] text-white'
                   : 'bg-[#EFE0C7] text-[#6D4832] hover:bg-[#E5D1B1]'
               }`}
             >
-              <Zap className="w-3.5 h-3.5" />
-              Kuota/Token
+              <Zap className="w-3 h-3" />
+              Kuota
+            </button>
+            <button
+              type="button"
+              onClick={() => setTokoTab('bahan')}
+              className={`py-2 rounded-xl text-[10px] font-bold flex items-center justify-center gap-0.5 transition-colors ${
+                tokoTab === 'bahan'
+                  ? 'bg-[#B4532A] text-white'
+                  : 'bg-[#EFE0C7] text-[#6D4832] hover:bg-[#E5D1B1]'
+              }`}
+            >
+              <Utensils className="w-3 h-3" />
+              Bahan
             </button>
             <button
               type="button"
               onClick={() => setTokoTab('hadiah')}
-              className={`py-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition-colors ${
+              className={`py-2 rounded-xl text-[10px] font-bold flex items-center justify-center gap-0.5 transition-colors ${
                 tokoTab === 'hadiah'
                   ? 'bg-[#4B749F] text-white'
                   : 'bg-[#EFE0C7] text-[#6D4832] hover:bg-[#E5D1B1]'
               }`}
             >
-              <Gift className="w-3.5 h-3.5" />
-              Hadiah ({giftAndSnack.length})
+              <Gift className="w-3 h-3" />
+              Hadiah
             </button>
             <button
               type="button"
               onClick={() => setTokoTab('outfit')}
-              className={`py-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition-colors ${
+              className={`py-2 rounded-xl text-[10px] font-bold flex items-center justify-center gap-0.5 transition-colors ${
                 tokoTab === 'outfit'
                   ? 'bg-[#C96B36] text-white'
                   : 'bg-[#EFE0C7] text-[#6D4832] hover:bg-[#E5D1B1]'
               }`}
             >
-              <Shirt className="w-3.5 h-3.5" />
-              Outfit ({premiumOutfits.length})
+              <Shirt className="w-3 h-3" />
+              Outfit
             </button>
           </div>
 
@@ -726,7 +817,7 @@ export function InteractionModals({
                   </span>
                 </div>
                 <p className="text-[10.5px] text-[#7A543E]">
-                  Bebas biaya admin! Beli langsung di konter Toko Serba Ada.
+                  Bebas biaya admin! Beli langsung di konter Warung Madura.
                 </p>
                 {UTILITY_TOPUP_ITEMS.map((item) => {
                   const disabled = item.kind === 'electricity' && elecIncluded;
@@ -766,7 +857,36 @@ export function InteractionModals({
                   );
                 })}
               </div>
-            ) : tokoTab === 'hadiah'
+            ) : tokoTab === 'bahan'
+              ? bahanMasak.map((item) => {
+                  const price = gameStore.getItemPrice(item);
+                  const counts = gameStore.getIngredientCount(item.id);
+                  return (
+                    <div
+                      key={item.id}
+                      className="p-2.5 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/12 flex items-center justify-between gap-2.5"
+                    >
+                      <FoodThumb id={item.id} alt={item.name} size="md" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-bold truncate">
+                          {item.name} {counts.total > 0 ? `(Punya: ${counts.total})` : ''}
+                        </p>
+                        <p className="text-[11px] text-[#7A543E] leading-snug">{item.description}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const res = gameStore.buyShopItem(item.id);
+                          if (!res.ok) gameStore.notify(res.message, 'warning');
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-[#B4532A] hover:bg-[#994522] text-white text-xs font-bold tabular-nums shrink-0 whitespace-nowrap"
+                      >
+                        {formatRupiah(price)}
+                      </button>
+                    </div>
+                  );
+                })
+              : tokoTab === 'hadiah'
               ? giftAndSnack.map((item) => {
                   const price = gameStore.getItemPrice(item);
                   const ownedCount = state.inventory[item.id] || 0;
@@ -1341,6 +1461,437 @@ export function InteractionModals({
                 </button>
               </div>
             ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (modal.type === 'bathroom') {
+    const hygiene = typeof state.hygiene === 'number' ? state.hygiene : 100;
+    const isAlreadyClean = hygiene >= 90;
+    return (
+      <div
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          e.stopPropagation();
+          onClose();
+        }}
+        className="absolute inset-0 z-50 bg-[#1B120C]/68 backdrop-blur-xs flex items-center justify-center p-4"
+      >
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="w-full max-w-[348px] bg-[#FBF4E7] text-[#4A3123] rounded-3xl border-2 border-[#6D4832] shadow-2xl overflow-hidden"
+        >
+          <div className="px-4 py-3.5 bg-[#6D4832] text-[#FFF8EC] flex items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display font-bold text-base flex items-center gap-1.5">
+                <Droplets className="w-4 h-4 text-[#9EE2F5]" />
+                {HYGIENE_BATHROOM_TEXT.title}
+              </h2>
+              <p className="text-[11px] text-[#EED9BD] leading-snug mt-0.5">
+                {HYGIENE_BATHROOM_TEXT.subtitle}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-8 h-8 rounded-full bg-black/20 hover:bg-black/35 flex items-center justify-center shrink-0"
+              aria-label="Tutup"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="p-4 space-y-3">
+            {/* Current Hygiene Status Bar */}
+            <div className="p-3 rounded-2xl bg-[#FFFDF8] border border-[#4A3123]/15 space-y-1.5">
+              <div className="flex items-center justify-between text-xs font-bold">
+                <span className="text-[#6D4832] flex items-center gap-1">
+                  <Droplets className="w-3.5 h-3.5 text-[#3B8EA5]" />
+                  Kebersihan Badan
+                </span>
+                <span className="tabular-nums text-[#4A3123]">{hygiene}/100</span>
+              </div>
+              <div className="w-full h-2 rounded-full bg-[#E9DAC3] overflow-hidden">
+                <div
+                  className="h-full rounded-full transition-all duration-300"
+                  style={{
+                    width: `${hygiene}%`,
+                    backgroundColor:
+                      hygiene >= 75
+                        ? '#38BDF8'
+                        : hygiene >= 40
+                          ? '#7EC878'
+                          : hygiene >= 15
+                            ? '#F59E0B'
+                            : '#E05A47',
+                  }}
+                />
+              </div>
+              {isAlreadyClean && (
+                <p className="text-[11px] text-[#3E7A50] font-semibold">
+                  {HYGIENE_BATHROOM_TEXT.already_clean}
+                </p>
+              )}
+            </div>
+
+            {/* Action 1: Mandi Penuh */}
+            <button
+              type="button"
+              onClick={() => {
+                if (isAlreadyClean) {
+                  gameStore.takeFullShower();
+                  onClose();
+                  return;
+                }
+                if (onTakeFullShower) {
+                  onTakeFullShower();
+                } else {
+                  gameStore.takeFullShower();
+                  onClose();
+                }
+              }}
+              className="w-full p-3.5 rounded-2xl bg-[#C96A2B] hover:bg-[#B45B20] active:scale-[0.98] text-white text-left shadow-sm transition-all flex items-center justify-between gap-2"
+            >
+              <div>
+                <p className="font-display font-bold text-sm flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4 text-[#FFE6A3]" />
+                  {HYGIENE_BATHROOM_TEXT.mandi_label}
+                </p>
+                <p className="text-[11px] text-[#FFE8D1] mt-0.5">
+                  {HYGIENE_BATHROOM_TEXT.mandi_detail}
+                </p>
+              </div>
+              <span className="text-[11px] font-extrabold px-2 py-1 rounded-lg bg-black/20 shrink-0">
+                Mandi
+              </span>
+            </button>
+
+            {/* Action 2: Cuci Muka Cepat */}
+            <button
+              type="button"
+              onClick={() => {
+                gameStore.washFaceQuick();
+                onClose();
+              }}
+              className="w-full p-3.5 rounded-2xl bg-[#EFE3D2] hover:bg-[#E4D3BC] active:scale-[0.98] border border-[#C4AE92] text-[#4A3123] text-left transition-all flex items-center justify-between gap-2"
+            >
+              <div>
+                <p className="font-display font-bold text-sm">
+                  {HYGIENE_BATHROOM_TEXT.cuci_muka_label}
+                </p>
+                <p className="text-[11px] text-[#7A543E] mt-0.5">
+                  {HYGIENE_BATHROOM_TEXT.cuci_muka_detail}
+                </p>
+              </div>
+              <span className="text-[11px] font-extrabold px-2 py-1 rounded-lg bg-[#4A3123]/10 text-[#4A3123] shrink-0">
+                Bilas
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (modal.type === 'fridge') {
+    const fridgeMap = state.fridgeInventory || {};
+    const fridgeEntries = Object.entries(fridgeMap)
+      .filter(([, count]) => count > 0)
+      .map(([id, count]) => ({
+        item: PROGRESSION.shopItems.find((s) => s.id === id),
+        count,
+      }))
+      .filter((e): e is { item: (typeof PROGRESSION.shopItems)[number]; count: number } =>
+        Boolean(e.item)
+      );
+
+    const bagEntries = Object.entries(state.inventory || {})
+      .filter(([, count]) => count > 0)
+      .map(([id, count]) => ({
+        item: PROGRESSION.shopItems.find((s) => s.id === id),
+        count,
+      }))
+      .filter(
+        (e): e is { item: (typeof PROGRESSION.shopItems)[number]; count: number } =>
+          Boolean(e.item && gameStore.isFridgeCompatibleItem(e.item))
+      );
+
+    return (
+      <div
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          e.stopPropagation();
+          onClose();
+        }}
+        className="absolute inset-0 z-50 bg-[#1B120C]/68 backdrop-blur-xs flex items-center justify-center p-4"
+      >
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="w-full max-w-[360px] max-h-[84dvh] flex flex-col bg-[#FBF4E7] text-[#4A3123] rounded-3xl border-2 border-[#6D4832] shadow-2xl overflow-hidden"
+        >
+          <div className="px-4 py-3.5 bg-[#3D6582] text-[#FFF8EC] flex items-center justify-between gap-2 shrink-0">
+            <div>
+              <h2 className="font-display font-bold text-base">🧊 Kulkas Bersama</h2>
+              <p className="text-[11px] text-[#DCEBF7]">
+                Simpan, ambil, atau langsung makan stok makananmu
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-8 h-8 rounded-full bg-black/20 hover:bg-black/35 flex items-center justify-center shrink-0"
+              aria-label="Tutup"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="p-4 space-y-4 overflow-y-auto cozy-scroll">
+            {/* Section 1: Isi Kulkas */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-bold text-[#2F536E]">Isi Kulkas</p>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#DCEBF7] text-[#2F536E] tabular-nums">
+                  {fridgeEntries.reduce((s, e) => s + e.count, 0)} item
+                </span>
+              </div>
+
+              {fridgeEntries.length === 0 ? (
+                <div className="p-3 rounded-xl bg-[#FFFDF8] border border-dashed border-[#4A3123]/20 text-[11px] text-[#7A543E] text-center">
+                  Kulkas masih kosong. Masukkan makanan dari tas, atau pilih <strong>Bungkus</strong> saat beli di Warteg / Warkop / Kafe!
+                </div>
+              ) : (
+                <div className="space-y-1.5">
+                  {fridgeEntries.map(({ item, count }) => (
+                    <div
+                      key={item.id}
+                      className="p-2 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/15 flex items-center justify-between gap-2"
+                    >
+                      <FoodThumb id={item.id} alt={item.name} size="sm" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-bold truncate">
+                          {item.name} <span className="text-[#3D6582]">×{count}</span>
+                        </p>
+                        <p className="text-[10px] text-[#7A543E]">
+                          {item.effects?.hunger ? `Lapar +${item.effects.hunger} ` : ''}
+                          {item.effects?.energy ? `· Energi +${item.effects.energy} ` : ''}
+                          {item.effects?.mood ? `· Mood +${item.effects.mood}` : ''}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => gameStore.takeItemFromFridge(item.id)}
+                          className="px-2 py-1.5 rounded-lg bg-[#EFE3D2] hover:bg-[#E2D1BA] border border-[#C4AE92] text-[#4A3123] text-[10.5px] font-bold"
+                        >
+                          Ambil
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => gameStore.consumeItemFromFridge(item.id)}
+                          className="px-2.5 py-1.5 rounded-lg bg-[#C96B36] hover:bg-[#B45C2B] text-white text-[10.5px] font-bold"
+                        >
+                          Makan
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Section 2: Dari Tas (Masukin ke Kulkas) */}
+            <div className="space-y-2 pt-2 border-t border-[#4A3123]/12">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-bold text-[#6D4832]">Dari Tas (Masukin ke Kulkas)</p>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EFE3D2] text-[#6D4832] tabular-nums">
+                  {bagEntries.reduce((s, e) => s + e.count, 0)} item
+                </span>
+              </div>
+
+              {bagEntries.length === 0 ? (
+                <div className="p-3 rounded-xl bg-[#F6ECDC] border border-[#4A3123]/10 text-[11px] text-[#7A543E] text-center">
+                  Tidak ada bahan makanan / camilan di tas saat ini.
+                </div>
+              ) : (
+                <div className="space-y-1.5">
+                  {bagEntries.map(({ item, count }) => (
+                    <div
+                      key={item.id}
+                      className="p-2 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/15 flex items-center justify-between gap-2"
+                    >
+                      <FoodThumb id={item.id} alt={item.name} size="sm" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-bold truncate">
+                          {item.name} <span className="text-[#8C6242]">×{count}</span>
+                        </p>
+                        <p className="text-[10px] text-[#7A543E]">
+                          {item.category === 'hadiah' ? 'Camilan / Hadiah' : 'Siap disimpan'}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => gameStore.storeItemInFridge(item.id)}
+                        className="px-2.5 py-1.5 rounded-lg bg-[#3D6582] hover:bg-[#30536C] text-white text-[10.5px] font-bold shrink-0"
+                      >
+                        Masukin
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (modal.type === 'stove') {
+    if (activeCookRecipe) {
+      return (
+        <CookingMiniGame
+          recipe={activeCookRecipe}
+          onCancel={() => setActiveCookRecipe(null)}
+          onFinish={(quality) => {
+            const recipeId = activeCookRecipe.id;
+            setActiveCookRecipe(null);
+            const res = gameStore.cookRecipe(recipeId, quality);
+            if (!res.ok) gameStore.notify(res.message, 'warning');
+          }}
+        />
+      );
+    }
+    const unlockedSet = new Set(state.unlockedRecipes || []);
+    return (
+      <div
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          e.stopPropagation();
+          onClose();
+        }}
+        className="absolute inset-0 z-50 bg-[#1B120C]/68 backdrop-blur-xs flex items-center justify-center p-4"
+      >
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="w-full max-w-[368px] max-h-[85dvh] flex flex-col bg-[#FBF4E7] text-[#4A3123] rounded-3xl border-2 border-[#6D4832] shadow-2xl overflow-hidden"
+        >
+          <div className="px-4 py-3.5 bg-[#B4532A] text-[#FFF8EC] flex items-center justify-between gap-2 shrink-0">
+            <div>
+              <h2 className="font-display font-bold text-base">🍳 Kompor Kos (Memasak)</h2>
+              <p className="text-[11px] text-[#FFE4D4]">
+                Resep terbuka: {unlockedSet.size}/{RECIPES.length} • Bahan diambil dari Kulkas &amp; Tas
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-8 h-8 rounded-full bg-black/20 hover:bg-black/35 flex items-center justify-center shrink-0"
+              aria-label="Tutup"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="p-4 space-y-2.5 overflow-y-auto cozy-scroll">
+            {RECIPES.map((recipe) => {
+              const isUnlocked = unlockedSet.has(recipe.id);
+              const cookCheck = gameStore.canCookRecipe(recipe.id);
+              return (
+                <div
+                  key={recipe.id}
+                  className={`p-3 rounded-2xl border space-y-2 ${
+                    isUnlocked
+                      ? 'bg-[#FFFDF8] border-[#4A3123]/15'
+                      : 'bg-[#F3E9D8]/80 border-dashed border-[#4A3123]/20 opacity-85'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2.5">
+                    <FoodThumb
+                      id={recipe.id}
+                      alt={recipe.name}
+                      size="lg"
+                      muted={!isUnlocked}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-display font-bold text-sm leading-tight">
+                        {isUnlocked ? recipe.name : `🔒 ${recipe.name}`}
+                      </p>
+                      <p className="text-[10.5px] text-[#7A543E] mt-0.5 leading-snug">
+                        {isUnlocked
+                          ? recipe.description
+                          : `Ngobrol dengan ${recipe.unlockNpcName} untuk membuka resep ini!`}
+                      </p>
+                    </div>
+                  </div>
+
+                  {isUnlocked && (
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap gap-1">
+                        {recipe.ingredients.map((ing) => {
+                          const itemDef = PROGRESSION.shopItems.find((s) => s.id === ing.itemId);
+                          const counts = gameStore.getIngredientCount(ing.itemId);
+                          const enough = counts.total >= ing.qty;
+                          return (
+                            <span
+                              key={ing.itemId}
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full border inline-flex items-center gap-1 ${
+                                enough
+                                  ? 'bg-[#E6F4EA] border-[#81C784] text-[#2E6B3A]'
+                                  : 'bg-[#FDECEC] border-[#E59A9A] text-[#9A2E2E]'
+                              }`}
+                            >
+                              <FoodThumb id={ing.itemId} alt={itemDef?.name || ing.itemId} size="xs" />
+                              <span>
+                                {itemDef?.name || ing.itemId}: {counts.total}/{ing.qty}
+                              </span>
+                            </span>
+                          );
+                        })}
+                      </div>
+                      <p className="text-[10px] font-semibold text-[#6D4832]">
+                        {recipe.durationMinutes} mnt · Lapar +{recipe.effects.hunger || 0} · Energi +{recipe.effects.energy || 0} · Mood +{recipe.effects.mood || 0}
+                      </p>
+                      <div className="flex items-center gap-2 pt-0.5">
+                        <button
+                          type="button"
+                          disabled={!cookCheck.ok}
+                          onClick={() => setActiveCookRecipe(recipe)}
+                          className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold whitespace-nowrap transition-transform ${
+                            cookCheck.ok
+                              ? 'bg-[#C96B36] hover:bg-[#B45C2B] active:scale-[0.98] text-white shadow-xs'
+                              : 'bg-[#D8CBB8] text-[#7A6B5C] cursor-not-allowed'
+                          }`}
+                        >
+                          Masak (Atur Api)
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!cookCheck.ok}
+                          onClick={() => {
+                            const res = gameStore.cookRecipe(recipe.id, 'normal');
+                            if (!res.ok) gameStore.notify(res.message, 'warning');
+                          }}
+                          className={`py-2 px-2.5 rounded-xl text-[11px] font-bold border whitespace-nowrap transition-transform ${
+                            cookCheck.ok
+                              ? 'bg-[#EFE3D2] hover:bg-[#E2D1BA] border-[#C4AE92] text-[#4A3123] active:scale-[0.98]'
+                              : 'bg-[#EFE7DC] border-[#D8CBB8] text-[#9C8D7E] cursor-not-allowed'
+                          }`}
+                        >
+                          Masak Cepat
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+
+            <p className="text-[10.5px] text-center text-[#7A543E] pt-1">
+              Beli bahan masak di <strong>Warung Madura → tab Bahan</strong>, lalu simpan di Kulkas atau langsung masak di sini!
+            </p>
           </div>
         </div>
       </div>

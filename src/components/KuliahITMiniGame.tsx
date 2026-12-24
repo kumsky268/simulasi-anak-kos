@@ -1234,7 +1234,7 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
       const nextFixed = [...fixedBugLines, lineIdx];
       setFixedBugLines(nextFixed);
       setBambangMood('happy');
-      triggerFloating('+1 Bug Diperbaiki!');
+      triggerFloating(isManajemen ? '+1 Laporan Beres!' : '+1 Bug Diperbaiki!');
 
       if (nextFixed.length >= currentRound.bugList.length) {
         soundFX.coin();

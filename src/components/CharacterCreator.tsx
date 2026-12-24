@@ -495,8 +495,8 @@ export function CharacterCreator({
                   </p>
                   <p className="text-[10px] text-[#7A543E]">
                     {mode === 'create'
-                      ? 'Bisa dibeli di Toko Serba Ada atau HP setelah mulai bermain.'
-                      : 'Beli di Toko Serba Ada atau lewat HP → Toko → Outfit.'}
+                      ? 'Bisa dibeli di Warung Madura atau HP setelah mulai bermain.'
+                      : 'Beli di Warung Madura atau lewat HP → Toko → Outfit.'}
                   </p>
                 </div>
                 {mode === 'wardrobe' && onOpenShop && (

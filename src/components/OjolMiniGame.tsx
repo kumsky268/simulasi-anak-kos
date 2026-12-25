@@ -2,11 +2,59 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, CloudRain, Star, X } from 'lucide-react';
 import { soundFX } from '../game/audio/SoundFX';
 
+export type OjolDifficulty = 'normal' | 'ramai' | 'ekstrem';
+
+const OJOL_DIFF_CONFIG: Record<
+  OjolDifficulty,
+  {
+    label: string;
+    badgeCls: string;
+    baseSpeed: number;
+    fastSpeed: number;
+    baseSpawn: number;
+    fastSpawn: number;
+    doubleObsChance: number;
+    hitMargin: number;
+  }
+> = {
+  normal: {
+    label: 'Normal',
+    badgeCls: 'bg-[#2E7D47]',
+    baseSpeed: 54,
+    fastSpeed: 70,
+    baseSpawn: 1.22,
+    fastSpawn: 0.95,
+    doubleObsChance: 0.6,
+    hitMargin: 8.5,
+  },
+  ramai: {
+    label: 'Ramai',
+    badgeCls: 'bg-[#C97B1A]',
+    baseSpeed: 62,
+    fastSpeed: 80,
+    baseSpawn: 1.02,
+    fastSpawn: 0.8,
+    doubleObsChance: 0.72,
+    hitMargin: 9.0,
+  },
+  ekstrem: {
+    label: 'Ekstrem',
+    badgeCls: 'bg-[#B83227]',
+    baseSpeed: 72,
+    fastSpeed: 92,
+    baseSpawn: 0.86,
+    fastSpawn: 0.68,
+    doubleObsChance: 0.82,
+    hitMargin: 9.5,
+  },
+};
+
 export interface OjolOrder {
   title: string;
   route: string;
   basePay: number;
   isRaining: boolean;
+  difficulty?: OjolDifficulty;
 }
 
 export interface OjolResult {
@@ -46,11 +94,14 @@ export const OJOL_ORDER_POOL: { title: string; route: string }[] = [
 export function createRandomOjolOrder(isRaining: boolean): OjolOrder {
   const picked = OJOL_ORDER_POOL[Math.floor(Math.random() * OJOL_ORDER_POOL.length)];
   const basePay = 12000 + Math.floor(Math.random() * 7) * 1000; // 12k..18k
+  const diffPool: OjolDifficulty[] = ['normal', 'ramai', 'ekstrem'];
+  const difficulty = diffPool[Math.floor(Math.random() * diffPool.length)];
   return {
     title: picked.title,
     route: picked.route,
     basePay,
     isRaining,
+    difficulty,
   };
 }
 
@@ -60,6 +111,12 @@ export function createRandomOjolOrder(isRaining: boolean): OjolOrder {
  * on crash, full pointer/keyboard safety, and ref-guarded finish callback.
  */
 export function OjolMiniGame({ order, onFinish, onCancel }: OjolMiniGameProps) {
+  const diffKeyRef = useRef<OjolDifficulty>(
+    order.difficulty ||
+      (['normal', 'ramai', 'ekstrem'][Math.floor(Math.random() * 3)] as OjolDifficulty)
+  );
+  const diffCfg = OJOL_DIFF_CONFIG[diffKeyRef.current];
+
   const [lane, setLane] = useState<0 | 1 | 2>(1);
   const [progress, setProgress] = useState(0); // 0..100
   const [timeLeft, setTimeLeft] = useState(TOTAL_SECONDS);
@@ -131,7 +188,7 @@ export function OjolMiniGame({ order, onFinish, onCancel }: OjolMiniGameProps) {
 
       elapsedRef.current += dt;
       const remaining = Math.max(0, TOTAL_SECONDS - elapsedRef.current);
-      const speed = remaining <= 5 ? 64 : 49; // gentle speedup in final 5 seconds
+      const speed = remaining <= 5 ? diffCfg.fastSpeed : diffCfg.baseSpeed;
 
       roadOffsetRef.current = (roadOffsetRef.current + speed * 2.2 * dt) % 64;
       setRoadOffset(roadOffsetRef.current);
@@ -144,13 +201,13 @@ export function OjolMiniGame({ order, onFinish, onCancel }: OjolMiniGameProps) {
       // Spawn obstacle wave (ALWAYS leaves at least 1 safe lane!)
       spawnTimerRef.current -= dt;
       if (spawnTimerRef.current <= 0 && remaining > 1.4) {
-        spawnTimerRef.current = remaining <= 5 ? 1.15 : 1.42;
+        spawnTimerRef.current = remaining <= 5 ? diffCfg.fastSpawn : diffCfg.baseSpawn;
         const safeLane = Math.floor(Math.random() * 3) as 0 | 1 | 2;
         const blockedLanes: (0 | 1 | 2)[] = ([0, 1, 2] as (0 | 1 | 2)[]).filter(
           (l) => l !== safeLane
         );
-        // Spawn 1 obstacle always, 2nd obstacle 55% of waves (still 1 safe lane guaranteed!)
-        const count = Math.random() < 0.55 ? 2 : 1;
+        // Spawn 1 obstacle always, 2nd obstacle scaled by difficulty (still 1 safe lane guaranteed!)
+        const count = Math.random() < diffCfg.doubleObsChance ? 2 : 1;
         const chosen =
           count === 2
             ? blockedLanes
@@ -190,7 +247,7 @@ export function OjolMiniGame({ order, onFinish, onCancel }: OjolMiniGameProps) {
             continue;
           }
         } else if (!ent.hit && invulnTimerRef.current <= 0) {
-          if (ent.lane === laneRef.current && Math.abs(ny - PLAYER_Y) < 8.5) {
+          if (ent.lane === laneRef.current && Math.abs(ny - PLAYER_Y) < diffCfg.hitMargin) {
             ent.hit = true;
             starsRef.current = Math.max(1, starsRef.current - 1);
             setStars(starsRef.current);
@@ -255,6 +312,11 @@ export function OjolMiniGame({ order, onFinish, onCancel }: OjolMiniGameProps) {
             <div className="flex items-center gap-1.5">
               <span className="font-display font-bold text-sm leading-tight truncate">
                 🛵 {order.title}
+              </span>
+              <span
+                className={`px-1.5 py-0.5 rounded-full ${diffCfg.badgeCls} text-[9.5px] font-extrabold shrink-0`}
+              >
+                {diffCfg.label}
               </span>
               {order.isRaining && (
                 <span className="px-1.5 py-0.5 rounded-full bg-[#2E5E7E] text-[9.5px] font-extrabold inline-flex items-center gap-0.5 shrink-0">

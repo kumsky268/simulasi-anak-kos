@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Briefcase,
   ChevronRight,
@@ -12,9 +12,9 @@ import {
 import { soundFX } from '../game/audio/SoundFX';
 import { playCutscene } from '../game/cutscene/CutsceneController';
 import { getPakBambangLateGreeting } from '../game/data/campusInterior';
+import type { MicroChoiceEntry, MicroChoiceOption } from '../game/systems/LivingDialogueHelper';
 import {
   DATE_SPOTS,
-  DIALOGUE_TYPEWRITER_CPS,
   formatRupiah,
   formatTextForMajor,
   gameStore,
@@ -57,6 +57,95 @@ function getInitials(name: string): string {
   return (parts[0][0] + parts[1][0]).toUpperCase();
 }
 
+interface EmphasisSegment {
+  text: string;
+  bold: boolean;
+}
+
+/**
+ * Strips `**...**` markdown markers into clean plain text + bold ranges
+ * so typewriter never leaks raw asterisks during typing.
+ */
+function parseEmphasis(input: string): { plain: string; segments: EmphasisSegment[] } {
+  const segments: EmphasisSegment[] = [];
+  const regex = /\*\*(.+?)\*\*/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let plain = '';
+
+  while ((match = regex.exec(input)) !== null) {
+    if (match.index > lastIndex) {
+      const normal = input.slice(lastIndex, match.index);
+      segments.push({ text: normal, bold: false });
+      plain += normal;
+    }
+    const boldText = match[1];
+    segments.push({ text: boldText, bold: true });
+    plain += boldText;
+    lastIndex = regex.lastIndex;
+  }
+
+  if (lastIndex < input.length) {
+    const rest = input.slice(lastIndex);
+    segments.push({ text: rest, bold: false });
+    plain += rest;
+  }
+
+  if (segments.length === 0) {
+    return { plain: input, segments: [{ text: input, bold: false }] };
+  }
+  return { plain, segments };
+}
+
+function renderEmphasisSlice(segments: EmphasisSegment[], limit: number) {
+  let remaining = limit;
+  return segments.map((seg, idx) => {
+    if (remaining <= 0) return null;
+    const chunk = seg.text.slice(0, remaining);
+    remaining -= chunk.length;
+    if (seg.bold) {
+      return (
+        <strong key={idx} className="font-extrabold text-[#9A4712]">
+          {chunk}
+        </strong>
+      );
+    }
+    return <span key={idx}>{chunk}</span>;
+  });
+}
+
+function getCharPauseMs(plain: string, index: number): number {
+  const ch = plain[index];
+  if (!ch) return 24;
+  if (ch === ' ' || ch === '\n') return 16;
+  if (ch === ',' || ch === ';' || ch === '—') return 130;
+  if (ch === '.' || ch === '?' || ch === '!') {
+    const isEllipsis = ch === '.' && (plain[index - 1] === '.' || plain[index + 1] === '.');
+    return isEllipsis ? 120 : 210;
+  }
+  return 24;
+}
+
+function moodToEmoteAnim(mood: string, text?: string): 'hop' | 'shake' | null {
+  const m = mood.toLowerCase();
+  if (m === 'happy' || m === 'smile' || m === 'surprised' || m === 'excited') return 'hop';
+  if (m === 'sad' || m === 'serious' || m === 'angry' || m === 'annoyed' || m === 'shock') {
+    return 'shake';
+  }
+  if (text && /\b(bau|apek|mandi|lalat)\b/i.test(text)) return 'shake';
+  return null;
+}
+
+function moodToEmoteIcon(mood: string): string | null {
+  const m = mood.toLowerCase();
+  if (m === 'happy' || m === 'smile' || m === 'excited') return '✨';
+  if (m === 'surprised' || m === 'shock') return '❗';
+  if (m === 'sad') return '💧';
+  if (m === 'angry' || m === 'annoyed') return '💢';
+  if (m === 'tired') return '💤';
+  return null;
+}
+
 export function VisualNovelDialogModal({
   npcId,
   initialNodeId,
@@ -88,12 +177,48 @@ export function VisualNovelDialogModal({
   const [showGiftList, setShowGiftList] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [confirmBreakup, setConfirmBreakup] = useState(false);
+  const [activeMicroChoice, setActiveMicroChoice] = useState<MicroChoiceEntry | null>(null);
 
   // Typewriter state
   const [visibleChars, setVisibleChars] = useState(0);
   // 0 = expression PNG, 1 = neutral PNG fallback, 2 = initials badge fallback
   const [portraitStage, setPortraitStage] = useState<0 | 1 | 2>(0);
   const [exprTick, setExprTick] = useState(0);
+  // Dialog Juice: portrait emotion reaction & floating emote pop-up
+  const [emoteAnim, setEmoteAnim] = useState<'hop' | 'shake' | null>(null);
+  const [floatingEmote, setFloatingEmote] = useState<{ id: number; icon: string } | null>(null);
+  const emoteSeqRef = useRef(0);
+  const emoteTimerRef = useRef<number | null>(null);
+  const emoteAnimTimerRef = useRef<number | null>(null);
+
+  const spawnEmote = useCallback((icon: string) => {
+    emoteSeqRef.current += 1;
+    const id = emoteSeqRef.current;
+    setFloatingEmote({ id, icon });
+    if (emoteTimerRef.current !== null) window.clearTimeout(emoteTimerRef.current);
+    emoteTimerRef.current = window.setTimeout(() => {
+      setFloatingEmote((curr) => (curr && curr.id === id ? null : curr));
+    }, 920);
+  }, []);
+
+  const triggerPortraitReaction = useCallback((anim: 'hop' | 'shake' | null) => {
+    if (!anim) return;
+    setEmoteAnim(null);
+    if (emoteAnimTimerRef.current !== null) window.clearTimeout(emoteAnimTimerRef.current);
+    window.requestAnimationFrame(() => {
+      setEmoteAnim(anim);
+      emoteAnimTimerRef.current = window.setTimeout(() => {
+        setEmoteAnim(null);
+      }, 360);
+    });
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (emoteTimerRef.current !== null) window.clearTimeout(emoteTimerRef.current);
+      if (emoteAnimTimerRef.current !== null) window.clearTimeout(emoteAnimTimerRef.current);
+    };
+  }, []);
 
   // Initialize free-talk greeting on open
   useEffect(() => {
@@ -104,6 +229,7 @@ export function VisualNovelDialogModal({
     setShowGiftList(false);
     setShowDatePicker(false);
     setConfirmBreakup(false);
+    setActiveMicroChoice(null);
     setLastTalkLine(null);
 
     if (npc) {
@@ -183,26 +309,83 @@ export function VisualNovelDialogModal({
 
   const rawFullText = activeNode ? (nodeLines[lineIdx] ?? nodeLines[0]) : freeText;
   const fullText = formatTextForMajor(rawFullText, state.majorId);
+  const parsedText = useMemo(() => parseEmphasis(fullText), [fullText]);
+  const plainText = parsedText.plain;
 
-  // Typewriter effect driven by DIALOGUE_TYPEWRITER_CPS from dialogues.json
+  // Resolve speaker, portrait, and mood early so typewriter voice blips use accurate profile
+  const speakerRaw = activeNode ? activeNode.speaker : npc?.name || 'NPC';
+  const isPlayerOrNarrator =
+    speakerRaw.toLowerCase() === 'player' ||
+    speakerRaw.toLowerCase() === 'kamu' ||
+    speakerRaw.toLowerCase() === 'narrator' ||
+    speakerRaw.toLowerCase() === 'narator' ||
+    speakerRaw.toLowerCase() === 'narasi';
+  const speakerDisplay =
+    speakerRaw.toLowerCase() === 'player'
+      ? state.playerName || 'Kamu'
+      : speakerRaw.toLowerCase() === 'narrator' || speakerRaw.toLowerCase() === 'narasi'
+        ? 'Narator'
+        : activeNode?.isIntro && !revealedName && !activeNode.revealName
+          ? speakerRaw
+          : speakerRaw;
+
+  const portraitNpcId = isPlayerOrNarrator ? null : activeNode?.npcId || npc?.id || null;
+  const voiceSpeakerKey = isPlayerOrNarrator ? 'narrator' : portraitNpcId || speakerRaw;
+  const activeMood: DialogueMood = activeNode?.mood || freeMood;
+
+  // Trigger portrait emotion hop/shake & subtle emote pop-up when node or mood changes
+  useEffect(() => {
+    if (!portraitNpcId) return;
+    const anim = moodToEmoteAnim(activeMood, plainText);
+    if (anim) triggerPortraitReaction(anim);
+    if (activeNode) {
+      const icon = moodToEmoteIcon(activeMood);
+      if (icon && activeMood !== 'normal' && activeMood !== 'neutral') {
+        spawnEmote(icon);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeNode?.id, exprTick]);
+
+  // Smart recursive typewriter with punctuation pauses & per-character voice blips
   useEffect(() => {
     setVisibleChars(0);
-    if (!fullText) return;
-    const msPerChar = Math.max(12, Math.round(1000 / DIALOGUE_TYPEWRITER_CPS));
-    const timer = window.setInterval(() => {
-      setVisibleChars((prev) => {
-        if (prev >= fullText.length) {
-          window.clearInterval(timer);
-          return prev;
-        }
-        return prev + 1;
-      });
-    }, msPerChar);
-    return () => window.clearInterval(timer);
-  }, [fullText]);
+    if (!plainText) return;
 
-  const isTyping = visibleChars < fullText.length;
-  const displayedText = fullText.slice(0, visibleChars);
+    let cancelled = false;
+    let idx = 0;
+    let letterCounter = 0;
+    let timerId: number | null = null;
+
+    const tick = () => {
+      if (cancelled) return;
+      if (idx >= plainText.length) return;
+
+      const ch = plainText[idx];
+      idx += 1;
+      setVisibleChars(idx);
+
+      if (/[a-zA-Z0-9]/.test(ch)) {
+        letterCounter += 1;
+        if (letterCounter % 2 === 1) {
+          soundFX.playVoiceBlip(voiceSpeakerKey, activeMood);
+        }
+      }
+
+      if (idx < plainText.length) {
+        const delay = getCharPauseMs(plainText, idx - 1);
+        timerId = window.setTimeout(tick, delay);
+      }
+    };
+
+    timerId = window.setTimeout(tick, 18);
+    return () => {
+      cancelled = true;
+      if (timerId !== null) window.clearTimeout(timerId);
+    };
+  }, [plainText, voiceSpeakerKey, activeMood]);
+
+  const isTyping = visibleChars < plainText.length;
 
   const visibleChoices = useMemo(() => {
     if (!activeNode?.choices || activeNode.choices.length === 0) return [];
@@ -273,7 +456,7 @@ export function VisualNovelDialogModal({
   const handleBoxTap = useCallback(() => {
     if (hiddenForCutscene) return;
     if (isTyping) {
-      setVisibleChars(fullText.length);
+      setVisibleChars(plainText.length);
       return;
     }
     if (!activeNode) {
@@ -292,7 +475,7 @@ export function VisualNovelDialogModal({
   }, [
     hiddenForCutscene,
     isTyping,
-    fullText.length,
+    plainText.length,
     activeNode,
     isWaitingForChoice,
     lineIdx,
@@ -303,6 +486,15 @@ export function VisualNovelDialogModal({
   const handleSelectChoice = (choice: DialogueChoice) => {
     soundFX.tap();
     if (choice.effects) {
+      if (typeof choice.effects.affinityDelta === 'number') {
+        if (choice.effects.affinityDelta > 0) {
+          spawnEmote('❤️');
+          triggerPortraitReaction('hop');
+        } else if (choice.effects.affinityDelta < 0) {
+          spawnEmote('💧');
+          triggerPortraitReaction('shake');
+        }
+      }
       gameStore.applyDialogueEffect(choice.effects, activeNode?.npcId || npc?.id);
       if (choice.effects.triggerAction) {
         window.dispatchEvent(
@@ -317,23 +509,6 @@ export function VisualNovelDialogModal({
 
   if (hiddenForCutscene) return null;
 
-  // Resolve speaker, portrait, and mood
-  const speakerRaw = activeNode ? activeNode.speaker : npc?.name || 'NPC';
-  const isPlayerOrNarrator =
-    speakerRaw.toLowerCase() === 'player' ||
-    speakerRaw.toLowerCase() === 'kamu' ||
-    speakerRaw.toLowerCase() === 'narrator';
-  const speakerDisplay =
-    speakerRaw.toLowerCase() === 'player'
-      ? state.playerName || 'Kamu'
-      : speakerRaw.toLowerCase() === 'narrator'
-        ? 'Narator'
-        : activeNode?.isIntro && !revealedName && !activeNode.revealName
-          ? speakerRaw
-          : speakerRaw;
-
-  const portraitNpcId = isPlayerOrNarrator ? null : activeNode?.npcId || npc?.id || null;
-  const activeMood: DialogueMood = activeNode?.mood || freeMood;
   const portraitExpr = moodToPortraitExpr(activeMood);
   const portraitSrc =
     portraitNpcId && portraitStage === 0
@@ -352,11 +527,65 @@ export function VisualNovelDialogModal({
   const canGustavoCollab = npc?.id === 'gustavo' && state.phase >= 3 && score >= 70;
   const activeHangoutGoal = npc ? gameStore.getActiveHangoutGoalForNpc(npc.id) : null;
 
+  // DEV listener: trigger Micro-Choice or Contextual Banter directly
+  useEffect(() => {
+    const onLivingDebug = (ev: Event) => {
+      const detail = (
+        ev as CustomEvent<{
+          npcId?: string;
+          microChoice?: MicroChoiceEntry;
+          banterLine?: string;
+        }>
+      ).detail;
+      if (!detail || (npc && detail.npcId && detail.npcId !== npc.id)) return;
+      setActiveNodeId(null);
+      setShowGiftList(false);
+      setShowDatePicker(false);
+      if (detail.microChoice) {
+        setActiveMicroChoice(detail.microChoice);
+        setFreeText(detail.microChoice.prompt);
+        setFreeMood(detail.microChoice.expression);
+        setPortraitStage(0);
+        setExprTick((t) => t + 1);
+      } else if (detail.banterLine) {
+        setActiveMicroChoice(null);
+        setFreeText(detail.banterLine);
+        setFreeMood('normal');
+        setPortraitStage(0);
+        setExprTick((t) => t + 1);
+      }
+    };
+    window.addEventListener('sak-living-dialogue-inject', onLivingDebug);
+    return () => window.removeEventListener('sak-living-dialogue-inject', onLivingDebug);
+  }, [npc]);
+
+  const handleSelectMicroChoice = (opt: MicroChoiceOption) => {
+    if (!npc) return;
+    soundFX.tap();
+    const out = gameStore.applyMicroChoiceOutcome(npc.id, opt);
+    setActiveMicroChoice(null);
+    setFreeText(opt.reply);
+    setFreeMood(opt.replyExpression);
+    setPortraitStage(0);
+    setExprTick((t) => t + 1);
+    if (out.affinityApplied > 0 || opt.affinityDelta > 0) {
+      spawnEmote('❤️');
+      triggerPortraitReaction('hop');
+    } else if (opt.affinityDelta < 0) {
+      spawnEmote('💧');
+      triggerPortraitReaction('shake');
+    } else if (opt.replyExpression === 'happy') {
+      spawnEmote('✨');
+      triggerPortraitReaction('hop');
+    }
+  };
+
   const handleTalk = () => {
     if (!npc) return;
     const res = gameStore.talkToNpc(npc.id, lastTalkLine);
     if (res.triggerNodeId) {
       setShowGiftList(false);
+      setActiveMicroChoice(null);
       window.dispatchEvent(
         new CustomEvent('sak-open-dialogue-node', {
           detail: { nodeId: res.triggerNodeId, npcId: npc.id },
@@ -364,12 +593,30 @@ export function VisualNovelDialogModal({
       );
       return;
     }
+    if (res.microChoice) {
+      setShowGiftList(false);
+      setShowDatePicker(false);
+      setActiveMicroChoice(res.microChoice);
+      setFreeText(res.microChoice.prompt);
+      setFreeMood(res.microChoice.expression);
+      setPortraitStage(0);
+      setExprTick((t) => t + 1);
+      return;
+    }
+    setActiveMicroChoice(null);
     setLastTalkLine(res.line);
     setFreeText(res.line);
     setFreeMood(res.expression);
     setPortraitStage(0);
     setExprTick((t) => t + 1);
     setShowGiftList(false);
+    if ((state.hygiene ?? 100) < 15 || /\b(bau|apek)\b/i.test(res.line)) {
+      spawnEmote('💨');
+      triggerPortraitReaction('shake');
+    } else if (res.expression === 'happy') {
+      spawnEmote('✨');
+      triggerPortraitReaction('hop');
+    }
     if (res.bonusText) {
       gameStore.notify(res.bonusText, 'info');
     }
@@ -383,6 +630,13 @@ export function VisualNovelDialogModal({
     setPortraitStage(0);
     setExprTick((t) => t + 1);
     setShowGiftList(false);
+    if (res.expression === 'happy') {
+      spawnEmote('❤️');
+      triggerPortraitReaction('hop');
+    } else {
+      spawnEmote('💧');
+      triggerPortraitReaction('shake');
+    }
   };
 
   return (
@@ -487,23 +741,49 @@ export function VisualNovelDialogModal({
         <div className="relative rounded-3xl bg-[#FAF5EE] border-[2.5px] border-[#4A2E1B] shadow-[0_16px_40px_rgba(20,12,7,0.45)] overflow-visible text-[#3E2414]">
           {/* Floating Portrait Top-Left (NPC only — NO fixed face portrait for MC/Narrator!) */}
           {portraitNpcId && (
-            <div className="absolute -top-16 left-3.5 w-[86px] sm:w-[96px] aspect-[3/4] rounded-2xl bg-[#F4E6CE] border-[2.5px] border-[#4A2E1B] shadow-lg overflow-hidden z-10">
-              {portraitStage < 2 ? (
-                <img
-                  key={`${portraitNpcId}_${portraitExpr}_${portraitStage}_${exprTick}`}
-                  src={portraitSrc}
-                  alt={speakerDisplay}
-                  draggable={false}
-                  onError={() =>
-                    setPortraitStage((prev) => (prev === 0 && portraitExpr !== 'neutral' ? 1 : 2))
-                  }
-                  className="w-full h-full object-cover object-top animate-portrait-pop"
-                />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center bg-[#E9D4B5] text-[#4A2E1B] font-display font-bold text-2xl">
-                  {getInitials(speakerDisplay)}
+            <div
+              key={`portrait_frame_${portraitNpcId}`}
+              className="absolute -top-16 left-3.5 w-[86px] sm:w-[96px] aspect-[3/4] z-10 animate-vn-portrait-enter"
+            >
+              {/* Floating Emote Pop-up Badge */}
+              {floatingEmote && (
+                <div
+                  key={floatingEmote.id}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-4 -right-3 z-20 text-xl sm:text-2xl drop-shadow-[0_2px_4px_rgba(0,0,0,0.35)] animate-vn-emote-float"
+                >
+                  {floatingEmote.icon}
                 </div>
               )}
+
+              <div
+                className={`w-full h-full rounded-2xl bg-[#F4E6CE] border-[2.5px] border-[#4A2E1B] shadow-lg overflow-hidden ${
+                  emoteAnim === 'hop'
+                    ? 'animate-vn-emote-hop'
+                    : emoteAnim === 'shake'
+                      ? 'animate-vn-emote-shake'
+                      : isTyping
+                        ? 'animate-vn-talk-bob'
+                        : 'animate-vn-idle-breathe'
+                }`}
+              >
+                {portraitStage < 2 ? (
+                  <img
+                    key={`${portraitNpcId}_${portraitExpr}_${portraitStage}_${exprTick}`}
+                    src={portraitSrc}
+                    alt={speakerDisplay}
+                    draggable={false}
+                    onError={() =>
+                      setPortraitStage((prev) => (prev === 0 && portraitExpr !== 'neutral' ? 1 : 2))
+                    }
+                    className="w-full h-full object-cover object-top animate-portrait-pop"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center bg-[#E9D4B5] text-[#4A2E1B] font-display font-bold text-2xl">
+                    {getInitials(speakerDisplay)}
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
@@ -566,7 +846,7 @@ export function VisualNovelDialogModal({
               onClick={handleBoxTap}
               className="relative min-h-[82px] max-h-[145px] overflow-y-auto cozy-scroll rounded-2xl bg-[#FFFDF9] border border-[#D8C2A6] px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[#3E2414] cursor-pointer"
             >
-              <p className="whitespace-pre-line">{displayedText}</p>
+              <p className="whitespace-pre-line">{renderEmphasisSlice(parsedText.segments, visibleChars)}</p>
 
               {/* Animated Continue Indicator */}
               {activeNode && !isWaitingForChoice && (
@@ -577,10 +857,32 @@ export function VisualNovelDialogModal({
                   </span>
                 </div>
               )}
+              {!activeNode && !isTyping && (
+                <div className="mt-1 flex justify-end pointer-events-none" aria-hidden="true">
+                  <span className="w-2 h-2 rounded-full bg-[#C96A2B]/75 animate-pulse" />
+                </div>
+              )}
             </div>
 
-            {/* Free-Talk Action Buttons (only shown outside structured intro/story nodes) */}
-            {!activeNode && npc && (
+        {/* Micro-Choice Harian (2 tombol pilihan dinamis Lapis 2) */}
+        {!activeNode && activeMicroChoice && !isTyping && (
+          <div className={`space-y-2 ${portraitNpcId ? 'pb-[72px]' : 'pb-1.5'}`}>
+            {activeMicroChoice.choices.map((opt, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => handleSelectMicroChoice(opt)}
+                className="w-full min-h-[46px] px-4 py-2.5 rounded-2xl bg-[#FAF3E6] hover:bg-[#FFF8EC] active:scale-[0.98] border-2 border-[#4A2E1B] text-[#3B2314] text-xs sm:text-[13px] font-bold text-left shadow-lg flex items-center justify-between gap-2 transition-all"
+              >
+                <span className="leading-snug">{opt.label}</span>
+                <ChevronRight className="w-4 h-4 text-[#C96A2B] shrink-0" />
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Free-Talk Action Buttons (only shown outside structured intro/story nodes) */}
+            {!activeNode && npc && !activeMicroChoice && (
               <div className="space-y-2">
                 <div className="grid grid-cols-2 gap-2">
                   <button
@@ -758,6 +1060,137 @@ export function VisualNovelDialogModal({
                       <GraduationCap className="w-4 h-4" />
                       Ikut Kelas {state.majorId === 'manajemen' ? 'S1 Manajemen' : 'S1 TI'} ({acad.shortLabel}
                       {acad.isUas ? ' · UAS!' : ''})
+                    </button>
+                  );
+                })()}
+
+                {npc && npc.id === 'ferry' && Boolean(state.joggingUnlocked) && (() => {
+                  const mins = state.hour * 60 + state.minute;
+                  const inMorningWindow = mins >= 360 && mins <= 510; // 06:00–08:30
+                  if (!inMorningWindow) return null;
+                  const curHyg = typeof state.hygiene === 'number' ? state.hygiene : 100;
+                  const canJog = !state.joggedToday && state.energy >= 15 && curHyg >= 15;
+                  const canQuick = canJog && (state.joggingPlaysCount || 0) >= 3;
+                  return (
+                    <div className="flex gap-1.5">
+                      <button
+                        type="button"
+                        disabled={!canJog}
+                        onClick={() => {
+                          if (!canJog) return;
+                          soundFX.tap();
+                          onClose();
+                          window.dispatchEvent(new CustomEvent('sak-start-jogging'));
+                        }}
+                        className={`flex-1 min-h-[42px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 ${
+                          canJog
+                            ? 'bg-[#2E6E54] hover:bg-[#235843] active:scale-[0.98] text-white shadow-sm'
+                            : 'bg-[#C9B8A3] text-[#6E5C4E] cursor-not-allowed'
+                        }`}
+                      >
+                        <span>🏃</span>
+                        <span>
+                          {state.joggedToday
+                            ? 'Sudah jogging hari ini'
+                            : curHyg < 15
+                              ? 'Jogging (Mandi dulu!)'
+                              : state.energy < 15
+                                ? 'Jogging (Energi < 15)'
+                                : 'Ajak Jogging Pagi'}
+                        </span>
+                      </button>
+                      {canQuick && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            soundFX.tap();
+                            const res = gameStore.completeJogging('quick');
+                            setFreeText(res.message);
+                            setFreeMood('happy');
+                            spawnEmote('✨');
+                            triggerPortraitReaction('hop');
+                          }}
+                          className="px-2.5 min-h-[42px] rounded-xl bg-[#D9822B] hover:bg-[#C27121] text-white text-[11px] font-bold shrink-0"
+                        >
+                          ⚡ Cepat
+                        </button>
+                      )}
+                    </div>
+                  );
+                })()}
+
+                {npc && ['rendi', 'ferry', 'gustavo', 'bang_den'].includes(npc.id) && (() => {
+                  const curHyg = typeof state.hygiene === 'number' ? state.hygiene : 100;
+                  const canSuit = !state.suitPlayedToday && curHyg >= 15 && state.energy >= 8;
+                  return (
+                    <button
+                      type="button"
+                      disabled={!canSuit}
+                      onClick={() => {
+                        if (!canSuit) return;
+                        soundFX.tap();
+                        onClose();
+                        window.dispatchEvent(
+                          new CustomEvent('sak-start-suit-game', { detail: { npcId: npc.id } })
+                        );
+                      }}
+                      className={`w-full min-h-[42px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 ${
+                        canSuit
+                          ? 'bg-[#D97724] hover:bg-[#C0651B] active:scale-[0.98] text-white shadow-sm'
+                          : 'bg-[#C9B8A3] text-[#6E5C4E] cursor-not-allowed'
+                      }`}
+                    >
+                      <span>✊</span>
+                      <span>
+                        {state.suitPlayedToday
+                          ? 'Sudah Adu Suit Hari Ini'
+                          : curHyg < 15
+                            ? 'Adu Suit Jawa (Mandi dulu!)'
+                            : state.energy < 8
+                              ? 'Adu Suit Jawa (Energi < 8)'
+                              : 'Adu Suit Jawa (3 Ronde · 20 mnt)'}
+                      </span>
+                    </button>
+                  );
+                })()}
+
+                {npc && ['lia', 'dinda', 'tania', 'arfi'].includes(npc.id) && (() => {
+                  const curHyg = typeof state.hygiene === 'number' ? state.hygiene : 100;
+                  const inHours = state.hour >= 7 && state.hour < 21;
+                  const canStudy =
+                    !state.studyHangoutToday && inHours && curHyg >= 15 && state.energy >= 15;
+                  return (
+                    <button
+                      type="button"
+                      disabled={!canStudy}
+                      onClick={() => {
+                        const res = gameStore.studyWithNpc(npc.id);
+                        setFreeText(res.message);
+                        setFreeMood(res.ok ? 'happy' : 'tired');
+                        setShowGiftList(false);
+                        if (res.ok) {
+                          spawnEmote('✨');
+                          triggerPortraitReaction('hop');
+                        }
+                      }}
+                      className={`w-full min-h-[42px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 ${
+                        canStudy
+                          ? 'bg-[#3B6D96] hover:bg-[#2F5A7E] active:scale-[0.98] text-white shadow-sm'
+                          : 'bg-[#C9B8A3] text-[#6E5C4E] cursor-not-allowed'
+                      }`}
+                    >
+                      <GraduationCap className="w-4 h-4 shrink-0" />
+                      <span>
+                        {state.studyHangoutToday
+                          ? 'Sudah Belajar Bareng Hari Ini'
+                          : !inHours
+                            ? 'Belajar Bareng (07:00–21:00)'
+                            : curHyg < 15
+                              ? 'Belajar Bareng (Mandi dulu!)'
+                              : state.energy < 15
+                                ? 'Belajar Bareng (Energi < 15)'
+                                : 'Belajar Bareng (+18% Tugas · 45 mnt)'}
+                      </span>
                     </button>
                   );
                 })()}

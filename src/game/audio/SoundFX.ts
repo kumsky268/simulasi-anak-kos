@@ -1176,6 +1176,218 @@ class CozySoundFX {
     this.playTone(145, 0.16, 'square', 0.045, 0.05);
   }
 
+  private lastVoiceBlipMs = 0;
+
+  /**
+   * Short, cozy procedural voice blip per NPC character for VN typewriter.
+   * Respects global mute, iOS unlock, and uses soft lowpass + envelope ramps.
+   */
+  public playVoiceBlip(speakerId?: string, mood?: string) {
+    if (this._muted) return;
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (nowMs - this.lastVoiceBlipMs < 55) return;
+
+    const ctx = this.ensureAudioContext(false);
+    if (!ctx || ctx.state !== 'running') return;
+    this.lastVoiceBlipMs = nowMs;
+
+    const norm = (speakerId || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    let baseFreq = 240;
+    let wave: OscillatorType = 'sine';
+    let filterHz = 1100;
+    let vol = 0.012; // subtle narrator / default
+
+    const matchAny = (keys: string[]) => keys.some((k) => norm.includes(k));
+
+    if (!norm || norm === 'narrator' || norm === 'narasi') {
+      baseFreq = 240;
+      wave = 'sine';
+      filterHz = 920;
+      vol = 0.011;
+    } else if (matchAny(['pakjoko', 'pakbambang', 'pakhajidede', 'hajidede', 'bangden', 'hendra', 'ayah'])) {
+      // Bass hangat (155–195Hz)
+      baseFreq = norm.includes('ayah') || norm.includes('dede') ? 164 : norm.includes('bambang') ? 172 : 184;
+      wave = 'triangle';
+      filterHz = 900;
+      vol = 0.028;
+    } else if (matchAny(['rendi', 'ferry', 'gustavo', 'arfi', 'kangepat', 'kangigap', 'dimas', 'epat', 'igap'])) {
+      // Cowok santai (210–255Hz)
+      baseFreq = norm.includes('gustavo') || norm.includes('dimas') ? 218 : norm.includes('epat') || norm.includes('igap') ? 228 : 242;
+      wave = 'triangle';
+      filterHz = 1180;
+      vol = 0.024;
+    } else if (matchAny(['buretno', 'retno', 'cipopon', 'popon', 'karin', 'ibu'])) {
+      // Dewasa hangat (270–320Hz)
+      baseFreq = norm.includes('karin') ? 308 : norm.includes('popon') ? 296 : 278;
+      wave = 'sine';
+      filterHz = 1320;
+      vol = 0.025;
+    } else if (matchAny(['lia', 'dinda', 'jessyln', 'tania'])) {
+      // Ceria tinggi (340–410Hz)
+      baseFreq = norm.includes('jessyln') || norm.includes('tania') ? 388 : 358;
+      wave = 'sine';
+      filterHz = 1520;
+      vol = 0.023;
+    }
+
+    // Mood pitch nudge (±8%)
+    const m = (mood || '').toLowerCase();
+    let moodMult = 1;
+    if (m === 'happy' || m === 'smile' || m === 'surprised' || m === 'excited') {
+      moodMult = 1.08;
+    } else if (m === 'sad' || m === 'serious' || m === 'angry' || m === 'annoyed' || m === 'tired') {
+      moodMult = 0.92;
+    }
+
+    // Natural pitch jitter (±6%)
+    const jitter = 0.94 + Math.random() * 0.12;
+    const freq = baseFreq * moodMult * jitter;
+    const durSec = 0.036 + Math.random() * 0.012; // 36–48ms
+
+    try {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      osc.type = wave;
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.04, now + durSec * 0.45);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.97, now + durSec);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(filterHz, now);
+      filter.Q.value = 0.9;
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.007);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + durSec);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + durSec + 0.01);
+    } catch {
+      // Ignore Web Audio errors
+    }
+  }
+
+  public playSuitPick() {
+    this.playTone(460, 0.055, 'triangle', 0.055, 0);
+    this.playTone(620, 0.06, 'sine', 0.045, 0.03);
+  }
+
+  public playSuitRound(result: 'win' | 'draw' | 'lose') {
+    if (result === 'win') {
+      this.playTone(523.25, 0.08, 'triangle', 0.07, 0);
+      this.playTone(659.25, 0.09, 'triangle', 0.075, 0.07);
+      this.playTone(783.99, 0.16, 'sine', 0.075, 0.14);
+    } else if (result === 'draw') {
+      this.playTone(440, 0.09, 'sine', 0.055, 0);
+      this.playTone(440, 0.11, 'sine', 0.05, 0.1);
+    } else {
+      this.playTone(310, 0.11, 'triangle', 0.055, 0);
+      this.playTone(230, 0.18, 'triangle', 0.05, 0.1);
+    }
+  }
+
+  public playJogJump() {
+    this.playTone(320, 0.06, 'sine', 0.06, 0);
+    this.playTone(520, 0.08, 'triangle', 0.055, 0.04);
+  }
+
+  public playJogPickup() {
+    this.playTone(740, 0.06, 'sine', 0.065, 0);
+    this.playTone(1046.5, 0.11, 'triangle', 0.07, 0.05);
+  }
+
+  public playJogStumble() {
+    this.playTone(210, 0.09, 'sawtooth', 0.05, 0);
+    this.playTone(135, 0.13, 'triangle', 0.05, 0.05);
+  }
+
+  public playJogSprintTap() {
+    this.playTone(580, 0.04, 'triangle', 0.045, 0);
+  }
+
+  public playJogFinish(won: boolean) {
+    if (won) {
+      this.playTone(523.25, 0.08, 'triangle', 0.075, 0);
+      this.playTone(659.25, 0.08, 'triangle', 0.075, 0.07);
+      this.playTone(783.99, 0.09, 'triangle', 0.08, 0.14);
+      this.playTone(1046.5, 0.24, 'sine', 0.085, 0.22);
+    } else {
+      this.playTone(440, 0.09, 'sine', 0.06, 0);
+      this.playTone(392, 0.12, 'triangle', 0.06, 0.09);
+      this.playTone(329.63, 0.2, 'triangle', 0.055, 0.19);
+    }
+  }
+
+  public playCatMeow() {
+    if (this._muted) return;
+    const ctx = this.ensureAudioContext(false);
+    if (!ctx || ctx.state !== 'running') return;
+    try {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(760, now + 0.09);
+      osc.frequency.exponentialRampToValueAtTime(440, now + 0.28);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.065, now + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.32);
+    } catch {
+      // ignore
+    }
+  }
+
+  public playRoosterCrow() {
+    this.playTone(587.33, 0.07, 'sawtooth', 0.04, 0);
+    this.playTone(783.99, 0.08, 'sawtooth', 0.045, 0.07);
+    this.playTone(698.46, 0.07, 'sawtooth', 0.04, 0.15);
+    this.playTone(987.77, 0.22, 'triangle', 0.06, 0.22);
+  }
+
+  public playBirdChirp() {
+    this.playTone(1480, 0.055, 'sine', 0.055, 0);
+    this.playTone(1920, 0.065, 'sine', 0.06, 0.065);
+    this.playTone(1680, 0.075, 'sine', 0.05, 0.14);
+  }
+
+  public playWaterBubble() {
+    if (this._muted) return;
+    const ctx = this.ensureAudioContext(false);
+    if (!ctx || ctx.state !== 'running') return;
+    try {
+      const now = ctx.currentTime;
+      [0, 0.09].forEach((offset, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        const base = i === 0 ? 340 : 460;
+        osc.frequency.setValueAtTime(base, now + offset);
+        osc.frequency.exponentialRampToValueAtTime(base * 1.9, now + offset + 0.07);
+        gain.gain.setValueAtTime(0.0001, now + offset);
+        gain.gain.linearRampToValueAtTime(0.06, now + offset + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.08);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + offset);
+        osc.stop(now + offset + 0.09);
+      });
+    } catch {
+      // ignore
+    }
+  }
+
   public playOjolFinish(stars: number) {
     if (stars >= 4) {
       this.playTone(523.25, 0.09, 'triangle', 0.075, 0);

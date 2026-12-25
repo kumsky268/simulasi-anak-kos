@@ -173,3 +173,80 @@
   animation: portraitPop 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+/* Visual Novel Dialog Juice (GPU-friendly transform/opacity animations) */
+@keyframes vnPortraitEnter {
+  0% { opacity: 0; transform: translateY(14px) scale(0.94); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes vnTalkBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.5px); }
+}
+
+@keyframes vnIdleBreathe {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(1.018); }
+}
+
+@keyframes vnEmoteHop {
+  0% { transform: translateY(0) scale(1); }
+  32% { transform: translateY(-8px) scale(1.03); }
+  62% { transform: translateY(1px) scale(0.99); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes vnEmoteShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  45% { transform: translateX(5px); }
+  70% { transform: translateX(-3px); }
+  88% { transform: translateX(2px); }
+}
+
+@keyframes vnEmoteFloat {
+  0% { opacity: 0; transform: translateY(8px) scale(0.6); }
+  22% { opacity: 1; transform: translateY(-6px) scale(1.12); }
+  75% { opacity: 1; transform: translateY(-24px) scale(1); }
+  100% { opacity: 0; transform: translateY(-34px) scale(0.9); }
+}
+
+.animate-vn-portrait-enter {
+  animation: vnPortraitEnter 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-vn-talk-bob {
+  transform-origin: center bottom;
+  animation: vnTalkBob 0.24s ease-in-out infinite;
+}
+
+.animate-vn-idle-breathe {
+  transform-origin: center bottom;
+  animation: vnIdleBreathe 2.8s ease-in-out infinite;
+}
+
+.animate-vn-emote-hop {
+  transform-origin: center bottom;
+  animation: vnEmoteHop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.animate-vn-emote-shake {
+  transform-origin: center bottom;
+  animation: vnEmoteShake 0.3s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+.animate-vn-emote-float {
+  animation: vnEmoteFloat 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-vn-portrait-enter,
+  .animate-vn-talk-bob,
+  .animate-vn-idle-breathe,
+  .animate-vn-emote-hop,
+  .animate-vn-emote-shake,
+  .animate-vn-emote-float {
+    animation: none !important;
+  }
+}
+

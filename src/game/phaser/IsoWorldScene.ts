@@ -26,11 +26,13 @@ import {
   getNpcsInLocation,
   hasIncludedElectricity,
   isNaturalRainActive,
+  isSaturday,
   LOCATIONS,
 } from '../state/GameStore';
 import { SaveManager } from '../../utils/SaveManager';
 import { InteriorAtmosphere } from '../systems/InteriorAtmosphere';
 import { pickHygieneBubble } from '../systems/HygieneHelper';
+import { pickAmbientBubble } from '../systems/LivingDialogueHelper';
 import { PlayerHygieneVisual } from '../systems/PlayerHygieneVisual';
 import type {
   ActiveInteraction,
@@ -72,7 +74,7 @@ interface RenderedFurnitureItem {
   sprite?: Phaser.GameObjects.Image;
   backSprite?: Phaser.GameObjects.Image; // For 3-layer sandwich chairs!
   shadow?: Phaser.GameObjects.Ellipse;
-  highlight?: Phaser.GameObjects.Ellipse;
+  highlight?: Phaser.GameObjects.Graphics;
 }
 
 interface RenderedCustomSprite {
@@ -106,6 +108,69 @@ interface AmbientMote {
   isRain: boolean;
 }
 
+interface RenderedAnimal {
+  id: 'oyen' | 'misty' | 'jago' | 'cupang' | 'lovebird';
+  sprite: Phaser.GameObjects.Sprite;
+  kind: 'walk' | 'loop';
+  anchorX: number;
+  anchorY: number;
+  wanderRadius: number;
+  targetX: number | null;
+  targetY: number | null;
+  pauseTimerMs: number;
+  walkSpeed: number;
+  bubbleTimerMs: number;
+  facingRow: number; // 0=down, 1=left, 2=right, 3=up
+  chasing?: boolean;
+}
+
+const ANIMAL_ASSETS: Array<{
+  id: 'oyen' | 'misty' | 'jago' | 'cupang' | 'lovebird';
+  url: string;
+  cols: number;
+  rows: number;
+  kind: 'walk' | 'loop';
+}> = [
+  { id: 'oyen', url: '/assets/animal/oyen/oyen_walk.png', cols: 3, rows: 4, kind: 'walk' },
+  { id: 'misty', url: '/assets/animal/misty/misty_walk.png', cols: 3, rows: 4, kind: 'walk' },
+  { id: 'jago', url: '/assets/animal/jago/jago_walk.png', cols: 3, rows: 4, kind: 'walk' },
+  { id: 'cupang', url: '/assets/animal/cupang/cupang_anim.png', cols: 2, rows: 2, kind: 'loop' },
+  { id: 'lovebird', url: '/assets/animal/lovebird/lovebird_anim.png', cols: 2, rows: 2, kind: 'loop' },
+];
+
+interface MapOverlayDef {
+  key: string;
+  url: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  depthY: number;
+  originX?: number;
+  originY?: number;
+}
+
+const MAP_OVERLAYS: Record<string, MapOverlayDef[]> = {};
+
+const ROOM_DECOR_GRIDS: Record<
+  'kos_tier1' | 'kos_tier2' | 'kos_tier3',
+  {
+    topX: number;
+    topY: number;
+    rightX: number;
+    rightY: number;
+    leftX: number;
+    leftY: number;
+    cols: number;
+    rows: number;
+    wallHeight: number;
+  }
+> = {
+  kos_tier1: { topX: 290, topY: 276, rightX: 526, rightY: 428, leftX: 56, leftY: 428, cols: 8, rows: 8, wallHeight: 165 },
+  kos_tier2: { topX: 340, topY: 326, rightX: 618, rightY: 502, leftX: 64, leftY: 502, cols: 10, rows: 10, wallHeight: 195 },
+  kos_tier3: { topX: 390, topY: 370, rightX: 708, rightY: 574, leftX: 72, leftY: 574, cols: 12, rows: 12, wallHeight: 225 },
+};
+
 export class IsoWorldScene extends Phaser.Scene {
   private player!: LayeredCharacter;
   private currentLoc!: LocationConfig;
@@ -116,15 +181,23 @@ export class IsoWorldScene extends Phaser.Scene {
   private hygieneCheckAccumMs = 0;
   private npcHygieneCooldown = new Map<string, number>();
   private hygieneBubbles: Phaser.GameObjects.Container[] = [];
+  private ambientBubbleTimerMs = 8000;
+  private lastAmbientNpcId: string | null = null;
+  private activeAmbientBubble: Phaser.GameObjects.Container | null = null;
+  private debugAmbientListener: (() => void) | null = null;
   private bathroomMarkers: Phaser.GameObjects.Container[] = [];
   private activeSleepVeil: Phaser.GameObjects.Rectangle | null = null;
   private activeSleepGlow: Phaser.GameObjects.Arc | null = null;
   private lastTintHour = -1;
   private decorHintText: Phaser.GameObjects.Text | null = null;
+  private decorGridGraphics: Phaser.GameObjects.Graphics | null = null;
   private renderedFurniture: RenderedFurnitureItem[] = [];
   private renderedCustomSprites: RenderedCustomSprite[] = [];
   private renderedUpgradeSprites: Phaser.GameObjects.Image[] = [];
   private renderedNpcs: RenderedNpc[] = [];
+  private renderedAnimals: RenderedAnimal[] = [];
+  private renderedMapOverlays: Phaser.GameObjects.Image[] = [];
+  private animalReactListener: ((ev: Event) => void) | null = null;
   private renderedSigns: Phaser.GameObjects.Container[] = [];
   private ambientMotes: AmbientMote[] = [];
   private outdoorPuddles: Phaser.GameObjects.GameObject[] = [];
@@ -158,6 +231,7 @@ export class IsoWorldScene extends Phaser.Scene {
   private storyActionListener: ((ev: Event) => void) | null = null;
   private scriptedWalkingChars = new Set<LayeredCharacter>();
   private rendiMieSceneRunning = false;
+  private ferryJoggingSceneRunning = false;
 
   constructor() {
     super({ key: 'IsoWorldScene' });
@@ -175,6 +249,24 @@ export class IsoWorldScene extends Phaser.Scene {
           frameWidth: def.frameWidth,
           frameHeight: def.frameHeight,
         });
+      }
+    }
+
+    // Load animal PNGs as raw images so frameWidth/frameHeight are sliced dynamically
+    for (const animal of ANIMAL_ASSETS) {
+      const rawKey = `animal_raw_${animal.id}`;
+      if (!this.textures.exists(rawKey)) {
+        this.load.image(rawKey, animal.url);
+      }
+    }
+
+    // Load 2.5D foreground building/roof overlays for depth-sorted occlusion
+    for (const list of Object.values(MAP_OVERLAYS)) {
+      if (!list) continue;
+      for (const ov of list) {
+        if (!this.textures.exists(ov.key)) {
+          this.load.image(ov.key, ov.url);
+        }
       }
     }
   }
@@ -227,17 +319,47 @@ export class IsoWorldScene extends Phaser.Scene {
     this.seatedChair = item;
 
     const isKosDeskChair = item.data.type.startsWith('kos_chair_');
+    const isSofa = item.data.type === 'sofa_cozy';
     const isIllustratedChair = item.data.layer === 'hotspot' && item.data.type === 'chair_wood';
     const isIllustratedBench = item.data.layer === 'hotspot' && item.data.type === 'wood_bench';
-    const dir = item.data.seatDir || 'up_right';
+
+    const flipSeatDir = (d: Direction): Direction =>
+      d === 'up_right'
+        ? 'up_left'
+        : d === 'up_left'
+          ? 'up_right'
+          : d === 'down_right'
+            ? 'down_left'
+            : 'down_right';
+
+    const SPRITE_BASE_SEAT_DIR: Record<string, Direction> = {
+      kos1_chair: 'up_right',
+      kos2_chair: 'down_right',
+      kos3_chair: 'down_right',
+      kos3_sofa: 'down_left',
+    };
+
+    const baseDir: Direction =
+      (item.data.spriteKey && SPRITE_BASE_SEAT_DIR[item.data.spriteKey]) ||
+      item.data.seatDir ||
+      'up_right';
+    const dir: Direction = item.data.flipX ? flipSeatDir(baseDir) : baseDir;
 
     // Align hips cleanly onto the isometric seat cushion or wooden bench top
     let offsetX = item.data.seatOffsetX ?? 0;
     let offsetY = item.data.seatOffsetY ?? -2;
     if (item.data.seatOffsetX === undefined && item.data.seatOffsetY === undefined) {
       if (isKosDeskChair) {
-        offsetX = 2;
-        offsetY = -5;
+        if (item.data.spriteKey === 'kos1_chair') {
+          offsetX = dir === 'up_left' ? -3 : 3;
+          offsetY = -4;
+        } else {
+          offsetX = dir === 'up_left' || dir === 'down_left' ? -2 : 2;
+          offsetY = -6;
+        }
+      } else if (isSofa) {
+        offsetX = dir === 'down_left' ? -4 : 4;
+        offsetY = -16;
       } else if (isIllustratedChair) {
         offsetX = dir === 'up_left' ? -2 : dir === 'down_right' ? 2 : 0;
         offsetY = -10;
@@ -259,6 +381,47 @@ export class IsoWorldScene extends Phaser.Scene {
     this.player.setDepth(baseDepth + 2);
     if (item.backSprite) {
       item.backSprite.setDepth(baseDepth + 7);
+    } else if (item.data.spriteKey === 'kos1_chair' && item.sprite && this.textures.exists('kos1_chair')) {
+      // Build a full-size transparent backrest-only texture once so flipX aligns 100% pixel-perfectly
+      if (!this.textures.exists('kos1_chair_backrest')) {
+        const src = this.textures.get('kos1_chair').getSourceImage() as HTMLCanvasElement | HTMLImageElement;
+        const w = src.width || (src as HTMLImageElement).naturalWidth || 0;
+        const h = src.height || (src as HTMLImageElement).naturalHeight || 0;
+        if (w > 0 && h > 0) {
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          if (ctx) {
+            ctx.drawImage(src, 0, 0, w, h);
+            const imgData = ctx.getImageData(0, 0, w, h);
+            const d = imgData.data;
+            for (let py = 0; py < h; py++) {
+              const ny = py / h;
+              for (let px = 0; px < w; px++) {
+                const nx = px / w;
+                // Keep ONLY the wooden backrest posts & slats on the top-left of unflipped kos1_chair;
+                // erase the seat pan & legs below the isometric seat-top line
+                const seatLineY = 0.43 + (nx - 0.1) * 0.28;
+                const keepBackrest = nx <= 0.56 && ny <= seatLineY;
+                if (!keepBackrest) {
+                  d[(py * w + px) * 4 + 3] = 0;
+                }
+              }
+            }
+            ctx.putImageData(imgData, 0, 0);
+            this.textures.addCanvas('kos1_chair_backrest', canvas);
+          }
+        }
+      }
+      if (this.textures.exists('kos1_chair_backrest')) {
+        this.seatedBackOverlay = this.add
+          .image(item.data.x, item.data.y, 'kos1_chair_backrest')
+          .setOrigin(0.5, 1)
+          .setScale(item.sprite.scaleX, item.sprite.scaleY)
+          .setFlipX(Boolean(item.data.flipX))
+          .setDepth(baseDepth + 7);
+      }
     } else if (isIllustratedChair && (dir === 'up_left' || dir === 'up_right')) {
       const overlayKey =
         dir === 'up_left' ? 'furn_chair_overlay_back_ul' : 'furn_chair_overlay_back_ur';
@@ -706,7 +869,42 @@ export class IsoWorldScene extends Phaser.Scene {
       };
     }
 
-    // Drag-and-drop furniture handling in Kos rooms
+    // Drag-and-drop + tap-to-flip furniture handling in Kos rooms
+    const dragStartPos = new WeakMap<Phaser.GameObjects.Image, { x: number; y: number }>();
+    const didDragSprite = new WeakSet<Phaser.GameObjects.Image>();
+
+    const applyFurnitureFlip = (obj: Phaser.GameObjects.Image) => {
+      const item = this.renderedFurniture.find((f) => f.sprite === obj);
+      if (!item || !item.data.movable) return;
+      const roomKey = this.currentLoc.id as 'kos_tier1' | 'kos_tier2' | 'kos_tier3';
+      const nextFlip = !item.data.flipX;
+      item.data.flipX = nextFlip;
+      const isUpgradedBed =
+        (this.currentLoc.id === 'kos_tier1' &&
+          item.data.uid === 'k1_bed' &&
+          gameStore.state.bedLevel >= 2) ||
+        (this.currentLoc.id === 'kos_tier2' &&
+          item.data.uid === 'k2_bed' &&
+          gameStore.state.bedLevel === 3);
+      obj.setFlipX(nextFlip !== isUpgradedBed);
+      if (item.highlight) {
+        this.drawFurnitureIsoHighlight(item.highlight, item.data, 0xf5b041, 0.24);
+      }
+      gameStore.flipRoomFurniture(roomKey, item.data.uid, nextFlip);
+      this.rebuildRoomUpgrades();
+      soundFX.tap();
+    };
+
+    this.input.on('dragstart', (_pointer: Phaser.Input.Pointer, obj: Phaser.GameObjects.Image) => {
+      if (!gameStore.decorMode || !this.currentLoc.isEditable) return;
+      dragStartPos.set(obj, { x: obj.x, y: obj.y });
+      didDragSprite.delete(obj);
+      const item = this.renderedFurniture.find((f) => f.sprite === obj);
+      if (item) {
+        this.renderDecorGrid(item.data.layer === 'wall');
+      }
+    });
+
     this.input.on(
       'drag',
       (_pointer: Phaser.Input.Pointer, obj: Phaser.GameObjects.Image, dragX: number, dragY: number) => {
@@ -714,23 +912,49 @@ export class IsoWorldScene extends Phaser.Scene {
         const item = this.renderedFurniture.find((f) => f.sprite === obj);
         if (!item || !item.data.movable) return;
 
-        const valid = pointInWalkArea(dragX, dragY, this.currentLoc);
+        const start = dragStartPos.get(obj);
+        if (start && Math.hypot(dragX - start.x, dragY - start.y) >= 6) {
+          didDragSprite.add(obj);
+        }
+
+        // Wall-mounted items snap strictly to back-left or back-right wall plane
+        if (item.data.layer === 'wall') {
+          const snappedWall = this.snapWallToGrid(dragX, dragY);
+          if (snappedWall) {
+            obj.setPosition(snappedWall.x, snappedWall.y);
+            obj.setFlipX(snappedWall.flipX);
+            obj.setDepth(1.2);
+            item.data.x = snappedWall.x;
+            item.data.y = snappedWall.y;
+            item.data.flipX = snappedWall.flipX;
+            if (item.highlight) {
+              this.drawFurnitureIsoHighlight(item.highlight, item.data, 0x38bdf8, 0.3);
+            }
+          }
+          return;
+        }
+
+        // Floor & rug items snap to the isometric floor grid and check full isometric bounds against walls
+        const snapped = this.snapFloorToGrid(dragX, dragY, item.data);
+        const valid = this.canPlaceFloorFurniture(item, snapped.x, snapped.y);
         if (valid) {
-          obj.setPosition(dragX, dragY);
-          item.data.x = dragX;
-          item.data.y = dragY;
-          const depthVal = item.data.layer === 'rug' ? 0.5 : dragY;
+          obj.setPosition(snapped.x, snapped.y);
+          item.data.x = snapped.x;
+          item.data.y = snapped.y;
+          const depthVal = item.data.layer === 'rug' ? 0.5 : snapped.y + (item.data.depthOffset || 0);
           obj.setDepth(depthVal);
+          if (item.shadow) {
+            item.shadow.setPosition(snapped.x, snapped.y + (item.data.depthOffset || -12) + 4);
+          }
           if (item.backSprite) {
-            item.backSprite.setPosition(dragX, dragY);
-            item.backSprite.setDepth(dragY + 2);
+            item.backSprite.setPosition(snapped.x, snapped.y);
+            item.backSprite.setDepth(snapped.y + 2);
           }
           if (item.highlight) {
-            item.highlight.setPosition(dragX, dragY - 4);
-            item.highlight.setFillStyle(0x4caf50, 0.28);
+            this.drawFurnitureIsoHighlight(item.highlight, item.data, 0x22c55e, 0.28);
           }
         } else if (item.highlight) {
-          item.highlight.setFillStyle(0xe53935, 0.35);
+          this.drawFurnitureIsoHighlight(item.highlight, item.data, 0xef4444, 0.34, snapped.x, snapped.y);
         }
       }
     );
@@ -740,11 +964,38 @@ export class IsoWorldScene extends Phaser.Scene {
       const item = this.renderedFurniture.find((f) => f.sprite === obj);
       if (!item) return;
       const roomKey = this.currentLoc.id as 'kos_tier1' | 'kos_tier2' | 'kos_tier3';
-      gameStore.moveRoomFurniture(roomKey, item.data.uid, item.data.x, item.data.y);
-      soundFX.tap();
-      if (item.highlight) {
-        item.highlight.setFillStyle(0xf5b041, 0.22);
+      if (didDragSprite.has(obj)) {
+        gameStore.moveRoomFurniture(roomKey, item.data.uid, item.data.x, item.data.y);
+        if (item.data.layer === 'wall') {
+          gameStore.flipRoomFurniture(roomKey, item.data.uid, Boolean(item.data.flipX));
+        }
+        this.rebuildRoomUpgrades();
+        soundFX.tap();
+      } else if (item.data.layer !== 'wall') {
+        applyFurnitureFlip(obj);
       }
+      this.renderDecorGrid(false);
+      if (item.highlight) {
+        this.drawFurnitureIsoHighlight(
+          item.highlight,
+          item.data,
+          item.data.layer === 'wall' ? 0x38bdf8 : 0xf5b041,
+          0.22
+        );
+      }
+    });
+
+    // Also handle crisp stationary taps (when pointer doesn't move enough to trigger dragstart)
+    this.input.on('gameobjectup', (_pointer: Phaser.Input.Pointer, obj: Phaser.GameObjects.GameObject) => {
+      if (!gameStore.decorMode || !this.currentLoc.isEditable) return;
+      if (!(obj instanceof Phaser.GameObjects.Image)) return;
+      if (dragStartPos.has(obj)) {
+        dragStartPos.delete(obj);
+        return; // already handled in dragend
+      }
+      const item = this.renderedFurniture.find((f) => f.sprite === obj);
+      if (!item || !item.data.movable) return;
+      applyFurnitureFlip(obj);
     });
 
     // Direct tap-to-sit on nearby chair/bench, plus Tap-to-Move when controlMode === 'tap'
@@ -901,6 +1152,27 @@ export class IsoWorldScene extends Phaser.Scene {
         this.rebuildFurniture();
         this.rebuildRoomUpgrades();
         this.updateDecorBanner();
+        // If exiting decorMode while standing inside a newly moved furniture collision box, nudge player to nearest free spot
+        if (!gameStore.decorMode && this.player && this.currentLoc.isEditable && !this.canMoveTo(this.player.x, this.player.y)) {
+          let nudged = false;
+          for (let r = 16; r <= 120 && !nudged; r += 16) {
+            for (let a = 0; a < 12; a++) {
+              const rad = (a * Math.PI * 2) / 12;
+              const nx = this.player.x + Math.cos(rad) * r;
+              const ny = this.player.y + Math.sin(rad) * r;
+              if (this.canMoveTo(nx, ny)) {
+                this.player.setPosition(nx, ny);
+                this.player.setDepth(ny);
+                nudged = true;
+                break;
+              }
+            }
+          }
+          if (!nudged) {
+            this.player.setPosition(this.currentLoc.spawn.x, this.currentLoc.spawn.y);
+            this.player.setDepth(this.currentLoc.spawn.y);
+          }
+        }
       }
     });
 
@@ -919,6 +1191,42 @@ export class IsoWorldScene extends Phaser.Scene {
       this.handleStoryAction(detail.action, detail.npcId);
     };
     window.addEventListener('sak-story-action', this.storyActionListener);
+    this.debugAmbientListener = () => {
+      this.trySpawnAmbientBubble(true);
+    };
+    window.addEventListener('sak-debug-ambient-bubble', this.debugAmbientListener);
+    this.animalReactListener = (ev: Event) => {
+      const detail = (
+        ev as CustomEvent<{ animalId?: string; bubble?: string; chase?: boolean }>
+      ).detail;
+      if (!detail?.animalId) return;
+      const found = this.renderedAnimals.find((a) => a.id === detail.animalId);
+      if (!found || !found.sprite.active) return;
+      if (detail.bubble) {
+        this.spawnAnimalBubble(found.sprite.x, found.sprite.y - found.sprite.displayHeight - 8, detail.bubble);
+      }
+      if (detail.chase && this.player?.active) {
+        found.chasing = true;
+        const dx = this.player.x - found.sprite.x;
+        const dy = this.player.y - found.sprite.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const stepDist = Math.min(72, Math.max(24, dist - 22));
+        const tx = found.sprite.x + (dx / dist) * stepDist;
+        const ty = found.sprite.y + (dy / dist) * stepDist;
+        this.tweens.add({
+          targets: found.sprite,
+          x: tx,
+          y: ty,
+          duration: 420,
+          ease: 'Quad.easeOut',
+          yoyo: true,
+          onComplete: () => {
+            found.chasing = false;
+          },
+        });
+      }
+    };
+    window.addEventListener('sak-animal-react', this.animalReactListener);
 
     const onSceneResume = () => {
       if (this.currentLoc && this.sys?.isActive()) {
@@ -941,6 +1249,17 @@ export class IsoWorldScene extends Phaser.Scene {
         window.removeEventListener('sak-story-action', this.storyActionListener);
         this.storyActionListener = null;
       }
+      if (this.debugAmbientListener) {
+        window.removeEventListener('sak-debug-ambient-bubble', this.debugAmbientListener);
+        this.debugAmbientListener = null;
+      }
+      if (this.animalReactListener) {
+        window.removeEventListener('sak-animal-react', this.animalReactListener);
+        this.animalReactListener = null;
+      }
+      this.clearAnimals();
+      this.clearMapOverlays();
+      this.clearAmbientBubble();
       if (this.interiorAtmosphere) {
         this.interiorAtmosphere.destroy();
         this.interiorAtmosphere = null;
@@ -953,6 +1272,7 @@ export class IsoWorldScene extends Phaser.Scene {
       this.clearBathroomMarkers();
       this.npcHygieneCooldown.clear();
       this.rendiMieSceneRunning = false;
+      this.ferryJoggingSceneRunning = false;
       this.clearOutdoorRainPuddles();
       soundFX.setRainAmbience(false, false);
       this.setActivityBusy(false);
@@ -1213,9 +1533,12 @@ export class IsoWorldScene extends Phaser.Scene {
     this.renderedUpgradeSprites = [];
     this.renderedNpcs.forEach((n) => n.char.destroy());
     this.renderedNpcs = [];
+    this.clearAnimals();
+    this.clearMapOverlays();
     this.renderedSigns.forEach((s) => s.destroy());
     this.renderedSigns = [];
     this.clearHygieneBubbles();
+    this.clearAmbientBubble();
     this.clearBathroomMarkers();
     this.npcHygieneCooldown.clear();
     this.ambientMotes.forEach((m) => m.node.destroy());
@@ -1224,13 +1547,6 @@ export class IsoWorldScene extends Phaser.Scene {
   }
 
   private getEffectiveBgKey(loc: LocationConfig): string | undefined {
-    if (
-      loc.id === 'kos_tier1' &&
-      gameStore.state.laptopLevel === 0 &&
-      this.textures.exists('bg_art_kos_tier1_nolaptop')
-    ) {
-      return 'bg_art_kos_tier1_nolaptop';
-    }
     return loc.bgTextureKey;
   }
 
@@ -1293,7 +1609,33 @@ export class IsoWorldScene extends Phaser.Scene {
     this.tapStuckMs = 0;
     const state = gameStore.state;
     const loc = LOCATIONS[state.location] || LOCATIONS.gang_kos;
+    const prevLocId = this.currentLoc?.id;
     this.currentLoc = loc;
+
+    // Auto-trigger Saturday morning Ferry jogging intro when exiting kos into gang_kos
+    const exitedKos =
+      prevLocId === 'kos_tier1' ||
+      prevLocId === 'kos_tier1_common' ||
+      prevLocId === 'kos_tier2' ||
+      prevLocId === 'kos_tier3';
+    if (
+      exitedKos &&
+      loc.id === 'gang_kos' &&
+      !gameStore.state.joggingUnlocked &&
+      isSaturday(gameStore.state.dayOfWeek) &&
+      gameStore.state.hour >= 6 &&
+      (gameStore.state.hour < 10 || (gameStore.state.hour === 10 && gameStore.state.minute <= 30)) &&
+      (gameStore.state.hygiene ?? 100) >= 15 &&
+      !gameStore.storyBusy
+    ) {
+      this.time.delayedCall(420, () => {
+        if (this.currentLoc?.id === 'gang_kos' && !gameStore.state.joggingUnlocked) {
+          window.dispatchEvent(
+            new CustomEvent('sak-story-action', { detail: { action: 'ferry_jogging_intro' } })
+          );
+        }
+      });
+    }
 
     this.cameras.main.resetFX();
     this.cameras.main.setBackgroundColor('#2B201A');
@@ -1790,6 +2132,56 @@ export class IsoWorldScene extends Phaser.Scene {
       return;
     }
 
+    if (action === 'ferry_jogging_intro' && this.currentLoc.id === 'gang_kos') {
+      if (this.ferryJoggingSceneRunning) return;
+      this.ferryJoggingSceneRunning = true;
+
+      const spawnX = 632;
+      const spawnY = 268;
+      const ferry = this.ensureStoryNpc('ferry', spawnX, spawnY, 'down_left');
+      if (!ferry) {
+        this.ferryJoggingSceneRunning = false;
+        gameStore.unlockFerryJogging();
+        window.dispatchEvent(
+          new CustomEvent('sak-open-dialogue-node', {
+            detail: { nodeId: 'ferry_jogging_intro_1', npcId: 'ferry' },
+          })
+        );
+        return;
+      }
+
+      const dx = this.player.x - ferry.x;
+      const dy = this.player.y - ferry.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const stopDist = Math.max(0, dist - 56);
+      const targetX = ferry.x + (dx / dist) * stopDist;
+      const targetY = ferry.y + (dy / dist) * stopDist;
+
+      this.setActivityBusy(true);
+      ferry.char.showBubble('Woi! Pas banget baru keluar!', 2200);
+      this.walkCharacterAlongPath(
+        ferry.char,
+        [{ x: targetX, y: targetY }],
+        145,
+        () => {
+          this.setActivityBusy(false);
+          this.ferryJoggingSceneRunning = false;
+          if (this.player?.active) {
+            ferry.char.setFacingFromVector(this.player.x - ferry.x, this.player.y - ferry.y);
+            this.player.setFacingFromVector(ferry.x - this.player.x, ferry.y - this.player.y);
+          }
+          gameStore.unlockFerryJogging();
+          window.dispatchEvent(
+            new CustomEvent('sak-open-dialogue-node', {
+              detail: { nodeId: 'ferry_jogging_intro_1', npcId: 'ferry' },
+            })
+          );
+        },
+        ferry
+      );
+      return;
+    }
+
     if (
       action === 'rendi_day1_night_mie' &&
       (this.currentLoc.id === 'kos_tier1_common' || this.currentLoc.id === 'kos_tier1')
@@ -1803,6 +2195,7 @@ export class IsoWorldScene extends Phaser.Scene {
       const rendi = this.ensureStoryNpc('rendi', spawnX, spawnY, 'down_right');
       if (!rendi) {
         this.rendiMieSceneRunning = false;
+      this.ferryJoggingSceneRunning = false;
         return;
       }
 
@@ -1824,6 +2217,7 @@ export class IsoWorldScene extends Phaser.Scene {
           if (!this.sys?.isActive() || !this.player?.active) {
             this.setActivityBusy(false);
             this.rendiMieSceneRunning = false;
+      this.ferryJoggingSceneRunning = false;
             return;
           }
           rendi.char.setFacingFromVector(this.player.x - rendi.x, this.player.y - rendi.y);
@@ -1847,6 +2241,7 @@ export class IsoWorldScene extends Phaser.Scene {
       const rendi = this.renderedNpcs.find((n) => n.id === 'rendi');
       if (!rendi) {
         this.rendiMieSceneRunning = false;
+      this.ferryJoggingSceneRunning = false;
         return;
       }
       const isCommon = this.currentLoc.id === 'kos_tier1_common';
@@ -1867,10 +2262,12 @@ export class IsoWorldScene extends Phaser.Scene {
                 rendi.char.destroy();
                 this.renderedNpcs = this.renderedNpcs.filter((n) => n.id !== 'rendi');
                 this.rendiMieSceneRunning = false;
+      this.ferryJoggingSceneRunning = false;
               },
             });
           } else {
             this.rendiMieSceneRunning = false;
+      this.ferryJoggingSceneRunning = false;
           }
         },
         rendi
@@ -2162,51 +2559,35 @@ export class IsoWorldScene extends Phaser.Scene {
 
     const { bedLevel, laptopLevel } = gameStore.state;
 
-    // 1. Upgraded Bed overlay (Starter Tier 1 has floor mattress; Lv.2 = Dipan Kayu, Lv.3 = Springbed)
-    if (locId === 'kos_tier1' && bedLevel >= 2) {
-      const texKey = bedLevel === 3 ? 'upgrade_bed_lv3' : 'upgrade_bed_lv2';
-      if (this.textures.exists(texKey)) {
-        const sp = this.add
-          .image(186, bedLevel === 3 ? 462 : 458, texKey)
-          .setOrigin(0.5, 1)
-          .setFlipX(true);
-        const targetW = bedLevel === 3 ? 244 : 232;
-        sp.setScale(targetW / Math.max(1, sp.width));
-        sp.setDepth(375);
-        this.renderedUpgradeSprites.push(sp);
-      }
-    } else if (locId === 'kos_tier2' && bedLevel === 3) {
-      if (this.textures.exists('upgrade_bed_lv3')) {
-        const sp = this.add
-          .image(182, 505, 'upgrade_bed_lv3')
-          .setOrigin(0.5, 1)
-          .setFlipX(true);
-        sp.setScale(238 / Math.max(1, sp.width));
-        sp.setDepth(410);
-        this.renderedUpgradeSprites.push(sp);
-      }
-    }
+    // 1. Upgraded Bed overlays are swapped directly on k1_bed / k2_bed in rebuildFurniture() so they stay movable!
 
-    // 2. Upgraded Laptop / Workstation overlay on the right-wall study desk
+    // 2. Upgraded Laptop / Workstation overlay (follows movable k1_desk / k2_desk!)
     if (locId === 'kos_tier1' && laptopLevel >= 2) {
       const texKey = laptopLevel === 3 ? 'upgrade_laptop_lv3' : 'upgrade_laptop_lv2';
       if (this.textures.exists(texKey)) {
+        const deskItem = this.renderedFurniture.find((f) => f.data.uid === 'k1_desk');
+        const dx = deskItem ? deskItem.data.x : 446;
+        const dy = deskItem ? deskItem.data.y : 448;
         const sp = this.add
-          .image(laptopLevel === 3 ? 456 : 454, laptopLevel === 3 ? 394 : 376, texKey)
+          .image(dx + 4, dy - (laptopLevel === 3 ? 46 : 58), texKey)
           .setOrigin(0.5, 1)
-          .setFlipX(laptopLevel === 2);
-        const targetW = laptopLevel === 3 ? 148 : 108;
+          .setFlipX(Boolean(deskItem?.data.flipX) !== (laptopLevel === 2));
+        const targetW = laptopLevel === 3 ? 124 : 90;
         sp.setScale(targetW / Math.max(1, sp.width));
-        sp.setDepth(372);
+        sp.setDepth(dy + 2);
         this.renderedUpgradeSprites.push(sp);
       }
     } else if (locId === 'kos_tier2' && laptopLevel === 3) {
       if (this.textures.exists('upgrade_laptop_lv3')) {
+        const deskItem = this.renderedFurniture.find((f) => f.data.uid === 'k2_desk');
+        const dx = deskItem ? deskItem.data.x : 508;
+        const dy = deskItem ? deskItem.data.y : 516;
         const sp = this.add
-          .image(452, 446, 'upgrade_laptop_lv3')
-          .setOrigin(0.5, 1);
-        sp.setScale(138 / Math.max(1, sp.width));
-        sp.setDepth(410);
+          .image(dx + 4, dy - 48, 'upgrade_laptop_lv3')
+          .setOrigin(0.5, 1)
+          .setFlipX(Boolean(deskItem?.data.flipX));
+        sp.setScale(132 / Math.max(1, sp.width));
+        sp.setDepth(dy + 2);
         this.renderedUpgradeSprites.push(sp);
       }
     }
@@ -2216,6 +2597,7 @@ export class IsoWorldScene extends Phaser.Scene {
     this.renderedSigns.forEach((s) => s.destroy());
     this.renderedSigns = [];
     this.clearHygieneBubbles();
+    this.clearAmbientBubble();
     this.clearBathroomMarkers();
     this.npcHygieneCooldown.clear();
 
@@ -2264,29 +2646,60 @@ export class IsoWorldScene extends Phaser.Scene {
       : loc.defaultFurniture;
 
     items.forEach((f) => {
-      // Separated illustrated furniture sprites (desks, round cafe tables, benches, kerupuk tables)
+      // Separated illustrated furniture sprites (desks, round cafe tables, benches, kerupuk tables, modular kos room)
       if (f.spriteKey) {
-        if (!this.textures.exists(f.spriteKey)) {
+        let effectiveSpriteKey = f.spriteKey;
+        let effectiveWidth = f.displayWidth;
+        let defaultFlipped = false;
+        if (loc.id === 'kos_tier1' && f.uid === 'k1_bed' && gameStore.state.bedLevel >= 2) {
+          const upKey = gameStore.state.bedLevel === 3 ? 'upgrade_bed_lv3' : 'upgrade_bed_lv2';
+          if (this.textures.exists(upKey)) {
+            effectiveSpriteKey = upKey;
+            effectiveWidth = gameStore.state.bedLevel === 3 ? 228 : 216;
+            defaultFlipped = true;
+          }
+        } else if (loc.id === 'kos_tier2' && f.uid === 'k2_bed' && gameStore.state.bedLevel === 3) {
+          if (this.textures.exists('upgrade_bed_lv3')) {
+            effectiveSpriteKey = 'upgrade_bed_lv3';
+            effectiveWidth = 232;
+            defaultFlipped = true;
+          }
+        }
+        if (!this.textures.exists(effectiveSpriteKey)) {
           // Keep collision & interaction active while sprite sheet finishes loading
           this.renderedFurniture.push({ data: f });
           return;
         }
-        const sprite = this.add.image(f.x, f.y, f.spriteKey).setOrigin(0.5, 1);
-        if (f.displayWidth) {
-          sprite.setScale(f.displayWidth / Math.max(1, sprite.width));
+        const isRug = f.layer === 'rug';
+        const sprite = this.add
+          .image(f.x, f.y, effectiveSpriteKey)
+          .setOrigin(0.5, isRug ? 0.5 : 1);
+        if (effectiveWidth) {
+          sprite.setScale(effectiveWidth / Math.max(1, sprite.width));
         }
-        if (f.flipX) {
+        if (Boolean(f.flipX) !== defaultFlipped) {
           sprite.setFlipX(true);
         }
-        sprite.setDepth(f.y + (f.depthOffset || 0));
+        sprite.setDepth(isRug ? 0.5 : f.y + (f.depthOffset || 0));
 
-        // Grounded soft floor contact shadow matching the cozy sunlit room lighting
-        const sw = Math.max(36, (f.displayWidth || sprite.displayWidth) * 0.72);
-        const sh = Math.max(14, sw * 0.34);
-        const shadowY = f.y + (f.depthOffset || -12) + 4;
-        const shadow = this.add.ellipse(f.x, shadowY, sw, sh, 0x4d3122, 0.14).setDepth(0.6);
+        // Skip oval floor shadow blobs in editable modular Kos rooms (keep subtle shadow only for non-editable interiors)
+        let shadow: Phaser.GameObjects.Ellipse | undefined;
+        if (!isRug && !loc.isEditable) {
+          const sw = Math.max(36, (effectiveWidth || sprite.displayWidth) * 0.72);
+          const sh = Math.max(14, sw * 0.34);
+          const shadowY = f.y + (f.depthOffset || -12) + 4;
+          shadow = this.add.ellipse(f.x, shadowY, sw, sh, 0x4d3122, 0.14).setDepth(0.6);
+        }
 
-        this.renderedFurniture.push({ data: f, sprite, shadow });
+        let highlight: Phaser.GameObjects.Graphics | undefined;
+        if (gameStore.decorMode && loc.isEditable && f.movable) {
+          highlight = this.add.graphics().setDepth(0.8);
+          this.drawFurnitureIsoHighlight(highlight, f, 0xf5b041, 0.22);
+          sprite.setInteractive({ draggable: true, useHandCursor: true });
+          this.input.setDraggable(sprite);
+        }
+
+        this.renderedFurniture.push({ data: f, sprite, shadow, highlight });
         return;
       }
 
@@ -2325,12 +2738,11 @@ export class IsoWorldScene extends Phaser.Scene {
           .setDepth(f.y + 4);
       }
 
-      let highlight: Phaser.GameObjects.Ellipse | undefined;
+      let highlight: Phaser.GameObjects.Graphics | undefined;
       if (gameStore.decorMode && loc.isEditable && f.movable) {
-        highlight = this.add
-          .ellipse(f.x, f.y - 4, 48, 22, 0xf5b041, 0.22)
-          .setStrokeStyle(2, 0xe67e22, 0.85)
-          .setDepth(0.8);
+        const isWallItem = f.layer === 'wall';
+        highlight = this.add.graphics().setDepth(isWallItem ? 1.15 : 0.8);
+        this.drawFurnitureIsoHighlight(highlight, f, isWallItem ? 0x38bdf8 : 0xf5b041, 0.22);
         sprite.setInteractive({ draggable: true, useHandCursor: true });
         this.input.setDraggable(sprite);
       }
@@ -2339,15 +2751,315 @@ export class IsoWorldScene extends Phaser.Scene {
     });
   }
 
+  private getIsoFootprintSpec(f: PlacedFurniture): { spanU: number; spanV: number; centerOffY: number } {
+    const ISO_FOOTPRINT_TILES: Record<string, { u: number; v: number; centerOffY: number }> = {
+      bed_single: { u: 2.0, v: 3.8, centerOffY: -46 },
+      bed_comfy: { u: 2.2, v: 3.8, centerOffY: -48 },
+      bed_luxury: { u: 2.4, v: 3.8, centerOffY: -50 },
+      study_desk: { u: 2.6, v: 1.4, centerOffY: -32 },
+      pc_workstation: { u: 3.0, v: 1.6, centerOffY: -34 },
+      wardrobe: { u: 1.4, v: 1.7, centerOffY: -22 },
+      sofa_cozy: { u: 2.5, v: 1.4, centerOffY: -24 },
+      rug_cozy: { u: 2.4, v: 3.6, centerOffY: 0 },
+      bookshelf: { u: 1.7, v: 1.1, centerOffY: -18 },
+      kos_chair_wood: { u: 1.0, v: 1.0, centerOffY: -14 },
+      kos_chair_swivel: { u: 1.1, v: 1.1, centerOffY: -14 },
+      kos_chair_ergo: { u: 1.1, v: 1.1, centerOffY: -14 },
+      standing_fan: { u: 0.9, v: 0.9, centerOffY: -10 },
+      plant_monstera: { u: 1.0, v: 1.0, centerOffY: -12 },
+    };
+    const spec = ISO_FOOTPRINT_TILES[f.type] || { u: 1.3, v: 1.3, centerOffY: -14 };
+    return {
+      spanU: f.flipX ? spec.v : spec.u,
+      spanV: f.flipX ? spec.u : spec.v,
+      centerOffY: f.layer === 'rug' ? 0 : spec.centerOffY,
+    };
+  }
+
+  private worldToRoomUV(x: number, y: number): { u: number; v: number } | null {
+    const g = ROOM_DECOR_GRIDS[this.currentLoc.id as keyof typeof ROOM_DECOR_GRIDS];
+    if (!g) return null;
+    const ux = (g.rightX - g.topX) / g.cols;
+    const uy = (g.rightY - g.topY) / g.cols;
+    const vx = (g.leftX - g.topX) / g.rows;
+    const vy = (g.leftY - g.topY) / g.rows;
+    const det = ux * vy - vx * uy;
+    if (Math.abs(det) < 0.001) return null;
+    const dx = x - g.topX;
+    const dy = y - g.topY;
+    return {
+      u: (dx * vy - dy * vx) / det,
+      v: (dy * ux - dx * uy) / det,
+    };
+  }
+
+  private roomUVToWorld(u: number, v: number): { x: number; y: number } {
+    const g = ROOM_DECOR_GRIDS[this.currentLoc.id as keyof typeof ROOM_DECOR_GRIDS];
+    if (!g) return { x: 0, y: 0 };
+    const ux = (g.rightX - g.topX) / g.cols;
+    const uy = (g.rightY - g.topY) / g.cols;
+    const vx = (g.leftX - g.topX) / g.rows;
+    const vy = (g.leftY - g.topY) / g.rows;
+    return {
+      x: Math.round(g.topX + u * ux + v * vx),
+      y: Math.round(g.topY + u * uy + v * vy),
+    };
+  }
+
+  private drawFurnitureIsoHighlight(
+    gfx: Phaser.GameObjects.Graphics,
+    f: PlacedFurniture,
+    color: number,
+    fillAlpha: number,
+    overrideX?: number,
+    overrideY?: number
+  ) {
+    gfx.clear();
+    const g = ROOM_DECOR_GRIDS[this.currentLoc.id as keyof typeof ROOM_DECOR_GRIDS];
+    const cx = overrideX !== undefined ? overrideX : f.x;
+    const cy = overrideY !== undefined ? overrideY : f.y;
+    if (!g) return;
+
+    const ux = (g.rightX - g.topX) / g.cols;
+    const uy = (g.rightY - g.topY) / g.cols;
+    const vx = (g.leftX - g.topX) / g.rows;
+    const vy = (g.leftY - g.topY) / g.rows;
+
+    // Wall-mounted items get a crisp isometric parallelogram flat against the wall
+    if (f.layer === 'wall') {
+      const alongX = f.flipX ? ux : vx;
+      const alongY = f.flipX ? uy : vy;
+      const span = f.type === 'wall_shelves' ? 1.8 : 1.0;
+      const h = f.type === 'wall_shelves' ? 38 : 44;
+      const hx = alongX * span * 0.5;
+      const hy = alongY * span * 0.5;
+      const pts = [
+        { x: cx - hx, y: cy - hy },
+        { x: cx + hx, y: cy + hy },
+        { x: cx + hx, y: cy + hy - h },
+        { x: cx - hx, y: cy - hy - h },
+      ];
+      gfx.fillStyle(color, fillAlpha);
+      gfx.beginPath();
+      gfx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) gfx.lineTo(pts[i].x, pts[i].y);
+      gfx.closePath();
+      gfx.fillPath();
+      gfx.lineStyle(2.2, color, 0.92);
+      for (let i = 0; i < pts.length; i++) {
+        const next = pts[(i + 1) % pts.length];
+        gfx.lineBetween(pts[i].x, pts[i].y, next.x, next.y);
+      }
+      return;
+    }
+
+    // Floor & rug items get a crisp isometric tile footprint parallelogram aligned to the room grid
+    const { spanU, spanV, centerOffY } = this.getIsoFootprintSpec(f);
+    const centerY = cy + centerOffY;
+
+    const hux = ux * spanU * 0.5;
+    const huy = uy * spanU * 0.5;
+    const hvx = vx * spanV * 0.5;
+    const hvy = vy * spanV * 0.5;
+
+    const p0 = { x: cx - hux - hvx, y: centerY - huy - hvy };
+    const p1 = { x: cx + hux - hvx, y: centerY + huy - hvy };
+    const p2 = { x: cx + hux + hvx, y: centerY + huy + hvy };
+    const p3 = { x: cx - hux + hvx, y: centerY - huy + hvy };
+
+    gfx.fillStyle(color, fillAlpha);
+    gfx.beginPath();
+    gfx.moveTo(p0.x, p0.y);
+    gfx.lineTo(p1.x, p1.y);
+    gfx.lineTo(p2.x, p2.y);
+    gfx.lineTo(p3.x, p3.y);
+    gfx.closePath();
+    gfx.fillPath();
+
+    gfx.lineStyle(2.4, color, 0.95);
+    gfx.lineBetween(p0.x, p0.y, p1.x, p1.y);
+    gfx.lineBetween(p1.x, p1.y, p2.x, p2.y);
+    gfx.lineBetween(p2.x, p2.y, p3.x, p3.y);
+    gfx.lineBetween(p3.x, p3.y, p0.x, p0.y);
+  }
+
+  private snapFloorToGrid(x: number, y: number, f?: PlacedFurniture): { x: number; y: number } {
+    const g = ROOM_DECOR_GRIDS[this.currentLoc.id as keyof typeof ROOM_DECOR_GRIDS];
+    if (!g) return { x: Math.round(x), y: Math.round(y) };
+    const spec = f ? this.getIsoFootprintSpec(f) : { spanU: 1, spanV: 1, centerOffY: 0 };
+    const uv = this.worldToRoomUV(x, y + spec.centerOffY);
+    if (!uv) return { x: Math.round(x), y: Math.round(y) };
+    // Quarter-tile snap clamped so item edges can sit 100% flush against all 4 walls!
+    const minU = spec.spanU * 0.5;
+    const maxU = g.cols - spec.spanU * 0.5;
+    const minV = spec.spanV * 0.5;
+    const maxV = g.rows - spec.spanV * 0.5;
+    const snappedU = Math.max(minU, Math.min(maxU, Math.round(uv.u * 4) / 4));
+    const snappedV = Math.max(minV, Math.min(maxV, Math.round(uv.v * 4) / 4));
+    const worldCenter = this.roomUVToWorld(snappedU, snappedV);
+    return {
+      x: worldCenter.x,
+      y: Math.round(worldCenter.y - spec.centerOffY),
+    };
+  }
+
+  private snapWallToGrid(x: number, y: number): { x: number; y: number; flipX: boolean } | null {
+    const g = ROOM_DECOR_GRIDS[this.currentLoc.id as keyof typeof ROOM_DECOR_GRIDS];
+    if (!g) return null;
+    const isLeftWall = x <= g.topX;
+    if (isLeftWall) {
+      const spanX = g.leftX - g.topX;
+      const spanY = g.leftY - g.topY;
+      const rawT = Math.max(0.12, Math.min(0.88, (x - g.topX) / spanX));
+      const snappedT = Math.round(rawT * g.rows * 2) / (g.rows * 2);
+      const baseX = g.topX + snappedT * spanX;
+      const baseY = g.topY + snappedT * spanY;
+      const rawH = baseY - y;
+      const h = Math.max(46, Math.min(g.wallHeight - 36, Math.round(rawH / 14) * 14));
+      return { x: Math.round(baseX), y: Math.round(baseY - h), flipX: false };
+    }
+    const spanX = g.rightX - g.topX;
+    const spanY = g.rightY - g.topY;
+    const rawT = Math.max(0.12, Math.min(0.88, (x - g.topX) / spanX));
+    const snappedT = Math.round(rawT * g.cols * 2) / (g.cols * 2);
+    const baseX = g.topX + snappedT * spanX;
+    const baseY = g.topY + snappedT * spanY;
+    const rawH = baseY - y;
+    const h = Math.max(46, Math.min(g.wallHeight - 36, Math.round(rawH / 14) * 14));
+    return { x: Math.round(baseX), y: Math.round(baseY - h), flipX: true };
+  }
+
+  private canPlaceFloorFurniture(item: RenderedFurnitureItem, x: number, y: number): boolean {
+    const g = ROOM_DECOR_GRIDS[this.currentLoc.id as keyof typeof ROOM_DECOR_GRIDS];
+    if (!g) return pointInWalkArea(x, y, this.currentLoc);
+
+    const spec = this.getIsoFootprintSpec(item.data);
+    const uv = this.worldToRoomUV(x, y + spec.centerOffY);
+    if (!uv) return false;
+
+    const uMin = uv.u - spec.spanU * 0.5;
+    const uMax = uv.u + spec.spanU * 0.5;
+    const vMin = uv.v - spec.spanV * 0.5;
+    const vMax = uv.v + spec.spanV * 0.5;
+
+    // 1. Keep isometric footprint strictly inside the 4 room walls (allows 100% flush wall placement!)
+    if (uMin < -0.05 || uMax > g.cols + 0.05 || vMin < -0.05 || vMax > g.rows + 0.05) {
+      return false;
+    }
+
+    // 2. For Tier 3 built-in kitchenette cutout, check slightly inset isometric corners against walkPolygon
+    if (this.currentLoc.id === 'kos_tier3') {
+      const inset = 0.25;
+      const testCorners = [
+        this.roomUVToWorld(uMin + inset, vMin + inset),
+        this.roomUVToWorld(uMax - inset, vMin + inset),
+        this.roomUVToWorld(uMax - inset, vMax - inset),
+        this.roomUVToWorld(uMin + inset, vMax - inset),
+      ];
+      if (testCorners.some((c) => !pointInWalkArea(c.x, c.y, this.currentLoc))) {
+        return false;
+      }
+    }
+
+    if (item.data.layer === 'rug') return true;
+
+    // 3. Never block room exit portal
+    const centerWorld = this.roomUVToWorld(uv.u, uv.v);
+    if (this.currentLoc.portals.some((p) => Math.hypot(centerWorld.x - p.x, centerWorld.y - p.y) < 42)) {
+      return false;
+    }
+
+    // 4. Prevent overlapping other solid floor furniture in exact isometric (u, v) space
+    for (const other of this.renderedFurniture) {
+      if (
+        other === item ||
+        other.data.layer === 'rug' ||
+        other.data.layer === 'wall' ||
+        other.data.layer === 'hotspot'
+      ) {
+        continue;
+      }
+      const oSpec = this.getIsoFootprintSpec(other.data);
+      const oUV = this.worldToRoomUV(other.data.x, other.data.y + oSpec.centerOffY);
+      if (!oUV) continue;
+      const ouMin = oUV.u - oSpec.spanU * 0.5;
+      const ouMax = oUV.u + oSpec.spanU * 0.5;
+      const ovMin = oUV.v - oSpec.spanV * 0.5;
+      const ovMax = oUV.v + oSpec.spanV * 0.5;
+      const pad = 0.15;
+      if (uMin + pad < ouMax && uMax - pad > ouMin && vMin + pad < ovMax && vMax - pad > ovMin) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private renderDecorGrid(emphasizeWall: boolean) {
+    if (this.decorGridGraphics) {
+      this.decorGridGraphics.destroy();
+      this.decorGridGraphics = null;
+    }
+    if (!gameStore.decorMode || !this.currentLoc.isEditable) return;
+    const g = ROOM_DECOR_GRIDS[this.currentLoc.id as keyof typeof ROOM_DECOR_GRIDS];
+    if (!g) return;
+
+    const gfx = this.add.graphics().setDepth(0.45);
+    const ux = (g.rightX - g.topX) / g.cols;
+    const uy = (g.rightY - g.topY) / g.cols;
+    const vx = (g.leftX - g.topX) / g.rows;
+    const vy = (g.leftY - g.topY) / g.rows;
+
+    // 1. Isometric floor grid (clipped to walkable tiles)
+    gfx.lineStyle(1, 0xf8d38c, emphasizeWall ? 0.16 : 0.38);
+    for (let u = 0; u < g.cols; u++) {
+      for (let v = 0; v < g.rows; v++) {
+        const cx = g.topX + (u + 0.5) * ux + (v + 0.5) * vx;
+        const cy = g.topY + (u + 0.5) * uy + (v + 0.5) * vy;
+        if (!pointInWalkArea(cx, cy, this.currentLoc)) continue;
+        const p0x = g.topX + u * ux + v * vx;
+        const p0y = g.topY + u * uy + v * vy;
+        const p1x = p0x + ux;
+        const p1y = p0y + uy;
+        const p2x = p1x + vx;
+        const p2y = p1y + vy;
+        const p3x = p0x + vx;
+        const p3y = p0y + vy;
+        gfx.lineBetween(p0x, p0y, p1x, p1y);
+        gfx.lineBetween(p1x, p1y, p2x, p2y);
+        gfx.lineBetween(p2x, p2y, p3x, p3y);
+        gfx.lineBetween(p3x, p3y, p0x, p0y);
+      }
+    }
+
+    // 2. Back-left & Back-right wall mounting zones (highlighted clearly when dragging wall decor)
+    const wallAlpha = emphasizeWall ? 0.42 : 0.14;
+    gfx.lineStyle(1, 0x7dd3fc, wallAlpha);
+    for (let h = 46; h <= g.wallHeight - 36; h += 28) {
+      gfx.lineBetween(g.topX, g.topY - h, g.leftX, g.leftY - h);
+      gfx.lineBetween(g.topX, g.topY - h, g.rightX, g.rightY - h);
+    }
+    for (let v = 1; v < g.rows; v++) {
+      const bx = g.topX + v * vx;
+      const by = g.topY + v * vy;
+      gfx.lineBetween(bx, by - 46, bx, by - (g.wallHeight - 36));
+    }
+    for (let u = 1; u < g.cols; u++) {
+      const bx = g.topX + u * ux;
+      const by = g.topY + u * uy;
+      gfx.lineBetween(bx, by - 46, bx, by - (g.wallHeight - 36));
+    }
+
+    this.decorGridGraphics = gfx;
+  }
+
   private updateDecorBanner() {
     if (this.decorHintText) {
       this.decorHintText.destroy();
       this.decorHintText = null;
     }
+    this.renderDecorGrid(false);
     if (gameStore.decorMode && this.currentLoc.isEditable) {
-      const msg = this.currentLoc.bgTextureKey
-        ? 'Mode Dekor Aktif: Seret dekorasi tambahan di lantai!'
-        : 'Mode Dekor Aktif: Seret furnitur di lantai!';
+      const msg = 'Mode Dekor: Seret di grid • Tap putar arah';
       this.decorHintText = this.add
         .text(this.cameras.main.width / 2, 138, msg, {
           fontFamily: '"Fredoka", sans-serif',
@@ -2365,6 +3077,8 @@ export class IsoWorldScene extends Phaser.Scene {
   private rebuildNpcs() {
     this.renderedNpcs.forEach((n) => n.char.destroy());
     this.renderedNpcs = [];
+    this.clearAnimals();
+    this.clearMapOverlays();
 
     const { location, hour, dayOfWeek } = gameStore.state;
     const present = getNpcsInLocation(location, hour, dayOfWeek, gameStore.state);
@@ -2416,6 +3130,289 @@ export class IsoWorldScene extends Phaser.Scene {
         walkSpeed: 48 + Math.random() * 14,
       });
     });
+
+    this.syncAnimals();
+    this.spawnMapOverlays();
+  }
+
+  private clearMapOverlays() {
+    for (const img of this.renderedMapOverlays) {
+      if (img && img.scene) img.destroy();
+    }
+    this.renderedMapOverlays = [];
+  }
+
+  private spawnMapOverlays() {
+    this.clearMapOverlays();
+    const list = MAP_OVERLAYS[gameStore.state.location];
+    if (!list || list.length === 0) return;
+    for (const ov of list) {
+      if (!this.textures.exists(ov.key)) continue;
+      const img = this.add
+        .image(ov.x, ov.y, ov.key)
+        .setOrigin(ov.originX ?? 0, ov.originY ?? 0)
+        .setDisplaySize(ov.w, ov.h)
+        .setDepth(ov.depthY);
+      this.renderedMapOverlays.push(img);
+    }
+  }
+
+  private ensureAnimalSpritesheets() {
+    for (const cfg of ANIMAL_ASSETS) {
+      const sheetKey = `animal_sheet_${cfg.id}`;
+      const rawKey = `animal_raw_${cfg.id}`;
+      if (!this.textures.exists(sheetKey) && this.textures.exists(rawKey)) {
+        const img = this.textures.get(rawKey).getSourceImage() as HTMLImageElement | undefined;
+        if (img && img.width >= cfg.cols && img.height >= cfg.rows) {
+          const fw = Math.floor(img.width / cfg.cols);
+          const fh = Math.floor(img.height / cfg.rows);
+          this.textures.addSpriteSheet(sheetKey, img, { frameWidth: fw, frameHeight: fh });
+        }
+      }
+      if (!this.textures.exists(sheetKey)) continue;
+
+      if (cfg.kind === 'loop') {
+        const animKey = `animal_anim_${cfg.id}_loop`;
+        if (!this.anims.exists(animKey)) {
+          this.anims.create({
+            key: animKey,
+            frames: this.anims.generateFrameNumbers(sheetKey, { start: 0, end: 3 }),
+            frameRate: 2.5,
+            repeat: -1,
+          });
+        }
+      } else {
+        for (let row = 0; row < 4; row++) {
+          const animKey = `animal_anim_${cfg.id}_r${row}`;
+          if (!this.anims.exists(animKey)) {
+            this.anims.create({
+              key: animKey,
+              frames: [
+                { key: sheetKey, frame: row * 3 + 0 },
+                { key: sheetKey, frame: row * 3 + 1 },
+                { key: sheetKey, frame: row * 3 + 2 },
+                { key: sheetKey, frame: row * 3 + 1 },
+              ],
+              frameRate: 6,
+              repeat: -1,
+            });
+          }
+        }
+      }
+    }
+  }
+
+  private clearAnimals() {
+    for (const a of this.renderedAnimals) {
+      if (a.sprite && a.sprite.scene) a.sprite.destroy();
+    }
+    this.renderedAnimals = [];
+  }
+
+  private syncAnimals() {
+    this.clearAnimals();
+    this.ensureAnimalSpritesheets();
+
+    const state = gameStore.state;
+    const loc = state.location;
+    const raining = isNaturalRainActive(state);
+    const hour = state.hour;
+    const mins = hour * 60 + state.minute;
+
+    const addAnimal = (
+      id: RenderedAnimal['id'],
+      x: number,
+      y: number,
+      displayHeight: number,
+      kind: 'walk' | 'loop',
+      wanderRadius: number
+    ) => {
+      const sheetKey = `animal_sheet_${id}`;
+      if (!this.textures.exists(sheetKey)) return;
+      const sprite = this.add.sprite(x, y, sheetKey, kind === 'walk' ? 1 : 0);
+      sprite.setOrigin(0.5, 1);
+      const scale = displayHeight / Math.max(1, sprite.height);
+      sprite.setScale(scale);
+      sprite.setDepth(y);
+      // Generous mobile tap hitbox
+      const pad = Math.round(28 / Math.max(0.05, scale));
+      sprite.setInteractive(
+        new Phaser.Geom.Rectangle(-pad, -pad, sprite.width + pad * 2, sprite.height + pad * 2),
+        Phaser.Geom.Rectangle.Contains
+      );
+      sprite.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+        pointer.event?.stopPropagation?.();
+        if (gameStore.worldInputLocked || gameStore.storyBusy) return;
+        soundFX.tap();
+        window.dispatchEvent(new CustomEvent('sak-open-animal', { detail: { animalId: id } }));
+      });
+      if (kind === 'loop') {
+        const loopKey = `animal_anim_${id}_loop`;
+        if (this.anims.exists(loopKey)) sprite.play(loopKey);
+      }
+
+      this.renderedAnimals.push({
+        id,
+        sprite,
+        kind,
+        anchorX: x,
+        anchorY: y,
+        wanderRadius,
+        targetX: null,
+        targetY: null,
+        pauseTimerMs: 1400 + Math.random() * 2400,
+        walkSpeed: id === 'jago' ? 28 : 22,
+        bubbleTimerMs: 5500 + Math.random() * 6500,
+        facingRow: 0,
+      });
+    };
+
+    // 1. Oyen: Gang Kos when clear, Ruang Bersama when raining
+    if (loc === 'gang_kos' && !raining) {
+      addAnimal('oyen', 415, 360, 46, 'walk', 30);
+    } else if (loc === 'kos_tier1_common' && raining) {
+      addAnimal('oyen', 296, 598, 50, 'walk', 26);
+    }
+
+    // 2. Misty: always accompanies Jessyln wherever she is in the current map
+    const jessyln = this.renderedNpcs.find((n) => n.id === 'jessyln');
+    if (jessyln) {
+      addAnimal('misty', jessyln.x + 38, jessyln.y + 10, 52, 'walk', 26);
+    }
+
+    // 3. Si Jago: Gang Kos near Warteg Pak Joko (06:00–17:30)
+    if (loc === 'gang_kos' && mins >= 360 && mins <= 1050) {
+      addAnimal('jago', 562, 586, 44, 'walk', 40);
+    }
+
+    // 4. Ikan Cupang: on study desk inside Kamar Kos once owned
+    if (
+      state.hasCupang &&
+      (loc === 'kos_tier1' || loc === 'kos_tier2' || loc === 'kos_tier3')
+    ) {
+      const deskPos =
+        loc === 'kos_tier1'
+          ? { x: 444, y: 318 }
+          : loc === 'kos_tier2'
+            ? { x: 430, y: 340 }
+            : { x: 420, y: 340 };
+      addAnimal('cupang', deskPos.x, deskPos.y, 34, 'loop', 0);
+    }
+
+    // 5. Burung Lovebird: hanging cleanly under Warteg Pak Joko's blue-white awning
+    if (loc === 'gang_kos') {
+      addAnimal('lovebird', 634, 744, 44, 'loop', 0);
+      const lb = this.renderedAnimals[this.renderedAnimals.length - 1];
+      if (lb) lb.sprite.setDepth(760);
+    }
+  }
+
+  private spawnAnimalBubble(x: number, y: number, text: string) {
+    const container = this.add.container(x, y).setDepth(4510).setAlpha(0);
+    const txt = this.add
+      .text(0, 0, text, {
+        fontFamily: '"Plus Jakarta Sans", sans-serif',
+        fontSize: '10px',
+        fontStyle: 'bold',
+        color: '#4A2E1B',
+        align: 'center',
+        resolution: 2,
+      })
+      .setOrigin(0.5);
+    const bw = txt.width + 16;
+    const bh = txt.height + 8;
+    const bg = this.add.graphics();
+    bg.fillStyle(0xfffaf0, 0.95);
+    bg.lineStyle(1.4, 0x8f6647, 0.85);
+    bg.fillRoundedRect(-bw / 2, -bh / 2, bw, bh, 9);
+    bg.strokeRoundedRect(-bw / 2, -bh / 2, bw, bh, 9);
+    container.add([bg, txt]);
+    this.tweens.add({
+      targets: container,
+      alpha: 1,
+      y: y - 6,
+      duration: 180,
+      onComplete: () => {
+        if (!container.scene) return;
+        this.time.delayedCall(2200, () => {
+          if (!container.scene) return;
+          this.tweens.add({
+            targets: container,
+            alpha: 0,
+            y: y - 12,
+            duration: 240,
+            onComplete: () => {
+              if (container.scene) container.destroy();
+            },
+          });
+        });
+      },
+    });
+  }
+
+  private updateAnimals(delta: number) {
+    if (this.renderedAnimals.length === 0) return;
+    const paused = gameStore.worldInputLocked || gameStore.storyBusy;
+    const hour = gameStore.state.hour;
+
+    for (const a of this.renderedAnimals) {
+      if (!a.sprite?.active) continue;
+
+      // Ambient animal bubbles
+      if (!paused) {
+        a.bubbleTimerMs -= delta;
+        if (a.bubbleTimerMs <= 0) {
+          a.bubbleTimerMs = 9500 + Math.random() * 6500;
+          let pool: string[] = [];
+          if (a.id === 'oyen') pool = ['Meong...', 'Ngik...', '*ngendus*'];
+          else if (a.id === 'misty') pool = ['Mrrr...', '*melirik elegan*', '*lonceng berdenting*'];
+          else if (a.id === 'jago')
+            pool = hour < 9 ? ['Kukuruyuuuk!! 🌅'] : ['Petok... petok...', '*mematuk tanah*'];
+          else if (a.id === 'lovebird' && hour >= 6 && hour < 11)
+            pool = ['Cuit cuit! 🎵', 'Ngekek~'];
+          if (pool.length > 0) {
+            const line = pool[Math.floor(Math.random() * pool.length)];
+            this.spawnAnimalBubble(a.sprite.x, a.sprite.y - a.sprite.displayHeight - 6, line);
+          }
+        }
+      }
+
+      if (a.kind !== 'walk' || a.chasing || paused) continue;
+
+      if (a.targetX === null || a.targetY === null) {
+        a.pauseTimerMs -= delta;
+        if (a.pauseTimerMs <= 0) {
+          const angle = Math.random() * Math.PI * 2;
+          const rad = 10 + Math.random() * a.wanderRadius;
+          a.targetX = a.anchorX + Math.cos(angle) * rad;
+          a.targetY = a.anchorY + Math.sin(angle) * rad * 0.65;
+        }
+        continue;
+      }
+
+      const dx = a.targetX - a.sprite.x;
+      const dy = a.targetY - a.sprite.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 3) {
+        a.targetX = null;
+        a.targetY = null;
+        a.pauseTimerMs = 2000 + Math.random() * 3200;
+        a.sprite.anims.stop();
+        a.sprite.setFrame(a.facingRow * 3 + 1);
+      } else {
+        const step = (a.walkSpeed * delta) / 1000;
+        a.sprite.x += (dx / dist) * Math.min(step, dist);
+        a.sprite.y += (dy / dist) * Math.min(step, dist);
+        a.sprite.setDepth(a.sprite.y);
+        const row =
+          Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 1 : 2) : dy < 0 ? 3 : 0;
+        a.facingRow = row;
+        const animKey = `animal_anim_${a.id}_r${row}`;
+        if (this.anims.exists(animKey) && a.sprite.anims.currentAnim?.key !== animKey) {
+          a.sprite.play(animKey, true);
+        }
+      }
+    }
   }
 
   private updateDayNightTint(instant = false) {
@@ -2574,23 +3571,24 @@ export class IsoWorldScene extends Phaser.Scene {
     const hitsBox = (
       bx: number,
       by: number,
-      fp: { w: number; h: number; offsetX?: number; offsetY?: number }
+      fp: { w: number; h: number; offsetX?: number; offsetY?: number },
+      flipX = false
     ) => {
       const hw = fp.w * 0.42;
       const hh = fp.h * 0.42;
-      const fx = bx + (fp.offsetX || 0);
+      const fx = bx + (fp.offsetX || 0) * (flipX ? -1 : 1);
       const fy = by + (fp.offsetY !== undefined ? fp.offsetY : -4);
       return Math.abs(x - fx) < hw + 8 && Math.abs(y - fy) < hh + 5;
     };
 
     for (const item of this.renderedFurniture) {
       if (item.data.layer === 'wall' || item.data.layer === 'rug') continue;
-      if (item.data.footprint && hitsBox(item.data.x, item.data.y, item.data.footprint)) {
+      if (item.data.footprint && hitsBox(item.data.x, item.data.y, item.data.footprint, Boolean(item.data.flipX))) {
         return true;
       }
       if (item.data.extraFootprints) {
         for (const efp of item.data.extraFootprints) {
-          if (hitsBox(item.data.x, item.data.y, efp)) return true;
+          if (hitsBox(item.data.x, item.data.y, efp, Boolean(item.data.flipX))) return true;
         }
       }
     }
@@ -2743,6 +3741,7 @@ export class IsoWorldScene extends Phaser.Scene {
     }
 
     this.updateAmbientMotes(delta);
+    this.updateAnimals(delta);
     this.interiorAtmosphere?.updateWindowRain(delta);
 
     // Lightweight player odor puff & orbiting pixel-flies visual
@@ -2761,6 +3760,20 @@ export class IsoWorldScene extends Phaser.Scene {
       }
     } else {
       this.hygieneCheckAccumMs = 0;
+    }
+
+    // Lapis 2 — Ambient NPC map bubbles (every 7–11s random, paused during dialogs/cutscenes/mini-games)
+    if (
+      this.renderedNpcs.length > 0 &&
+      !gameStore.worldInputLocked &&
+      !gameStore.storyBusy &&
+      !this.activeAmbientBubble
+    ) {
+      this.ambientBubbleTimerMs -= delta;
+      if (this.ambientBubbleTimerMs <= 0) {
+        this.ambientBubbleTimerMs = 7000 + Math.random() * 4000;
+        this.trySpawnAmbientBubble(false);
+      }
     }
 
     // Animate any character currently walking along a choreographed story path
@@ -2968,6 +3981,33 @@ export class IsoWorldScene extends Phaser.Scene {
       }
     }
 
+    const ANIMAL_LABELS: Record<RenderedAnimal['id'], string> = {
+      oyen: '🐱 Oyen si Kucing Kosan',
+      misty: '🐈 Misty (Kucing Jessyln)',
+      jago: '🐓 Si Jago',
+      cupang: '🐟 Ikan Cupang',
+      lovebird: '🦜 Burung Lovebird',
+    };
+    for (const a of this.renderedAnimals) {
+      if (!a.sprite?.active) continue;
+      const d = Math.hypot(px - a.sprite.x, py - a.sprite.y);
+      const radius = a.id === 'cupang' || a.id === 'lovebird' ? 105 : 92;
+      const effectiveScore = d - 10;
+      if (d < radius && (!best || effectiveScore < best.score)) {
+        best = {
+          score: effectiveScore,
+          interaction: {
+            id: `animal_${a.id}`,
+            kind: 'animal',
+            label: ANIMAL_LABELS[a.id],
+            targetId: a.id,
+            x: a.sprite.x,
+            y: a.sprite.y,
+          },
+        };
+      }
+    }
+
     gameStore.setActiveInteraction(best ? best.interaction : null);
   }
 
@@ -3001,6 +4041,98 @@ export class IsoWorldScene extends Phaser.Scene {
       if (m && m.scene) m.destroy();
     }
     this.bathroomMarkers = [];
+  }
+
+  private clearAmbientBubble() {
+    if (this.activeAmbientBubble && this.activeAmbientBubble.scene) {
+      this.activeAmbientBubble.destroy();
+    }
+    this.activeAmbientBubble = null;
+  }
+
+  private trySpawnAmbientBubble(force = false) {
+    if (this.renderedNpcs.length === 0) return;
+    if (!force && (gameStore.worldInputLocked || gameStore.storyBusy)) return;
+    if (this.activeAmbientBubble) {
+      if (!force) return;
+      this.clearAmbientBubble();
+    }
+
+    const now = this.time.now;
+    const candidates = this.renderedNpcs.filter((npc) => {
+      if (npc.storyLocked) return false;
+      const lastHyg = this.npcHygieneCooldown.get(npc.id) || 0;
+      if (!force && lastHyg > 0 && now - lastHyg < 3500) return false;
+      return true;
+    });
+    if (candidates.length === 0) return;
+
+    const nonRepeat =
+      candidates.length > 1 && this.lastAmbientNpcId
+        ? candidates.filter((c) => c.id !== this.lastAmbientNpcId)
+        : candidates;
+    const chosen = nonRepeat[Math.floor(Math.random() * nonRepeat.length)];
+    const text = pickAmbientBubble(
+      chosen.id,
+      isNaturalRainActive(gameStore.state),
+      gameStore.state.hour
+    );
+    if (!text) return;
+
+    this.lastAmbientNpcId = chosen.id;
+    const x = chosen.x;
+    const y = chosen.y - 68;
+    const container = this.add.container(x, y).setDepth(4490).setAlpha(0);
+    const txt = this.add
+      .text(0, 0, text, {
+        fontFamily: '"Plus Jakarta Sans", sans-serif',
+        fontSize: '10px',
+        fontStyle: 'bold',
+        color: '#4A2E1B',
+        align: 'center',
+        wordWrap: { width: 146 },
+        resolution: 2,
+      })
+      .setOrigin(0.5);
+
+    const padX = 9;
+    const padY = 5;
+    const bw = Math.min(164, txt.width + padX * 2);
+    const bh = txt.height + padY * 2;
+    const bg = this.add.graphics();
+    bg.fillStyle(0xfffaf0, 0.94);
+    bg.lineStyle(1.5, 0x9b7756, 0.85);
+    bg.fillRoundedRect(-bw / 2, -bh / 2, bw, bh, 10);
+    bg.strokeRoundedRect(-bw / 2, -bh / 2, bw, bh, 10);
+
+    container.add([bg, txt]);
+    this.activeAmbientBubble = container;
+
+    this.tweens.add({
+      targets: container,
+      alpha: 1,
+      y: y - 7,
+      duration: 200,
+      ease: 'Quad.easeOut',
+      onComplete: () => {
+        if (!container.scene) return;
+        this.time.delayedCall(3200, () => {
+          if (!container.scene) return;
+          this.tweens.add({
+            targets: container,
+            alpha: 0,
+            y: y - 14,
+            duration: 260,
+            onComplete: () => {
+              if (this.activeAmbientBubble === container) {
+                this.activeAmbientBubble = null;
+              }
+              if (container.scene) container.destroy();
+            },
+          });
+        });
+      },
+    });
   }
 
   private clearHygieneBubbles() {

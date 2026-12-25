@@ -245,7 +245,7 @@
       "vendor": "warteg",
       "price": 15000,
       "description": "Menu wajib anak kos hemat & mengenyangkan.",
-      "effects": { "hunger": 42, "energy": 8, "mood": 6 }
+      "effects": { "hunger": 42, "energy": 8, "mood": 1 }
     },
     {
       "id": "nasi_ayam_serundeng",
@@ -254,7 +254,7 @@
       "vendor": "warteg",
       "price": 24000,
       "description": "Porsi puas lengkap dengan sayur asem dan sambal.",
-      "effects": { "hunger": 68, "energy": 14, "mood": 12 }
+      "effects": { "hunger": 68, "energy": 14, "mood": 2 }
     },
     {
       "id": "kopi_hitam_warkop",
@@ -272,7 +272,7 @@
       "vendor": "warkop",
       "price": 16000,
       "description": "Hangat, gurih, paling pas buat sore & malam.",
-      "effects": { "hunger": 46, "energy": 10, "mood": 14 }
+      "effects": { "hunger": 46, "energy": 10, "mood": 2 }
     },
     {
       "id": "kopi_susu_senja",
@@ -299,7 +299,7 @@
       "vendor": "kantin",
       "price": 22000,
       "description": "Paket makan siang favorit pekerja kantoran yang mengenyangkan.",
-      "effects": { "hunger": 58, "energy": 14, "mood": 12 }
+      "effects": { "hunger": 58, "energy": 14, "mood": 2 }
     },
     {
       "id": "es_kopi_kantor",
@@ -543,6 +543,36 @@
       "description": "Meja kerja lengkap monitor untuk produktivitas maksimal.",
       "furnitureType": "pc_workstation",
       "furnitureLayer": "floor"
+    },
+    {
+      "id": "furn_wall_clock",
+      "name": "Jam Dinding Kayu",
+      "category": "furnitur",
+      "vendor": "toko",
+      "price": 55000,
+      "description": "Hiasan dinding biar nggak telat kuliah pagi (khusus dinding).",
+      "furnitureType": "wall_clock",
+      "furnitureLayer": "wall"
+    },
+    {
+      "id": "furn_wall_shelves",
+      "name": "Rak Dinding Gantung",
+      "category": "furnitur",
+      "vendor": "toko",
+      "price": 75000,
+      "description": "Rak kayu tempel dinding untuk pajangan & buku (khusus dinding).",
+      "furnitureType": "wall_shelves",
+      "furnitureLayer": "wall"
+    },
+    {
+      "id": "furn_wall_calendar",
+      "name": "Kalender Dinding Kos",
+      "category": "furnitur",
+      "vendor": "toko",
+      "price": 35000,
+      "description": "Kalender bulanan anak kos untuk tanda tanggal gajian (khusus dinding).",
+      "furnitureType": "wall_calendar",
+      "furnitureLayer": "wall"
     }
   ]
 }

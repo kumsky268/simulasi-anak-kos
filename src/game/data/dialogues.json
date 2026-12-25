@@ -1365,6 +1365,272 @@
       "effects": {
         "triggerAction": "unlock_ojol_kang_epat"
       }
+    },
+    "klinik_collapse_karin_kenalan": {
+      "id": "klinik_collapse_karin_kenalan",
+      "speaker": "dr. Karin",
+      "npcId": "karin",
+      "mood": "neutral",
+      "pauseClock": true,
+      "lines": [
+        "Selamat pagi, akhirnya kamu sadar juga. Tadi kamu pingsan dan langsung dibawa ke Klinik 24 Jam.",
+        "Dari hasil pemeriksaan, badanmu drop karena kelelahan atau telat makan. Untuk sekarang sudah kuberi cairan dan vitamin supaya kondisimu stabil.",
+        "Biaya perawatan daruratnya Rp100.000 ya. Lain kali jaga pola makan dan jangan memaksakan diri sebelum sampai tumbang."
+      ],
+      "choices": [
+        {
+          "label": "Baik, Dok. Terima kasih sudah bantu.",
+          "nextNodeId": "klinik_collapse_karin_kenalan_end",
+          "effects": { "affinityDelta": 2 }
+        },
+        {
+          "label": "Aduh... lumayan juga ya biayanya, Dok.",
+          "nextNodeId": "klinik_collapse_karin_kenalan_end"
+        }
+      ]
+    },
+    "klinik_collapse_karin_kenalan_end": {
+      "id": "klinik_collapse_karin_kenalan_end",
+      "speaker": "dr. Karin",
+      "npcId": "karin",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Sama-sama. Ingat, kalau mulai pusing atau lemas, langsung istirahat atau mampir beli vitamin ya. Jangan sampai masuk sini lagi!"
+      ]
+    },
+    "klinik_collapse_karin_teman": {
+      "id": "klinik_collapse_karin_teman",
+      "speaker": "dr. Karin",
+      "npcId": "karin",
+      "mood": "neutral",
+      "pauseClock": true,
+      "lines": [
+        "Eh, akhirnya melek juga! Kamu bikin kaget pagi-pagi nih—tadi dibawa masuk dalam kondisi pingsan.",
+        "Kebiasaan deh anak kos kalau udah sibuk suka lupa makan sama kurang tidur. Untung nggak parah, sekarang energimu udah lumayan balik.",
+        "Berhubung kita udah lumayan kenal dekat, biayanya kupotong diskon teman 25% jadi Rp75.000 aja ya. Jangan dijadiin langganan!"
+      ],
+      "choices": [
+        {
+          "label": "Hehe, maaf ya bikin repot. Makasih diskonnya!",
+          "nextNodeId": "klinik_collapse_karin_teman_end",
+          "effects": { "affinityDelta": 2 }
+        },
+        {
+          "label": "Janji habis ini bakal lebih rajin makan.",
+          "nextNodeId": "klinik_collapse_karin_teman_end",
+          "effects": { "affinityDelta": 3 }
+        }
+      ]
+    },
+    "klinik_collapse_karin_teman_end": {
+      "id": "klinik_collapse_karin_teman_end",
+      "speaker": "dr. Karin",
+      "npcId": "karin",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Nah, gitu dong! Aku pegang janjimu ya. Sehat terus biar kuliah sama kerjaanmu lancar!"
+      ]
+    },
+    "klinik_collapse_karin_akrab": {
+      "id": "klinik_collapse_karin_akrab",
+      "speaker": "dr. Karin",
+      "npcId": "karin",
+      "mood": "neutral",
+      "pauseClock": true,
+      "lines": [
+        {
+          "text": "Hhh... syukurlah kamu udah sadar! Jantungku rasanya copot pas lihat kamu yang dibawa masuk ke ruang periksa pagi ini.",
+          "byGender": {
+            "cowok": "Hhh... syukurlah kamu udah sadar! Aku beneran panik pas lihat kamu yang dibawa masuk ke ruang periksa pagi ini.",
+            "cewek": "Hhh... syukurlah kamu udah sadar! Aku deg-degan banget tau pas lihat kamu yang dibawa masuk pagi ini!"
+          }
+        },
+        {
+          "text": "Kamu tuh sering banget nunda makan dan begadang demi tugas. Kalau badanmu udah kasih sinyal capek, tolong dengerin, ya?",
+          "byGender": {
+            "cowok": "Kamu tuh sering banget nunda makan dan begadang demi tugas. Kalau badanmu udah kasih sinyal capek, tolong dengerin, ya?",
+            "cewek": "Bestie, kamu tuh sering banget nunda makan dan begadang. Tolong sayangin diri sendiri dong, jangan diporsir terus!"
+          }
+        },
+        "Buat kamu, biaya perawatannya aku kasih diskon akrab 50% jadi Rp50.000 aja. Sisanya aku yang bantu talangin. Sekarang janji dulu jangan diulang!"
+      ],
+      "choices": [
+        {
+          "label": "Maaf udah bikin khawatir... makasih banyak, Karin.",
+          "nextNodeId": "klinik_collapse_karin_akrab_end",
+          "effects": { "affinityDelta": 3 }
+        },
+        {
+          "label": "Iya, abis ini aku bakal lebih jaga kesehatan.",
+          "nextNodeId": "klinik_collapse_karin_akrab_end",
+          "effects": { "affinityDelta": 2 }
+        }
+      ]
+    },
+    "klinik_collapse_karin_akrab_end": {
+      "id": "klinik_collapse_karin_akrab_end",
+      "speaker": "dr. Karin",
+      "npcId": "karin",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        {
+          "text": "Oke, aku maafin—tapi jangan lupa sarapan habis keluar dari sini. Kalau butuh teman cerita biar nggak stres, cari aku aja.",
+          "byGender": {
+            "cowok": "Oke, aku maafin—tapi habis ini wajib makan enak ya. Aku nggak mau lihat kamu tumbang kayak tadi lagi.",
+            "cewek": "Sip, aku catat ya! Habis ini langsung cari makan hangat, nanti kapan-kapan kita jajan bareng biar nggak stres!"
+          }
+        }
+      ]
+    },
+    "klinik_collapse_karin_pacar": {
+      "id": "klinik_collapse_karin_pacar",
+      "speaker": "dr. Karin",
+      "npcId": "karin",
+      "mood": "neutral",
+      "pauseClock": true,
+      "lines": [
+        "Akhirnya kamu bangun juga... Ya ampun, kamu tahu nggak seberapa takutnya aku pas lihat kamu dibawa ke sini dalam keadaan pingsan?",
+        "Aku langsung tinggalin meja depan buat ngecek kamu sendiri. Untung cuma drop karena kurang makan dan kecapekan, bukan hal yang lebih serius.",
+        "Urusan biaya nggak usah dipikirin—semuanya GRATIS buat kamu. Tapi bayarannya, kamu wajib janji nggak boleh telat makan atau begadang kebablasan lagi!"
+      ],
+      "choices": [
+        {
+          "label": "Maaf udah bikin kamu panik... makasih selalu jagain aku.",
+          "nextNodeId": "klinik_collapse_karin_pacar_end",
+          "effects": { "affinityDelta": 4, "moodDelta": 6 }
+        },
+        {
+          "label": "Siap, Dokterku. Abis ini aku nurut makan teratur!",
+          "nextNodeId": "klinik_collapse_karin_pacar_end",
+          "effects": { "affinityDelta": 4, "moodDelta": 5 }
+        }
+      ]
+    },
+    "klinik_collapse_karin_pacar_end": {
+      "id": "klinik_collapse_karin_pacar_end",
+      "speaker": "dr. Karin",
+      "npcId": "karin",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Jangan cuma bilang siap ya—mulai sekarang kalau capek langsung bilang ke aku. Habis ini aku temenin istirahat sebentar sebelum kamu balik beraktivitas."
+      ]
+    },
+    "bang_den_passout_1": {
+      "id": "bang_den_passout_1",
+      "speaker": "Bang Den",
+      "npcId": "bang_den",
+      "mood": "neutral",
+      "pauseClock": true,
+      "lines": [
+        "Woi, akhirnya melek juga! Udah jam **09:00 pagi** nih. Semalam kamu ketiduran pas udah jam **02:00 pagi**, untung aku lihat langsung aku bawa istirahat ke bangku warkop."
+      ],
+      "choices": [
+        {
+          "label": "Aduh, maaf banget ngerepotin, Bang... kepala masih pusing.",
+          "nextNodeId": "bang_den_passout_a",
+          "effects": { "affinityDelta": 2 }
+        },
+        {
+          "label": "Hah?! Jam 9?! Bisa-bisa aku telat aktivitas pagi nih!",
+          "nextNodeId": "bang_den_passout_b",
+          "effects": { "affinityDelta": 1 }
+        }
+      ]
+    },
+    "bang_den_passout_a": {
+      "id": "bang_den_passout_a",
+      "speaker": "Bang Den",
+      "npcId": "bang_den",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Santai aja, kayak sama siapa aja! Yang penting jangan dibiasain begadang sampai jam 2 gitu, badan anak kos bukan mesin."
+      ],
+      "nextNodeId": "bang_den_passout_end"
+    },
+    "bang_den_passout_b": {
+      "id": "bang_den_passout_b",
+      "speaker": "Bang Den",
+      "npcId": "bang_den",
+      "mood": "neutral",
+      "pauseClock": true,
+      "lines": [
+        "Nah kan, makanya! Tarik napas dulu, nggak usah panik—badanmu semalam beneran kelihatan tepar banget."
+      ],
+      "nextNodeId": "bang_den_passout_end"
+    },
+    "bang_den_passout_end": {
+      "id": "bang_den_passout_end",
+      "speaker": "Bang Den",
+      "npcId": "bang_den",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Nih, minum dulu **teh hangat** gratis dariku biar agak melek. Lain kali sebelum jam **02:00 pagi** udah harus tidur di kamar ya!"
+      ],
+      "effects": {
+        "triggerAction": "complete_bang_den_passout"
+      }
+    },
+    "ferry_jogging_intro_1": {
+      "id": "ferry_jogging_intro_1",
+      "speaker": "Ferry",
+      "npcId": "ferry",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Pagi bro! Mumpung hari **Sabtu** dan nggak ada kuliah, daripada rebahan doang di kamar, ikut gue **jogging pagi** keliling Nawasena yuk!"
+      ],
+      "nextNodeId": "ferry_jogging_intro_2"
+    },
+    "ferry_jogging_intro_2": {
+      "id": "ferry_jogging_intro_2",
+      "speaker": "Ferry",
+      "npcId": "ferry",
+      "mood": "neutral",
+      "pauseClock": true,
+      "lines": [
+        "Lumayan banget lho buat bikin badan bugar seharian—energi jadi nggak gampang habis! Gimana, langsung gas sekarang?"
+      ],
+      "choices": [
+        {
+          "label": "Gas lah, kebetulan lagi pengen gerak!",
+          "nextNodeId": "ferry_jogging_intro_yes",
+          "effects": { "affinityDelta": 3 }
+        },
+        {
+          "label": "Nanti dulu deh Fer, masih ngantuk nih.",
+          "nextNodeId": "ferry_jogging_intro_no",
+          "effects": { "affinityDelta": 1 }
+        }
+      ]
+    },
+    "ferry_jogging_intro_yes": {
+      "id": "ferry_jogging_intro_yes",
+      "speaker": "Ferry",
+      "npcId": "ferry",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Nah gitu dong! Ayo pemanasan bentar, awas jangan sampai kalah sprint di akhir ya!"
+      ],
+      "effects": {
+        "triggerAction": "start_jogging_from_intro"
+      }
+    },
+    "ferry_jogging_intro_no": {
+      "id": "ferry_jogging_intro_no",
+      "speaker": "Ferry",
+      "npcId": "ferry",
+      "mood": "neutral",
+      "pauseClock": true,
+      "lines": [
+        "Hahaha dasar kaum rebahan! Ya udah, kapan-kapan kalau lu pengen **jogging pagi**, samperin aja gue di luar kos jam **06:00–08:30** ya!"
+      ]
     }
   }
 }

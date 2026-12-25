@@ -16,6 +16,7 @@ interface Props {
   cardinalDir?: CardinalDir;
   frame?: number;
   animateWalk?: boolean;
+  frameMs?: number;
   width?: number;
   height?: number;
   className?: string;
@@ -42,6 +43,7 @@ export function ChibiPreviewCanvas({
   cardinalDir,
   frame = 0,
   animateWalk = false,
+  frameMs = 135,
   width = 140,
   height = 176,
   className = '',
@@ -71,9 +73,9 @@ export function ChibiPreviewCanvas({
     }
     const timer = window.setInterval(() => {
       setWalkFrame((f) => (f + 1) % 4);
-    }, 135);
+    }, frameMs);
     return () => window.clearInterval(timer);
-  }, [animateWalk]);
+  }, [animateWalk, frameMs]);
 
   useEffect(() => {
     const canvas = ref.current;

@@ -161,36 +161,6 @@ export const INTERIOR_WINDOW_PRESETS: Partial<Record<LocationId, WindowLayerPres
       },
     ],
   },
-  kos_tier2: {
-    textureKey: 'window_view_kos_tier2',
-    normX: 0.66946,
-    normY: 0.25625,
-    normW: 0.19107,
-    normH: 0.225,
-    rainQuads: [
-      {
-        tl: [0.682, 0.268],
-        tr: [0.84, 0.338],
-        br: [0.84, 0.464],
-        bl: [0.682, 0.394],
-      },
-    ],
-  },
-  kos_tier3: {
-    textureKey: 'window_view_kos_tier3',
-    normX: 0.62622,
-    normY: 0.18021,
-    normW: 0.24965,
-    normH: 0.32812,
-    rainQuads: [
-      {
-        tl: [0.638, 0.194],
-        tr: [0.864, 0.298],
-        br: [0.864, 0.42],
-        bl: [0.638, 0.38],
-      },
-    ],
-  },
   kantor: {
     textureKey: 'window_view_kantor',
     normX: 0.57043,

@@ -76,7 +76,9 @@ export type LocationId =
   | 'kos_tier1'
   | 'kos_tier1_common'
   | 'kos_tier2'
+  | 'kos_tier2_common'
   | 'kos_tier3'
+  | 'kos_tier3_common'
   | 'kampus'
   | 'campus_hallway'
   | 'campus_classroom'
@@ -173,7 +175,9 @@ export interface LocationPortal {
     | LocationId
     | 'active_kos'
     | 'kos_ci_popon_portal'
+    | 'kos_tier2_room_door'
     | 'kos_mewah_portal'
+    | 'kos_tier3_room_door'
     | 'ojol_menu'
     | 'toko_serba_ada'
     | 'klinik_24_jam'
@@ -411,7 +415,7 @@ export interface WasapMessage {
 
 export interface ActiveInteraction {
   id: string;
-  kind: 'npc' | 'portal' | 'furniture';
+  kind: 'npc' | 'portal' | 'furniture' | 'animal';
   label: string;
   sublabel?: string;
   targetId: string;
@@ -549,6 +553,24 @@ export interface GameState {
   workedToday: boolean;
   workedJobIdsToday: string[];
   ojolTripsToday?: number;
+  joggedToday?: boolean;
+  joggingUnlocked?: boolean;
+  joggingPlaysCount?: number;
+  tidiedRoomToday?: boolean;
+  perfumeActiveToday?: boolean;
+  hasMiniFan?: boolean;
+  catBond?: number; // 0..5 Kucing Oyen Kosan
+  catFedToday?: boolean;
+  mistyBond?: number; // 0..5 Maine Coon milik Jessyln
+  mistyInteractedToday?: boolean;
+  jagoInteractedToday?: boolean;
+  hasCupang?: boolean; // permanen: Ikan Cupang di kamar kos
+  cupangFedToday?: boolean;
+  lovebirdInteractedToday?: boolean;
+  catTreatCount?: number; // stok Treat Kucing Premium
+  suitPlayedToday?: boolean;
+  studyHangoutToday?: boolean;
+  pasarKagetBoughtIds?: string[];
   prayedToday: boolean;
   talkedToday: Record<string, boolean>;
   giftedToday: Record<string, boolean>;
@@ -599,6 +621,7 @@ export interface GameState {
   endingId?: string | null;
   endlessMode?: boolean;
   roomFurniture: Record<'kos_tier1' | 'kos_tier2' | 'kos_tier3', PlacedFurniture[]>;
+  storedFurniture?: PlacedFurniture[];
   // Smartphone
   messages: WasapMessage[];
   // UI stats

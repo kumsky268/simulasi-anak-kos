@@ -29,10 +29,63 @@ interface PopFx {
   hit: boolean;
 }
 
-const TOTAL_SECONDS = 9.0;
+type MosquitoDiff = 'biasa' | 'lincah' | 'ganas';
+
+const MOSQUITO_DIFF_CONFIG: Record<
+  MosquitoDiff,
+  {
+    label: string;
+    badgeCls: string;
+    durationSec: number;
+    extraCount: number;
+    speedMin: number;
+    speedRange: number;
+    hoverMin: number;
+    hoverRange: number;
+    flyMin: number;
+    flyRange: number;
+  }
+> = {
+  biasa: {
+    label: 'Biasa',
+    badgeCls: 'bg-[#2E7D47]',
+    durationSec: 8.5,
+    extraCount: 0,
+    speedMin: 34,
+    speedRange: 16,
+    hoverMin: 0.58,
+    hoverRange: 0.27,
+    flyMin: 0.9,
+    flyRange: 0.5,
+  },
+  lincah: {
+    label: 'Lincah',
+    badgeCls: 'bg-[#C97B1A]',
+    durationSec: 8.0,
+    extraCount: 1,
+    speedMin: 44,
+    speedRange: 20,
+    hoverMin: 0.42,
+    hoverRange: 0.23,
+    flyMin: 0.95,
+    flyRange: 0.5,
+  },
+  ganas: {
+    label: 'Ganas',
+    badgeCls: 'bg-[#B83227]',
+    durationSec: 7.5,
+    extraCount: 1,
+    speedMin: 54,
+    speedRange: 22,
+    hoverMin: 0.3,
+    hoverRange: 0.18,
+    flyMin: 1.0,
+    flyRange: 0.45,
+  },
+};
 
 function createInitialMosquitoes(count: number): MosquitoEntity[] {
-  const safeCount = Math.max(1, Math.min(5, Math.round(count)));
+  const safeCount = Math.max(1, Math.min(6, Math.round(count)));
   return Array.from({ length: safeCount }, (_, i) => {
     const angle = Math.random() * Math.PI * 2;
     return {
@@ -55,10 +108,16 @@ function createInitialMosquitoes(count: number): MosquitoEntity[] {
  * shown randomly before sleep in lower-tier boarding house rooms.
  */
 export function MosquitoMiniGame({ targetCount = 3, onFinish }: MosquitoMiniGameProps) {
-  const [mosquitoes, setMosquitoes] = useState<MosquitoEntity[]>(() =>
-    createInitialMosquitoes(targetCount)
+  const diffRef = useRef<MosquitoDiff>(
+    (['biasa', 'lincah', 'ganas'] as MosquitoDiff[])[Math.floor(Math.random() * 3)]
   );
-  const [timeLeft, setTimeLeft] = useState(TOTAL_SECONDS);
+  const diffCfg = MOSQUITO_DIFF_CONFIG[diffRef.current];
+  const actualTarget = Math.min(6, targetCount + diffCfg.extraCount);
+
+  const [mosquitoes, setMosquitoes] = useState<MosquitoEntity[]>(() =>
+    createInitialMosquitoes(actualTarget)
+  );
+  const [timeLeft, setTimeLeft] = useState(diffCfg.durationSec);
   const [pops, setPops] = useState<PopFx[]>([]);
   const [result, setResult] = useState<MosquitoResult | null>(null);
 
@@ -126,12 +185,12 @@ export function MosquitoMiniGame({ targetCount = 3, onFinish }: MosquitoMiniGame
         if (modeTimer <= 0) {
           if (mode === 'fly') {
             mode = 'hover';
-            modeTimer = 0.72 + Math.random() * 0.35;
+            modeTimer = diffCfg.hoverMin + Math.random() * diffCfg.hoverRange;
           } else {
             mode = 'fly';
-            modeTimer = 1.0 + Math.random() * 0.5;
+            modeTimer = diffCfg.flyMin + Math.random() * diffCfg.flyRange;
             const angle = Math.random() * Math.PI * 2;
-            const speed = 28 + Math.random() * 14;
+            const speed = diffCfg.speedMin + Math.random() * diffCfg.speedRange;
             vx = Math.cos(angle) * speed;
             vy = Math.sin(angle) * speed;
           }
@@ -182,7 +241,7 @@ export function MosquitoMiniGame({ targetCount = 3, onFinish }: MosquitoMiniGame
       mosqRef.current = updated;
       setMosquitoes(updated);
 
-      const remaining = Math.max(0, TOTAL_SECONDS - elapsedRef.current);
+      const remaining = Math.max(0, diffCfg.durationSec - elapsedRef.current);
       setTimeLeft(remaining);
 
       if (remaining <= 0) {
@@ -281,8 +340,11 @@ export function MosquitoMiniGame({ targetCount = 3, onFinish }: MosquitoMiniGame
         {/* Header */}
         <div className="px-4 py-3 bg-[#36241B] text-[#FFF8EC] flex items-center justify-between gap-2">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-[#F0B462]">
-              Gangguan Malam Kos
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#F0B462] flex items-center gap-1.5">
+              <span>Gangguan Malam Kos</span>
+              <span className={`px-1.5 py-0.5 rounded-full ${diffCfg.badgeCls} text-white normal-case tracking-normal text-[9px] font-extrabold`}>
+                {diffCfg.label}
+              </span>
             </p>
             <h2 className="font-display font-bold text-base leading-tight">
               Tepuk Nyamuk Kosan!
@@ -290,7 +352,7 @@ export function MosquitoMiniGame({ targetCount = 3, onFinish }: MosquitoMiniGame
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
             <span className="px-2 py-1 rounded-full bg-black/35 text-xs font-extrabold tabular-nums text-[#FFE0A3]">
-              🦟 {aliveCount}/{targetCount}
+              🦟 {aliveCount}/{actualTarget}
             </span>
             <span
               className={`px-2.5 py-1 rounded-full text-xs font-extrabold tabular-nums ${

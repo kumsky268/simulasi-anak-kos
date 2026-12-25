@@ -8,7 +8,7 @@
       "durationMinutes": 10,
       "description": "Mie rebus hangat andalan anak kos saat lapar mendadak.",
       "ingredients": [{ "itemId": "bahan_mie", "qty": 1 }],
-      "effects": { "hunger": 38, "energy": 8, "mood": 8 }
+      "effects": { "hunger": 38, "energy": 8, "mood": 1 }
     },
     {
       "id": "nasi_telor_ceplok",
@@ -21,7 +21,7 @@
         { "itemId": "bahan_beras", "qty": 1 },
         { "itemId": "bahan_telur", "qty": 1 }
       ],
-      "effects": { "hunger": 52, "energy": 14, "mood": 12 }
+      "effects": { "hunger": 52, "energy": 14, "mood": 2 }
     },
     {
       "id": "indomie_telur_kornet",
@@ -35,7 +35,7 @@
         { "itemId": "bahan_telur", "qty": 1 },
         { "itemId": "bahan_kornet", "qty": 1 }
       ],
-      "effects": { "hunger": 68, "energy": 18, "mood": 20 }
+      "effects": { "hunger": 68, "energy": 18, "mood": 2 }
     },
     {
       "id": "nasi_goreng_spesial",
@@ -49,7 +49,7 @@
         { "itemId": "bahan_telur", "qty": 1 },
         { "itemId": "bahan_bumbu", "qty": 1 }
       ],
-      "effects": { "hunger": 72, "energy": 16, "mood": 18 }
+      "effects": { "hunger": 72, "energy": 16, "mood": 2 }
     },
     {
       "id": "omelet_sayur",
@@ -62,7 +62,7 @@
         { "itemId": "bahan_telur", "qty": 2 },
         { "itemId": "bahan_sayur", "qty": 1 }
       ],
-      "effects": { "hunger": 48, "energy": 16, "mood": 16 }
+      "effects": { "hunger": 48, "energy": 16, "mood": 2 }
     },
     {
       "id": "sup_hangat_jahe",
@@ -75,7 +75,7 @@
         { "itemId": "bahan_sayur", "qty": 1 },
         { "itemId": "bahan_bumbu", "qty": 1 }
       ],
-      "effects": { "hunger": 40, "energy": 22, "mood": 20 }
+      "effects": { "hunger": 40, "energy": 22, "mood": 3 }
     }
   ]
 }

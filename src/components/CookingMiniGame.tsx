@@ -25,12 +25,29 @@ export function CookingMiniGame({
   onFinish,
   onCancel,
 }: CookingMiniGameProps) {
-  // Light difficulty scaling based on ingredient count (simple vs advanced dishes)
+  // Random flame difficulty stacked on top of recipe complexity (tighter & livelier)
   const zone = useMemo(() => {
     const isAdvanced = recipe.ingredients.length >= 3 || recipe.durationMinutes >= 20;
-    return isAdvanced
-      ? { min: 38, max: 68, wobbleAmp: 8.5, heatAccel: 78, coolRate: 30 }
-      : { min: 32, max: 74, wobbleAmp: 3.5, heatAccel: 68, coolRate: 26 };
+    const roll = Math.random();
+    const diff =
+      roll < 0.34
+        ? { label: 'Tenang', badgeCls: 'bg-[#2E7D47]', shrink: 0, wobbleMult: 1.0, accelMult: 1.0, coolMult: 1.0, velCap: 48 }
+        : roll < 0.68
+          ? { label: 'Sedang', badgeCls: 'bg-[#C97B1A]', shrink: 2, wobbleMult: 1.45, accelMult: 1.18, coolMult: 1.15, velCap: 54 }
+          : { label: 'Api Nakal', badgeCls: 'bg-[#A63A2E]', shrink: 4, wobbleMult: 1.95, accelMult: 1.34, coolMult: 1.28, velCap: 60 };
+    const base = isAdvanced
+      ? { min: 41, max: 66, wobbleAmp: 10.5, heatAccel: 86, coolRate: 34 }
+      : { min: 35, max: 71, wobbleAmp: 5.5, heatAccel: 76, coolRate: 30 };
+    return {
+      label: diff.label,
+      badgeCls: diff.badgeCls,
+      min: base.min + diff.shrink,
+      max: base.max - diff.shrink,
+      wobbleAmp: base.wobbleAmp * diff.wobbleMult,
+      heatAccel: base.heatAccel * diff.accelMult,
+      coolRate: base.coolRate * diff.coolMult,
+      velCap: diff.velCap,
+    };
   }, [recipe.ingredients.length, recipe.durationMinutes]);
 
   const [timeLeft, setTimeLeft] = useState(TOTAL_COOK_SECONDS);
@@ -83,10 +100,10 @@ export function CookingMiniGame({
 
       // Momentum-based stove heat physics
       if (holdingRef.current) {
-        heatVelRef.current = Math.min(46, heatVelRef.current + zone.heatAccel * dt);
+        heatVelRef.current = Math.min(zone.velCap, heatVelRef.current + zone.heatAccel * dt);
         soundFX.playCookSizzle();
       } else {
-        heatVelRef.current = Math.max(-zone.coolRate, heatVelRef.current - 92 * dt);
+        heatVelRef.current = Math.max(-zone.coolRate, heatVelRef.current - 98 * dt);
       }
 
       const nextHeat = Math.max(
@@ -184,8 +201,11 @@ export function CookingMiniGame({
         {/* Top Header */}
         <div className="px-4 py-3 bg-[#B4532A] text-[#FFF8EC] flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-[#FFE2CE]">
-              Tahan &amp; Lepas Api
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#FFE2CE] flex items-center gap-1.5">
+              <span>Tahan &amp; Lepas Api</span>
+              <span className={`px-1.5 py-0.5 rounded-full ${zone.badgeCls} text-white normal-case tracking-normal text-[9px] font-extrabold`}>
+                {zone.label}
+              </span>
             </p>
             <h2 className="font-display font-bold text-base leading-tight truncate">
               {recipe.name}

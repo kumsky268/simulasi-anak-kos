@@ -134,6 +134,62 @@
         "Aku tunggu sampai kamu udah wangi lagi deh baru ngobrol."
       ]
     },
+    "dinda": {
+      "apek": [
+        "Hmm, kamu habis lari-larian ya? Agak bau apek sedikit nih, mending sempatin mandi bentar deh."
+      ],
+      "bau": [
+        "Aduh, maaf banget... tapi baunya kecium dari jarak dua meter! Tolong mandi dulu di kosan ya, baru kita ngobrol lagi!"
+      ]
+    },
+    "ferry": {
+      "apek": [
+        "Bro, lu belum mandi dari kemarin ya? Udah mulai kecium bau-bau anak kos lupa jadwal nih."
+      ],
+      "bau": [
+        "Waduh ampun deh! Ini udah level senjata biologis bro, sampai ada lalatnya segala! Mandi dulu sana, gue tahan napas nih!"
+      ]
+    },
+    "arfi": {
+      "apek": [
+        "Wah, kelihatan abis maraton begadang nih. Agak apek dikit—istirahat terus mandi bentar biar seger lagi."
+      ],
+      "bau": [
+        "Waduh, status hygiene kamu udah merah banget tuh! Bahkan karakter game aja perlu mandi dulu sebelum lanjut main—sana ke kamar mandi dulu!"
+      ]
+    },
+    "pak_bambang": {
+      "apek": [
+        "Habis aktivitas di luar ya, Nak? Keringatnya lumayan menyengat, jangan lupa bersih-bersih nanti."
+      ],
+      "bau": [
+        "Waduh, Nak... Bapak sampai mundur dua langkah nih. Sebaiknya langsung pulang dan mandi dulu ya, kasihan yang lain."
+      ]
+    },
+    "pak_haji_dede": {
+      "apek": [
+        "Kelihatannya baru pulang capek ya, Nak? Jangan lupa mandi biar badan segar dan bersih kembali."
+      ],
+      "bau": [
+        "Astaghfirullah, Nak... kebersihan itu sebagian dari iman lho. Yuk mandi dan ganti baju bersih dulu ya, nanti baru kita berbincang lagi."
+      ]
+    },
+    "ci_popon": {
+      "apek": [
+        "Eh, agak bau apek nih! Sabun mandi di kosan lagi habis ya? Di toko Ci Popon stoknya lengkap lho."
+      ],
+      "bau": [
+        "Aduh, ampun deh! Jangan berdiri deket rak makanan dulu ya, nanti pelanggan lain kabur! Mandi dulu sana sampai wangi!"
+      ]
+    },
+    "hendra": {
+      "apek": [
+        "Sebagai mahasiswa, penampilan dan kebersihan diri itu penting. Sebaiknya kamu menyempatkan mandi sebelum beraktivitas di kampus."
+      ],
+      "bau": [
+        "Maaf, saya tidak bisa melanjutkan diskusi dalam kondisi seperti ini. Silakan pulang, mandi, dan kembali lagi saat sudah rapi dan bersih."
+      ]
+    },
     "default": {
       "apek": [
         "Hmm, agak apek dikit nih. Jangan lupa mandi ya.",

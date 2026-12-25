@@ -225,6 +225,66 @@ export const INTERIOR_PROP_SHEETS: PropSheetDef[] = [
       { key: 'prop_lab_pc_desk', col: 0, row: 0, maxSize: 340, keepUpperWhite: true },
     ],
   },
+  {
+    url: '/assets/interiors/kos1_furniture_sheet1.jpg',
+    cols: 2,
+    rows: 2,
+    cells: [
+      { key: 'kos1_bed', col: 0, row: 0, maxSize: 420, keepUpperWhite: true },
+      { key: 'kos1_wardrobe', col: 1, row: 0, maxSize: 360 },
+      { key: 'kos1_desk', col: 0, row: 1, maxSize: 360 },
+      { key: 'kos1_fan', col: 1, row: 1, maxSize: 280 },
+    ],
+  },
+  {
+    url: '/assets/interiors/kos1_furniture_sheet2.jpg',
+    cols: 2,
+    rows: 2,
+    cells: [
+      { key: 'kos1_chair', col: 0, row: 0, maxSize: 260 },
+      { key: 'kos1_plant', col: 1, row: 0, maxSize: 280 },
+      { key: 'kos1_rug', col: 0, row: 1, maxSize: 380 },
+      { key: 'kos1_bookshelf', col: 1, row: 1, maxSize: 320, keepUpperWhite: true },
+    ],
+  },
+  {
+    url: '/assets/interiors/kos2_furniture_sheet.jpg',
+    cols: 2,
+    rows: 2,
+    cells: [
+      { key: 'kos2_bed', col: 0, row: 0, maxSize: 440, keepUpperWhite: true },
+      { key: 'kos2_wardrobe', col: 1, row: 0, maxSize: 380, keepUpperWhite: true },
+      { key: 'kos2_desk', col: 0, row: 1, maxSize: 380, keepUpperWhite: true },
+      { key: 'kos2_chair', col: 1, row: 1, maxSize: 280, keepUpperWhite: true },
+    ],
+  },
+  {
+    url: '/assets/interiors/kos3_furniture_sheet.jpg',
+    cols: 2,
+    rows: 2,
+    cells: [
+      { key: 'kos3_bed', col: 0, row: 0, maxSize: 460, keepUpperWhite: true },
+      { key: 'kos3_workstation', col: 1, row: 0, maxSize: 420, keepUpperWhite: true },
+      { key: 'kos3_chair', col: 0, row: 1, maxSize: 280 },
+      { key: 'kos3_sofa', col: 1, row: 1, maxSize: 400, keepUpperWhite: true },
+    ],
+  },
+  {
+    url: '/assets/interiors/prop_kos2_coffee_table.png',
+    cols: 1,
+    rows: 1,
+    cells: [
+      { key: 'prop_kos2_coffee_table', col: 0, row: 0, maxSize: 300 },
+    ],
+  },
+  {
+    url: '/assets/interiors/prop_kos3_coffee_table.png',
+    cols: 1,
+    rows: 1,
+    cells: [
+      { key: 'prop_kos3_coffee_table', col: 0, row: 0, maxSize: 300 },
+    ],
+  },
 ];
 
 /**
@@ -463,11 +523,16 @@ export async function ensureCustomMapAssets(
 
 export const INTERIOR_BG_DEFS: MapAssetDef[] = [
   { key: 'bg_art_kos_tier1', url: '/assets/interiors/kos_tier1.jpg', maxSize: 960 },
+  { key: 'bg_art_kos_tier1_empty', url: '/assets/interiors/kos_tier1_empty.jpg', maxSize: 960 },
   { key: 'bg_art_kos_tier1_common', url: '/assets/interiors/kos_tier1_common.jpg', maxSize: 1024 },
   { key: 'bg_art_kos_tier1_nolaptop', url: '/assets/interiors/kos_tier1_no_laptop.jpg', maxSize: 960 },
   { key: 'bg_art_kos_tier2', url: '/assets/interiors/kos_tier2.jpg', maxSize: 960 },
+  { key: 'bg_art_kos_tier2_empty', url: '/assets/interiors/kos_tier2_empty.jpg', maxSize: 1024 },
+  { key: 'bg_art_kos_tier2_common', url: '/assets/interiors/kos_tier2_common.jpg', maxSize: 1024 },
   { key: 'window_view_kos_tier2', url: '/assets/interiors/kos_tier2_window_view.png', maxSize: 384 },
   { key: 'bg_art_kos_tier3', url: '/assets/interiors/kos_tier3.jpg', maxSize: 960 },
+  { key: 'bg_art_kos_tier3_empty', url: '/assets/interiors/kos_tier3_empty.jpg', maxSize: 1120 },
+  { key: 'bg_art_kos_tier3_common', url: '/assets/interiors/kos_tier3_common.jpg', maxSize: 1024 },
   { key: 'window_view_kos_tier3', url: '/assets/interiors/kos_tier3_window_view.png', maxSize: 384 },
   { key: 'bg_art_warteg', url: '/assets/interiors/warteg_empty.jpg', maxSize: 960 },
   { key: 'bg_art_kafe', url: '/assets/interiors/kafe_empty.jpg', maxSize: 1200 },

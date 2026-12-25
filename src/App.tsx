@@ -6,6 +6,7 @@ import {
   Hand,
   Laptop,
   Moon,
+  Package,
   Paintbrush,
   Pause,
   Smartphone,
@@ -27,6 +28,11 @@ import {
   OjolMiniGame,
   type OjolOrder,
 } from './components/OjolMiniGame';
+import { SuitMiniGame } from './components/SuitMiniGame';
+import { PasarKagetModal } from './components/PasarKagetModal';
+import { JoggingMiniGame } from './components/JoggingMiniGame';
+import { AnimalInteractionModal, type AnimalId } from './components/AnimalInteractionModal';
+import { StorageBoxModal } from './components/StorageBoxModal';
 import { PauseMenuOverlay } from './components/PauseMenuOverlay';
 import { TitleMenuOverlay } from './components/TitleMenuOverlay';
 import { DailyChecklistWidget } from './components/DailyChecklistWidget';
@@ -62,6 +68,7 @@ import {
   gameStore,
   getAcademicProgress,
   getCareerRank,
+  getNpcById,
   getNpcsInLocation,
   getShopOpenStatus,
   hasFreeWifi,
@@ -81,6 +88,7 @@ export default function App() {
     chatNpc?: string | null;
   }>({});
   const [wardrobeOpen, setWardrobeOpen] = useState(false);
+  const [storageBoxOpen, setStorageBoxOpen] = useState(false);
   const [creditsOpen, setCreditsOpen] = useState(false);
   const [activeModal, setActiveModal] = useState<ModalRequest>(null);
   const [miniGame, setMiniGame] = useState<MiniGameRequest>(null);
@@ -102,6 +110,10 @@ export default function App() {
   const [ojolOrder, setOjolOrder] = useState<{ order: OjolOrder; debugOnly?: boolean } | null>(
     null
   );
+  const [suitNpc, setSuitNpc] = useState<{ id: string; name: string } | null>(null);
+  const [pasarKagetOpen, setPasarKagetOpen] = useState(false);
+  const [activeAnimalId, setActiveAnimalId] = useState<AnimalId | null>(null);
+  const [joggingOpen, setJoggingOpen] = useState(false);
   const [sanajekTransition, setSanajekTransition] = useState<string | null>(null);
   const [activityBanner, setActivityBanner] = useState<{
     kind: 'sleep' | 'study';
@@ -171,6 +183,44 @@ export default function App() {
           setOjolOrder({ order: createRandomOjolOrder(Boolean(isRaining)), debugOnly: true }),
         setBgmMood: (mood: BgmMood) => soundFX.setBgmMood(mood),
         setBgmDuck: (mode: BgmDuckMode) => soundFX.setBgmDuck(mode),
+        testMicroChoice: (npcId = 'rendi') => {
+          const microChoice = gameStore.getMicroChoiceForDebug(npcId);
+          if (!microChoice) return;
+          setActiveModal({ type: 'npc', npcId });
+          window.setTimeout(() => {
+            window.dispatchEvent(
+              new CustomEvent('sak-living-dialogue-inject', {
+                detail: { npcId, microChoice },
+              })
+            );
+          }, 80);
+        },
+        testContextualBanter: (npcId = 'bang_den') => {
+          const banterLine = gameStore.getContextualBanterForDebug(npcId);
+          if (!banterLine) return;
+          setActiveModal({ type: 'npc', npcId });
+          window.setTimeout(() => {
+            window.dispatchEvent(
+              new CustomEvent('sak-living-dialogue-inject', {
+                detail: { npcId, banterLine },
+              })
+            );
+          }, 80);
+        },
+        triggerAmbientBubble: () => {
+          window.dispatchEvent(new CustomEvent('sak-debug-ambient-bubble'));
+        },
+        triggerSuitGame: (npcId = 'rendi') => {
+          const found = getNpcById(npcId);
+          setSuitNpc({ id: found?.id || npcId, name: found?.name || 'Rendi' });
+        },
+        openPasarKaget: () => setPasarKagetOpen(true),
+        setCatBond: (level = 3) => gameStore.debugSetCatBond(level),
+        triggerLateNightPassOut: () => gameStore.triggerLateNightPassOut({ advanceDayIfBeforeMidnight: true }),
+        triggerJoggingGame: () => setJoggingOpen(true),
+        triggerFerryJoggingIntro: () => gameStore.debugTriggerFerryJoggingIntro(),
+        giveCupang: () => gameStore.debugGiveCupang(),
+        setAnimalBonds: (oyen = 5, misty = 3) => gameStore.debugSetAnimalBonds(oyen, misty),
       };
     }
 
@@ -206,6 +256,17 @@ export default function App() {
         );
       } else if (detail?.action === 'unlock_ojol_kang_epat') {
         gameStore.completeOjolUnlock();
+      } else if (detail?.action === 'complete_bang_den_passout') {
+        gameStore.completeBangDenPassOut();
+      } else if (detail?.action === 'start_jogging_from_intro') {
+        if (gameStore.state.energy >= 15 && !gameStore.state.joggedToday) {
+          setJoggingOpen(true);
+        } else {
+          gameStore.notify(
+            'Energi kurang buat jogging sekarang—istirahat dulu, besok pagi temui Ferry lagi!',
+            'warning'
+          );
+        }
       } else if (detail?.action && detail.action.startsWith('unlock_recipe_')) {
         const npcId = detail.action.replace('unlock_recipe_', '');
         gameStore.completeRecipeGift(npcId);
@@ -220,6 +281,23 @@ export default function App() {
       soundFX.playOjolOrderBell();
       setOjolOrder({ order: createRandomOjolOrder(isNaturalRainActive(gameStore.state)) });
     };
+    const onStartSuitGame = (ev: Event) => {
+      const npcId = (ev as CustomEvent<{ npcId?: string }>).detail?.npcId || 'rendi';
+      const found = getNpcById(npcId);
+      setActiveModal(null);
+      setSuitNpc({ id: found?.id || npcId, name: found?.name || 'Rendi' });
+    };
+    const onStartJogging = () => {
+      setActiveModal(null);
+      setJoggingOpen(true);
+    };
+    const onOpenAnimal = (ev: Event) => {
+      const id = (ev as CustomEvent<{ animalId?: AnimalId }>).detail?.animalId;
+      if (id) setActiveAnimalId(id);
+    };
+    window.addEventListener('sak-open-animal', onOpenAnimal);
+    window.addEventListener('sak-start-jogging', onStartJogging);
+    window.addEventListener('sak-start-suit-game', onStartSuitGame);
     window.addEventListener('sak-campus-curfew-22', onCampusCurfew22);
     window.addEventListener('sak-trigger-thesis-cg4b', onTriggerThesisCg4b);
     window.addEventListener('sak-story-action', onStoryActionCurfew);
@@ -251,6 +329,9 @@ export default function App() {
       if (import.meta.env.DEV) {
         window.removeEventListener('keydown', onDebugCutsceneKey);
       }
+      window.removeEventListener('sak-open-animal', onOpenAnimal);
+      window.removeEventListener('sak-start-jogging', onStartJogging);
+      window.removeEventListener('sak-start-suit-game', onStartSuitGame);
       window.removeEventListener('sak-campus-curfew-22', onCampusCurfew22);
       window.removeEventListener('sak-trigger-thesis-cg4b', onTriggerThesisCg4b);
       window.removeEventListener('sak-story-action', onStoryActionCurfew);
@@ -278,7 +359,7 @@ export default function App() {
 
   // Dynamic 4-mood BGM sync ('title' | 'day' | 'night' | 'minigame')
   useEffect(() => {
-    const isAnyActiveMiniGame = Boolean(miniGame) || Boolean(ojolOrder);
+    const isAnyActiveMiniGame = Boolean(miniGame) || Boolean(ojolOrder) || joggingOpen;
     const targetMood: BgmMood =
       screenMode === 'title' || screenMode === 'create'
         ? 'title'
@@ -288,7 +369,7 @@ export default function App() {
             ? 'day'
             : 'night';
     soundFX.setBgmMood(targetMood);
-  }, [screenMode, miniGame, ojolOrder, state.hour]);
+  }, [screenMode, miniGame, ojolOrder, joggingOpen, state.hour]);
 
   // Smooth BGM auto-ducking ('silent' for Mosquito buzz, 'ducked' for VN dialogue/CG, 'normal' otherwise)
   useEffect(() => {
@@ -309,11 +390,16 @@ export default function App() {
     Boolean(activeCutscene) ||
     Boolean(mosquitoGame) ||
     Boolean(ojolOrder) ||
+    Boolean(suitNpc) ||
+    joggingOpen ||
+    pasarKagetOpen ||
+    Boolean(activeAnimalId) ||
     Boolean(sanajekTransition) ||
     showerOverlay ||
     phoneTutorialActive ||
     !state.started ||
     decorMode ||
+    storageBoxOpen ||
     phoneOpen ||
     wardrobeOpen ||
     Boolean(activeModal) ||
@@ -329,6 +415,7 @@ export default function App() {
     Boolean(activeCutscene) ||
     phoneTutorialActive ||
     phoneOpen ||
+    storageBoxOpen ||
     wardrobeOpen ||
     Boolean(activeModal) ||
     Boolean(miniGame) ||
@@ -573,17 +660,31 @@ export default function App() {
     return () => window.clearInterval(beepTimer);
   }, [isTokenLowInRoom]);
 
-  // Tutup modal/HP/mini-game jika pemain pingsan & di-teleport darurat ke Klinik 24 Jam
+  // Tutup modal/HP/mini-game jika pemain pingsan & di-teleport darurat ke Klinik 24 Jam, lalu buka dialog dr. Karin sesuai afinitas
   useEffect(() => {
-    const onEmergencyKlinik = () => {
-      setActiveModal(null);
+    const onEmergencyKlinik = (evt: Event) => {
+      const detail = (evt as CustomEvent<{ dialogueNodeId?: string }>).detail;
+      const nodeId = detail?.dialogueNodeId || 'klinik_collapse_karin_kenalan';
       setPhoneOpen(false);
       setWardrobeOpen(false);
       setMiniGame(null);
       setActivityBanner(null);
+      setActiveModal({ type: 'dialogue_node', nodeId, npcId: 'karin' });
     };
     window.addEventListener('sak-emergency-klinik', onEmergencyKlinik);
-    return () => window.removeEventListener('sak-emergency-klinik', onEmergencyKlinik);
+    const onLateNightPassOut = () => {
+      setPhoneOpen(false);
+      setWardrobeOpen(false);
+      setMiniGame(null);
+      setActivityBanner(null);
+      setMosquitoGame(null);
+      setActiveModal({ type: 'dialogue_node', nodeId: 'bang_den_passout_1', npcId: 'bang_den' });
+    };
+    window.addEventListener('sak-late-night-passout', onLateNightPassOut);
+    return () => {
+      window.removeEventListener('sak-emergency-klinik', onEmergencyKlinik);
+      window.removeEventListener('sak-late-night-passout', onLateNightPassOut);
+    };
   }, []);
 
   const startClassMiniGame = useCallback(() => {
@@ -704,6 +805,11 @@ export default function App() {
           if (mosquitoOutcome) {
             gameStore.applyMosquitoSleepOutcome(mosquitoOutcome);
           }
+          const finalEnergy = gameStore.state.energy;
+          const mosquitoMoodDelta =
+            mosquitoOutcome === 'won' ? 6 : mosquitoOutcome === 'lost' ? -4 : 0;
+          const finalMoodDelta = res.moodGained + mosquitoMoodDelta;
+          const moodLabel = finalMoodDelta >= 0 ? `+${finalMoodDelta}` : `${finalMoodDelta}`;
           setActivityBanner({
             kind: 'sleep',
             title: res.powerOut
@@ -712,8 +818,8 @@ export default function App() {
                 ? `Kesiangan (${res.wakeLabel})!`
                 : 'Selamat Pagi!',
             subtitle: res.powerOut
-              ? `Tidur gerah tanpa kipas/AC karena token habis. Energi ${res.energyRestored} · Mood +${res.moodGained}`
-              : `Energi pulih ke ${res.energyRestored} · Mood +${res.moodGained}`,
+              ? `Tidur gerah tanpa kipas/AC karena token habis. Energi ${finalEnergy} · Mood ${moodLabel}`
+              : `Energi pulih ke ${finalEnergy} · Mood ${moodLabel}`,
           });
         },
         () => {
@@ -735,6 +841,11 @@ export default function App() {
 
     if (activeInteraction.kind === 'npc') {
       setActiveModal({ type: 'npc', npcId: activeInteraction.targetId });
+      return;
+    }
+
+    if (activeInteraction.kind === 'animal') {
+      setActiveAnimalId(activeInteraction.targetId as AnimalId);
       return;
     }
 
@@ -769,25 +880,31 @@ export default function App() {
       } else if (portal.target === 'campus_dosen_door') {
         setActiveModal({ type: 'campus_popup', content: getDosenDoorContent(state) });
       } else if (portal.target === 'kos_ci_popon_portal') {
+        // Semua pemain bisa masuk melihat Ruang Tamu Kos Ci Popon; pintu kamar terbuka setelah pindah ke Tier 2
+        gameStore.travelTo('kos_tier2_common');
+      } else if (portal.target === 'kos_tier2_room_door') {
         if (state.kosTier === 2) {
-          gameStore.travelTo('kos_tier2');
+          gameStore.travelTo('kos_tier2', { x: 392, y: 585 });
         } else if (state.kosTier === 3) {
           gameStore.notify(
-            'Kamu sudah tinggal di Cave. Kos Ci Popon adalah kos menengah Tier 2.',
+            'Kamu sudah tinggal di Cave Studio (Tier 3). Ruang ini khusus penghuni Kos Ci Popon.',
             'info'
           );
         } else {
           gameStore.notify(
-            'Kos Ci Popon (Kos Menengah • Tier 2) bisa disewa lewat menu Karier & Kos di HP setelah tabungan cukup!',
+            'Kamar Kos Ci Popon terbuka setelah kamu pindah sewa ke Tier 2 lewat menu Karier & Kos di HP!',
             'info'
           );
         }
       } else if (portal.target === 'kos_mewah_portal') {
+        // Semua pemain bisa masuk melihat Lobby & Ruang Tamu Cave (24 jam); lift ke Studio terbuka setelah pindah Tier 3
+        gameStore.travelTo('kos_tier3_common');
+      } else if (portal.target === 'kos_tier3_room_door') {
         if (state.kosTier === 3) {
-          gameStore.travelTo('kos_tier3');
+          gameStore.travelTo('kos_tier3', { x: 465, y: 668 });
         } else {
           gameStore.notify(
-            'Cave (Tier 3) terbuka setelah lulus kuliah & upgrade lewat menu Karier di HP!',
+            'Lift ke Studio Cave (Tier 3) terbuka setelah kamu lulus kuliah & pindah sewa lewat menu Karier & Kos di HP!',
             'info'
           );
         }
@@ -818,7 +935,9 @@ export default function App() {
             !state.pendingStoryEventId && !showingKosEvent && !storyBusy;
           if (canTriggerMosquito) {
             const tier = state.kosTier;
-            const chance = tier === 1 ? 0.45 : tier === 2 ? 0.15 : 0;
+            const hasFan = Boolean(state.hasMiniFan);
+            const chance =
+              tier === 1 ? (hasFan ? 0.15 : 0.45) : tier === 2 ? (hasFan ? 0 : 0.15) : 0;
             if (chance > 0 && Math.random() < chance) {
               setMosquitoGame({ targetCount: tier === 1 ? 3 : 2 });
               break;
@@ -1539,9 +1658,12 @@ export default function App() {
                 )}
               </div>
 
-              {/* Floating Toast Notifications */}
+              {/* Floating Toast Notifications (positioned cleanly below HUD room name & utility pills) */}
               {gameStore.toasts.length > 0 && (
-                <div className="pointer-events-none absolute top-[104px] left-3 right-3 z-[70] flex flex-col items-center gap-1.5">
+                <div
+                  style={{ top: 'calc(env(safe-area-inset-top, 0px) + 138px)' }}
+                  className="pointer-events-none absolute left-3 right-3 z-[70] flex flex-col items-center gap-1.5"
+                >
                   {gameStore.toasts.map((t) => (
                     <div
                       key={t.id}
@@ -1596,6 +1718,52 @@ export default function App() {
                 />
               )}
 
+              {/* Batch 1: Contextual Morning & Weekend Pills (Kamar Kos & Gang Kos) */}
+              {!isPaused &&
+                !storyBusy &&
+                !activityBanner &&
+                !miniGame &&
+                !phoneOpen &&
+                !wardrobeOpen &&
+                !activeModal &&
+                !suitNpc &&
+                !pasarKagetOpen &&
+                !activeAnimalId && (
+                  <div className="pointer-events-auto absolute bottom-[62px] left-3 z-20 flex flex-wrap gap-1.5 max-w-[75%]">
+                    {(state.location === 'kos_tier1' ||
+                      state.location === 'kos_tier2' ||
+                      state.location === 'kos_tier3') &&
+                      !state.tidiedRoomToday &&
+                      state.hour >= 6 &&
+                      state.hour < 9 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            soundFX.tap();
+                            const res = gameStore.tidyRoomMorning();
+                            if (!res.ok) gameStore.notify(res.message, 'warning');
+                          }}
+                          className="px-2.5 py-1.5 rounded-xl bg-[#4E7A5B]/95 hover:bg-[#3F654B] border border-[#CFEBD7] text-white text-[10.5px] font-extrabold shadow-lg active:scale-95 transition-all"
+                        >
+                          🧹 Beresin Kamar (+6 Mood)
+                        </button>
+                      )}
+
+                    {state.location === 'gang_kos' && gameStore.isPasarKagetOpen() && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundFX.tap();
+                          setPasarKagetOpen(true);
+                        }}
+                        className="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-[#C96B36] to-[#E59B38] border-2 border-[#FFF0C2] text-white text-[10.5px] font-extrabold shadow-lg animate-pulse active:scale-95 transition-all"
+                      >
+                        🎪 Pasar Kaget Minggu Pagi
+                      </button>
+                    )}
+                  </div>
+                )}
+
               {/* BOTTOM CONTROLS: Quick Dock (Left/Center) + Aksi Button (Right) */}
               <div className={`pointer-events-none absolute bottom-3.5 left-3 right-3 z-20 flex items-end justify-between gap-2 transition-opacity ${isPaused || storyBusy ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
                 {/* Quick Utility Dock (HP, Agenda, Dekor) */}
@@ -1642,21 +1810,43 @@ export default function App() {
                     />
 
                     {currentLoc.isEditable && (
-                      <button
-                        onClick={() => {
-                          soundFX.tap();
-                          gameStore.setDecorMode(!decorMode);
-                        }}
-                        title={decorMode ? 'Selesai Dekor' : 'Mode Dekor Kamar'}
-                        aria-label={decorMode ? 'Selesai Dekor' : 'Dekor Kamar'}
-                        className={`h-10 w-10 rounded-xl border flex items-center justify-center shadow-lg active:scale-95 transition-all ${
-                          decorMode
-                            ? 'bg-[#D97736] border-[#FCE4B3] text-white'
-                            : 'bg-[#5B3D2A]/90 border-[#D8B994]/65 text-[#FFF8EC]'
-                        }`}
-                      >
-                        <Paintbrush className="w-4 h-4" />
-                      </button>
+                      <>
+                        <button
+                          onClick={() => {
+                            soundFX.tap();
+                            gameStore.setDecorMode(!decorMode);
+                          }}
+                          title={decorMode ? 'Selesai Dekor' : 'Mode Dekor Kamar'}
+                          aria-label={decorMode ? 'Selesai Dekor' : 'Dekor Kamar'}
+                          className={`h-10 w-10 rounded-xl border flex items-center justify-center shadow-lg active:scale-95 transition-all ${
+                            decorMode
+                              ? 'bg-[#D97736] border-[#FCE4B3] text-white'
+                              : 'bg-[#5B3D2A]/90 border-[#D8B994]/65 text-[#FFF8EC]'
+                          }`}
+                        >
+                          <Paintbrush className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => {
+                            soundFX.tap();
+                            setStorageBoxOpen(true);
+                          }}
+                          title="Kardus Penyimpanan Perabotan"
+                          aria-label="Kardus Penyimpanan"
+                          className={`relative h-10 w-10 rounded-xl border flex items-center justify-center shadow-lg active:scale-95 transition-all ${
+                            storageBoxOpen
+                              ? 'bg-[#D97736] border-[#FCE4B3] text-white'
+                              : 'bg-[#5B3D2A]/90 border-[#D8B994]/65 text-[#F8D38C]'
+                          }`}
+                        >
+                          <Package className="w-4 h-4" />
+                          {(state.storedFurniture?.length || 0) > 0 && (
+                            <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#D97736] text-white text-[9px] font-extrabold flex items-center justify-center shadow">
+                              {state.storedFurniture?.length}
+                            </span>
+                          )}
+                        </button>
+                      </>
                     )}
                   </div>
                 ) : (
@@ -1961,6 +2151,18 @@ export default function App() {
           {/* Non-paywall Credits & Special Thanks Modal */}
           <CreditsModal open={creditsOpen} onClose={() => setCreditsOpen(false)} />
 
+          {/* Kardus Penyimpanan Perabotan Kamar Kos */}
+          {storageBoxOpen && currentLoc.isEditable && (
+            <StorageBoxModal
+              roomKey={currentLoc.id as 'kos_tier1' | 'kos_tier2' | 'kos_tier3'}
+              roomItems={
+                state.roomFurniture[currentLoc.id as 'kos_tier1' | 'kos_tier2' | 'kos_tier3'] || []
+              }
+              storedItems={state.storedFurniture || []}
+              onClose={() => setStorageBoxOpen(false)}
+            />
+          )}
+
           {/* Brief Shower Fade Transition Overlay */}
           {showerOverlay && (
             <div
@@ -2002,6 +2204,46 @@ export default function App() {
               }}
             />
           )}
+
+          {/* Adu Suit Jawa 3-Round Mini-Game */}
+          {suitNpc && (
+            <SuitMiniGame
+              npc={suitNpc}
+              onCancel={() => setSuitNpc(null)}
+              onFinish={(res) => {
+                const target = suitNpc;
+                setSuitNpc(null);
+                gameStore.completeSuitGame(target.id, res.outcome);
+              }}
+            />
+          )}
+
+          {/* Jogging Pagi Bareng Ferry Side-Scrolling Mini-Game */}
+          {joggingOpen && (
+            <JoggingMiniGame
+              playerAppearance={state.appearance}
+              onCancel={() => setJoggingOpen(false)}
+              onFinish={(res) => {
+                setJoggingOpen(false);
+                gameStore.completeJogging(res.wonSprint || res.hits <= 1 ? 'win' : 'lose');
+              }}
+            />
+          )}
+
+          {/* Pasar Kaget Minggu Pagi Modal */}
+          <PasarKagetModal
+            open={pasarKagetOpen}
+            state={state}
+            onClose={() => setPasarKagetOpen(false)}
+          />
+
+          {/* Interactive Animal Modal (Oyen, Misty, Si Jago, Ikan Cupang, Lovebird) */}
+          <AnimalInteractionModal
+            key={activeAnimalId || 'none'}
+            animalId={activeAnimalId}
+            state={state}
+            onClose={() => setActiveAnimalId(null)}
+          />
 
           {/* Sanajek Fast Travel Fade Overlay */}
           {sanajekTransition && (

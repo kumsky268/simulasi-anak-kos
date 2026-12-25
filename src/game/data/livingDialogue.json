@@ -1,0 +1,452 @@
+{
+  "contextualBanter": {
+    "partnerSelf": {
+      "default": [
+        "Baru juga kepikiran kamu, eh orangnya langsung nongol. Udah makan belum hari ini?",
+        "Capek banget ya seharian ini? Sini cerita bentar, aku dengerin kok.",
+        "Jangan terlalu maksain diri ya. Kalau butuh teman istirahat, aku selalu ada."
+      ],
+      "byNpc": {
+        "rendi": [
+          "Eh, pacarku akhirnya mampir juga! Hari ini mau cari makan bareng atau santai aja?",
+          "Gara-gara jadian sama kamu, hidup di kosan jadi nggak terasa sepi lagi tau."
+        ],
+        "lia": [
+          "Halo! Aku tadi sempat lihat langit sore bagus banget, langsung pengin cerita ke kamu.",
+          "Jangan lupa jaga kesehatan ya, nanti aku yang repot kalau kamu tumbang."
+        ],
+        "karin": [
+          "Halo kesayangan—ehm, maksudku, udah minum air putih yang cukup hari ini?",
+          "Sesibuk apa pun kamu ngejar target, sempatin istirahat bareng aku ya."
+        ],
+        "dimas": [
+          "Kebetulan kamu lewat. Selesai urusan nanti, kita cari kopi bareng yuk.",
+          "Lihat kamu fokus kuliah tapi tetap nyempetin nyapa aku tuh rasanya adem banget."
+        ]
+      }
+    },
+    "partnerTease": {
+      "default": [
+        "Cie, yang sekarang udah punya **{partnerName}**! Makin semangat dong kuliahnya?",
+        "Aura orang lagi kasmaran sama **{partnerName}** tuh beda ya, senyum-senyum terus!"
+      ],
+      "byNpc": {
+        "rendi": [
+          "Woi, yang udah resmi sama **{partnerName}**! Jangan lupa sama teman seperjuangan kosan ya!",
+          "Duh, makin lengket aja nih sama **{partnerName}**. Traktir mie telur kapan nih?"
+        ],
+        "bang_den": [
+          "Wah, pelanggan setia udah laku sama **{partnerName}**! Ajak nongkrong ke warkop sini dong sekali-kali.",
+          "Pantesan kopi hari ini kerasa lebih manis, ternyata lagi bucin sama **{partnerName}**!"
+        ],
+        "bu_retno": [
+          "Ibu dengar-dengar lagi dekat banget ya sama **{partnerName}**? Yang penting kuliah tetap nomor satu, Nak!"
+        ]
+      }
+    },
+    "hospitalDebt": {
+      "default": [
+        "Kelihatan lagi banyak pikiran ya? Pelan-pelan aja, semoga urusan keluarga cepat membaik.",
+        "Tetap semangat ya. Kalau butuh ruang buat tarik napas sebentar, nggak apa-apa banget kok."
+      ],
+      "byNpc": {
+        "bu_retno": [
+          "Gimana kabar Ibu di rumah, Nak? Jangan dipikul sendirian semuanya ya, jaga badanmu juga."
+        ],
+        "karin": [
+          "Kalau kamu bingung soal pemulihan Ibu atau butuh teman diskusi, langsung bilang ke aku ya."
+        ],
+        "rendi": [
+          "Bro, soal biaya RS Ibu... kamu kuat banget sih jalanin ini sambil kuliah. Kalau butuh teman cerita, bilang aja."
+        ],
+        "bang_den": [
+          "Kerja keras boleh, tapi jangan sampai kamu ikut tumbang ya. Kesehatanmu itu modal utama."
+        ]
+      }
+    },
+    "academicWarning": {
+      "default": [
+        "Eh, dengar-dengar nilai semester ini lagi mepet ya? Ayo kebut pelan-pelan, masih bisa diselamatin kok!",
+        "Jangan sampai keteteran lagi ya tugasnya. Nanti kalau udah numpuk malah makin pusing."
+      ],
+      "byNpc": {
+        "dimas": [
+          "Saya perhatikan progres akademikmu sempat kena peringatan. Masih ada waktu buat perbaiki—fokus di tugas mingguan dulu ya."
+        ],
+        "lia": [
+          "Hei, jangan minder gara-gara SP ya! Kalau mau belajar bareng biar fokus lagi, ajak aku aja."
+        ],
+        "rendi": [
+          "Waduh, status lagi lampu kuning nih! Ayo kurangi begadang nggak jelas, kita beresin tugas dulu!"
+        ]
+      }
+    },
+    "broke": {
+      "default": [
+        "Muka-muka tanggal tua banget nih... sabar ya, sebentar lagi juga muter lagi rezekinya!",
+        "Dompet lagi tipis ya? Mode hemat dulu deh—masak di dapur kos paling aman."
+      ],
+      "byNpc": {
+        "pak_joko": [
+          "Lagi tanggal tua ya? Tenang, di warteg Bapak porsi hemat tetap bikin kenyang kok."
+        ],
+        "bang_den": [
+          "Kelihatan dari tatapan mata: lagi nunggu kiriman ya? Kalau mau lembur bantu warkop, pintu selalu terbuka!"
+        ],
+        "kang_epat": [
+          "Tanggal tua memang bikin nyut-nyutan. Cari sampingan dikit-dikit lumayan banget buat nafas sampai akhir bulan."
+        ]
+      }
+    },
+    "rain": {
+      "default": [
+        "Hujan lagi nih! Hati-hati jalan licin, jangan sampai bajumu kuyup dan masuk angin.",
+        "Cuaca hujan begini paling enak emang makan yang kuah-kuah hangat."
+      ],
+      "byNpc": {
+        "bu_retno": [
+          "Hujan deras begini jangan lupa angkat jemuran ya, Nak! Nanti malah bau apek."
+        ],
+        "bang_den": [
+          "Hujan + kopi panas + gorengan = surga dunia! Mau neduh dulu di sini?"
+        ],
+        "karin": [
+          "Habis kehujanan nanti langsung mandi dan ganti baju kering ya, biar daya tahan tubuh nggak drop."
+        ],
+        "kang_epat": [
+          "Kalau hujan gini jalanan agak licin, tapi ongkos ojol biasanya naik lumayan tuh!"
+        ]
+      }
+    },
+    "lateNight": {
+      "default": [
+        "Udah malam banget lho, jangan lupa pulang sebelum gerbang kos dikunci!",
+        "Masih melek jam segini? Awas besok pagi kesiangan kuliah."
+      ],
+      "byNpc": {
+        "kang_igap": [
+          "Sudah malam, kampus mau saya tutup nih. Tugasnya lanjut besok pagi aja biar badan nggak rontok."
+        ],
+        "bu_retno": [
+          "Jam segini masih keluyuran, Nak? Cepat masuk dan istirahat, besok kan aktivitas pagi."
+        ],
+        "rendi": [
+          "Jam rawan lapar sekaligus jam rawan overthinking nih! Kamu masih kuat melek?"
+        ]
+      }
+    },
+    "tired": {
+      "default": [
+        "Wajahmu kelihatan capek banget deh... habis ngejar deadline ya? Istirahat bentar gih.",
+        "Mata udah sayu gitu! Jangan dipaksa terus, nanti malah nggak fokus."
+      ],
+      "byNpc": {
+        "karin": [
+          "Kantung matamu kelihatan jelas banget hari ini. Tolong sempatin tidur cukup malam ini ya."
+        ],
+        "lia": [
+          "Kamu kelihatan kurang tidur deh. Ambil napas dulu bentar, jangan lari terus."
+        ]
+      }
+    },
+    "major_it": {
+      "default": [
+        "Kuliah di **Teknik Informatika** ya? Kelihatannya padat banget tugasnya, tetap semangat ya!",
+        "Jurusan **Teknik Informatika** itu keren lho, tapi jangan lupa istirahat kalau kelamaan menatap layar."
+      ],
+      "byNpc": {
+        "bu_retno": [
+          "Anak **Teknik Informatika** ya, Nak? Pantesan tiap malam kamarmu masih terang terus mantengin laptop. Kapan-kapan bantu Ibu cek Wi-Fi kosan ya kalau lagi lemot, hehe.",
+          "Kuliah komputer itu kelihatannya mikir keras terus ya, Nak. Jangan sampai lupa makan gara-gara asyik di depan laptop."
+        ],
+        "pak_joko": [
+          "Kuliah **Teknik Informatika** itu yang belajar komputer ya? Hebat lho, tapi jangan sampai telat makan gara-gara kelamaan duduk depan layar."
+        ],
+        "pak_bambang": [
+          "Anak **Teknik Informatika** ya? Zaman Bapak dulu semua masih dicatat manual, sekarang apa-apa sudah serba komputer."
+        ],
+        "pak_haji_dede": [
+          "MasyaAllah, ambil **Teknik Informatika** ya? Ilmu teknologi sekarang besar banget manfaatnya, semoga ilmunya berkah ya, Nak."
+        ],
+        "kang_epat": [
+          "Wah anak **Teknik Informatika**! Berarti jago ngoprek HP dong? Nanti kalau aplikasi Sanajekku lemot boleh nanya-nanya ya, haha!"
+        ],
+        "ci_popon": [
+          "Kuliah **Teknik Informatika** ya? Pasti teliti banget orangnya. Kalau mata capek lihat layar terus, jangan lupa istirahat ya."
+        ],
+        "rendi": [
+          "Anak **Teknik Informatika** nih! Kode hari ini aman, atau lagi perang sama bug yang nggak ketemu-ketemu?"
+        ],
+        "ferry": [
+          "Eh anak IT! Kalau laptopku lemot, tinggal restart beneran mempan nggak sih?"
+        ],
+        "arfi": [
+          "Sesama pejuang kode nih! Paling kesel emang kalau error-nya cuma gara-gara kurang satu titik koma."
+        ],
+        "dimas": [
+          "Di **Teknik Informatika**, logika yang rapi jauh lebih penting daripada sekadar cepat ngetik kode. Semangat terus ya."
+        ]
+      }
+    },
+    "major_manajemen": {
+      "default": [
+        "Kuliah di **Manajemen** ya? Bagus tuh, ilmunya pasti kepakai banget buat masa depan!",
+        "Anak **Manajemen** ya? Pasti terbiasa nyusun rencana dan ngatur waktu dengan rapi nih."
+      ],
+      "byNpc": {
+        "bu_retno": [
+          "Ambil **Manajemen** ya, Nak? Bagus itu, nanti pasti pintar ngatur keuangan sama usaha sendiri. Ibu doakan sukses ya."
+        ],
+        "pak_joko": [
+          "Wah anak **Manajemen**! Nanti kalau sudah jago, boleh tuh kasih masukan biar warteg Bapak makin ramai."
+        ],
+        "pak_haji_dede": [
+          "Kuliah **Manajemen** itu bagus, Nak. Dalam hidup sehari-hari pun kita memang perlu pintar mengatur waktu dan rezeki."
+        ],
+        "bang_den": [
+          "Anak **Manajemen** mampir nih! Kapan-kapan bantu hitungin strategi promo Warkop Bang Den dong, haha!"
+        ],
+        "ci_popon": [
+          "Wah mahasiswa **Manajemen**! Kalau belanja stok bahan dapur pasti udah jago bandingin harga per porsi ya."
+        ],
+        "rendi": [
+          "Anak **Manajemen** nih! Pasti jago banget ngatur cashflow uang kos biar nggak habis di minggu kedua."
+        ]
+      }
+    }
+  },
+  "microChoices": [
+    {
+      "id": "mc_rendi_mie",
+      "npcIds": ["rendi", "ferry", "gustavo"],
+      "prompt": "Eh, debat penting anak kos nih: menurutmu **mie instan** paling nikmat itu **rebus pakai telur**, atau **goreng dobel**?",
+      "expression": "happy",
+      "choices": [
+        {
+          "label": "Mie rebus pakai telur, kuahnya juara!",
+          "reply": "Nah!! Apalagi pas malam-malam habis hujan, kuahnya tuh berasa pelukan hangat!",
+          "replyExpression": "happy",
+          "moodDelta": 4,
+          "affinityDelta": 2
+        },
+        {
+          "label": "Mie goreng dobel, baru kerasa kenyang!",
+          "reply": "Hahaha, aliran karbohidrat maksimal! Kalau tanggal tua emang itu penyelamat paling ampuh.",
+          "replyExpression": "happy",
+          "moodDelta": 3,
+          "affinityDelta": 2
+        }
+      ]
+    },
+    {
+      "id": "mc_bu_retno_kos",
+      "npcIds": ["bu_retno"],
+      "prompt": "Menurutmu suasana kosan belakangan ini gimana, Nak? Nyaman atau ada yang masih kurang?",
+      "expression": "neutral",
+      "choices": [
+        {
+          "label": "Nyaman banget, Bu! Apalagi ada dapur bersama.",
+          "reply": "Alhamdulillah, Ibu ikut senang dengarnya! Yang penting habis masak kompornya dicek lagi ya biar aman.",
+          "replyExpression": "happy",
+          "moodDelta": 3,
+          "affinityDelta": 3
+        },
+        {
+          "label": "Seru sih, cuma malam-malam kadang banyak nyamuk, Bu.",
+          "reply": "Aduh, iya ya kalau musim lembap begini! Nanti Ibu bantu bersihkan selokan depan biar nyamuknya berkurang.",
+          "replyExpression": "neutral",
+          "moodDelta": 2,
+          "affinityDelta": 2
+        }
+      ]
+    },
+    {
+      "id": "mc_bang_den_kopi",
+      "npcIds": ["bang_den"],
+      "prompt": "Kalau lagi pusing nugas di warkop, kamu tim **kopi hitam pahit** atau **es teh manis jumbo**?",
+      "expression": "happy",
+      "choices": [
+        {
+          "label": "Kopi hitam biar mata langsung melek!",
+          "reply": "Mantap! Itu baru bahan bakar resmi pejuang deadline Nawasena!",
+          "replyExpression": "happy",
+          "moodDelta": 4,
+          "affinityDelta": 2
+        },
+        {
+          "label": "Es teh manis jumbo, seger di tenggorokan!",
+          "reply": "Boleh juga! Yang penting otak dingin, tugas tetap jalan, dompet pun aman!",
+          "replyExpression": "happy",
+          "moodDelta": 4,
+          "affinityDelta": 2
+        }
+      ]
+    },
+    {
+      "id": "mc_lia_belajar",
+      "npcIds": ["lia", "dinda", "tania"],
+      "prompt": "Kamu tipe yang kalau ngerjain tugas langsung dicicil dari awal, atau baru keluar ide brilian pas **H-1 deadline**?",
+      "expression": "neutral",
+      "choices": [
+        {
+          "label": "Usahain dicicil biar nggak panik.",
+          "reply": "Wah keren banget disiplinnya! Ajarin aku dong biar nggak gampang ke-distract HP.",
+          "replyExpression": "happy",
+          "moodDelta": 3,
+          "affinityDelta": 2
+        },
+        {
+          "label": "Jujur... power of kepepet H-1 sih!",
+          "reply": "Hahaha, sama dong! Aneh ya, otak tuh baru ngebut 200% kalau jam udah lewat tengah malam.",
+          "replyExpression": "happy",
+          "moodDelta": 4,
+          "affinityDelta": 2
+        }
+      ]
+    },
+    {
+      "id": "mc_pak_joko_lauk",
+      "npcIds": ["pak_joko"],
+      "prompt": "Bapak lagi mikir menu tambahan buat minggu depan. Anak kuliah sekarang lebih suka **orek tempe pedas** atau **ayam balado**?",
+      "expression": "neutral",
+      "choices": [
+        {
+          "label": "Orek tempe pedas, murah tapi nagih!",
+          "reply": "Betul juga ya! Pas buat tanggal tua, bikin nasi sepiring rasanya kurang terus.",
+          "replyExpression": "happy",
+          "moodDelta": 3,
+          "affinityDelta": 3
+        },
+        {
+          "label": "Ayam balado buat reward habis ujian!",
+          "reply": "Hahaha, ide bagus! Biar kalau habis gajian atau dapat kiriman ada menu spesialnya.",
+          "replyExpression": "happy",
+          "moodDelta": 3,
+          "affinityDelta": 2
+        }
+      ]
+    },
+    {
+      "id": "mc_kang_epat_jalan",
+      "npcIds": ["kang_epat"],
+      "prompt": "Menurutmu di Kota Nawasena ini, jam paling bikin emosi di jalan itu **pagi jam berangkat** atau **sore pas gerimis**?",
+      "expression": "neutral",
+      "choices": [
+        {
+          "label": "Pagi hari, semua orang buru-buru!",
+          "reply": "Bener banget! Apalagi kalau ketemu motor sein kiri belok kanan, jantung langsung olahraga pagi.",
+          "replyExpression": "happy",
+          "moodDelta": 3,
+          "affinityDelta": 2
+        },
+        {
+          "label": "Sore pas gerimis, macet plus licin!",
+          "reply": "Nah iya, jalanan basah semua orang pengin cepat sampai rumah. Makanya harus ekstra sabar!",
+          "replyExpression": "happy",
+          "moodDelta": 3,
+          "affinityDelta": 2
+        }
+      ]
+    },
+    {
+      "id": "mc_karin_sehat",
+      "npcIds": ["karin"],
+      "prompt": "Jujur ke aku ya: minggu ini kamu lebih sering **tidur sebelum jam 11 malam**, atau **begadang sambil ngemil**?",
+      "expression": "neutral",
+      "choices": [
+        {
+          "label": "Lumayan sering tidur cepat kok, Dok.",
+          "reply": "Bagus banget! Pertahankan ya—pola tidur yang baik bikin konsentrasi kuliah jauh lebih tajam.",
+          "replyExpression": "happy",
+          "moodDelta": 4,
+          "affinityDelta": 3
+        },
+        {
+          "label": "Hehe... masih sering bablas begadang sih.",
+          "reply": "Tuh kan ketahuan! Mulai malam ini coba kurangi layar HP sebelum tidur ya, demi kesehatanmu sendiri.",
+          "replyExpression": "neutral",
+          "moodDelta": 2,
+          "affinityDelta": 2
+        }
+      ]
+    },
+    {
+      "id": "mc_dimas_masa_depan",
+      "npcIds": ["dimas", "hendra"],
+      "prompt": "Kalau boleh milih setelah lulus nanti, kamu lebih tertarik **kerja di perusahaan besar** atau **bangun karya/usaha sendiri**?",
+      "expression": "neutral",
+      "choices": [
+        {
+          "label": "Cari pengalaman dulu di perusahaan besar.",
+          "reply": "Pilihan yang realistis dan matang. Banyak ilmu sistem kerja yang bisa kamu serap di sana.",
+          "replyExpression": "happy",
+          "moodDelta": 3,
+          "affinityDelta": 2
+        },
+        {
+          "label": "Pengin bangun karya atau usaha sendiri!",
+          "reply": "Ambisi yang keren! Mulai latih mental dan konsistensinya dari sekarang ya, jangan takut mulai dari kecil.",
+          "replyExpression": "happy",
+          "moodDelta": 4,
+          "affinityDelta": 3
+        }
+      ]
+    },
+    {
+      "id": "mc_general_hari",
+      "npcIds": ["arfi", "jessyln", "pak_bambang", "pak_haji_dede", "ci_popon", "kang_igap"],
+      "prompt": "Gimana hari ini sejauh ini? Lancar semua, atau lagi agak ribet?",
+      "expression": "neutral",
+      "choices": [
+        {
+          "label": "Alhamdulillah lancar, lagi semangat nih!",
+          "reply": "Syukurlah! Energi positif kayak gitu tuh nular banget—semoga sampai malam lancar terus ya.",
+          "replyExpression": "happy",
+          "moodDelta": 4,
+          "affinityDelta": 2
+        },
+        {
+          "label": "Agak hectic sih, tapi masih bisa dihandle.",
+          "reply": "Pelan-pelan aja, satu per satu pasti kelar kok. Jangan lupa sempatin makan enak hari ini!",
+          "replyExpression": "happy",
+          "moodDelta": 3,
+          "affinityDelta": 2
+        }
+      ]
+    }
+  ],
+  "ambientBubbles": {
+    "byNpc": {
+      "rendi": ["Lapar lagi deh...", "Masak mie enak nih", "Tugas kelar nggak ya"],
+      "lia": ["Catatanku mana ya...", "Cuaca enak buat baca", "Semangat hari ini!"],
+      "dinda": ["Pengin ngopi dulu", "Kelas mulai jam berapa ya", "Duh, capek juga"],
+      "ferry": ["Mabar ntar malam ah", "Dompet mulai tipis...", "Eh ada info tugas?"],
+      "gustavo": ["Santai dulu lah", "Cari angin bentar", "Laper berat nih"],
+      "jessyln": ["Kafe lagi rame nggak ya", "Mau cari es kopi", "Hari ini produktif!"],
+      "arfi": ["Lagi bikin game nih...", "Ide baru muncul!", "Ngoding dulu bentar"],
+      "bu_retno": ["Jangan lupa matikan kompor!", "Anak-anak udah makan belum ya", "Halaman perlu disapu nih"],
+      "pak_joko": ["Orek tempe baru mateng!", "Mari mampir, masih hangat", "Nasi sebentar lagi tanak"],
+      "pak_bambang": ["Pagi yang tenang...", "Anak muda zaman sekarang", "Ngopi dulu ah"],
+      "pak_haji_dede": ["Alhamdulillah hari ini cerah", "Jaga kesehatan selalu", "Semangat cari ilmu"],
+      "bang_den": ["Kopi tubruk siap seduh!", "Warkop selalu buka buat curhat", "Aroma kopi mantap!"],
+      "kang_epat": ["Orderan masuk nih!", "Cek ban motor dulu", "Siap narik Sanajek!"],
+      "ci_popon": ["Stok bahan lengkap nih!", "Diskon dikit boleh lah", "Ayo mampir belanja"],
+      "kang_igap": ["Area kampus aman terkendali", "Jam 10 malam lab tutup ya", "Patroli dulu..."],
+      "karin": ["Jangan lupa minum air", "Cek stok obat dulu", "Semoga semua sehat hari ini"],
+      "dimas": ["Materi kuliah hari ini...", "Revisi mahasiswa lumayan juga", "Butuh kopi hitam"],
+      "hendra": ["Jadwal rapat padat juga", "Fokus kualitas akademik", "Hmm, menarik..."],
+      "tania": ["Cari referensi dulu ah", "Pengin jajan bentar", "Hari ini lumayan seru"]
+    },
+    "rain": [
+      "Yah, hujan lagi...",
+      "Dingin banget nih!",
+      "Waktunya makan berkuah",
+      "Hati-hati licin!"
+    ],
+    "night": [
+      "Udah malam, waktunya istirahat",
+      "Angin malam adem banget",
+      "Jangan begadang terus ah"
+    ]
+  }
+}

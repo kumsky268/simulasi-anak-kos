@@ -22,11 +22,70 @@ import type { CharacterAppearance, Direction } from '../types';
 
 const CUSTOM_SPRITE_SCALE = 0.75;
 const CUSTOM_SPRITE_BASE_Y = 5;
-// Native 128x128 NPC spritesheets have ~115px visible character height & 4px bottom padding:
-// scale 1.04 => ~120px height (uniform with player PaperDoll ~122px & legacy NPCs 117px)
-// baseY 4.5 => feet sit cleanly at y = +0.3px right on the contact shadow ellipse!
+// Uniform target visible height for ALL NPC walksheets (native 128/256px & legacy 4x3)
+// so every NPC matches the Player PaperDoll (~121-122px) regardless of source padding!
+const TARGET_NPC_VISIBLE_H = 121;
+// Fine-tuned proportion multipliers for NPC sheets drawn with larger head-to-body ratios
+const NPC_PROPORTION_ADJUST: Record<string, number> = {
+  dimas: 0.88,
+  hendra: 0.93,
+  tania: 0.93,
+  // Pasar Nawasena vendors & shoppers matched to player height (~126-128px)
+  pasar_bu_sari: 1.04,
+  pasar_kang_asep: 1.06,
+  pasar_koh_hendro: 1.06,
+  pasar_mang_ujang: 1.06,
+  pasar_ibu_belanja: 1.03,
+  pasar_bapak_santai: 1.04,
+};
 const NPC_SHEET_SPRITE_SCALE = 1.04;
 const NPC_SHEET_BASE_Y = 4.5;
+
+const cachedFrameMetrics = new Map<string, { visH: number; bottomPad: number }>();
+
+function measureTextureFrameMetrics(
+  scene: Phaser.Scene,
+  texKey: string,
+  frameIdx = 0
+): { visH: number; bottomPad: number } | null {
+  const cacheKey = `${texKey}#${frameIdx}`;
+  const existing = cachedFrameMetrics.get(cacheKey);
+  if (existing) return existing;
+  if (!scene.textures.exists(texKey)) return null;
+  const tex = scene.textures.get(texKey);
+  const frame = tex.get(frameIdx) || tex.get(0);
+  if (!frame || frame.cutWidth <= 0 || frame.cutHeight <= 0) return null;
+  const src = tex.getSourceImage() as HTMLImageElement | HTMLCanvasElement | null;
+  if (!src) return null;
+
+  const cw = Math.round(frame.cutWidth);
+  const ch = Math.round(frame.cutHeight);
+  const canvas = document.createElement('canvas');
+  canvas.width = cw;
+  canvas.height = ch;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return null;
+  ctx.drawImage(src, frame.cutX, frame.cutY, cw, ch, 0, 0, cw, ch);
+  const data = ctx.getImageData(0, 0, cw, ch).data;
+
+  let minY = ch;
+  let maxY = 0;
+  for (let y = 0; y < ch; y++) {
+    for (let x = 0; x < cw; x++) {
+      if (data[(y * cw + x) * 4 + 3] > 30) {
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+  if (maxY <= minY) return null;
+  const metrics = {
+    visH: maxY - minY + 1,
+    bottomPad: Math.max(0, ch - 1 - maxY),
+  };
+  cachedFrameMetrics.set(cacheKey, metrics);
+  return metrics;
+}
 const PROCEDURAL_SPRITE_SCALE = 0.93 / CHAR_BAKE_SCALE; // Crisp 2x HiDPI scale for 112x144 frame
 const PROCEDURAL_BASE_Y = 4;
 const PAPERDOLL_SPRITE_SCALE = 0.72; // 192px frame -> ~123px character height matching room scale
@@ -233,13 +292,33 @@ export class LayeredCharacter extends Phaser.GameObjects.Container {
   }
 
   private getCustomSpriteScale(): number {
-    if (!this.activeNpcSheetTexKey) return CUSTOM_SPRITE_SCALE;
+    const adjust = (this.activeWalksheetId && NPC_PROPORTION_ADJUST[this.activeWalksheetId]) || 1;
+    const texKey =
+      this.activeNpcSheetTexKey ||
+      (this.activeWalksheetId ? getWalksheetTextureKey(this.activeWalksheetId) : null);
+    if (texKey) {
+      const metrics = measureTextureFrameMetrics(this.scene, texKey, 0);
+      if (metrics && metrics.visH >= 40) {
+        return (TARGET_NPC_VISIBLE_H / metrics.visH) * adjust;
+      }
+    }
+    if (!this.activeNpcSheetTexKey) return CUSTOM_SPRITE_SCALE * adjust;
     const def = getNpcSpritesheetDef(this.activeWalksheetId);
     const frameH = def?.frameHeight || NPC_SPRITESHEET_FRAME_H;
-    return NPC_SHEET_SPRITE_SCALE * (NPC_SPRITESHEET_FRAME_H / frameH);
+    return NPC_SHEET_SPRITE_SCALE * (NPC_SPRITESHEET_FRAME_H / frameH) * adjust;
   }
 
   private getCustomSpriteBaseY(): number {
+    const texKey =
+      this.activeNpcSheetTexKey ||
+      (this.activeWalksheetId ? getWalksheetTextureKey(this.activeWalksheetId) : null);
+    if (texKey) {
+      const metrics = measureTextureFrameMetrics(this.scene, texKey, 0);
+      if (metrics && metrics.visH >= 40) {
+        const scale = this.getCustomSpriteScale();
+        return Math.round(metrics.bottomPad * scale * 10) / 10 + 0.5;
+      }
+    }
     return this.activeNpcSheetTexKey ? NPC_SHEET_BASE_Y : CUSTOM_SPRITE_BASE_Y;
   }
 
@@ -352,11 +431,11 @@ export class LayeredCharacter extends Phaser.GameObjects.Container {
         this.activeWalksheetId = sheetDef.id;
         this.activeNpcSheetTexKey = sheetDef.textureKey;
         const idleFrame = getNpcIdleFrame(this.cardinalDir);
-        const sheetScale =
-          NPC_SHEET_SPRITE_SCALE * (NPC_SPRITESHEET_FRAME_H / (sheetDef.frameHeight || NPC_SPRITESHEET_FRAME_H));
+        const sheetScale = this.getCustomSpriteScale();
+        const sheetBaseY = this.getCustomSpriteBaseY();
         if (!this.customSprite) {
           this.customSprite = this.scene.add
-            .sprite(0, NPC_SHEET_BASE_Y, sheetDef.textureKey, idleFrame)
+            .sprite(0, sheetBaseY, sheetDef.textureKey, idleFrame)
             .setOrigin(0.5, 1)
             .setScale(sheetScale);
           this.addAt(this.customSprite, 2);
@@ -365,7 +444,7 @@ export class LayeredCharacter extends Phaser.GameObjects.Container {
           this.customSprite
             .setTexture(sheetDef.textureKey, idleFrame)
             .setOrigin(0.5, 1)
-            .setY(NPC_SHEET_BASE_Y)
+            .setY(sheetBaseY)
             .setScale(sheetScale)
             .setVisible(true);
         }
@@ -387,19 +466,21 @@ export class LayeredCharacter extends Phaser.GameObjects.Container {
       if (this.scene.textures.exists(texKey)) {
         this.activeWalksheetId = walksheetId;
         this.activeNpcSheetTexKey = null;
+        const customScale = this.getCustomSpriteScale();
+        const customBaseY = this.getCustomSpriteBaseY();
         if (!this.customSprite) {
           this.customSprite = this.scene.add
-            .sprite(0, CUSTOM_SPRITE_BASE_Y, texKey, 0)
+            .sprite(0, customBaseY, texKey, 0)
             .setOrigin(0.5, 1)
-            .setScale(CUSTOM_SPRITE_SCALE);
+            .setScale(customScale);
           this.addAt(this.customSprite, 2);
         } else {
           this.customSprite.anims.stop();
           this.customSprite
             .setTexture(texKey, 0)
             .setOrigin(0.5, 1)
-            .setY(CUSTOM_SPRITE_BASE_Y)
-            .setScale(CUSTOM_SPRITE_SCALE)
+            .setY(customBaseY)
+            .setScale(customScale)
             .setVisible(true);
         }
         this.baseSprite.setVisible(false);

@@ -1260,12 +1260,16 @@
         {
           "label": "Lumayan capek sih, tapi seru juga.",
           "nextNodeId": "rendi_day1_night_mie_a",
-          "effects": { "affinityDelta": 3 }
+          "effects": {
+            "affinityDelta": 3
+          }
         },
         {
           "label": "Jujur... laper banget malem-malem gini.",
           "nextNodeId": "rendi_day1_night_mie_b",
-          "effects": { "affinityDelta": 3 }
+          "effects": {
+            "affinityDelta": 3
+          }
         }
       ]
     },
@@ -1320,12 +1324,16 @@
         {
           "label": "Lumayan ketat sih, Kang. Lagi cari tambahan.",
           "nextNodeId": "ojol_unlock_kang_epat_a",
-          "effects": { "affinityDelta": 2 }
+          "effects": {
+            "affinityDelta": 2
+          }
         },
         {
           "label": "Masih aman, tapi kalau ada peluang nambah ya mau banget.",
           "nextNodeId": "ojol_unlock_kang_epat_b",
-          "effects": { "affinityDelta": 2 }
+          "effects": {
+            "affinityDelta": 2
+          }
         }
       ]
     },
@@ -1381,7 +1389,9 @@
         {
           "label": "Baik, Dok. Terima kasih sudah bantu.",
           "nextNodeId": "klinik_collapse_karin_kenalan_end",
-          "effects": { "affinityDelta": 2 }
+          "effects": {
+            "affinityDelta": 2
+          }
         },
         {
           "label": "Aduh... lumayan juga ya biayanya, Dok.",
@@ -1414,12 +1424,16 @@
         {
           "label": "Hehe, maaf ya bikin repot. Makasih diskonnya!",
           "nextNodeId": "klinik_collapse_karin_teman_end",
-          "effects": { "affinityDelta": 2 }
+          "effects": {
+            "affinityDelta": 2
+          }
         },
         {
           "label": "Janji habis ini bakal lebih rajin makan.",
           "nextNodeId": "klinik_collapse_karin_teman_end",
-          "effects": { "affinityDelta": 3 }
+          "effects": {
+            "affinityDelta": 3
+          }
         }
       ]
     },
@@ -1460,12 +1474,16 @@
         {
           "label": "Maaf udah bikin khawatir... makasih banyak, Karin.",
           "nextNodeId": "klinik_collapse_karin_akrab_end",
-          "effects": { "affinityDelta": 3 }
+          "effects": {
+            "affinityDelta": 3
+          }
         },
         {
           "label": "Iya, abis ini aku bakal lebih jaga kesehatan.",
           "nextNodeId": "klinik_collapse_karin_akrab_end",
-          "effects": { "affinityDelta": 2 }
+          "effects": {
+            "affinityDelta": 2
+          }
         }
       ]
     },
@@ -1500,12 +1518,18 @@
         {
           "label": "Maaf udah bikin kamu panik... makasih selalu jagain aku.",
           "nextNodeId": "klinik_collapse_karin_pacar_end",
-          "effects": { "affinityDelta": 4, "moodDelta": 6 }
+          "effects": {
+            "affinityDelta": 4,
+            "moodDelta": 6
+          }
         },
         {
           "label": "Siap, Dokterku. Abis ini aku nurut makan teratur!",
           "nextNodeId": "klinik_collapse_karin_pacar_end",
-          "effects": { "affinityDelta": 4, "moodDelta": 5 }
+          "effects": {
+            "affinityDelta": 4,
+            "moodDelta": 5
+          }
         }
       ]
     },
@@ -1532,12 +1556,16 @@
         {
           "label": "Aduh, maaf banget ngerepotin, Bang... kepala masih pusing.",
           "nextNodeId": "bang_den_passout_a",
-          "effects": { "affinityDelta": 2 }
+          "effects": {
+            "affinityDelta": 2
+          }
         },
         {
           "label": "Hah?! Jam 9?! Bisa-bisa aku telat aktivitas pagi nih!",
           "nextNodeId": "bang_den_passout_b",
-          "effects": { "affinityDelta": 1 }
+          "effects": {
+            "affinityDelta": 1
+          }
         }
       ]
     },
@@ -1600,12 +1628,16 @@
         {
           "label": "Gas lah, kebetulan lagi pengen gerak!",
           "nextNodeId": "ferry_jogging_intro_yes",
-          "effects": { "affinityDelta": 3 }
+          "effects": {
+            "affinityDelta": 3
+          }
         },
         {
           "label": "Nanti dulu deh Fer, masih ngantuk nih.",
           "nextNodeId": "ferry_jogging_intro_no",
-          "effects": { "affinityDelta": 1 }
+          "effects": {
+            "affinityDelta": 1
+          }
         }
       ]
     },
@@ -1631,6 +1663,2600 @@
       "lines": [
         "Hahaha dasar kaum rebahan! Ya udah, kapan-kapan kalau lu pengen **jogging pagi**, samperin aja gue di luar kos jam **06:00–08:30** ya!"
       ]
+    },
+    "retno_story_1_1": {
+      "id": "retno_story_1_1",
+      "speaker": "Bu Retno",
+      "npcId": "bu_retno",
+      "mood": "neutral",
+      "pauseClock": true,
+      "lines": [
+        "Eh, kebetulan lewat sini, Nak. Sini duduk bentar di teras—Ibu baru aja selesai rekap buku catatan penghuni kos.",
+        "Jujur sama Ibu... kamu ngerasa Ibu terlalu cerewet nggak soal **jam malam 22:00** sama kebersihan kamar?"
+      ],
+      "choices": [
+        {
+          "label": "Nggak kok Bu, justru bikin kosan terasa aman & rapi.",
+          "nextNodeId": "retno_story_1_a",
+          "effects": {
+            "affinityDelta": 4,
+            "bypassAffinityCap": true,
+            "moodDelta": 4
+          }
+        },
+        {
+          "label": "Hehe, awalnya agak deg-degan takut telat pulang sih, Bu.",
+          "nextNodeId": "retno_story_1_b",
+          "effects": {
+            "affinityDelta": 3,
+            "bypassAffinityCap": true,
+            "moodDelta": 4
+          }
+        }
+      ]
+    },
+    "retno_story_1_a": {
+      "id": "retno_story_1_a",
+      "speaker": "Bu Retno",
+      "npcId": "bu_retno",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Syukurlah kalau kamu ngerti maksud Ibu. Jarang lho anak baru yang langsung paham tanpa ngomel di belakang."
+      ],
+      "nextNodeId": "retno_story_1_2"
+    },
+    "retno_story_1_b": {
+      "id": "retno_story_1_b",
+      "speaker": "Bu Retno",
+      "npcId": "bu_retno",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Hahaha, jujur banget kamu! Tenang, Ibu nggak bakal gigit kok asal kamunya sopan dan tahu waktu."
+      ],
+      "nextNodeId": "retno_story_1_2"
+    },
+    "retno_story_1_2": {
+      "id": "retno_story_1_2",
+      "speaker": "Bu Retno",
+      "npcId": "bu_retno",
+      "mood": "tired",
+      "pauseClock": true,
+      "lines": [
+        "Sebenarnya ada alasannya kenapa Ibu tegas. Tiga tahun lalu, pernah ada anak kos baru yang pendiam banget—pulang selalu tengah malam, pintu kamar dikunci terus.",
+        "Suatu pagi Ibu curiga kok sepi dua hari. Pas dibuka pakai kunci cadangan... ya Allah, anaknya demam tinggi kena **tipes** sendirian sampai nggak kuat bangun ambil minum.",
+        "Sejak hari itu Ibu janji dalam hati: selagi kalian jauh dari orang tua, Ibu nggak mau ada satu pun anak kos Ibu yang tumbang sendirian tanpa ada yang peduli."
+      ],
+      "nextNodeId": "retno_story_1_3"
+    },
+    "retno_story_1_3": {
+      "id": "retno_story_1_3",
+      "speaker": "Bu Retno",
+      "npcId": "bu_retno",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Jadi kalau Ibu suka nanya **\"udah makan belum?\"** atau ngingetin jam pulang, anggap aja itu bentuk cerewetnya Ibu sendiri ya. Nih, minum dulu teh hangatnya biar segar!"
+      ],
+      "effects": {
+        "energyDelta": 6,
+        "moodDelta": 5,
+        "setFlag": "story_retno_1_done"
+      }
+    },
+    "retno_story_2_1": {
+      "id": "retno_story_2_1",
+      "speaker": "Bu Retno",
+      "npcId": "bu_retno",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Nak, sini sebentar! Kebetulan banget Ibu habis masak agak banyak pagi tadi.",
+        "Kemarin kan Ibu udah kasih resep **Nasi Telor Ceplok**—nah hari ini Ibu bungkusin **Nasi Orek Tempe + Telur** buatan Ibu sendiri buat bekalmu di kamar."
+      ],
+      "nextNodeId": "retno_story_2_2"
+    },
+    "retno_story_2_2": {
+      "id": "retno_story_2_2",
+      "speaker": "Bu Retno",
+      "npcId": "bu_retno",
+      "mood": "tired",
+      "pauseClock": true,
+      "lines": [
+        "Kalau lihat kamu sibuk mondar-mandir bawa tas kuliah tiap hari, Ibu tuh selalu keingat **Bagas**, anak tunggal Ibu.",
+        "Dulu sebelum lulus dan kerja jauh di Kalimantan, dia sering banget bantuin Ibu benerin lampu teras kosan ini. Sekarang setahun sekali bisa pulang pas Lebaran aja Ibu udah bersyukur banget.",
+        "Makanya waktu almarhum Bapak nggak ada dan Bagas merantau jauh, kosan inilah yang bikin rumah Ibu nggak terasa sepi."
+      ],
+      "choices": [
+        {
+          "label": "Kalau Ibu butuh bantuan di kosan, panggil aku aja ya, Bu!",
+          "nextNodeId": "retno_story_2_a",
+          "effects": {
+            "affinityDelta": 5,
+            "bypassAffinityCap": true,
+            "moodDelta": 6
+          }
+        },
+        {
+          "label": "Mas Bagas pasti bangga punya Ibu sehangat Bu Retno.",
+          "nextNodeId": "retno_story_2_b",
+          "effects": {
+            "affinityDelta": 4,
+            "bypassAffinityCap": true,
+            "moodDelta": 6
+          }
+        }
+      ]
+    },
+    "retno_story_2_a": {
+      "id": "retno_story_2_a",
+      "speaker": "Bu Retno",
+      "npcId": "bu_retno",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Aduh, makasih banyak ya Nak... dengar kamu ngomong gitu aja hati Ibu udah adem banget rasanya.",
+        "Ini bungkusan **Nasi Orek**-nya disimpan di tas atau kulkas bersama ya, dimakan pas kamu lapar!"
+      ],
+      "effects": {
+        "addItem": "nasi_orek",
+        "setFlag": "story_retno_2_done"
+      }
+    },
+    "retno_story_2_b": {
+      "id": "retno_story_2_b",
+      "speaker": "Bu Retno",
+      "npcId": "bu_retno",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Hahaha, bisa aja kamu bikin Ibu senyum-senyum sendiri. Doain dia sehat terus di sana, sama kayak Ibu selalu doain kuliahmu lancar di sini.",
+        "Ini bungkusan **Nasi Orek**-nya dibawa ya, jangan sampai telat makan!"
+      ],
+      "effects": {
+        "addItem": "nasi_orek",
+        "setFlag": "story_retno_2_done"
+      }
+    },
+    "retno_story_3_1": {
+      "id": "retno_story_3_1",
+      "speaker": "Bu Retno",
+      "npcId": "bu_retno",
+      "mood": "tired",
+      "pauseClock": true,
+      "lines": [
+        "Hhh... tarif listrik sama air PDAM bulan ini naik lagi, mana sambungan pipa keran di belakang Ruang Bersama agak rembes dari semalam.",
+        "Tetangga sebelah nyaranin Ibu naikin uang sewa kos Rp50.000 per bulan. Tapi Ibu lihat sendiri kalian pada hemat makan mie akhir bulan... mana tega Ibu naikin sewa."
+      ],
+      "choices": [
+        {
+          "label": "Sini Bu, aku bantu kencangkan pipa & rapikan belakang! (-8 Energi)",
+          "nextNodeId": "retno_story_3_pipe",
+          "effects": {
+            "energyDelta": -8,
+            "affinityDelta": 6,
+            "bypassAffinityCap": true,
+            "moodDelta": 8
+          }
+        },
+        {
+          "label": "Aku ikut nyumbang kas perawatan kos Rp10.000 ya, Bu.",
+          "nextNodeId": "retno_story_3_cash",
+          "effects": {
+            "moneyDelta": -10000,
+            "affinityDelta": 6,
+            "bypassAffinityCap": true,
+            "moodDelta": 9
+          }
+        },
+        {
+          "label": "Sini aku bantu cek ulang hitungan buku kasnya biar rapi, Bu.",
+          "nextNodeId": "retno_story_3_book",
+          "effects": {
+            "affinityDelta": 4,
+            "bypassAffinityCap": true,
+            "moodDelta": 6
+          }
+        }
+      ]
+    },
+    "retno_story_3_pipe": {
+      "id": "retno_story_3_pipe",
+      "speaker": "Bu Retno",
+      "npcId": "bu_retno",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Lho, beneran kamu ngerti putaran seal kerannya?! Wah, beres dalam sepuluh menit—nggak jadi keluar ongkos panggil tukang deh!",
+        "Makasih banyak ya, Nak. Tanganmu cekatan banget, persis kayak almarhum Bapak dulu kalau benerin rumah."
+      ],
+      "effects": {
+        "setFlag": "story_retno_3_done"
+      }
+    },
+    "retno_story_3_cash": {
+      "id": "retno_story_3_cash",
+      "speaker": "Bu Retno",
+      "npcId": "bu_retno",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Eh, jangan Nak—uang saku kuliahmu kan buat makan! ...Aduh, kok malah ditaruh di meja Ibu sih.",
+        "Ya sudah, Ibu terima buat beli seal keran baru ya. Tapi gantinya besok-besok kamu nggak boleh nolak kalau Ibu masakin lauk!"
+      ],
+      "effects": {
+        "setFlag": "story_retno_3_done"
+      }
+    },
+    "retno_story_3_book": {
+      "id": "retno_story_3_book",
+      "speaker": "Bu Retno",
+      "npcId": "bu_retno",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Wah, pantesan selisih—ternyata nota bulan lalu kehitung dua kali sama Ibu! Mata Ibu emang udah mulai cepat lelah kalau malam.",
+        "Untung ada kamu yang teliti. Rasanya beban pikiran Ibu langsung enteng setengahnya!"
+      ],
+      "effects": {
+        "setFlag": "story_retno_3_done"
+      }
+    },
+    "retno_story_4_1": {
+      "id": "retno_story_4_1",
+      "speaker": "Bu Retno",
+      "npcId": "bu_retno",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Nak... nggak terasa ya, dari hari pertama kamu datang bawa tas sambil bingung cari alamat gang, sekarang kamu udah kayak bagian dari rumah ini sendiri.",
+        "Tadi malam waktu teleponan sama Bagas, Ibu sampai cerita panjang lebar tentang kamu. Kata Bagas: **\"Titip jagain Ibu ya di Nawasena.\"**"
+      ],
+      "choices": [
+        {
+          "label": "Bu Retno juga udah kayak Ibu kandungku sendiri di sini.",
+          "nextNodeId": "retno_story_4_2",
+          "effects": {
+            "affinityDelta": 6,
+            "bypassAffinityCap": true,
+            "moodDelta": 12
+          }
+        },
+        {
+          "label": "Pasti Bu! Selama di Nawasena, aku siap jagain Ibu & kosan ini.",
+          "nextNodeId": "retno_story_4_2",
+          "effects": {
+            "affinityDelta": 6,
+            "bypassAffinityCap": true,
+            "moodDelta": 12
+          }
+        }
+      ]
+    },
+    "retno_story_4_2": {
+      "id": "retno_story_4_2",
+      "speaker": "Bu Retno",
+      "npcId": "bu_retno",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Aduh, jangan bikin mata Ibu berkaca-kaca pagi-pagi gini dong...",
+        "Pokoknya selama kamu ngekos di tempat Ibu, **potongan khusus 15% uang sewa** tetap buatmu. Dan setiap **Minggu pagi**, jangan lupa cek meja—Ibu bakal bikinin sarapan rumahan hangat biar kamu semangat terus!",
+        "Nanti pun kalau rezekimu makin bagus dan kamu pindah ke kos yang lebih besar atau apartemen studio, pintu teras Ibu bakal selalu terbuka kapan aja kamu kangen masakan rumah. Nih, bekal spesial **Nasi Ayam Serundeng** buat hari ini!"
+      ],
+      "effects": {
+        "addItem": "nasi_ayam_serundeng",
+        "hungerDelta": 15,
+        "setFlag": "story_retno_4_done"
+      }
+    },
+    "retno_care_broke_1": {
+      "id": "retno_care_broke_1",
+      "speaker": "Bu Retno",
+      "npcId": "bu_retno",
+      "mood": "tired",
+      "pauseClock": true,
+      "lines": [
+        "Eh, tunggu sebentar... sini deketan dikit, Nak. Kok muka kamu agak pucat gitu? Lagi tanggal tua atau belum sempat makan dari tadi?"
+      ],
+      "choices": [
+        {
+          "label": "Hehe, ketahuan ya Bu... lagi ngirit banget minggu ini.",
+          "nextNodeId": "retno_care_broke_2",
+          "effects": {
+            "affinityDelta": 2,
+            "bypassAffinityCap": true,
+            "moodDelta": 8
+          }
+        },
+        {
+          "label": "Tadi kelupaan makan karena keasyikan aktivitas, Bu.",
+          "nextNodeId": "retno_care_broke_2",
+          "effects": {
+            "affinityDelta": 2,
+            "bypassAffinityCap": true,
+            "moodDelta": 8
+          }
+        }
+      ]
+    },
+    "retno_care_broke_2": {
+      "id": "retno_care_broke_2",
+      "speaker": "Bu Retno",
+      "npcId": "bu_retno",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Tuh kan, firasat Ibu Kos tuh nggak pernah meleset! Sstt, jangan bilang anak kos yang lain ya—nih Ibu selipin **Nasi Orek Tempe + Telur** hangat.",
+        "Makan sekarang sedikit terus sisanya bawa ke kamar. Ngirit boleh, kerja keras bagus, tapi lambung nggak boleh diajak kompromi!"
+      ],
+      "effects": {
+        "hungerDelta": 22,
+        "addItem": "nasi_orek"
+      }
+    },
+    "rendi_story_1_1": {
+      "id": "rendi_story_1_1",
+      "speaker": "Rendi",
+      "npcId": "rendi",
+      "mood": "tired",
+      "pauseClock": true,
+      "lines": [
+        "Eh, kamu... sorry ya aku lagi agak bengong. Headphone-ku bahkan nggak lagi muter lagu apa-apa dari tadi.",
+        "Kadang aku mikir, di kelas tuh orang-orang kelihatan **jago banget** ya? Sementara aku sering panik H-1 deadline, ngerasa cuma modal nekat sama es kopi doang."
+      ],
+      "choices": [
+        {
+          "label": "Jangan minder dong, Ren! Kamu tuh paling solider dan bikin suasana hidup.",
+          "nextNodeId": "rendi_story_1_a",
+          "effects": {
+            "affinityDelta": 5,
+            "bypassAffinityCap": true,
+            "moodDelta": 6
+          }
+        },
+        {
+          "label": "Hahaha santai aja, semua anak kos juga aslinya panik di balik layar!",
+          "nextNodeId": "rendi_story_1_b",
+          "effects": {
+            "affinityDelta": 4,
+            "bypassAffinityCap": true,
+            "moodDelta": 6
+          }
+        }
+      ]
+    },
+    "rendi_story_1_a": {
+      "id": "rendi_story_1_a",
+      "speaker": "Rendi",
+      "npcId": "rendi",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Wih, serius kamu mikir gitu? Hehe... jujur rasanya lega banget dengar itu langsung dari kamu."
+      ],
+      "nextNodeId": "rendi_story_1_2"
+    },
+    "rendi_story_1_b": {
+      "id": "rendi_story_1_b",
+      "speaker": "Rendi",
+      "npcId": "rendi",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Bener juga sih! Di luar doang sok tenang, padahal dalemnya sama-sama ngejar deadline sambil minum kopi sachet."
+      ],
+      "nextNodeId": "rendi_story_1_2"
+    },
+    "rendi_story_1_2": {
+      "id": "rendi_story_1_2",
+      "speaker": "Rendi",
+      "npcId": "rendi",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Makasih ya udah mau dengerin curhat recehku. Mulai sekarang kalau ada materi susah, kita gas belajar bareng aja biar nggak tumbang sendirian!"
+      ],
+      "effects": {
+        "moodDelta": 4,
+        "energyDelta": 5,
+        "setFlag": "story_rendi_1_done"
+      }
+    },
+    "rendi_story_2_1": {
+      "id": "rendi_story_2_1",
+      "speaker": "Rendi",
+      "npcId": "rendi",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Psst! Sini bentar—aku punya sesuatu buat kamu. Jangan ketawa ya kalau tulisan tanganku agak miring kayak kode sandi.",
+        "Semalam aku nggak bisa tidur, jadi aku rangkumin semua **poin kisi-kisi kuliah** yang sering keluar di kuis sama ujian. Khusus buat kamu baca!"
+      ],
+      "choices": [
+        {
+          "label": "Wah gila, rapi banget Ren! Makasih banyak ya udah mikirin aku!",
+          "nextNodeId": "rendi_story_2_a",
+          "effects": {
+            "affinityDelta": 5,
+            "bypassAffinityCap": true,
+            "moodDelta": 7
+          }
+        },
+        {
+          "label": "Tumben rajin begini... habis kesambet apa semalam? Haha.",
+          "nextNodeId": "rendi_story_2_b",
+          "effects": {
+            "affinityDelta": 4,
+            "bypassAffinityCap": true,
+            "moodDelta": 7
+          }
+        }
+      ]
+    },
+    "rendi_story_2_a": {
+      "id": "rendi_story_2_a",
+      "speaker": "Rendi",
+      "npcId": "rendi",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Hehe, santai aja! Soalnya sejak ngekos bareng kamu di tempat Bu Retno, aku ngerasa kuliah jauh lebih ringan buat dijalanin."
+      ],
+      "nextNodeId": "rendi_story_2_2"
+    },
+    "rendi_story_2_b": {
+      "id": "rendi_story_2_b",
+      "speaker": "Rendi",
+      "npcId": "rendi",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Woi, sekali-kali aku juga bisa serius kali! Apalagi kalau buat temen seperjuangan satu kosan yang paling sering kutemuin."
+      ],
+      "nextNodeId": "rendi_story_2_2"
+    },
+    "rendi_story_2_2": {
+      "id": "rendi_story_2_2",
+      "speaker": "Rendi",
+      "npcId": "rendi",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Janji ya—nanti pas wisuda di Nawasena University, kita harus **lulus bareng** dan foto berdua sambil pegang toga. Deal?"
+      ],
+      "effects": {
+        "ipkDelta": 0.08,
+        "setFlag": "story_rendi_2_done"
+      }
+    },
+    "rendi_story_3_1": {
+      "id": "rendi_story_3_1",
+      "speaker": "Rendi",
+      "npcId": "rendi",
+      "mood": "tired",
+      "pauseClock": true,
+      "lines": [
+        "Eh, aku traktir **Mi Dokdok Telur Spesial** nih. Duduk yuk, aku pengen cerita sesuatu yang jarang banget kuceritain ke orang lain.",
+        "Kamu pernah sadar nggak, setiap kali suasana lagi berat atau aku lagi capek banget, aku hampir selalu langsung ngelempar bercandaan?",
+        "Di rumah aku anak sulung. Dari kecil aku udah biasa nutupin capek biar adik-adik sama orang tua nggak kepikiran. Tapi anehnya... kalau lagi sama kamu, aku ngerasa **nggak perlu pura-pura kuat**."
+      ],
+      "choices": [
+        {
+          "label": "Kalau lagi capek, kamu selalu boleh bersandar dan cerita ke aku, Ren.",
+          "nextNodeId": "rendi_story_3_a",
+          "effects": {
+            "affinityDelta": 6,
+            "bypassAffinityCap": true,
+            "moodDelta": 10
+          }
+        },
+        {
+          "label": "Makasih udah percaya sama aku. Kamu nggak sendirian lagi sekarang.",
+          "nextNodeId": "rendi_story_3_b",
+          "effects": {
+            "affinityDelta": 6,
+            "bypassAffinityCap": true,
+            "moodDelta": 10
+          }
+        }
+      ]
+    },
+    "rendi_story_3_a": {
+      "id": "rendi_story_3_a",
+      "speaker": "Rendi",
+      "npcId": "rendi",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Hehe... aduh, kok jadi agak salting gini sih aku dengernya. Beneran ya? Nanti kalau aku curhat kepanjangan nggak boleh kabur lho!",
+        "Nih, **Mi Dokdok**-nya aku masukin tasmu biar bisa dimakan kapan aja. Makasih udah selalu ada buat aku."
+      ],
+      "effects": {
+        "addItem": "mi_dokdok",
+        "setFlag": "story_rendi_3_done"
+      }
+    },
+    "rendi_story_3_b": {
+      "id": "rendi_story_3_b",
+      "speaker": "Rendi",
+      "npcId": "rendi",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Serius, ketemu kamu di Nawasena tuh salah satu hal paling beruntung di masa kuliahku.",
+        "Nih, **Mi Dokdok Spesial**-nya bawa ya—tanda terima kasih dari temen kos yang udah kamu bikin jauh lebih tenang!"
+      ],
+      "effects": {
+        "addItem": "mi_dokdok",
+        "setFlag": "story_rendi_3_done"
+      }
+    },
+    "rendi_confess_1": {
+      "id": "rendi_confess_1",
+      "speaker": "Rendi",
+      "npcId": "rendi",
+      "mood": "neutral",
+      "pauseClock": true,
+      "lines": [
+        "H-hah?! Tunggu bentar... kamu barusan serius ngajak aku **pacaran**?!",
+        "Aduh, jantungku langsung lari maraton nih... Jujur, dari awal kita sering begadang dan ketawa bareng di kosan, aku udah sering mikir: *\"Kira-kira dia ngerasain hal yang sama nggak ya?\"*"
+      ],
+      "nextNodeId": "rendi_confess_2"
+    },
+    "rendi_confess_2": {
+      "id": "rendi_confess_2",
+      "speaker": "Rendi",
+      "npcId": "rendi",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Aku cuma takut bikin kamu canggung karena kita satu kosan. Tapi kalau kamu sendiri yang bilang duluan... jawabanku jelas **MAU BANGET!**",
+        "Mulai hari ini, kita resmi pacaran ya. Nggak cuma jadi partner tugas dan begadang, tapi partner hidupmu selama di Nawasena—dan semoga seterusnya!"
+      ],
+      "effects": {
+        "moodDelta": 15
+      }
+    },
+    "lia_story_1_1": {
+      "id": "lia_story_1_1",
+      "speaker": "Lia",
+      "npcId": "lia",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Halo! Pas banget kamu lewat—aku baru aja selesai jemur sepatu gunung sama bersihin ransel outdoor-ku nih.",
+        "Banyak yang nanya kenapa aku nggak pernah capek jalan kaki pagi-pagi atau naik gunung pas libur. Kamu penasaran juga nggak kenapa aku sesuka itu sama alam?"
+      ],
+      "choices": [
+        {
+          "label": "Penasaran dong! Kelihatannya seru banget tiap kamu cerita.",
+          "nextNodeId": "lia_story_1_a",
+          "effects": {
+            "affinityDelta": 5,
+            "bypassAffinityCap": true,
+            "moodDelta": 7
+          }
+        },
+        {
+          "label": "Kagum sih—aku kuliah aja udah ngos-ngosan, kamu masih kuat muncak!",
+          "nextNodeId": "lia_story_1_b",
+          "effects": {
+            "affinityDelta": 4,
+            "bypassAffinityCap": true,
+            "moodDelta": 7
+          }
+        }
+      ]
+    },
+    "lia_story_1_a": {
+      "id": "lia_story_1_a",
+      "speaker": "Lia",
+      "npcId": "lia",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Asyik! Enak banget cerita sama orang yang beneran antusias dengerin!"
+      ],
+      "nextNodeId": "lia_story_1_2"
+    },
+    "lia_story_1_b": {
+      "id": "lia_story_1_b",
+      "speaker": "Lia",
+      "npcId": "lia",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Hahaha, sebenarnya aku juga sama-sama capek kok! Justru karena capek itulah aku butuh udara luar."
+      ],
+      "nextNodeId": "lia_story_1_2"
+    },
+    "lia_story_1_2": {
+      "id": "lia_story_1_2",
+      "speaker": "Lia",
+      "npcId": "lia",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Di puncak gunung, anginnya dingin tapi langitnya luas banget. Setiap kali tugas numpuk atau hidup perantauan terasa sempit, ingat pemandangan itu bikin semua masalah terasa **jauh lebih kecil**.",
+        "Kalau suatu hari kepalamu lagi penat banget, bilang aja ke aku—kita jalan santai cari angin biar semangatmu balik lagi!"
+      ],
+      "effects": {
+        "moodDelta": 6,
+        "energyDelta": 6,
+        "setFlag": "story_lia_1_done"
+      }
+    },
+    "lia_story_2_1": {
+      "id": "lia_story_2_1",
+      "speaker": "Lia",
+      "npcId": "lia",
+      "mood": "tired",
+      "pauseClock": true,
+      "lines": [
+        "Eh, duduk sini bentar yuk. Aku habis mampir beli **Croissant & Latte**—kebetulan beli dua, satu buat kamu.",
+        "Orang-orang di kosan selalu bilang aku kelihatan paling kuat, ceria, dan mandiri. Padahal... waktu bulan pertama merantau ke Nawasena, aku pernah pulang hujan-hujanan sambil nangis diam-diam di teras.",
+        "Rasanya capek juga kalau harus terus-terusan kelihatan tangguh biar nggak bikin orang tua di rumah khawatir."
+      ],
+      "choices": [
+        {
+          "label": "Kamu nggak harus selalu kuat sendirian, Lia. Aku siap dengerin kapan pun.",
+          "nextNodeId": "lia_story_2_a",
+          "effects": {
+            "affinityDelta": 6,
+            "bypassAffinityCap": true,
+            "moodDelta": 8
+          }
+        },
+        {
+          "label": "Justru bisa jujur soal capek itu tanda kamu keren dan manusiawi banget.",
+          "nextNodeId": "lia_story_2_b",
+          "effects": {
+            "affinityDelta": 5,
+            "bypassAffinityCap": true,
+            "moodDelta": 8
+          }
+        }
+      ]
+    },
+    "lia_story_2_a": {
+      "id": "lia_story_2_a",
+      "speaker": "Lia",
+      "npcId": "lia",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Hehe... makasih banyak ya. Nggak nyangka, ternyata ngobrol santai sama kamu bikin hatiku jauh lebih hangat daripada jaket gunung paling tebal sekalipun!",
+        "Nih, **Paket Croissant & Latte**-nya masukin tas ya, jangan lupa dinikmati!"
+      ],
+      "effects": {
+        "addItem": "croissant_latte",
+        "setFlag": "story_lia_2_done"
+      }
+    },
+    "lia_story_2_b": {
+      "id": "lia_story_2_b",
+      "speaker": "Lia",
+      "npcId": "lia",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Wah, kata-katamu adem banget sih! Benar juga, sesekali berhenti di pos pendakian buat tarik napas itu bukan berarti kalah.",
+        "Ini **Paket Croissant & Latte** buat kamu—makasih udah jadi pos istirahat paling nyaman buatku!"
+      ],
+      "effects": {
+        "addItem": "croissant_latte",
+        "setFlag": "story_lia_2_done"
+      }
+    },
+    "lia_story_3_1": {
+      "id": "lia_story_3_1",
+      "speaker": "Lia",
+      "npcId": "lia",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Lihat deh buku sketsaku ini—aku baru aja nulis daftar bukit sama rute jalan pagi seru di sekitar Nawasena buat akhir semester nanti.",
+        "Dulu aku selalu bangga bilang, *\"Jalan sendirian itu paling bebas.\"* Tapi belakangan ini... setiap kali aku lihat langit sore yang bagus, pikiran pertamaku selalu: **andaikan kamu ada di sini lihat bareng aku.**"
+      ],
+      "choices": [
+        {
+          "label": "Ajak aku terus dong, Lia! Aku mau lihat semua pemandangan itu bareng kamu.",
+          "nextNodeId": "lia_story_3_a",
+          "effects": {
+            "affinityDelta": 6,
+            "bypassAffinityCap": true,
+            "moodDelta": 12
+          }
+        },
+        {
+          "label": "Sama, Lia. Hari-hariku di Nawasena juga jauh lebih berwarna karena ada kamu.",
+          "nextNodeId": "lia_story_3_b",
+          "effects": {
+            "affinityDelta": 6,
+            "bypassAffinityCap": true,
+            "moodDelta": 12
+          }
+        }
+      ]
+    },
+    "lia_story_3_a": {
+      "id": "lia_story_3_a",
+      "speaker": "Lia",
+      "npcId": "lia",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Deal!! Aku udah catat namamu jadi **partner petualangan nomor satu**-ku! Siap-siap latihan stamina ya, hehehe!",
+        "Makasih udah bikin perantauan ini terasa seperti rumah yang selalu bikin kangen."
+      ],
+      "effects": {
+        "energyDelta": 15,
+        "setFlag": "story_lia_3_done"
+      }
+    },
+    "lia_story_3_b": {
+      "id": "lia_story_3_b",
+      "speaker": "Lia",
+      "npcId": "lia",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Aduh, mukaku langsung panas nih dengernya! Kamu tuh paling bisa bikin semangatku langsung naik 100% cuma lewat satu kalimat.",
+        "Yuk kita terus saling jaga dan jalan bareng sampai garis finish nanti!"
+      ],
+      "effects": {
+        "energyDelta": 15,
+        "setFlag": "story_lia_3_done"
+      }
+    },
+    "lia_confess_1": {
+      "id": "lia_confess_1",
+      "speaker": "Lia",
+      "npcId": "lia",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Eh... kamu beneran barusan ngajak aku **pacaran**?!",
+        "Hahaha, ya ampun! Aku sampai bingung harus loncat kegirangan atau sok kalem dulu nih... Kamu tahu nggak, aku tuh udah nungguin kamu bilang itu dari kemarin-kemarin!"
+      ],
+      "nextNodeId": "lia_confess_2"
+    },
+    "lia_confess_2": {
+      "id": "lia_confess_2",
+      "speaker": "Lia",
+      "npcId": "lia",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "**Iya, aku mau!** Mulai hari ini kamu resmi jadi partner pendakian, partner kuliner, sekaligus pacarku di Nawasena!",
+        "Siap-siap ya, hari-hari kita habis ini pasti bakal jauh lebih seru!"
+      ],
+      "effects": {
+        "moodDelta": 15
+      }
+    },
+    "dinda_story_1_1": {
+      "id": "dinda_story_1_1",
+      "speaker": "Dinda",
+      "npcId": "dinda",
+      "mood": "tired",
+      "pauseClock": true,
+      "lines": [
+        "Eh, halo! Maaf ya aku lagi sibuk nyoret-nyoret buku agendaku sambil pegang es matcha.",
+        "Jujur, kadang aku suka terlalu keras sama diri sendiri... soalnya aku takut banget mengecewakan orang tua kalau jadwalku berantakan."
+      ],
+      "choices": [
+        {
+          "label": "Usahamu udah keren banget, Din. Sesekali istirahat itu wajar kok!",
+          "nextNodeId": "dinda_story_1_a",
+          "effects": {
+            "affinityDelta": 5,
+            "bypassAffinityCap": true,
+            "moodDelta": 7
+          }
+        },
+        {
+          "label": "Kalau butuh teman santai biar lupa jadwal sebentar, panggil aku aja!",
+          "nextNodeId": "dinda_story_1_b",
+          "effects": {
+            "affinityDelta": 4,
+            "bypassAffinityCap": true,
+            "moodDelta": 7
+          }
+        }
+      ]
+    },
+    "dinda_story_1_a": {
+      "id": "dinda_story_1_a",
+      "speaker": "Dinda",
+      "npcId": "dinda",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Hehe, makasih ya... aneh deh, kalau orang lain yang bilang aku suka nolak, tapi kalau kamu yang bilang langsung kerasa adem."
+      ],
+      "nextNodeId": "dinda_story_1_2"
+    },
+    "dinda_story_1_b": {
+      "id": "dinda_story_1_b",
+      "speaker": "Dinda",
+      "npcId": "dinda",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Wah, boleh banget tuh! Kadang emang aku butuh \"pengganggu jadwal\" kayak kamu biar nggak kaku terus."
+      ],
+      "nextNodeId": "dinda_story_1_2"
+    },
+    "dinda_story_1_2": {
+      "id": "dinda_story_1_2",
+      "speaker": "Dinda",
+      "npcId": "dinda",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Makasih udah dengerin ya. Habis ini aku coba kurangi lembur sedikit—biar masih sempat ngobrol santai sama kamu!"
+      ],
+      "effects": {
+        "moodDelta": 4,
+        "setFlag": "story_dinda_1_done"
+      }
+    },
+    "dinda_story_2_1": {
+      "id": "dinda_story_2_1",
+      "speaker": "Dinda",
+      "npcId": "dinda",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Pas banget ketemu! Aku baru aja merapikan **rangkuman materi & tips presentasi** minggu ini—sekalian kubawain salinannya buat kamu.",
+        "Plus tadi aku beli dua **Croissant & Latte** karena lagi promo sore. Satu buat kamu ya, sebagai ucapan terima kasih udah sering jadi teman diskusi terbaik!"
+      ],
+      "choices": [
+        {
+          "label": "Wah, Dinda perhatian banget! Makasih banyak catatan sama kopinya!",
+          "nextNodeId": "dinda_story_2_a",
+          "effects": {
+            "affinityDelta": 5,
+            "bypassAffinityCap": true,
+            "moodDelta": 8
+          }
+        },
+        {
+          "label": "Duh jadi nggak enak, nanti gantian aku yang traktir kamu ya!",
+          "nextNodeId": "dinda_story_2_b",
+          "effects": {
+            "affinityDelta": 5,
+            "bypassAffinityCap": true,
+            "moodDelta": 8
+          }
+        }
+      ]
+    },
+    "dinda_story_2_a": {
+      "id": "dinda_story_2_a",
+      "speaker": "Dinda",
+      "npcId": "dinda",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Sama-sama! Senang banget rasanya bisa saling dukung bareng di kampus begini."
+      ],
+      "nextNodeId": "dinda_story_2_2"
+    },
+    "dinda_story_2_b": {
+      "id": "dinda_story_2_b",
+      "speaker": "Dinda",
+      "npcId": "dinda",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Asyik, aku catat di buku agendaku ya janji traktirannya! Nggak boleh lupa lho!"
+      ],
+      "nextNodeId": "dinda_story_2_2"
+    },
+    "dinda_story_2_2": {
+      "id": "dinda_story_2_2",
+      "speaker": "Dinda",
+      "npcId": "dinda",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Semoga catatannya kepakai buat naikin nilaimu. Semangat terus kuliahnya ya!"
+      ],
+      "effects": {
+        "ipkDelta": 0.08,
+        "addItem": "croissant_latte",
+        "setFlag": "story_dinda_2_done"
+      }
+    },
+    "dinda_story_3_1": {
+      "id": "dinda_story_3_1",
+      "speaker": "Dinda",
+      "npcId": "dinda",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Kamu tahu nggak? Aku orangnya selalu bikin daftar prioritas rapi buat semua hal di hidupku.",
+        "Tapi belakangan ini ada satu hal yang sama sekali nggak bisa kutulis pakai aturan... yaitu **perasaanku setiap kali kamu datang nyapa aku**."
+      ],
+      "choices": [
+        {
+          "label": "Aku juga selalu nungguin momen bisa ngobrol sama kamu, Din.",
+          "nextNodeId": "dinda_story_3_a",
+          "effects": {
+            "affinityDelta": 6,
+            "bypassAffinityCap": true,
+            "moodDelta": 12
+          }
+        },
+        {
+          "label": "Kalau begitu, sisakan ruang khusus buat aku terus ya di agendamu.",
+          "nextNodeId": "dinda_story_3_b",
+          "effects": {
+            "affinityDelta": 6,
+            "bypassAffinityCap": true,
+            "moodDelta": 12
+          }
+        }
+      ]
+    },
+    "dinda_story_3_a": {
+      "id": "dinda_story_3_a",
+      "speaker": "Dinda",
+      "npcId": "dinda",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Aduh... tolong dong, jangan bikin pipiku panas di tempat umum gini!"
+      ],
+      "nextNodeId": "dinda_story_3_2"
+    },
+    "dinda_story_3_b": {
+      "id": "dinda_story_3_b",
+      "speaker": "Dinda",
+      "npcId": "dinda",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Hehe, nggak perlu diminta—namamu udah aku garis bawahi pakai stabilo paling terang dari kemarin-kemarin!"
+      ],
+      "nextNodeId": "dinda_story_3_2"
+    },
+    "dinda_story_3_2": {
+      "id": "dinda_story_3_2",
+      "speaker": "Dinda",
+      "npcId": "dinda",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Terima kasih udah bikin hari-hariku di Nawasena terasa jauh lebih tenang dan manis."
+      ],
+      "effects": {
+        "energyDelta": 10,
+        "setFlag": "story_dinda_3_done"
+      }
+    },
+    "dinda_confess_1": {
+      "id": "dinda_confess_1",
+      "speaker": "Dinda",
+      "npcId": "dinda",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Eh... kamu serius ngajak aku **pacaran** sekarang?",
+        "Jujur, aku udah nebak-nebak sejak lama tapi tetap aja jantungku deg-degan banget pas dengar langsung dari kamu!"
+      ],
+      "nextNodeId": "dinda_confess_2"
+    },
+    "dinda_confess_2": {
+      "id": "dinda_confess_2",
+      "speaker": "Dinda",
+      "npcId": "dinda",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "**Iya, aku mau!** Di semua rencana masa depanku di Nawasena, sekarang kamu resmi jadi prioritas nomor satuku.",
+        "Yuk kita jalani semuanya bareng-bareng dengan penuh semangat ya!"
+      ],
+      "effects": {
+        "moodDelta": 15
+      }
+    },
+    "ferry_story_1_1": {
+      "id": "ferry_story_1_1",
+      "speaker": "Ferry",
+      "npcId": "ferry",
+      "mood": "neutral",
+      "pauseClock": true,
+      "lines": [
+        "Woi bro! Lagi santai? Tadi aku habis lari pagi sambil mikir sesuatu.",
+        "Banyak yang ngira aku dari dulu udah anak sporty. Padahal pas SMA dulu aku **kaum rebahan akut** yang gampang sakit—sampai akhirnya lari pagi nyelametin hidup dan mentalku."
+      ],
+      "choices": [
+        {
+          "label": "Keren banget transformasinya, Fer! Pantes kamu konsisten banget sekarang.",
+          "nextNodeId": "ferry_story_1_a",
+          "effects": {
+            "affinityDelta": 5,
+            "bypassAffinityCap": true,
+            "moodDelta": 6
+          }
+        },
+        {
+          "label": "Wah, jadi pengen ketularan rajin kayak kamu nih!",
+          "nextNodeId": "ferry_story_1_b",
+          "effects": {
+            "affinityDelta": 4,
+            "bypassAffinityCap": true,
+            "moodDelta": 6
+          }
+        }
+      ]
+    },
+    "ferry_story_1_a": {
+      "id": "ferry_story_1_a",
+      "speaker": "Ferry",
+      "npcId": "ferry",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Haha, makasih! Kuncinya cuma satu: mulai dari langkah kecil tiap pagi walau masih ngantuk!"
+      ],
+      "nextNodeId": "ferry_story_1_2"
+    },
+    "ferry_story_1_b": {
+      "id": "ferry_story_1_b",
+      "speaker": "Ferry",
+      "npcId": "ferry",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Gas terus! Selama ada aku, stamina kamu dijamin nggak bakal kalah sama deadline!"
+      ],
+      "nextNodeId": "ferry_story_1_2"
+    },
+    "ferry_story_1_2": {
+      "id": "ferry_story_1_2",
+      "speaker": "Ferry",
+      "npcId": "ferry",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Nih, stretching dikit bareng yuk—biar badanmu ikutan segar hari ini!"
+      ],
+      "effects": {
+        "energyDelta": 12,
+        "setFlag": "story_ferry_1_done"
+      }
+    },
+    "ferry_story_2_1": {
+      "id": "ferry_story_2_1",
+      "speaker": "Ferry",
+      "npcId": "ferry",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Yo! Kebetulan banget ketemu—aku habis beli dua porsi **Nasi Ayam Serundeng** biar proteinnya mantap habis olahraga.",
+        "Satu buat kamu nih! Anak kos tuh kalau cuma makan mie terus, energinya cepat habis pas lagi butuh fokus."
+      ],
+      "choices": [
+        {
+          "label": "Wah mantap banget, Fer! Pas banget lagi butuh asupan protein nih!",
+          "nextNodeId": "ferry_story_2_a",
+          "effects": {
+            "affinityDelta": 5,
+            "bypassAffinityCap": true,
+            "moodDelta": 8
+          }
+        },
+        {
+          "label": "Makasih banyak, Fer! Kamu perhatian banget sama kesehatan temen.",
+          "nextNodeId": "ferry_story_2_b",
+          "effects": {
+            "affinityDelta": 5,
+            "bypassAffinityCap": true,
+            "moodDelta": 8
+          }
+        }
+      ]
+    },
+    "ferry_story_2_a": {
+      "id": "ferry_story_2_a",
+      "speaker": "Ferry",
+      "npcId": "ferry",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Nah gitu dong! Makan yang bener biar makin kuat waktu kita jogging pagi bareng lagi!"
+      ],
+      "nextNodeId": "ferry_story_2_2"
+    },
+    "ferry_story_2_b": {
+      "id": "ferry_story_2_b",
+      "speaker": "Ferry",
+      "npcId": "ferry",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Iyalah, kalau temen seperjuangan sampai tumbang masuk klinik kan aku juga yang panik!"
+      ],
+      "nextNodeId": "ferry_story_2_2"
+    },
+    "ferry_story_2_2": {
+      "id": "ferry_story_2_2",
+      "speaker": "Ferry",
+      "npcId": "ferry",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Simpan di tas ya, makan sebelum telat. Jangan lupa minum air putih yang cukup!"
+      ],
+      "effects": {
+        "addItem": "nasi_ayam_serundeng",
+        "energyDelta": 8,
+        "setFlag": "story_ferry_2_done"
+      }
+    },
+    "ferry_story_3_1": {
+      "id": "ferry_story_3_1",
+      "speaker": "Ferry",
+      "npcId": "ferry",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Jujur ya... dulu setiap kali aku lari, tujuanku cuma satu: jadi yang **paling cepat** sampai garis finish.",
+        "Tapi sejak sering lari dan ngobrol bareng kamu, aku sadar ternyata **lari pelan berdampingan sama orang yang tepat** jauh lebih bikin bahagia daripada menang sendirian."
+      ],
+      "choices": [
+        {
+          "label": "Aku juga suka banget setiap kali kita jalan bareng, Fer.",
+          "nextNodeId": "ferry_story_3_a",
+          "effects": {
+            "affinityDelta": 6,
+            "bypassAffinityCap": true,
+            "moodDelta": 10
+          }
+        },
+        {
+          "label": "Kalau gitu jangan tinggalin aku di belakang terus ya pas sprint!",
+          "nextNodeId": "ferry_story_3_b",
+          "effects": {
+            "affinityDelta": 6,
+            "bypassAffinityCap": true,
+            "moodDelta": 10
+          }
+        }
+      ]
+    },
+    "ferry_story_3_a": {
+      "id": "ferry_story_3_a",
+      "speaker": "Ferry",
+      "npcId": "ferry",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Waduh, kok aku malah salah tingkah gini ya? Padahal biasanya paling percaya diri!"
+      ],
+      "nextNodeId": "ferry_story_3_2"
+    },
+    "ferry_story_3_b": {
+      "id": "ferry_story_3_b",
+      "speaker": "Ferry",
+      "npcId": "ferry",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Hahaha siap! Mulai sekarang aku bakal selalu nyamain langkahku sama langkahmu!"
+      ],
+      "nextNodeId": "ferry_story_3_2"
+    },
+    "ferry_story_3_2": {
+      "id": "ferry_story_3_2",
+      "speaker": "Ferry",
+      "npcId": "ferry",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Makasih udah jadi partner terbaikku di Nawasena. Semangat terus ya!"
+      ],
+      "effects": {
+        "energyDelta": 15,
+        "setFlag": "story_ferry_3_done"
+      }
+    },
+    "ferry_confess_1": {
+      "id": "ferry_confess_1",
+      "speaker": "Ferry",
+      "npcId": "ferry",
+      "mood": "neutral",
+      "pauseClock": true,
+      "lines": [
+        "W-woi, bentar... kamu serius barusan ngajak aku **pacaran**?!",
+        "Gila, detak jantungku sekarang lebih kenceng daripada habis sprint 5 kilometer tanpa berhenti!"
+      ],
+      "nextNodeId": "ferry_confess_2"
+    },
+    "ferry_confess_2": {
+      "id": "ferry_confess_2",
+      "speaker": "Ferry",
+      "npcId": "ferry",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Jawabanku? **Jelas MAU BANGET!** Aku udah lama pengen bilang tapi takut kecepetan.",
+        "Mulai hari ini aku resmi jadi pacarmu—siap jagain kamu, nemenin lari pagi, dan selalu di sisimu!"
+      ],
+      "effects": {
+        "moodDelta": 15
+      }
+    },
+    "gustavo_story_1_1": {
+      "id": "gustavo_story_1_1",
+      "speaker": "Gustavo",
+      "npcId": "gustavo",
+      "mood": "tired",
+      "pauseClock": true,
+      "lines": [
+        "Halo. Duduk sebentar yuk—kadang aku juga butuh jeda dari grafik pasar.",
+        "Orang-orang selalu melihatku sebagai anak yang tenang dan mapan. Padahal di tahun pertama kuliah, **bisnis pertamaku bangkrut total** sampai aku nggak berani pulang ke rumah."
+      ],
+      "choices": [
+        {
+          "label": "Justru karena pernah jatuh dan bangkit lagi, kamu jadi sekuat sekarang, Gus.",
+          "nextNodeId": "gustavo_story_1_a",
+          "effects": {
+            "affinityDelta": 5,
+            "bypassAffinityCap": true,
+            "moodDelta": 8
+          }
+        },
+        {
+          "label": "Wah, nggak nyangka! Berarti semua orang sukses pasti lewat fase jatuh ya.",
+          "nextNodeId": "gustavo_story_1_b",
+          "effects": {
+            "affinityDelta": 4,
+            "bypassAffinityCap": true,
+            "moodDelta": 8
+          }
+        }
+      ]
+    },
+    "gustavo_story_1_a": {
+      "id": "gustavo_story_1_a",
+      "speaker": "Gustavo",
+      "npcId": "gustavo",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Menarik... jarang ada yang melihat sisi itu tanpa menghakimi. Kamu punya sudut pandang yang dewasa."
+      ],
+      "nextNodeId": "gustavo_story_1_2"
+    },
+    "gustavo_story_1_b": {
+      "id": "gustavo_story_1_b",
+      "speaker": "Gustavo",
+      "npcId": "gustavo",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Betul sekali. Bedanya cuma satu: mau belajar dari kerugian itu atau menyerah di tempat."
+      ],
+      "nextNodeId": "gustavo_story_1_2"
+    },
+    "gustavo_story_1_2": {
+      "id": "gustavo_story_1_2",
+      "speaker": "Gustavo",
+      "npcId": "gustavo",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Senang rasanya bisa bicara jujur tanpa harus jaga citra. Terima kasih sudah mendengarkan."
+      ],
+      "effects": {
+        "moodDelta": 5,
+        "setFlag": "story_gustavo_1_done"
+      }
+    },
+    "gustavo_story_2_1": {
+      "id": "gustavo_story_2_1",
+      "speaker": "Gustavo",
+      "npcId": "gustavo",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Tadi aku baru saja menyelesaikan analisis kecil untuk klien dan ingat obrolan kita kemarin.",
+        "Sebagai apresiasi karena ide sudut pandang anak kos darimu sangat membantu, ini ada **Croissant & Latte** serta sedikit **fee konsultasi Rp15.000** untukmu."
+      ],
+      "choices": [
+        {
+          "label": "Wah, serius nih Gus? Makasih banyak—lumayan banget buat tambahan!",
+          "nextNodeId": "gustavo_story_2_a",
+          "effects": {
+            "affinityDelta": 5,
+            "bypassAffinityCap": true,
+            "moodDelta": 8
+          }
+        },
+        {
+          "label": "Keren, berarti obrolan santai kita kemarin beneran kepakai ya!",
+          "nextNodeId": "gustavo_story_2_b",
+          "effects": {
+            "affinityDelta": 5,
+            "bypassAffinityCap": true,
+            "moodDelta": 8
+          }
+        }
+      ]
+    },
+    "gustavo_story_2_a": {
+      "id": "gustavo_story_2_a",
+      "speaker": "Gustavo",
+      "npcId": "gustavo",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Hahaha, profesionalisme harus dihargai! Apalagi untuk calon partner bisnis masa depanku."
+      ],
+      "nextNodeId": "gustavo_story_2_2"
+    },
+    "gustavo_story_2_b": {
+      "id": "gustavo_story_2_b",
+      "speaker": "Gustavo",
+      "npcId": "gustavo",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Sangat kepakai! Kamu punya insting lapangan yang tajam—jangan pernah remehkan dirimu sendiri."
+      ],
+      "nextNodeId": "gustavo_story_2_2"
+    },
+    "gustavo_story_2_2": {
+      "id": "gustavo_story_2_2",
+      "speaker": "Gustavo",
+      "npcId": "gustavo",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Nikmati kopinya. Kalau suatu hari kamu mau membangun usaha sendiri, aku siap berdiri di barisan depan mendukungmu."
+      ],
+      "effects": {
+        "moneyDelta": 15000,
+        "addItem": "croissant_latte",
+        "setFlag": "story_gustavo_2_done"
+      }
+    },
+    "gustavo_story_3_1": {
+      "id": "gustavo_story_3_1",
+      "speaker": "Gustavo",
+      "npcId": "gustavo",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Sebagai orang yang hidup dari angka, biasanya aku bisa menghitung untung-rugi setiap keputusan dalam hitungan detik.",
+        "Tapi setiap kali aku menghabiskan waktu denganmu... semua hitung-hitungan itu berhenti. Kamu adalah **investasi waktu terbaik** yang pernah kutemukan di Nawasena."
+      ],
+      "choices": [
+        {
+          "label": "Kata-katamu selalu berkelas, Gus... dan jujur bikin aku tersentuh.",
+          "nextNodeId": "gustavo_story_3_a",
+          "effects": {
+            "affinityDelta": 6,
+            "bypassAffinityCap": true,
+            "moodDelta": 12
+          }
+        },
+        {
+          "label": "Aku juga senang banget bisa mengenal sisi hangatmu yang jarang dilihat orang.",
+          "nextNodeId": "gustavo_story_3_b",
+          "effects": {
+            "affinityDelta": 6,
+            "bypassAffinityCap": true,
+            "moodDelta": 12
+          }
+        }
+      ]
+    },
+    "gustavo_story_3_a": {
+      "id": "gustavo_story_3_a",
+      "speaker": "Gustavo",
+      "npcId": "gustavo",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Hehe, itu bukan gombalan—itu fakta paling jujur yang pernah kusampaikan."
+      ],
+      "nextNodeId": "gustavo_story_3_2"
+    },
+    "gustavo_story_3_b": {
+      "id": "gustavo_story_3_b",
+      "speaker": "Gustavo",
+      "npcId": "gustavo",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Dan sisi hangat itu memang hanya keluar ketika aku sedang bersamamu."
+      ],
+      "nextNodeId": "gustavo_story_3_2"
+    },
+    "gustavo_story_3_2": {
+      "id": "gustavo_story_3_2",
+      "speaker": "Gustavo",
+      "npcId": "gustavo",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Apa pun yang terjadi ke depan, aku ingin terus berjalan berdampingan denganmu."
+      ],
+      "effects": {
+        "moodDelta": 6,
+        "setFlag": "story_gustavo_3_done"
+      }
+    },
+    "gustavo_confess_1": {
+      "id": "gustavo_confess_1",
+      "speaker": "Gustavo",
+      "npcId": "gustavo",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Oh? Kamu mendahuluiku menyatakan perasaan ya? Padahal aku sudah menyiapkan bunga paling bagus minggu ini.",
+        "Kamu benar-benar selalu berhasil membuatku terkejut dengan cara terbaik."
+      ],
+      "nextNodeId": "gustavo_confess_2"
+    },
+    "gustavo_confess_2": {
+      "id": "gustavo_confess_2",
+      "speaker": "Gustavo",
+      "npcId": "gustavo",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "**Tentu saja aku mau.** Jika ada yang bertanya apa keputusan terbaikku selama di Nawasena, jawabannya jelas memilihmu.",
+        "Mulai hari ini, izinkan aku menjagamu sebagai pasanganmu ya."
+      ],
+      "effects": {
+        "moodDelta": 15
+      }
+    },
+    "jessyln_story_1_1": {
+      "id": "jessyln_story_1_1",
+      "speaker": "Jessyln",
+      "npcId": "jessyln",
+      "mood": "neutral",
+      "pauseClock": true,
+      "lines": [
+        "Hai! Lagi santai? Misty juga kelihatan senang tuh lihat kamu datang.",
+        "Banyak yang ngira aku orangnya sombong atau terlalu perfeksionis soal penampilan. Padahal aku cuma terbiasa kerja keras membangun **portofolio desain & gaya** dari nol sejak merantau."
+      ],
+      "choices": [
+        {
+          "label": "Menurutku kamu bukan sombong, tapi punya selera dan dedikasi tinggi!",
+          "nextNodeId": "jessyln_story_1_a",
+          "effects": {
+            "affinityDelta": 5,
+            "bypassAffinityCap": true,
+            "moodDelta": 8
+          }
+        },
+        {
+          "label": "Wajar kok, apalagi Misty aja kelihatan elegan banget ikut pemiliknya!",
+          "nextNodeId": "jessyln_story_1_b",
+          "effects": {
+            "affinityDelta": 4,
+            "bypassAffinityCap": true,
+            "moodDelta": 8
+          }
+        }
+      ]
+    },
+    "jessyln_story_1_a": {
+      "id": "jessyln_story_1_a",
+      "speaker": "Jessyln",
+      "npcId": "jessyln",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Aw, makasih! Senang banget akhirnya ada yang ngerti usaha di balik semua detail kecil yang kukerjakan."
+      ],
+      "nextNodeId": "jessyln_story_1_2"
+    },
+    "jessyln_story_1_b": {
+      "id": "jessyln_story_1_b",
+      "speaker": "Jessyln",
+      "npcId": "jessyln",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Hahaha, dengar tuh Misty? Kamu dipuji elegan! Emang cuma kamu yang paling paham vibe kami berdua."
+      ],
+      "nextNodeId": "jessyln_story_1_2"
+    },
+    "jessyln_story_1_2": {
+      "id": "jessyln_story_1_2",
+      "speaker": "Jessyln",
+      "npcId": "jessyln",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Kapan-kapan kalau kamu mau pilih outfit baru atau nata kamar kos, bilang aja ya—aku senang bantu!"
+      ],
+      "effects": {
+        "moodDelta": 5,
+        "setFlag": "story_jessyln_1_done"
+      }
+    },
+    "jessyln_story_2_1": {
+      "id": "jessyln_story_2_1",
+      "speaker": "Jessyln",
+      "npcId": "jessyln",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Eh, aku perhatikan gaya dan auramu makin lama makin keren dan rapi ya! Kelihatan banget kamu mulai menikmati hidup di Nawasena.",
+        "Nih, aku bawain **Paket Croissant & Latte** dari kafe favoritku. Cocok banget buat nemenin sore estetikmu!"
+      ],
+      "choices": [
+        {
+          "label": "Wah, makasih banyak Jessyln! Dipuji sama ahlinya rasanya bangga banget!",
+          "nextNodeId": "jessyln_story_2_a",
+          "effects": {
+            "affinityDelta": 5,
+            "bypassAffinityCap": true,
+            "moodDelta": 9
+          }
+        },
+        {
+          "label": "Ini semua berkat banyak belajar gaya dari kamu juga lho!",
+          "nextNodeId": "jessyln_story_2_b",
+          "effects": {
+            "affinityDelta": 5,
+            "bypassAffinityCap": true,
+            "moodDelta": 9
+          }
+        }
+      ]
+    },
+    "jessyln_story_2_a": {
+      "id": "jessyln_story_2_a",
+      "speaker": "Jessyln",
+      "npcId": "jessyln",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Hehe, kamu emang pantas dipuji kok! Selera estetika itu tumbuh kalau hatinya juga senang."
+      ],
+      "nextNodeId": "jessyln_story_2_2"
+    },
+    "jessyln_story_2_b": {
+      "id": "jessyln_story_2_b",
+      "speaker": "Jessyln",
+      "npcId": "jessyln",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Duh, bisa aja bikin aku senyum-senyum sendiri! Pokoknya diskon gaya & dekor dariku selalu siap buatmu."
+      ],
+      "nextNodeId": "jessyln_story_2_2"
+    },
+    "jessyln_story_2_2": {
+      "id": "jessyln_story_2_2",
+      "speaker": "Jessyln",
+      "npcId": "jessyln",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Nikmati croissant-nya ya! Jangan lupa kasih kabar kalau kamar kosmu udah makin cantik."
+      ],
+      "effects": {
+        "addItem": "croissant_latte",
+        "setFlag": "story_jessyln_2_done"
+      }
+    },
+    "jessyln_story_3_1": {
+      "id": "jessyln_story_3_1",
+      "speaker": "Jessyln",
+      "npcId": "jessyln",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Kamu tahu nggak, Misty itu kucing yang super pilih-pilih sama orang baru. Tapi sejak pertama kenal kamu, dia langsung nyaman.",
+        "Ternyata... aku juga sama persis kayak Misty. Di depanmu, aku nggak perlu repot-repot jaga imej—aku bisa jadi **diriku sendiri seutuhnya**."
+      ],
+      "choices": [
+        {
+          "label": "Aku paling suka lihat Jessyln yang apa adanya dan tulus kayak sekarang.",
+          "nextNodeId": "jessyln_story_3_a",
+          "effects": {
+            "affinityDelta": 6,
+            "bypassAffinityCap": true,
+            "moodDelta": 12
+          }
+        },
+        {
+          "label": "Berarti aku udah lolos seleksi Misty dan pemiliknya sekaligus dong?",
+          "nextNodeId": "jessyln_story_3_b",
+          "effects": {
+            "affinityDelta": 6,
+            "bypassAffinityCap": true,
+            "moodDelta": 12
+          }
+        }
+      ]
+    },
+    "jessyln_story_3_a": {
+      "id": "jessyln_story_3_a",
+      "speaker": "Jessyln",
+      "npcId": "jessyln",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Aduh... kamu beneran tahu ya cara bikin aku salting sampai lupa mau ngomong apa!"
+      ],
+      "nextNodeId": "jessyln_story_3_2"
+    },
+    "jessyln_story_3_b": {
+      "id": "jessyln_story_3_b",
+      "speaker": "Jessyln",
+      "npcId": "jessyln",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Hahaha, 100% lolos dengan nilai sempurna! Nggak ada kandidat lain yang bisa menyaingi."
+      ],
+      "nextNodeId": "jessyln_story_3_2"
+    },
+    "jessyln_story_3_2": {
+      "id": "jessyln_story_3_2",
+      "speaker": "Jessyln",
+      "npcId": "jessyln",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Terima kasih sudah membuatku merasa sehangat ini di Nawasena."
+      ],
+      "effects": {
+        "moodDelta": 6,
+        "setFlag": "story_jessyln_3_done"
+      }
+    },
+    "jessyln_confess_1": {
+      "id": "jessyln_confess_1",
+      "speaker": "Jessyln",
+      "npcId": "jessyln",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Eh... tunggu sebentar! Kamu beneran ngajak aku **pacaran**?",
+        "Astaga, aku yang biasanya paling tenang dan penuh gaya mendadak nggak tahu harus taruh tangan di mana nih..."
+      ],
+      "nextNodeId": "jessyln_confess_2"
+    },
+    "jessyln_confess_2": {
+      "id": "jessyln_confess_2",
+      "speaker": "Jessyln",
+      "npcId": "jessyln",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "**Iya, aku mau banget!** Dan lihat—Misty juga langsung mengangguk setuju tuh.",
+        "Mulai hari ini kita resmi jadi pasangan paling serasi di Nawasena ya!"
+      ],
+      "effects": {
+        "moodDelta": 15
+      }
+    },
+    "arfi_story_1_1": {
+      "id": "arfi_story_1_1",
+      "speaker": "Arfi",
+      "npcId": "arfi",
+      "mood": "neutral",
+      "pauseClock": true,
+      "lines": [
+        "Akhirnya kita ngobrol agak panjang juga. Maaf ya kalau di awal-awal aku terkesan **misterius** dan cuma kelihatan pas malam hari.",
+        "Pagi sampai sore aku berkutat dengan kode dan deadline di kantor, lalu malam ambil kelas karyawan. Jadi jam malam sambil ngopi tanpa gula adalah satu-satunya waktu aku bisa benar-benar jadi diriku sendiri."
+      ],
+      "choices": [
+        {
+          "label": "Gila, salut banget Mas Arfi bisa bagi waktu kerja sama kuliah sekuat itu!",
+          "nextNodeId": "arfi_story_1_a",
+          "effects": {
+            "affinityDelta": 5,
+            "bypassAffinityCap": true,
+            "moodDelta": 8
+          }
+        },
+        {
+          "label": "Pantesan pas awal susah banget dicari siang hari, ternyata pejuang malam!",
+          "nextNodeId": "arfi_story_1_b",
+          "effects": {
+            "affinityDelta": 4,
+            "bypassAffinityCap": true,
+            "moodDelta": 8
+          }
+        }
+      ]
+    },
+    "arfi_story_1_a": {
+      "id": "arfi_story_1_a",
+      "speaker": "Arfi",
+      "npcId": "arfi",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Haha, makasih. Nggak sekeren itu kok—cuma kebiasaan bertahan hidup biar nggak berhenti belajar."
+      ],
+      "nextNodeId": "arfi_story_1_2"
+    },
+    "arfi_story_1_b": {
+      "id": "arfi_story_1_b",
+      "speaker": "Arfi",
+      "npcId": "arfi",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Hahaha, maaf bikin penasaran. Sekarang kan kamu udah tahu jadwalku—kalau ketemu siang pun tinggal sapa aja."
+      ],
+      "nextNodeId": "arfi_story_1_2"
+    },
+    "arfi_story_1_2": {
+      "id": "arfi_story_1_2",
+      "speaker": "Arfi",
+      "npcId": "arfi",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Entah kenapa, ngobrol sama kamu bikin rasa capek habis lembur jadi jauh lebih ringan."
+      ],
+      "effects": {
+        "moodDelta": 5,
+        "setFlag": "story_arfi_1_done"
+      }
+    },
+    "arfi_story_2_1": {
+      "id": "arfi_story_2_1",
+      "speaker": "Arfi",
+      "npcId": "arfi",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Nih, aku pesanin **Mi Dokdok Telur Spesial** buat kamu. Jangan begadang terus dengan perut kosong—aku udah terlalu sering ngalamin akibatnya.",
+        "Oh ya, kemarin aku sempat lihat proyek dan progres belajarmu. Ini beberapa catatan **best practice dunia kerja nyata** biar kamu selangkah lebih siap dari yang lain."
+      ],
+      "choices": [
+        {
+          "label": "Wah, ilmu mahal banget ini! Makasih banyak mentor sekaligus traktirannya!",
+          "nextNodeId": "arfi_story_2_a",
+          "effects": {
+            "affinityDelta": 5,
+            "bypassAffinityCap": true,
+            "moodDelta": 8
+          }
+        },
+        {
+          "label": "Mas Arfi kelihatan cuek, tapi aslinya perhatian banget ya!",
+          "nextNodeId": "arfi_story_2_b",
+          "effects": {
+            "affinityDelta": 5,
+            "bypassAffinityCap": true,
+            "moodDelta": 8
+          }
+        }
+      ]
+    },
+    "arfi_story_2_a": {
+      "id": "arfi_story_2_a",
+      "speaker": "Arfi",
+      "npcId": "arfi",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Santai aja. Aku senang lihat orang yang punya semangat belajar tinggi—ingetin aku sama diriku beberapa tahun lalu."
+      ],
+      "nextNodeId": "arfi_story_2_2"
+    },
+    "arfi_story_2_b": {
+      "id": "arfi_story_2_b",
+      "speaker": "Arfi",
+      "npcId": "arfi",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Heh... jangan bilang siapa-siapa, nanti wibawa senior misteriusku luntur!"
+      ],
+      "nextNodeId": "arfi_story_2_2"
+    },
+    "arfi_story_2_2": {
+      "id": "arfi_story_2_2",
+      "speaker": "Arfi",
+      "npcId": "arfi",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Pelajari pelan-pelan ya. Nanti kalau kamu sudah lulus, kita bisa garap proyek besar bareng!"
+      ],
+      "effects": {
+        "ipkDelta": 0.08,
+        "addItem": "mi_dokdok",
+        "setFlag": "story_arfi_2_done"
+      }
+    },
+    "arfi_story_3_1": {
+      "id": "arfi_story_3_1",
+      "speaker": "Arfi",
+      "npcId": "arfi",
+      "mood": "tired",
+      "pauseClock": true,
+      "lines": [
+        "Bertahun-tahun hidupku cuma berputar di tiga titik: layar kantor, bangku kelas malam, lalu pulang tidur dalam sepi.",
+        "Sampai kamu muncul dan rutin menyapa di tengah malam yang sunyi. Kamu kayak **lampu hangat** yang pelan-pelan bikin hidupku nggak lagi cuma soal kerja dan bertahan hidup."
+      ],
+      "choices": [
+        {
+          "label": "Aku juga selalu tenang setiap kali ngobrol sama kamu, Arfi.",
+          "nextNodeId": "arfi_story_3_a",
+          "effects": {
+            "affinityDelta": 6,
+            "bypassAffinityCap": true,
+            "moodDelta": 12
+          }
+        },
+        {
+          "label": "Sekarang kamu nggak perlu jalan sendirian lagi di malam hari.",
+          "nextNodeId": "arfi_story_3_b",
+          "effects": {
+            "affinityDelta": 6,
+            "bypassAffinityCap": true,
+            "moodDelta": 12
+          }
+        }
+      ]
+    },
+    "arfi_story_3_a": {
+      "id": "arfi_story_3_a",
+      "speaker": "Arfi",
+      "npcId": "arfi",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "...Terima kasih. Kalimat sesederhana itu artinya besar banget buat orang kaku kayak aku."
+      ],
+      "nextNodeId": "arfi_story_3_2"
+    },
+    "arfi_story_3_b": {
+      "id": "arfi_story_3_b",
+      "speaker": "Arfi",
+      "npcId": "arfi",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Hehe, iya. Rasanya aneh—ternyata ditemani seseorang bikin malam di Nawasena jauh lebih indah."
+      ],
+      "nextNodeId": "arfi_story_3_2"
+    },
+    "arfi_story_3_2": {
+      "id": "arfi_story_3_2",
+      "speaker": "Arfi",
+      "npcId": "arfi",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Jaga kesehatanmu terus ya. Aku ingin selalu ada di sampingmu, baik di jam kerja maupun di jam sunyi."
+      ],
+      "effects": {
+        "moodDelta": 6,
+        "setFlag": "story_arfi_3_done"
+      }
+    },
+    "arfi_confess_1": {
+      "id": "arfi_confess_1",
+      "speaker": "Arfi",
+      "npcId": "arfi",
+      "mood": "neutral",
+      "pauseClock": true,
+      "lines": [
+        "...Kamu serius? Kamu yakin mau memilih orang yang hidupnya sibuk dan kadang agak kaku kayak aku?",
+        "Aku nggak jago merangkai kalimat romantis seperti orang lain. Tapi satu hal yang pasti: sejak malam pertama kita akrab, pikiranku selalu kembali ke kamu."
+      ],
+      "nextNodeId": "arfi_confess_2"
+    },
+    "arfi_confess_2": {
+      "id": "arfi_confess_2",
+      "speaker": "Arfi",
+      "npcId": "arfi",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "**Iya, aku mau.** Mulai hari ini, aku bukan lagi siluet misterius yang jauh—aku milikmu, dan aku bakal menjagamu sungguh-sungguh.",
+        "Terima kasih sudah menemukanku di malam itu."
+      ],
+      "effects": {
+        "moodDelta": 15
+      }
+    },
+    "karin_story_1_1": {
+      "id": "karin_story_1_1",
+      "speaker": "dr. Karin",
+      "npcId": "karin",
+      "mood": "neutral",
+      "pauseClock": true,
+      "lines": [
+        "Eh, kamu mampir bukan karena sakit kan? Syukurlah kalau cuma mau menyapa!",
+        "Banyak yang nanya kenapa aku milih jaga di **Klinik 24 Jam Nawasena** dekat kos mahasiswa. Dulu waktu koas, aku pernah pingsan sendiri di kamar kos dan nggak ada yang tahu... makanya aku ingin selalu siap jaga anak-anak kos di sini."
+      ],
+      "choices": [
+        {
+          "label": "Mulia banget, Dok! Anak-anak kos Nawasena beruntung banget ada dr. Karin.",
+          "nextNodeId": "karin_story_1_a",
+          "effects": {
+            "affinityDelta": 5,
+            "bypassAffinityCap": true,
+            "moodDelta": 8
+          }
+        },
+        {
+          "label": "Tapi dr. Karin sendiri jangan sampai lupa jaga kesehatan ya!",
+          "nextNodeId": "karin_story_1_b",
+          "effects": {
+            "affinityDelta": 5,
+            "bypassAffinityCap": true,
+            "moodDelta": 8
+          }
+        }
+      ]
+    },
+    "karin_story_1_a": {
+      "id": "karin_story_1_a",
+      "speaker": "dr. Karin",
+      "npcId": "karin",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Hehe, makasih ya! Panggil Karin aja kalau lagi di luar jam periksa—biar nggak terlalu kaku."
+      ],
+      "nextNodeId": "karin_story_1_2"
+    },
+    "karin_story_1_b": {
+      "id": "karin_story_1_b",
+      "speaker": "dr. Karin",
+      "npcId": "karin",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Wah, baru kali ini ada pasien yang balik ngingetin dokternya! Makasih udah perhatian ya."
+      ],
+      "nextNodeId": "karin_story_1_2"
+    },
+    "karin_story_1_2": {
+      "id": "karin_story_1_2",
+      "speaker": "dr. Karin",
+      "npcId": "karin",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Nih, minum vitamin sedikit biar badanmu tetap fit seharian!"
+      ],
+      "effects": {
+        "energyDelta": 10,
+        "setFlag": "story_karin_1_done"
+      }
+    },
+    "karin_story_2_1": {
+      "id": "karin_story_2_1",
+      "speaker": "dr. Karin",
+      "npcId": "karin",
+      "mood": "tired",
+      "pauseClock": true,
+      "lines": [
+        "Hhh... maaf ya aku agak nguap. Dari semalam pasien flu lumayan ramai jadi baru sempat pegang termos teh hangat sekarang.",
+        "Lucu ya—aku selalu ceramahin semua orang buat makan teratur dan tidur cukup, tapi aku sendiri kadang lupa istirahat."
+      ],
+      "choices": [
+        {
+          "label": "Sekarang giliran kamu yang duduk santai, Karin. Biar aku temenin istirahat bentar.",
+          "nextNodeId": "karin_story_2_a",
+          "effects": {
+            "affinityDelta": 6,
+            "bypassAffinityCap": true,
+            "moodDelta": 10
+          }
+        },
+        {
+          "label": "Dokter juga manusia lho! Jangan tunggu drop baru istirahat ya.",
+          "nextNodeId": "karin_story_2_b",
+          "effects": {
+            "affinityDelta": 5,
+            "bypassAffinityCap": true,
+            "moodDelta": 10
+          }
+        }
+      ]
+    },
+    "karin_story_2_a": {
+      "id": "karin_story_2_a",
+      "speaker": "dr. Karin",
+      "npcId": "karin",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Aduh... jujur, dengar kamu ngomong gitu langsung bikin bahuku yang tegang jadi rileks banget."
+      ],
+      "nextNodeId": "karin_story_2_2"
+    },
+    "karin_story_2_b": {
+      "id": "karin_story_2_b",
+      "speaker": "dr. Karin",
+      "npcId": "karin",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Iya deh, aku nurut sama \"dokter pribadi\"-ku hari ini! Hahaha, makasih ya udah selalu peka."
+      ],
+      "nextNodeId": "karin_story_2_2"
+    },
+    "karin_story_2_2": {
+      "id": "karin_story_2_2",
+      "speaker": "dr. Karin",
+      "npcId": "karin",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Oh ya, tadi katering klinik kelebihan satu **Nasi Ayam Serundeng** yang masih hangat. Bawa pulang ya, jangan sampai telat makan!"
+      ],
+      "effects": {
+        "addItem": "nasi_ayam_serundeng",
+        "setFlag": "story_karin_2_done"
+      }
+    },
+    "karin_story_3_1": {
+      "id": "karin_story_3_1",
+      "speaker": "dr. Karin",
+      "npcId": "karin",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Kamu tahu nggak? Di buku medis mana pun nggak pernah ditulis ada obat lelah yang kerjanya secepat senyummu.",
+        "Setiap kali kamu mampir ke klinik dalam keadaan sehat cuma buat bilang halo, capek shift panjangku rasanya langsung hilang seketika."
+      ],
+      "choices": [
+        {
+          "label": "Kalau gitu aku bakal rajin mampir bikin kamu senyum terus, Karin.",
+          "nextNodeId": "karin_story_3_a",
+          "effects": {
+            "affinityDelta": 6,
+            "bypassAffinityCap": true,
+            "moodDelta": 12
+          }
+        },
+        {
+          "label": "Aku juga selalu merasa aman dan tenang tiap ada di dekatmu.",
+          "nextNodeId": "karin_story_3_b",
+          "effects": {
+            "affinityDelta": 6,
+            "bypassAffinityCap": true,
+            "moodDelta": 12
+          }
+        }
+      ]
+    },
+    "karin_story_3_a": {
+      "id": "karin_story_3_a",
+      "speaker": "dr. Karin",
+      "npcId": "karin",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Janji ya! Awas aja kalau mampirnya malah karena pingsan lagi—bakal kuomelin panjang lebar!"
+      ],
+      "nextNodeId": "karin_story_3_2"
+    },
+    "karin_story_3_b": {
+      "id": "karin_story_3_b",
+      "speaker": "dr. Karin",
+      "npcId": "karin",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Hehe... hatiku langsung hangat banget dengernya. Makasih udah jadi penyemangat terbesarku."
+      ],
+      "nextNodeId": "karin_story_3_2"
+    },
+    "karin_story_3_2": {
+      "id": "karin_story_3_2",
+      "speaker": "dr. Karin",
+      "npcId": "karin",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Sehat terus ya. Ada kamu di Nawasena bikin hari-hariku jauh lebih berarti."
+      ],
+      "effects": {
+        "energyDelta": 15,
+        "setFlag": "story_karin_3_done"
+      }
+    },
+    "karin_confess_1": {
+      "id": "karin_confess_1",
+      "speaker": "dr. Karin",
+      "npcId": "karin",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Eh?! Tunggu sebentar... sebagai dokter, aku bisa memastikan detak jantungku sekarang langsung naik drastis gara-gara kamu!",
+        "Aku nggak nyangka kamu bakal bilang secepat dan sejujur ini..."
+      ],
+      "nextNodeId": "karin_confess_2"
+    },
+    "karin_confess_2": {
+      "id": "karin_confess_2",
+      "speaker": "dr. Karin",
+      "npcId": "karin",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "**Iya, aku mau jadi pacarmu!** Tapi ada satu syarat medis yang nggak boleh dilanggar: kamu wajib jaga makan dan tidur biar bisa selalu sehat di sampingku!",
+        "Mulai hari ini, kamu pasien sekaligus orang paling spesial di hatiku."
+      ],
+      "effects": {
+        "moodDelta": 15
+      }
+    },
+    "dimas_story_1_1": {
+      "id": "dimas_story_1_1",
+      "speaker": "Mas Dimas",
+      "npcId": "dimas",
+      "mood": "neutral",
+      "pauseClock": true,
+      "lines": [
+        "Santai dulu yuk, kopi hitamku baru aja diseduh. Kamu kelihatan lumayan giat ya belakangan ini.",
+        "Dulu pas masih kuliah, aku juga anak kos yang hampir nyerah gara-gara **bug program nggak ketemu sampai subuh**. Dari situ aku sadar, yang bikin mahasiswa bertahan bukan cuma pintar—tapi punya mentor yang nggak bikin takut bertanya."
+      ],
+      "choices": [
+        {
+          "label": "Pantes kelas praktikum Mas Dimas selalu paling asyik dan bikin paham!",
+          "nextNodeId": "dimas_story_1_a",
+          "effects": {
+            "affinityDelta": 5,
+            "bypassAffinityCap": true,
+            "moodDelta": 7
+          }
+        },
+        {
+          "label": "Wah, jadi merasa tenang—ternyata Mas Dimas dulu juga pernah panik error!",
+          "nextNodeId": "dimas_story_1_b",
+          "effects": {
+            "affinityDelta": 4,
+            "bypassAffinityCap": true,
+            "moodDelta": 7
+          }
+        }
+      ]
+    },
+    "dimas_story_1_a": {
+      "id": "dimas_story_1_a",
+      "speaker": "Mas Dimas",
+      "npcId": "dimas",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Haha, syukurlah kalau kerasa gitu! Berarti kopi hitamku tiap pagi nggak sia-sia."
+      ],
+      "nextNodeId": "dimas_story_1_2"
+    },
+    "dimas_story_1_b": {
+      "id": "dimas_story_1_b",
+      "speaker": "Mas Dimas",
+      "npcId": "dimas",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Pernah banget! Bahkan pernah salah hapus folder tugas H-1. Semua programmer pasti pernah lewat fase itu!"
+      ],
+      "nextNodeId": "dimas_story_1_2"
+    },
+    "dimas_story_1_2": {
+      "id": "dimas_story_1_2",
+      "speaker": "Mas Dimas",
+      "npcId": "dimas",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Nih, beberapa tips debugging cepat buat peganganmu biar makin lancar kuliahnya."
+      ],
+      "effects": {
+        "ipkDelta": 0.05,
+        "setFlag": "story_dimas_1_done"
+      }
+    },
+    "dimas_story_2_1": {
+      "id": "dimas_story_2_1",
+      "speaker": "Mas Dimas",
+      "npcId": "dimas",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Enak juga ya ngobrol santai di luar ruang lab gini, nggak melulu lihat monitor sama kabel LAN.",
+        "Kebetulan tadi di kampus ada **Nasi Box Ayam Bakar** ekstra dari rapat lab—masih hangat, buat kamu aja ya biar nggak bingung cari makan!"
+      ],
+      "choices": [
+        {
+          "label": "Wah rezeki anak kos! Makasih banyak Mas Dimas!",
+          "nextNodeId": "dimas_story_2_a",
+          "effects": {
+            "affinityDelta": 5,
+            "bypassAffinityCap": true,
+            "moodDelta": 8
+          }
+        },
+        {
+          "label": "Ternyata Mas Dimas di luar lab jauh lebih seru dan hangat ya!",
+          "nextNodeId": "dimas_story_2_b",
+          "effects": {
+            "affinityDelta": 5,
+            "bypassAffinityCap": true,
+            "moodDelta": 8
+          }
+        }
+      ]
+    },
+    "dimas_story_2_a": {
+      "id": "dimas_story_2_a",
+      "speaker": "Mas Dimas",
+      "npcId": "dimas",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Hahaha, klasik anak kos banget ekspresimu! Makan yang lahap biar otak makin encer."
+      ],
+      "nextNodeId": "dimas_story_2_2"
+    },
+    "dimas_story_2_b": {
+      "id": "dimas_story_2_b",
+      "speaker": "Mas Dimas",
+      "npcId": "dimas",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Hehe, di lab kan harus agak kalem dikit. Kalau lagi berdua sama kamu gini ya santai aja."
+      ],
+      "nextNodeId": "dimas_story_2_2"
+    },
+    "dimas_story_2_2": {
+      "id": "dimas_story_2_2",
+      "speaker": "Mas Dimas",
+      "npcId": "dimas",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Oh ya, kalau nanti masuk tahap tugas besar atau skripsi, jangan sungkan diskusi sama aku ya!"
+      ],
+      "effects": {
+        "addItem": "nasi_box_kantor",
+        "ipkDelta": 0.07,
+        "setFlag": "story_dimas_2_done"
+      }
+    },
+    "dimas_story_3_1": {
+      "id": "dimas_story_3_1",
+      "speaker": "Mas Dimas",
+      "npcId": "dimas",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Jujur ya... aku biasa jadi tempat mahasiswa bertanya soal error kode dan logika.",
+        "Tapi belakangan ini aku sadar, aku punya satu \"bug\" di kepalaku sendiri yang nggak pengen kuperbaiki: **aku selalu senang setiap kali tahu kamu datang menemuiku**."
+      ],
+      "choices": [
+        {
+          "label": "Hahaha, gombalan anak IT paling manis yang pernah kudengar, Mas!",
+          "nextNodeId": "dimas_story_3_a",
+          "effects": {
+            "affinityDelta": 6,
+            "bypassAffinityCap": true,
+            "moodDelta": 12
+          }
+        },
+        {
+          "label": "Aku juga selalu nyaman tiap ngobrol dan diskusi bareng Mas Dimas.",
+          "nextNodeId": "dimas_story_3_b",
+          "effects": {
+            "affinityDelta": 6,
+            "bypassAffinityCap": true,
+            "moodDelta": 12
+          }
+        }
+      ]
+    },
+    "dimas_story_3_a": {
+      "id": "dimas_story_3_a",
+      "speaker": "Mas Dimas",
+      "npcId": "dimas",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Aduh, ketahuan banget ya gaya anak lab-nya? Tapi aku beneran tulus ngomongnya lho."
+      ],
+      "nextNodeId": "dimas_story_3_2"
+    },
+    "dimas_story_3_b": {
+      "id": "dimas_story_3_b",
+      "speaker": "Mas Dimas",
+      "npcId": "dimas",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Syukurlah... rasanya lega banget tahu aku nggak sendirian merasakan ini."
+      ],
+      "nextNodeId": "dimas_story_3_2"
+    },
+    "dimas_story_3_2": {
+      "id": "dimas_story_3_2",
+      "speaker": "Mas Dimas",
+      "npcId": "dimas",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Jangan berubah ya. Kamu bikin hari-hariku di Nawasena jauh lebih hidup."
+      ],
+      "effects": {
+        "moodDelta": 6,
+        "setFlag": "story_dimas_3_done"
+      }
+    },
+    "dimas_confess_1": {
+      "id": "dimas_confess_1",
+      "speaker": "Mas Dimas",
+      "npcId": "dimas",
+      "mood": "neutral",
+      "pauseClock": true,
+      "lines": [
+        "Whoa... bentar, kasih aku tiga detik buat proses kalimatmu barusan.",
+        "Baru kali ini aku kalah telak tanpa bisa debugging perasaanku sendiri... kamu serius ngajak aku **pacaran**?"
+      ],
+      "nextNodeId": "dimas_confess_2"
+    },
+    "dimas_confess_2": {
+      "id": "dimas_confess_2",
+      "speaker": "Mas Dimas",
+      "npcId": "dimas",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "**Iya, aku mau banget!** Mulai hari ini nggak cuma jadi mentor praktikum atau teman ngopi di lab—tapi pasanganmu yang selalu siap menemani.",
+        "Ayo kita jajan sate atau ngopi santai bareng nanti ya!"
+      ],
+      "effects": {
+        "moodDelta": 15
+      }
+    },
+    "tania_story_1_1": {
+      "id": "tania_story_1_1",
+      "speaker": "Tania",
+      "npcId": "tania",
+      "mood": "tired",
+      "pauseClock": true,
+      "lines": [
+        "Fiuh! Baru aja beres revisi presentasi dari atasan. Untung ada es kopi susu di meja.",
+        "Kadang ritme kerja di kawasan perkantoran tuh cepat banget sampai bikin lupa bernapas. Kamu pernah ngerasa kewalahan juga nggak ngejar kuliah sambil kerja?"
+      ],
+      "choices": [
+        {
+          "label": "Pernah banget, Tan! Tapi lihat kamu tetap ceria bikin aku ikut semangat!",
+          "nextNodeId": "tania_story_1_a",
+          "effects": {
+            "affinityDelta": 5,
+            "bypassAffinityCap": true,
+            "moodDelta": 8
+          }
+        },
+        {
+          "label": "Sama, makanya penting banget punya jeda istirahat biar nggak burnout.",
+          "nextNodeId": "tania_story_1_b",
+          "effects": {
+            "affinityDelta": 4,
+            "bypassAffinityCap": true,
+            "moodDelta": 8
+          }
+        }
+      ]
+    },
+    "tania_story_1_a": {
+      "id": "tania_story_1_a",
+      "speaker": "Tania",
+      "npcId": "tania",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Hehe, makasih ya! Rahasianya cuma satu: cari partner kerja yang seru diajak ketawa kayak kamu!"
+      ],
+      "nextNodeId": "tania_story_1_2"
+    },
+    "tania_story_1_b": {
+      "id": "tania_story_1_b",
+      "speaker": "Tania",
+      "npcId": "tania",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Setuju 100%! Kerja keras itu penting, tapi kewarasan tetap nomor satu!"
+      ],
+      "nextNodeId": "tania_story_1_2"
+    },
+    "tania_story_1_2": {
+      "id": "tania_story_1_2",
+      "speaker": "Tania",
+      "npcId": "tania",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Habis ini kalau ketemu di kantor atau kafe, kita wajib tukeran rekomendasi kopi enak lagi ya!"
+      ],
+      "effects": {
+        "moodDelta": 5,
+        "setFlag": "story_tania_1_done"
+      }
+    },
+    "tania_story_2_1": {
+      "id": "tania_story_2_1",
+      "speaker": "Tania",
+      "npcId": "tania",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Ta-daa! Akhirnya aku berhasil dapetin **Croissant & Latte** paling hits di dekat kantor sebelum kehabisan—dan satu paket khusus buat kamu!",
+        "Jujur, aku punya mimpi suatu hari nanti bisa memimpin tim kreatif sendiri. Dan rasanya jauh lebih pede pas ada teman sefrekuensi kayak kamu."
+      ],
+      "choices": [
+        {
+          "label": "Aku yakin banget kamu pasti bisa wujudin mimpi itu, Tania!",
+          "nextNodeId": "tania_story_2_a",
+          "effects": {
+            "affinityDelta": 5,
+            "bypassAffinityCap": true,
+            "moodDelta": 10
+          }
+        },
+        {
+          "label": "Wah makasih croissant-nya! Nanti kalau kamu udah jadi bos, ajak aku gabung ya!",
+          "nextNodeId": "tania_story_2_b",
+          "effects": {
+            "affinityDelta": 5,
+            "bypassAffinityCap": true,
+            "moodDelta": 10
+          }
+        }
+      ]
+    },
+    "tania_story_2_a": {
+      "id": "tania_story_2_a",
+      "speaker": "Tania",
+      "npcId": "tania",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Aamiin!! Makasih udah selalu percaya sama aku—doamu langsung bikin mood-ku naik 100%!"
+      ],
+      "nextNodeId": "tania_story_2_2"
+    },
+    "tania_story_2_b": {
+      "id": "tania_story_2_b",
+      "speaker": "Tania",
+      "npcId": "tania",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Hahaha, pasti dong! Kursi partner terbaik udah otomatis aku booking atas namamu!"
+      ],
+      "nextNodeId": "tania_story_2_2"
+    },
+    "tania_story_2_2": {
+      "id": "tania_story_2_2",
+      "speaker": "Tania",
+      "npcId": "tania",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Nikmati paket kopi & croissant-nya ya! Semangat terus ngejar cita-citamu!"
+      ],
+      "effects": {
+        "addItem": "croissant_latte",
+        "setFlag": "story_tania_2_done"
+      }
+    },
+    "tania_story_3_1": {
+      "id": "tania_story_3_1",
+      "speaker": "Tania",
+      "npcId": "tania",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Kamu tahu nggak? Dulu waktu pulang kerja sore, aku selalu merasa jalanan pulang tuh panjang dan sepi banget.",
+        "Tapi sekarang... setiap kali aku tahu bisa ketemu dan cerita hariku ke kamu, lelah seharian langsung terasa **ringan banget**."
+      ],
+      "choices": [
+        {
+          "label": "Aku selalu siap jadi tempat kamu cerita habis pulang kerja, Tan.",
+          "nextNodeId": "tania_story_3_a",
+          "effects": {
+            "affinityDelta": 6,
+            "bypassAffinityCap": true,
+            "moodDelta": 12
+          }
+        },
+        {
+          "label": "Sama, Tania! Hariku juga selalu lebih cerah tiap ketemu kamu.",
+          "nextNodeId": "tania_story_3_b",
+          "effects": {
+            "affinityDelta": 6,
+            "bypassAffinityCap": true,
+            "moodDelta": 12
+          }
+        }
+      ]
+    },
+    "tania_story_3_a": {
+      "id": "tania_story_3_a",
+      "speaker": "Tania",
+      "npcId": "tania",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Aduh, senyumku sampai nggak bisa berhenti nih! Kamu tuh manis banget sih!"
+      ],
+      "nextNodeId": "tania_story_3_2"
+    },
+    "tania_story_3_b": {
+      "id": "tania_story_3_b",
+      "speaker": "Tania",
+      "npcId": "tania",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Hehe, berarti kita beneran satu frekuensi ya—bukan cuma soal kopi sama croissant!"
+      ],
+      "nextNodeId": "tania_story_3_2"
+    },
+    "tania_story_3_2": {
+      "id": "tania_story_3_2",
+      "speaker": "Tania",
+      "npcId": "tania",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Makasih udah jadi teman pulang kerja favoritku di Nawasena."
+      ],
+      "effects": {
+        "energyDelta": 10,
+        "setFlag": "story_tania_3_done"
+      }
+    },
+    "tania_confess_1": {
+      "id": "tania_confess_1",
+      "speaker": "Tania",
+      "npcId": "tania",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Eh?! Kamu serius barusan ngajak aku **pacaran**?!",
+        "Wah, akhirnya ya! Dari kemarin aku udah kasih kode sambil bawain croissant terus, hehehe!"
+      ],
+      "nextNodeId": "tania_confess_2"
+    },
+    "tania_confess_2": {
+      "id": "tania_confess_2",
+      "speaker": "Tania",
+      "npcId": "tania",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "**Iya, aku mau banget!** Mulai sekarang kamu bukan cuma partner shift kantor atau teman ngopi—tapi pacar resmiku!",
+        "Siap-siap ya, jadwal kencan kuliner kita di Nawasena bakal panjang banget!"
+      ],
+      "effects": {
+        "moodDelta": 15
+      }
     }
   }
 }

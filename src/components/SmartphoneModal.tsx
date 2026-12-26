@@ -163,6 +163,7 @@ export function SmartphoneModal({
   const currentAllowance = gameStore.getCurrentAllowance(state);
   const hospitalDebt = state.hospitalDebtRemaining || 0;
   const hospitalInst = state.hospitalInstallmentAmount || FAMILY_ARC.cg5.installmentAmount;
+  const clinicDebt = state.clinicDebtRemaining || 0;
 
   const renderQuickUtilityTopupCard = (emergencyMode = false) => (
     <div
@@ -450,7 +451,7 @@ export function SmartphoneModal({
                           label: 'Dompet',
                           icon: Wallet,
                           iconBg: 'from-[#2BA187] to-[#176856]',
-                          badge: hospitalDebt > 0 ? '!' : null,
+                          badge: hospitalDebt > 0 || clinicDebt > 0 ? '!' : null,
                         },
                         {
                           id: 'kuota',
@@ -934,6 +935,41 @@ export function SmartphoneModal({
                     </span>
                   </div>
                 </div>
+
+                {/* Status Kasbon Klinik 24 Jam */}
+                {clinicDebt > 0 && (
+                  <div className="p-3 rounded-2xl border bg-[#FFF5F2] border-[#C95C4B]/45 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-display font-bold text-[#A63426]">
+                        🏥 Kasbon Klinik 24 Jam
+                      </span>
+                      <span className="text-xs font-extrabold tabular-nums text-[#A63426]">
+                        {formatRupiah(clinicDebt)}
+                      </span>
+                    </div>
+                    <p className="text-[10.5px] text-[#7A543E]">
+                      Sisa biaya darurat saat pingsan. Bisa dicicil atau dilunasi kapan saja!
+                    </p>
+                    <div className="flex items-center gap-2">
+                      {clinicDebt > 25000 && (
+                        <button
+                          type="button"
+                          onClick={() => gameStore.payClinicDebt(25000)}
+                          className="flex-1 py-2 px-2.5 rounded-xl bg-[#EFE3D2] hover:bg-[#E2D0B7] text-[#4A3123] text-[11px] font-bold active:scale-95"
+                        >
+                          Cicil Rp25.000
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => gameStore.payClinicDebt()}
+                        className="flex-1 py-2 px-2.5 rounded-xl bg-[#2BA187] hover:bg-[#22856F] text-white text-[11px] font-extrabold active:scale-95"
+                      >
+                        Lunasi Semua
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 {/* Status Cicilan RS Ibu */}
                 {(hospitalDebt > 0 || state.storyFlags?.[FAMILY_ARC.cg2.flagDone] || state.familySupportActive) && (

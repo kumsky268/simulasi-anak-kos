@@ -50,6 +50,18 @@ export type ModalRequest =
   | { type: 'bathroom' }
   | { type: 'fridge' }
   | { type: 'stove' }
+  | {
+      type: 'pasar_stall';
+      stall:
+        | 'pasar_sayur'
+        | 'pasar_ayam_ikan'
+        | 'pasar_sembako'
+        | 'pasar_nasgor'
+        | 'pasar_loak'
+        | 'pasar_baju'
+        | 'pasar_perabot'
+        | 'pasar_cupang';
+    }
   | null;
 
 interface Props {
@@ -511,9 +523,11 @@ export function InteractionModals({
           : 'Kos Bu Retno (Murah)';
     const destinations: {
       id: string;
-      target: 'active_kos' | 'gang_kos' | 'area_kafe' | 'area_kampus' | 'area_kantor';
+      target: 'active_kos' | 'gang_kos' | 'area_pasar' | 'area_kafe' | 'area_kampus' | 'area_kantor';
       title: string;
       subtitle: string;
+      fareOverride?: number;
+      timeMins?: number;
       spawn?: { x: number; y: number };
       isCurrent?: boolean;
     }[] = [
@@ -524,6 +538,15 @@ export function InteractionModals({
         subtitle: 'Kos Bu Retno, Warteg Pak Joko, Warung Madura & Warkop',
         spawn: { x: 242, y: 818 },
         isCurrent: state.location === 'gang_kos',
+      },
+      {
+        id: 'dest_pasar',
+        target: 'area_pasar',
+        title: 'Pasar Nawasena',
+        subtitle: 'Sayur, Ayam/Ikan, Sembako, Nasgor, Loak, Baju & Perabot',
+        fareOverride: 6000,
+        spawn: { x: 248, y: 768 },
+        isCurrent: state.location === 'area_pasar',
       },
       {
         id: 'dest_kafe',
@@ -545,7 +568,9 @@ export function InteractionModals({
         id: 'dest_kantor',
         target: 'area_kantor',
         title: 'Kawasan Perkantoran & Co-Working',
-        subtitle: 'Gedung Kantor, Co-Working Space, Kantin Kantor & Bank ATM',
+        subtitle: 'Akses khusus Ojol • +15 menit perjalanan (Rp8.000)',
+        fareOverride: 8000,
+        timeMins: 15,
         spawn: { x: 224, y: 882 },
         isCurrent: state.location === 'area_kantor',
       },
@@ -577,12 +602,19 @@ export function InteractionModals({
           </div>
 
           <div className="p-4 space-y-2.5 max-h-[70vh] overflow-y-auto">
-            {destinations.map((dest) => (
+            {destinations.map((dest) => {
+              const destFare = dest.fareOverride ?? fare;
+              return (
               <button
                 key={dest.id}
                 disabled={dest.isCurrent}
                 onClick={() => {
-                  if (gameStore.travelTo(dest.target, dest.spawn, fare)) onClose();
+                  if (gameStore.travelTo(dest.target, dest.spawn, destFare)) {
+                    if (dest.timeMins) {
+                      gameStore.advanceTime(dest.timeMins);
+                    }
+                    onClose();
+                  }
                 }}
                 className={`w-full p-3.5 rounded-xl border flex items-center justify-between gap-2 text-left transition-colors ${
                   dest.isCurrent
@@ -598,10 +630,11 @@ export function InteractionModals({
                   <p className="text-[11px] text-[#7A543E] mt-0.5">{dest.subtitle}</p>
                 </div>
                 <span className="text-xs font-bold text-[#3B7A57] tabular-nums shrink-0">
-                  {dest.isCurrent ? 'Di sini' : formatRupiah(fare)}
+                  {dest.isCurrent ? 'Di sini' : formatRupiah(destFare)}
                 </span>
               </button>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>
@@ -1892,6 +1925,363 @@ export function InteractionModals({
             <p className="text-[10.5px] text-center text-[#7A543E] pt-1">
               Beli bahan masak di <strong>Warung Madura → tab Bahan</strong>, lalu simpan di Kulkas atau langsung masak di sini!
             </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (modal.type === 'pasar_stall') {
+    const isDayStallOpen = state.hour >= 6 && state.hour < 17;
+    const isNightNasgorOpen =
+      state.hour >= 17 && (state.hour < 23 || (state.hour === 23 && state.minute <= 30));
+    const dayClosedMsg = !isDayStallOpen
+      ? 'Lapak sudah tutup (buka jam 06:00 – 17:00 WIB). Kalau malam hanya Gerobak Nasi Goreng yang buka!'
+      : undefined;
+
+    const BAJU_CATALOG: Array<{
+      id: string;
+      name: string;
+      desc: string;
+      price: number;
+      imageUrl: string;
+      outfitId: import('../game/types').OutfitId;
+    }> = [
+      {
+        id: 'outfit_flannel_merah',
+        name: 'Flannel Merah Kasual',
+        desc: 'Masuk Lemari Kamar Kos • Outfit kasual hangat',
+        price: 45000,
+        imageUrl: '/assets/items/pasar/outfit_cowok_flannel_merah.png',
+        outfitId: 'flannel_merah',
+      },
+      {
+        id: 'outfit_tunik_sage',
+        name: 'Tunik Sage Adem',
+        desc: 'Masuk Lemari Kamar Kos • Hijab-friendly & santai',
+        price: 48000,
+        imageUrl: '/assets/items/pasar/outfit_cewek_hijab_tunik_sage.png',
+        outfitId: 'tunik_sage',
+      },
+      {
+        id: 'outfit_varsity_olive',
+        name: 'Jaket Varsity Olive',
+        desc: 'Masuk Lemari Kamar Kos • Sporty & unisex',
+        price: 75000,
+        imageUrl: '/assets/items/pasar/outfit_varsity_olive.png',
+        outfitId: 'varsity_olive',
+      },
+      {
+        id: 'outfit_sweater_mustard',
+        name: 'Sweater Mustard Hangat',
+        desc: 'Masuk Lemari Kamar Kos • Nyaman buat musim hujan',
+        price: 55000,
+        imageUrl: '/assets/items/pasar/outfit_cewek_hijab_sweater_mustard.png',
+        outfitId: 'sweater_mustard',
+      },
+      {
+        id: 'outfit_kemeja_kuning_navy',
+        name: 'Kemeja Kuning & Navy',
+        desc: 'Masuk Lemari Kamar Kos • Smart-casual kuliah & magang',
+        price: 60000,
+        imageUrl: '/assets/items/pasar/outfit_cewek_kemeja_kuning_navy.png',
+        outfitId: 'kemeja_kuning_navy',
+      },
+      {
+        id: 'outfit_rajut_lavender_kulot',
+        name: 'Rajut Lavender & Kulot',
+        desc: 'Masuk Lemari Kamar Kos • Paduan rajut pastel trendi',
+        price: 68000,
+        imageUrl: '/assets/items/pasar/outfit_cewek_rajut_lavender_kulot.png',
+        outfitId: 'rajut_lavender_kulot',
+      },
+      {
+        id: 'outfit_gamis_pink',
+        name: 'Gamis Dusty Pink',
+        desc: 'Masuk Lemari Kamar Kos • Lembut, anggun & hijab-friendly',
+        price: 82000,
+        imageUrl: '/assets/items/pasar/outfit_cewek_hijab_gamis_pink.png',
+        outfitId: 'gamis_pink',
+      },
+    ];
+    const unownedBajuItems = BAJU_CATALOG.filter(
+      (b) => !state.ownedOutfits.includes(b.outfitId)
+    ).map((b) => ({
+      id: b.id,
+      name: b.name,
+      desc: b.desc,
+      price: b.price,
+      imageUrl: b.imageUrl,
+      kind: 'outfit' as const,
+      outfitId: b.outfitId,
+    }));
+
+    const STALL_DATA: Record<
+      typeof modal.stall,
+      {
+        title: string;
+        subtitle: string;
+        emoji: string;
+        closedMessage?: string;
+        emptyMessage?: string;
+        items: Array<{
+          id: string;
+          name: string;
+          desc: string;
+          price: number;
+          imageUrl: string;
+          kind: 'inventory' | 'meal' | 'cupang' | 'minifan' | 'hygiene' | 'mood' | 'furniture' | 'outfit';
+          hunger?: number;
+          energy?: number;
+          mood?: number;
+          hygiene?: number;
+          owned?: boolean;
+          outfitId?: import('../game/types').OutfitId;
+          furniture?: {
+            type: string;
+            spriteKey: string;
+            displayWidth: number;
+            depthOffset: number;
+            layer: 'floor' | 'rug' | 'wall';
+            label: string;
+            action: string;
+            footprint?: { w: number; h: number; offsetX?: number; offsetY?: number };
+          };
+        }>;
+      }
+    > = {
+      pasar_sayur: {
+        title: 'Penjual Sayuran Segar — Bu Sari',
+        subtitle: 'Buka 06:00 – 17:00 • Bahan masak langsung dari petani',
+        emoji: '🥬',
+        closedMessage: dayClosedMsg,
+        items: [
+          { id: 'bahan_sayur', name: 'Sayuran Segar', desc: 'Masuk tas & kulkas • Bahan Omelet / Sup', price: 4000, imageUrl: '/assets/items/food/bahan_sayur.png', kind: 'inventory' },
+          { id: 'bahan_bumbu', name: 'Bumbu Racik & Kecap', desc: 'Masuk tas & kulkas • Bahan Nasgor / Sup', price: 3500, imageUrl: '/assets/items/food/bahan_bumbu.png', kind: 'inventory' },
+          { id: 'gorengan_tempe', name: 'Omelet Sayur Hangat', desc: 'Langsung dimakan (+24 Kenyang, +5 Mood)', price: 6000, imageUrl: '/assets/items/food/omelet_sayur.png', kind: 'meal', hunger: 24, mood: 5 },
+        ],
+      },
+      pasar_ayam_ikan: {
+        title: 'Los Ayam & Ikan Segar — Kang Asep',
+        subtitle: 'Buka 06:00 – 17:00 • Lauk protein harga pasar',
+        emoji: '🍗',
+        closedMessage: dayClosedMsg,
+        items: [
+          { id: 'bahan_telur', name: 'Telur Ayam', desc: 'Masuk tas & kulkas • Bahan Ceplok / Indomie', price: 5000, imageUrl: '/assets/items/food/bahan_telur.png', kind: 'inventory' },
+          { id: 'bahan_kornet', name: 'Kornet Sapi Kaleng', desc: 'Masuk tas & kulkas • Bahan Indomie Kornet', price: 11000, imageUrl: '/assets/items/food/bahan_kornet.png', kind: 'inventory' },
+          { id: 'ikan_bakar_pasar', name: 'Nasi Telor Ceplok Hangat', desc: 'Langsung dimakan (+38 Kenyang, +10 Energy)', price: 12000, imageUrl: '/assets/items/food/nasi_telor_ceplok.png', kind: 'meal', hunger: 38, energy: 10, mood: 5 },
+        ],
+      },
+      pasar_sembako: {
+        title: 'Toko Sembako — Koh Hendro',
+        subtitle: 'Buka 06:00 – 17:00 • Kebutuhan pokok & camilan murah',
+        emoji: '🛒',
+        closedMessage: dayClosedMsg,
+        items: [
+          { id: 'bahan_mie', name: 'Mie Instan', desc: 'Masuk tas & kulkas • Penyelamat tanggal tua', price: 3000, imageUrl: '/assets/items/food/bahan_mie.png', kind: 'inventory' },
+          { id: 'bahan_beras', name: 'Beras Kantong Kecil', desc: 'Masuk tas & kulkas • Bahan Nasi Telor / Nasgor', price: 8000, imageUrl: '/assets/items/food/bahan_beras.png', kind: 'inventory' },
+          { id: 'jajanan_pasar', name: 'Mie Instan Kuah Hangat', desc: 'Langsung dimakan (+24 Kenyang, +8 Energy, +6 Mood)', price: 6000, imageUrl: '/assets/items/food/mie_instan.png', kind: 'meal', hunger: 24, energy: 8, mood: 6 },
+        ],
+      },
+      pasar_nasgor: {
+        title: 'Nasi Goreng Malam — Mang Ujang',
+        subtitle: 'Buka jam 17:00 – 23:30 WIB',
+        emoji: '🍳',
+        closedMessage: !isNightNasgorOpen
+          ? 'Gerobak Nasi Goreng Malam baru buka jam 17:00 – 23:30. Mampir lagi sore/malam ya!'
+          : undefined,
+        items: [
+          { id: 'nasgor_biasa', name: 'Nasi Goreng Kampung', desc: '+42 Kenyang, +12 Energy, +8 Mood', price: 12000, imageUrl: '/assets/items/food/nasi_goreng_spesial.png', kind: 'meal', hunger: 42, energy: 12, mood: 8 },
+          { id: 'nasgor_spesial', name: 'Nasi Goreng Spesial Telor', desc: '+58 Kenyang, +16 Energy, +12 Mood', price: 17000, imageUrl: '/assets/items/food/nasi_goreng_spesial.png', kind: 'meal', hunger: 58, energy: 16, mood: 12 },
+        ],
+      },
+      pasar_loak: {
+        title: 'Lapak Barang Bekas — Bang Tarjo',
+        subtitle: 'Buka 06:00 – 17:00 • Langsung terpasang & bisa diatur di Kamar Kos!',
+        emoji: '📻',
+        closedMessage: dayClosedMsg,
+        items: [
+          {
+            id: 'loak_lampu_estetik',
+            name: 'Lampu & Rak Estetik Loak',
+            desc: 'Terpasang di kamar • Klik untuk nyalakan lampu hangat!',
+            price: 38000,
+            imageUrl: '/assets/items/pasar/lampu_estetik.png',
+            kind: 'furniture',
+            furniture: {
+              type: 'bookshelf',
+              spriteKey: 'kos1_bookshelf',
+              displayWidth: 96,
+              depthOffset: -12,
+              layer: 'floor',
+              label: 'Lampu & Rak Estetik',
+              action: 'toggle_lamp',
+              footprint: { w: 66, h: 36, offsetY: -12 },
+            },
+          },
+          {
+            id: 'loak_kipas_mini',
+            name: 'Kipas Angin Vintage',
+            desc: 'Terpasang di kamar • Klik nyala & anti-nyamuk permanen!',
+            price: 35000,
+            imageUrl: '/assets/items/pasar/kipas_vintage.png',
+            kind: 'minifan',
+            owned: Boolean(state.hasMiniFan),
+          },
+          {
+            id: 'loak_meja_lipat',
+            name: 'Meja Belajar Kayu Bekas',
+            desc: 'Terpasang di kamar • Bisa digeser & dipakai nugas!',
+            price: 32000,
+            imageUrl: '/assets/items/pasar/meja_kayu.png',
+            kind: 'furniture',
+            furniture: {
+              type: 'study_desk',
+              spriteKey: 'kos1_desk',
+              displayWidth: 118,
+              depthOffset: -14,
+              layer: 'floor',
+              label: 'Meja Belajar Kayu',
+              action: 'study',
+              footprint: { w: 88, h: 42, offsetY: -14 },
+            },
+          },
+        ],
+      },
+      pasar_baju: {
+        title: 'Penjual Baju & Daster — Teh Nining',
+        subtitle: 'Buka 06:00 – 17:00 • Hanya menjual baju yang belum kamu punya!',
+        emoji: '👕',
+        closedMessage: dayClosedMsg,
+        emptyMessage: 'Semua koleksi baju pasar sudah ada di Lemari Kamar Kosmu! ✨',
+        items: unownedBajuItems,
+      },
+      pasar_perabot: {
+        title: 'Perabotan & Plastik — Mas Bowo',
+        subtitle: 'Buka 06:00 – 17:00 • Dekorasi kos & perlengkapan bersih!',
+        emoji: '🪣',
+        closedMessage: dayClosedMsg,
+        items: [
+          {
+            id: 'perabot_karpet',
+            name: 'Karpet & Keset Tenun Estetik',
+            desc: 'Terpasang di lantai Kamar Kos • Bisa digeser!',
+            price: 22000,
+            imageUrl: '/assets/items/pasar/karpet_tenun.png',
+            kind: 'furniture',
+            furniture: {
+              type: 'rug_cozy',
+              spriteKey: 'kos1_rug',
+              displayWidth: 160,
+              depthOffset: 0,
+              layer: 'rug',
+              label: 'Karpet Tenun Estetik',
+              action: 'none',
+            },
+          },
+          {
+            id: 'perabot_tanaman',
+            name: 'Tanaman Monstera Pot',
+            desc: 'Terpasang di kamar • Klik untuk siram (+5 Mood/hari)!',
+            price: 26000,
+            imageUrl: '/assets/items/pasar/tanaman_monstera.png',
+            kind: 'furniture',
+            furniture: {
+              type: 'plant_monstera',
+              spriteKey: 'kos1_plant',
+              displayWidth: 68,
+              depthOffset: -8,
+              layer: 'floor',
+              label: 'Tanaman Monstera',
+              action: 'water_plant',
+              footprint: { w: 36, h: 22, offsetY: -10 },
+            },
+          },
+          {
+            id: 'perabot_sabun_ember',
+            name: 'Paket Ember & Sabun Wangi',
+            desc: 'Langsung bersih & wangi (+25 Hygiene, +6 Mood)',
+            price: 18000,
+            imageUrl: '/assets/items/pasar/sabun_ember.png',
+            kind: 'hygiene',
+            hygiene: 25,
+            mood: 6,
+          },
+        ],
+      },
+      pasar_cupang: {
+        title: 'Ikan Cupang & Pakan — Mas Bowo',
+        subtitle: 'Buka 06:00 – 17:00 • Teman kecil di meja kos',
+        emoji: '🐟',
+        closedMessage: dayClosedMsg,
+        items: [
+          { id: 'cupang_hias', name: 'Ikan Cupang Halfmoon + Toples', desc: 'Hidup & berenang di meja Kamar Kosmu!', price: 15000, imageUrl: '/assets/animal/cupang/cupang_portrait.png', kind: 'cupang', owned: Boolean(state.hasCupang) },
+          { id: 'pakan_cupang', name: 'Pelet Pakan Ikan Cupang', desc: 'Masuk tas • Rawat & kasih makan cupang di kamar', price: 5000, imageUrl: '/assets/items/pasar/pakan_cupang.png', kind: 'inventory' },
+        ],
+      },
+    };
+
+    const stall = STALL_DATA[modal.stall];
+    return (
+      <div
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
+        className="absolute inset-0 z-40 bg-[#231914]/65 backdrop-blur-[2px] flex items-end justify-center p-3"
+      >
+        <div className="w-full max-w-[420px] bg-[#FBF4E7] border-2 border-[#6D4832] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]">
+          <div className="flex items-center justify-between px-4 py-3 bg-[#6D4832] text-[#FFF8EC]">
+            <div className="flex items-center gap-2">
+              <span className="text-xl">{stall.emoji}</span>
+              <div>
+                <h2 className="font-display font-bold text-base leading-tight">{stall.title}</h2>
+                <p className="text-[11px] text-[#E6D3B8]">{stall.subtitle}</p>
+              </div>
+            </div>
+            <button onClick={onClose} className="w-8 h-8 rounded-full bg-black/25 flex items-center justify-center">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="p-4 space-y-2.5 max-h-[65vh] overflow-y-auto">
+            {stall.closedMessage ? (
+              <div className="py-6 text-center text-sm font-bold text-[#8A5A3A]">
+                {stall.closedMessage}
+              </div>
+            ) : stall.items.length === 0 ? (
+              <div className="py-6 text-center text-sm font-bold text-[#6B8E5C]">
+                {stall.emptyMessage || 'Stok sedang kosong hari ini.'}
+              </div>
+            ) : (
+              stall.items.map((it) => (
+                <div
+                  key={it.id}
+                  className="p-2.5 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/15 flex items-center justify-between gap-2.5"
+                >
+                  <div className="w-12 h-12 shrink-0 rounded-xl bg-[#F4EAD6] border border-[#6D4832]/15 flex items-center justify-center p-1 overflow-hidden">
+                    <img
+                      src={it.imageUrl}
+                      alt={it.name}
+                      className="w-full h-full object-contain"
+                      draggable={false}
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-bold text-sm leading-tight truncate">{it.name}</p>
+                    <p className="text-[11px] text-[#7A543E] leading-snug mt-0.5">{it.desc}</p>
+                  </div>
+                  <button
+                    disabled={it.owned}
+                    onClick={() => gameStore.buyPasarItem(it)}
+                    className={`shrink-0 px-3 py-2 rounded-xl text-xs font-extrabold tabular-nums transition-colors ${
+                      it.owned
+                        ? 'bg-[#EFE6D5] text-[#8A7565] cursor-not-allowed'
+                        : 'bg-[#D97736] hover:bg-[#C26528] text-white shadow-xs active:scale-95'
+                    }`}
+                  >
+                    {it.owned ? 'Dimiliki' : formatRupiah(it.price)}
+                  </button>
+                </div>
+              ))
+            )}
           </div>
         </div>
       </div>

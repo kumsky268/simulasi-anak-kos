@@ -315,43 +315,48 @@ export function AnimalInteractionModal({
               </>
             )}
 
-            {animalId === 'cupang' && (
-              <>
-                <button
-                  type="button"
-                  disabled={Boolean(state.cupangFedToday)}
-                  onClick={() => {
-                    soundFX.playWaterBubble();
-                    const res = gameStore.feedCupang();
-                    if (res.ok) setHappy(true);
-                    setReaction(res.message);
-                  }}
-                  className={`w-full py-2.5 px-3 rounded-xl text-xs font-bold ${
-                    state.cupangFedToday
-                      ? 'bg-[#E2D6C5] text-[#8A7562] cursor-not-allowed'
-                      : 'bg-[#2B7A9E] hover:bg-[#226280] text-white'
-                  }`}
-                >
-                  🐟 Kasih Pelet Ikan (Gratis) · +5 Mood
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundFX.playWaterBubble();
-                    setHappy(true);
-                    setReaction('Blub... blub... Sirip cupangmu berkibar cantik di dalam toples!');
-                    window.dispatchEvent(
-                      new CustomEvent('sak-animal-react', {
-                        detail: { animalId: 'cupang', bubble: 'Blub... blub... 🫧' },
-                      })
-                    );
-                  }}
-                  className="w-full py-2 px-3 rounded-xl bg-[#EFE0C7] hover:bg-[#E4D1B3] text-[#4A2E1B] text-xs font-bold"
-                >
-                  👀 Amati Sebentar
-                </button>
-              </>
-            )}
+            {animalId === 'cupang' && (() => {
+              const pelletCount = state.inventory?.pakan_cupang || 0;
+              return (
+                <>
+                  <button
+                    type="button"
+                    disabled={Boolean(state.cupangFedToday)}
+                    onClick={() => {
+                      soundFX.playWaterBubble();
+                      const res = gameStore.feedCupang();
+                      if (res.ok) setHappy(true);
+                      setReaction(res.message);
+                    }}
+                    className={`w-full py-2.5 px-3 rounded-xl text-xs font-bold ${
+                      state.cupangFedToday
+                        ? 'bg-[#E2D6C5] text-[#8A7562] cursor-not-allowed'
+                        : 'bg-[#2B7A9E] hover:bg-[#226280] text-white'
+                    }`}
+                  >
+                    {pelletCount > 0
+                      ? `🐟 Kasih Pelet Pakan Pasar (Stok: ${pelletCount}) · +8 Mood`
+                      : '🐟 Kasih Pelet Ikan (Gratis) · +5 Mood'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundFX.playWaterBubble();
+                      setHappy(true);
+                      setReaction('Blub... blub... Sirip cupangmu berkibar cantik di dalam toples!');
+                      window.dispatchEvent(
+                        new CustomEvent('sak-animal-react', {
+                          detail: { animalId: 'cupang', bubble: 'Blub... blub... 🫧' },
+                        })
+                      );
+                    }}
+                    className="w-full py-2 px-3 rounded-xl bg-[#EFE0C7] hover:bg-[#E4D1B3] text-[#4A2E1B] text-xs font-bold"
+                  >
+                    👀 Amati Sebentar
+                  </button>
+                </>
+              );
+            })()}
 
             {animalId === 'lovebird' && (
               <>

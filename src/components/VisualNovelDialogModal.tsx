@@ -13,6 +13,7 @@ import { soundFX } from '../game/audio/SoundFX';
 import { playCutscene } from '../game/cutscene/CutsceneController';
 import { getPakBambangLateGreeting } from '../game/data/campusInterior';
 import type { MicroChoiceEntry, MicroChoiceOption } from '../game/systems/LivingDialogueHelper';
+import { getNpcConfessionNodeId, getNpcStoryProgress } from '../game/systems/NpcStorySystem';
 import {
   DATE_SPOTS,
   formatRupiah,
@@ -585,6 +586,7 @@ export function VisualNovelDialogModal({
     const res = gameStore.talkToNpc(npc.id, lastTalkLine);
     if (res.triggerNodeId) {
       setShowGiftList(false);
+      setShowDatePicker(false);
       setActiveMicroChoice(null);
       window.dispatchEvent(
         new CustomEvent('sak-open-dialogue-node', {
@@ -776,6 +778,12 @@ export function VisualNovelDialogModal({
                     onError={() =>
                       setPortraitStage((prev) => (prev === 0 && portraitExpr !== 'neutral' ? 1 : 2))
                     }
+                    decoding="sync"
+                    style={{
+                      imageRendering: 'auto',
+                      backfaceVisibility: 'hidden',
+                      transform: 'translateZ(0)',
+                    }}
                     className="w-full h-full object-cover object-top animate-portrait-pop"
                   />
                 ) : (
@@ -821,6 +829,26 @@ export function VisualNovelDialogModal({
                     <span>{level}</span>
                     <span className="tabular-nums opacity-75">{score}</span>
                   </span>
+                  {(() => {
+                    const prog = getNpcStoryProgress(npc.id, state);
+                    if (prog.total === 0) return null;
+                    return (
+                      <>
+                        <span aria-hidden="true">&middot;</span>
+                        <span
+                          className={`px-1.5 py-0.5 rounded-md text-[9.5px] font-extrabold shrink-0 ${
+                            prog.readyEvent
+                              ? 'bg-[#FEF3C7] text-[#B45309] border border-[#F59E0B]/50 animate-pulse'
+                              : prog.completed >= prog.total
+                                ? 'bg-[#DCFCE7] text-[#166534]'
+                                : 'bg-[#EFE3D2] text-[#6D4832]'
+                          }`}
+                        >
+                          📖 Bab {prog.completed}/{prog.total}
+                        </span>
+                      </>
+                    );
+                  })()}
                 </div>
               )}
             </div>
@@ -885,14 +913,28 @@ export function VisualNovelDialogModal({
             {!activeNode && npc && !activeMicroChoice && (
               <div className="space-y-2">
                 <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={handleTalk}
-                    className="min-h-[44px] py-2 px-3 rounded-xl bg-[#C96A2B] hover:bg-[#B45C22] active:scale-[0.98] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 shadow-sm transition-all"
-                  >
-                    <MessageCircle className="w-4 h-4 shrink-0" />
-                    Ngobrol
-                  </button>
+                  {(() => {
+                    const prog = getNpcStoryProgress(npc.id, state);
+                    const hasNewStory = Boolean(prog.readyEvent);
+                    return (
+                      <button
+                        type="button"
+                        onClick={handleTalk}
+                        className={`min-h-[44px] py-2 px-3 rounded-xl active:scale-[0.98] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 shadow-sm transition-all ${
+                          hasNewStory
+                            ? 'bg-gradient-to-r from-[#D97706] to-[#B45309] hover:from-[#B45309] hover:to-[#92400E] ring-2 ring-[#FDE68A]'
+                            : 'bg-[#C96A2B] hover:bg-[#B45C22]'
+                        }`}
+                      >
+                        {hasNewStory ? (
+                          <Sparkles className="w-4 h-4 shrink-0 text-[#FEF3C7]" />
+                        ) : (
+                          <MessageCircle className="w-4 h-4 shrink-0" />
+                        )}
+                        <span>{hasNewStory ? `Cerita Bab ${prog.readyEvent!.chapter}` : 'Ngobrol'}</span>
+                      </button>
+                    );
+                  })()}
                   <button
                     type="button"
                     onClick={() => {
@@ -909,19 +951,27 @@ export function VisualNovelDialogModal({
                 {npc.romanceable && (state.affinity[npc.id] || 0) >= 80 && !state.partnerNpcId && (
                   <button
                     type="button"
-                    onClick={() => {
-                      const res = gameStore.confessToNpc(npc.id);
-                      if (res.ok) {
-                        setFreeText(
-                          `Aku juga merasakan hal yang sama, ${state.playerName}... Mulai hari ini kita resmi pacaran ya!`
-                        );
-                        setFreeMood('happy');
-                        setShowGiftList(false);
-                      } else {
-                        setFreeText(res.message);
-                        setFreeMood('serious');
-                      }
-                    }}
+                      onClick={() => {
+                        const res = gameStore.confessToNpc(npc.id);
+                        if (res.ok) {
+                          setShowGiftList(false);
+                          spawnEmote('❤️');
+                          triggerPortraitReaction('hop');
+                          const confessNodeId = getNpcConfessionNodeId(npc.id);
+                          if (confessNodeId && getDialogueNode(confessNodeId)) {
+                            setActiveNodeId(confessNodeId);
+                            setLineIdx(0);
+                          } else {
+                            setFreeText(
+                              `Aku juga merasakan hal yang sama, ${state.playerName}... Mulai hari ini kita resmi pacaran ya!`
+                            );
+                            setFreeMood('happy');
+                          }
+                        } else {
+                          setFreeText(res.message);
+                          setFreeMood('serious');
+                        }
+                      }}
                     className="w-full min-h-[44px] py-2 px-3 rounded-xl bg-[#C84B68] hover:bg-[#B23D58] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm"
                   >
                     <Heart className="w-4 h-4 fill-white" />

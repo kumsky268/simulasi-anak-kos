@@ -285,6 +285,28 @@ export const INTERIOR_PROP_SHEETS: PropSheetDef[] = [
       { key: 'prop_kos3_coffee_table', col: 0, row: 0, maxSize: 300 },
     ],
   },
+  {
+    url: '/assets/maps/pasar_buildings_sheet1.jpg',
+    cols: 2,
+    rows: 2,
+    cells: [
+      { key: 'pasar_bldg_sayur', col: 0, row: 0, maxSize: 420 },
+      { key: 'pasar_bldg_ayam', col: 1, row: 0, maxSize: 420 },
+      { key: 'pasar_bldg_sembako', col: 0, row: 1, maxSize: 420 },
+      { key: 'pasar_bldg_nasgor', col: 1, row: 1, maxSize: 360 },
+    ],
+  },
+  {
+    url: '/assets/maps/pasar_buildings_sheet2.jpg',
+    cols: 2,
+    rows: 2,
+    cells: [
+      { key: 'pasar_bldg_loak', col: 0, row: 0, maxSize: 420 },
+      { key: 'pasar_bldg_baju', col: 1, row: 0, maxSize: 420 },
+      { key: 'pasar_bldg_perabot', col: 0, row: 1, maxSize: 440 },
+      { key: 'pasar_bldg_gate', col: 1, row: 1, maxSize: 420 },
+    ],
+  },
 ];
 
 /**
@@ -547,6 +569,7 @@ export const INTERIOR_BG_DEFS: MapAssetDef[] = [
   { key: 'bg_art_map_area_kafe', url: '/assets/maps/area_kafe_v4.jpg', maxSize: 1024 },
   { key: 'bg_art_map_area_kampus', url: '/assets/maps/area_kampus_v2.jpg', maxSize: 1024 },
   { key: 'bg_art_map_area_kantor', url: '/assets/maps/area_kantor.jpg', maxSize: 1024 },
+  { key: 'bg_art_map_area_pasar', url: '/assets/maps/area_pasar_base.jpg', maxSize: 1024 },
   // Nawasena University & Klinik isometric cutaway diorama backgrounds (3:4 portrait, matches Warkop/Kampus style)
   { key: 'bg_art_campus_hallway', url: '/assets/bg/campus_hallway.jpg', maxSize: 960 },
   { key: 'window_view_campus_hallway', url: '/assets/interiors/campus_hallway_window_view.png', maxSize: 384 },

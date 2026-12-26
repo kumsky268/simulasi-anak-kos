@@ -11,6 +11,10 @@ import {
 import npcsRaw from '../data/npcs.json';
 import progressionRaw from '../data/progression.json';
 import recipesRaw from '../data/recipes.json';
+import {
+  canTriggerRetnoCareMoment,
+  pickPendingNpcStoryEvent,
+} from '../systems/NpcStorySystem';
 import type {
   ActiveInteraction,
   AffinityLevel,
@@ -720,9 +724,16 @@ export const SANAJEK_DESTINATIONS: SanajekDestination[] = [
   {
     id: 'area_kantor',
     name: 'Kawasan Perkantoran',
-    subtitle: 'Gedung Kantor, Co-Working & Bank/ATM',
-    baseFare: 10000,
+    subtitle: 'Gedung Kantor, Co-Working & Bank/ATM (Khusus Ojol)',
+    baseFare: 8000,
     spawn: { x: 388, y: 418 },
+  },
+  {
+    id: 'area_pasar',
+    name: 'Pasar Nawasena',
+    subtitle: 'Sayur, Ayam & Ikan, Sembako, Nasgor, Loak & Perabot',
+    baseFare: 6000,
+    spawn: { x: 248, y: 768 },
   },
 ];
 
@@ -763,7 +774,7 @@ export function getNpcsInLocation(
   location: LocationId,
   hour: number,
   dayOfWeek: number,
-  state?: Pick<GameState, 'storyFlags' | 'appearance' | 'totalDaysPlayed' | 'phase'>
+  state?: Pick<GameState, 'storyFlags' | 'appearance' | 'totalDaysPlayed' | 'phase' | 'metNpcs'>
 ) {
   const day1BuddyInCampus =
     Boolean(state?.storyFlags?.intro_buddy_campus_done) &&
@@ -811,6 +822,11 @@ export function getNpcsInLocation(
         };
       }
       return null;
+    }
+    // Arfi mystery arc: before first meeting, he only appears at night (19:00–01:59)
+    if (npc.id === 'arfi' && !state?.metNpcs?.includes('arfi')) {
+      const isArfiNight = hour >= 19 || hour <= 1;
+      if (!isArfiNight) return null;
     }
     const slot = getNpcActiveSlot(npc, hour, dayOfWeek);
     if (location === 'campus_classroom') {
@@ -1087,18 +1103,35 @@ class GameStore {
         pc_workstation: { spriteKey: 'kos3_workstation', displayWidth: 170, depthOffset: -24, footprint: { w: 86, h: 42, offsetY: -24 } },
       };
 
+      // Interactive metadata for existing room decor (fan, plant, bookshelf lamp, clock, calendar)
+      const decorInteractiveMeta: Record<string, { action: string; label: string }> = {
+        standing_fan: { action: 'toggle_fan', label: 'Nyalakan Kipas Angin' },
+        plant_monstera: { action: 'water_plant', label: 'Siram Tanaman (+Mood)' },
+        bookshelf: { action: 'toggle_lamp', label: 'Nyalakan Lampu Rak' },
+        wall_clock: { action: 'check_clock', label: 'Cek Jam Dinding' },
+        wall_calendar: { action: 'check_calendar', label: 'Cek Kalender Kos' },
+      };
+
+      const applyDecorUpgrades = (f: PlacedFurniture): PlacedFurniture => {
+        const up = decorSpriteUpgrade[f.type];
+        const inter = decorInteractiveMeta[f.type];
+        return {
+          ...f,
+          ...(up
+            ? {
+                spriteKey: up.spriteKey,
+                displayWidth: up.displayWidth,
+                depthOffset: up.depthOffset,
+                footprint: up.footprint ? { ...up.footprint } : undefined,
+              }
+            : {}),
+          action: f.action || inter?.action,
+          label: f.label || inter?.label,
+        };
+      };
+
       const savedStored: PlacedFurniture[] = Array.isArray(parsed.storedFurniture)
-        ? parsed.storedFurniture.map((f) => {
-            const up = decorSpriteUpgrade[f.type];
-            if (!up) return f;
-            return {
-              ...f,
-              spriteKey: up.spriteKey,
-              displayWidth: up.displayWidth,
-              depthOffset: up.depthOffset,
-              footprint: up.footprint ? { ...up.footprint } : undefined,
-            };
-          })
+        ? parsed.storedFurniture.map((f) => applyDecorUpgrades(f))
         : [];
       const storedUidSet = new Set(savedStored.map((f) => f.uid));
       parsed.storedFurniture = savedStored;
@@ -1107,17 +1140,7 @@ class GameStore {
         const savedList = parsed.roomFurniture[roomKey] || [];
         const boughtItems = savedList
           .filter((f) => f.uid.startsWith('bought_') && !storedUidSet.has(f.uid))
-          .map((f) => {
-            const up = decorSpriteUpgrade[f.type];
-            if (!up) return f;
-            return {
-              ...f,
-              spriteKey: up.spriteKey,
-              displayWidth: up.displayWidth,
-              depthOffset: up.depthOffset,
-              footprint: up.footprint ? { ...up.footprint } : undefined,
-            };
-          });
+          .map((f) => applyDecorUpgrades(f));
         const freshBuiltins = LOCATIONS[roomKey].defaultFurniture
           .filter((f) => !storedUidSet.has(f.uid))
           .map((f) => {
@@ -1347,6 +1370,10 @@ class GameStore {
         typeof parsed.hospitalInstallmentAmount === 'number'
           ? Math.max(0, Math.round(parsed.hospitalInstallmentAmount))
           : 0;
+      parsed.clinicDebtRemaining =
+        typeof parsed.clinicDebtRemaining === 'number' && !Number.isNaN(parsed.clinicDebtRemaining)
+          ? Math.max(0, Math.round(parsed.clinicDebtRemaining))
+          : 0;
       parsed.familySupportActive = Boolean(parsed.familySupportActive);
       parsed.internetQuota =
         typeof parsed.internetQuota === 'number' && !Number.isNaN(parsed.internetQuota)
@@ -1554,16 +1581,26 @@ class GameStore {
 
     if (effect.affinityDelta && defaultNpcId) {
       const npcName = getNpcById(defaultNpcId)?.name || defaultNpcId;
-      const res = this.applyAffinityDeltaWithCap(
-        nextAffinity,
-        nextGainsToday,
-        defaultNpcId,
-        effect.affinityDelta
-      );
-      if (res.capped) {
-        changes.push(`Afinitas ${npcName} maks hari ini (${MAX_AFFINITY_GAINS_PER_DAY}/${MAX_AFFINITY_GAINS_PER_DAY})`);
-      } else if (res.applied !== 0) {
-        changes.push(`${res.applied > 0 ? '+' : ''}${res.applied} Afinitas ${npcName}`);
+      if (effect.bypassAffinityCap) {
+        const prev = nextAffinity[defaultNpcId] || 0;
+        const nextVal = Math.max(0, Math.min(100, prev + effect.affinityDelta));
+        const applied = nextVal - prev;
+        nextAffinity[defaultNpcId] = nextVal;
+        if (applied !== 0) {
+          changes.push(`${applied > 0 ? '+' : ''}${applied} Afinitas ${npcName}`);
+        }
+      } else {
+        const res = this.applyAffinityDeltaWithCap(
+          nextAffinity,
+          nextGainsToday,
+          defaultNpcId,
+          effect.affinityDelta
+        );
+        if (res.capped) {
+          changes.push(`Afinitas ${npcName} maks hari ini (${MAX_AFFINITY_GAINS_PER_DAY}/${MAX_AFFINITY_GAINS_PER_DAY})`);
+        } else if (res.applied !== 0) {
+          changes.push(`${res.applied > 0 ? '+' : ''}${res.applied} Afinitas ${npcName}`);
+        }
       }
     }
 
@@ -1609,6 +1646,14 @@ class GameStore {
       });
     }
 
+    const nextInv = { ...(this.state.inventory || {}) };
+    if (effect.addItem) {
+      nextInv[effect.addItem] = (nextInv[effect.addItem] || 0) + 1;
+      const itemLabel =
+        PROGRESSION.shopItems.find((s) => s.id === effect.addItem)?.name || effect.addItem;
+      changes.push(`+1 ${itemLabel} (Masuk Tas)`);
+    }
+
     const nextObjective =
       effect.setObjective !== undefined ? effect.setObjective : this.state.activeObjective;
 
@@ -1621,6 +1666,7 @@ class GameStore {
       hunger: nextHunger,
       mood: nextMood,
       ipk: nextIpk,
+      inventory: nextInv,
       storyFlags: nextFlags,
       activeObjective: nextObjective,
     };
@@ -2351,6 +2397,20 @@ class GameStore {
         this.notify('Oyen naruh koin/hadiah kecil di depan pintu kos! 🐱✨', 'success');
       }
 
+      // Bonus Akrab Bab 4 Bu Retno: Sarapan Minggu hangat di Kos Bu Retno
+      if (
+        isSunday(nextState.dayOfWeek) &&
+        nextState.storyFlags?.story_retno_4_done &&
+        nextState.kosTier === 1
+      ) {
+        nextState.hunger = this.clampStat(nextState.hunger + 18);
+        nextState.mood = this.clampStat(nextState.mood + 6);
+        this.notify(
+          'Bu Retno menitipkan sarapan Minggu hangat di depan kamar! (+18 Lapar, +6 Mood 🍱)',
+          'success'
+        );
+      }
+
       // Daily periodic utility consumption: Internet Quota & Electricity Token
       const quotaDailyUse = nextState.kosTier === 1 ? 15 : 5;
       nextState.internetQuota = Math.max(0, (nextState.internetQuota ?? 80) - quotaDailyUse);
@@ -2695,6 +2755,10 @@ class GameStore {
       !nextState.hasReachedEnding;
     if (hitLateNightLimit) {
       this.state = nextState;
+      // Prioritize Clinic collapse if energy/hunger already <= 0
+      if (this.checkAndHandleCollapseToKlinik()) {
+        return;
+      }
       this.triggerLateNightPassOut({ advanceDayIfBeforeMidnight: false });
       return;
     }
@@ -4170,21 +4234,23 @@ class GameStore {
             : 'kelaparan';
 
       const feeInfo = this.getEmergencyKlinikCost();
-      const needsNextDay = this.state.hour > 8 || (this.state.hour === 8 && this.state.minute > 0);
+      const needsNextDay = this.state.hour > 6 || (this.state.hour === 6 && this.state.minute > 0);
       let nextState = needsNextDay ? this.applyDayRollover(this.state, 1) : { ...this.state };
 
       const actualPaid = Math.min(nextState.money, feeInfo.cost);
-      const waivedRemainder = feeInfo.cost - actualPaid;
+      const unpaidRemainder = Math.max(0, feeInfo.cost - actualPaid);
+      const nextClinicDebt = (nextState.clinicDebtRemaining || 0) + unpaidRemainder;
 
       nextState = {
         ...nextState,
         location: 'klinik',
-        hour: 8,
+        hour: 6,
         minute: 0,
         money: Math.max(0, nextState.money - actualPaid),
-        energy: this.clampStat(Math.max(nextState.energy, 65)),
-        hunger: this.clampStat(Math.max(nextState.hunger, 65)),
-        mood: this.clampStat(Math.max(30, nextState.mood - 8)),
+        clinicDebtRemaining: nextClinicDebt,
+        energy: 50,
+        hunger: this.clampStat(Math.max(nextState.hunger, 50)),
+        mood: this.clampStat(nextState.mood - 15),
       };
 
       this.state = nextState;
@@ -4198,20 +4264,17 @@ class GameStore {
       let feeSummary: string;
       if (feeInfo.isPartnerFree) {
         feeSummary = 'Biaya GRATIS karena kamu pacar dr. Karin ❤️';
+      } else if (unpaidRemainder > 0) {
+        const discText = feeInfo.discountPct > 0 ? ` (${feeInfo.label})` : '';
+        feeSummary = `Bayar ${formatRupiah(actualPaid)}${discText}, sisa ${formatRupiah(unpaidRemainder)} masuk Kasbon Klinik (lunasi di HP → Dompet).`;
       } else if (feeInfo.discountPct > 0) {
-        feeSummary =
-          waivedRemainder > 0
-            ? `Biaya ${formatRupiah(actualPaid)} (${feeInfo.label}, sisanya dibantu dr. Karin).`
-            : `Biaya ${formatRupiah(actualPaid)} (${feeInfo.label}).`;
+        feeSummary = `Biaya ${formatRupiah(actualPaid)} (${feeInfo.label}).`;
       } else {
-        feeSummary =
-          waivedRemainder > 0
-            ? `Biaya ${formatRupiah(actualPaid)} (tarif Rp100.000, sisa dibantu keringanan klinik).`
-            : `Biaya perawatan ${formatRupiah(actualPaid)}.`;
+        feeSummary = `Biaya perawatan ${formatRupiah(actualPaid)}.`;
       }
 
       this.notify(
-        `Kamu pingsan karena ${causeText} dan dibawa ke Klinik 24 Jam (bangun 08:00)! ${feeSummary}`,
+        `Sadar di Klinik 24 Jam (06:00 WIB)! ${feeSummary}`,
         feeInfo.isPartnerFree ? 'info' : 'warning'
       );
 
@@ -4221,30 +4284,61 @@ class GameStore {
         emergency: true,
         text: feeInfo.isPartnerFree
           ? `Untung kamu cepat dibawa ke klinik, ${this.state.playerName}! Jangan sampai ${causeText} lagi ya, aku khawatir banget. Biayanya gratis buat kamu, yang penting sekarang makan & istirahat cukup!`
-          : `Halo ${this.state.playerName}, kamu barusan dirawat di Klinik 24 Jam karena ${causeText}. ${feeSummary} Lain kali jangan lupa makan & istirahat sebelum tumbang ya!`,
+          : `Halo ${this.state.playerName}, kamu barusan dirawat di Klinik 24 Jam karena ${causeText}. ${feeSummary} Lain kali jangan dipaksa terus, jaga makan dan istirahat ya!`,
       });
 
       const karinAff = this.state.affinity.karin || 0;
-      const dialogueNodeId = feeInfo.isPartnerFree
-        ? 'klinik_collapse_karin_pacar'
-        : karinAff >= 70
-          ? 'klinik_collapse_karin_akrab'
-          : karinAff >= TEMAN_AFFINITY_THRESHOLD
-            ? 'klinik_collapse_karin_teman'
-            : 'klinik_collapse_karin_kenalan';
+      const dialogueNodeId =
+        this.state.partnerNpcId === 'karin'
+          ? 'klinik_collapse_karin_pacar'
+          : karinAff >= 70
+            ? 'klinik_collapse_karin_akrab'
+            : karinAff >= TEMAN_AFFINITY_THRESHOLD
+              ? 'klinik_collapse_karin_teman'
+              : 'klinik_collapse_karin_kenalan';
 
       this.saveToStorage();
-      this.listeners.forEach((l) => l());
-      this.sceneSyncListeners.forEach((l) => l('full_reload'));
+      // Defer scene teleport until Phase 2 (screen fully black) in PassOutTransitionOverlay
       if (typeof window !== 'undefined') {
         window.dispatchEvent(
           new CustomEvent('sak-emergency-klinik', { detail: { dialogueNodeId } })
         );
+      } else {
+        this.listeners.forEach((l) => l());
+        this.sceneSyncListeners.forEach((l) => l('full_reload'));
       }
       return true;
     } finally {
       this.isHandlingCollapse = false;
     }
+  }
+
+  public payClinicDebt(amount?: number): { ok: boolean; message: string } {
+    const debt = this.state.clinicDebtRemaining || 0;
+    if (debt <= 0) {
+      return { ok: false, message: 'Tidak ada tagihan kasbon klinik.' };
+    }
+    const targetPay = Math.min(debt, amount && amount > 0 ? Math.round(amount) : debt);
+    if (this.state.money < targetPay) {
+      soundFX.errorBuzz();
+      this.notify(`Uang tidak cukup untuk membayar ${formatRupiah(targetPay)}.`, 'warning');
+      return { ok: false, message: 'Uang tidak cukup!' };
+    }
+    const remaining = Math.max(0, debt - targetPay);
+    this.state = {
+      ...this.state,
+      money: this.state.money - targetPay,
+      clinicDebtRemaining: remaining,
+      mood: remaining === 0 ? this.clampStat(this.state.mood + 6) : this.state.mood,
+    };
+    soundFX.coin();
+    const msg =
+      remaining === 0
+        ? 'Kasbon Klinik 24 Jam LUNAS! Pikiran jadi lega (+6 Mood ✨)'
+        : `Membayar kasbon klinik ${formatRupiah(targetPay)}. Sisa ${formatRupiah(remaining)}.`;
+    this.notify(msg, 'success');
+    this.emit();
+    return { ok: true, message: msg };
   }
 
   public visitKlinik(service: 'vitamin' | 'checkup'): { ok: boolean; message: string } {
@@ -4546,6 +4640,40 @@ class GameStore {
         affinityGain: 0,
         expression: 'happy',
         triggerNodeId: 'ojol_unlock_kang_epat_1',
+      };
+    }
+
+    // Cerita Bertahap / Heart Events per NPC (Bu Retno Bab 1–4, dll.)
+    const pendingStory = pickPendingNpcStoryEvent(npcId, this.state);
+    if (pendingStory) {
+      this.state = {
+        ...this.state,
+        talkedToday: { ...this.state.talkedToday, [npcId]: true },
+      };
+      this.markDailyGoalComplete('hangout_npc', npcId);
+      this.emit();
+      return {
+        line: '',
+        affinityGain: 0,
+        expression: 'happy',
+        triggerNodeId: pendingStory.startNodeId,
+      };
+    }
+
+    // Momen Perhatian Khas Bu Retno saat tanggal tua / lapar berat
+    if (npcId === 'bu_retno' && canTriggerRetnoCareMoment(this.state)) {
+      this.state = {
+        ...this.state,
+        retnoLastCareDay: this.state.totalDaysPlayed || 1,
+        talkedToday: { ...this.state.talkedToday, [npcId]: true },
+      };
+      this.markDailyGoalComplete('hangout_npc', npcId);
+      this.emit();
+      return {
+        line: '',
+        affinityGain: 0,
+        expression: 'tired',
+        triggerNodeId: 'retno_care_broke_1',
       };
     }
 
@@ -4937,6 +5065,14 @@ class GameStore {
         pc_workstation: { spriteKey: 'kos3_workstation', displayWidth: 170, depthOffset: -24, footprint: { w: 86, h: 42, offsetY: -24 } },
       };
       const illu = illustratedDecorMap[item.furnitureType];
+      const interactiveMeta: Record<string, { action: string; label: string }> = {
+        standing_fan: { action: 'toggle_fan', label: 'Nyalakan Kipas Angin' },
+        plant_monstera: { action: 'water_plant', label: 'Siram Tanaman (+Mood)' },
+        bookshelf: { action: 'toggle_lamp', label: 'Nyalakan Lampu Rak' },
+        wall_clock: { action: 'check_clock', label: 'Cek Jam Dinding' },
+        wall_calendar: { action: 'check_calendar', label: 'Cek Kalender Kos' },
+      };
+      const inter = interactiveMeta[item.furnitureType];
       const isWall = item.furnitureLayer === 'wall';
       const spawnX = isWall ? Math.round(loc.width * 0.32) : loc.spawn.x - 40;
       const spawnY = isWall ? Math.round(loc.height * 0.38) : loc.spawn.y - 30;
@@ -4949,8 +5085,14 @@ class GameStore {
         x: spawnX,
         y: spawnY,
         layer: item.furnitureLayer || 'floor',
-        label: item.furnitureLayer === 'chair_back_away' ? `Duduk di ${item.name}` : undefined,
-        action: item.furnitureLayer === 'chair_back_away' ? 'sit' : undefined,
+        label:
+          item.furnitureLayer === 'chair_back_away'
+            ? `Duduk di ${item.name}`
+            : inter?.label,
+        action:
+          item.furnitureLayer === 'chair_back_away'
+            ? 'sit'
+            : inter?.action,
         seatDir: item.seatDir,
         movable: true,
         footprint: isWall
@@ -5176,6 +5318,216 @@ class GameStore {
     soundFX.tap();
     this.notify(`${displayName || 'Perabotan'} dikeluarkan ke kamar! Geser di Mode Dekor.`, 'success');
     this.emit('furniture');
+  }
+
+  public resetRoomLayout(roomKey: 'kos_tier1' | 'kos_tier2' | 'kos_tier3') {
+    const loc = LOCATIONS[roomKey];
+    const freshBuiltins = loc.defaultFurniture.map((f) => ({
+      ...f,
+      footprint: f.footprint ? { ...f.footprint } : undefined,
+      extraFootprints: f.extraFootprints ? f.extraFootprints.map((ef) => ({ ...ef })) : undefined,
+    }));
+    const builtinUidSet = new Set(freshBuiltins.map((f) => f.uid));
+    const currentBought = (this.state.roomFurniture[roomKey] || []).filter((f) =>
+      f.uid.startsWith('bought_')
+    );
+    // Return any built-in items that were tucked into storage back to their default room positions
+    const nextStored = (this.state.storedFurniture || []).filter(
+      (f) => !builtinUidSet.has(f.uid)
+    );
+    this.state = {
+      ...this.state,
+      roomFurniture: {
+        ...this.state.roomFurniture,
+        [roomKey]: [...freshBuiltins, ...currentBought],
+      },
+      storedFurniture: nextStored,
+    };
+    soundFX.tap();
+    this.notify('Tata letak kamar dirapikan ke posisi default! ✨', 'success');
+    this.emit('furniture');
+  }
+
+  public toggleRoomFan() {
+    const nextOn = !this.state.roomFanOn;
+    this.state = {
+      ...this.state,
+      roomFanOn: nextOn,
+      mood: nextOn ? this.clampStat(this.state.mood + 1) : this.state.mood,
+    };
+    soundFX.tap();
+    this.notify(
+      nextOn
+        ? 'Kipas angin menyala — kamar jadi adem! 🌀'
+        : 'Kipas angin dimatikan (hemat listrik).',
+      nextOn ? 'success' : 'info'
+    );
+    this.emit('furniture');
+  }
+
+  public toggleRoomLamp() {
+    const nextOn = !this.state.roomLampOn;
+    this.state = {
+      ...this.state,
+      roomLampOn: nextOn,
+    };
+    soundFX.tap();
+    this.notify(
+      nextOn
+        ? 'Lampu rak dinyalakan — suasana kamar makin hangat! 💡'
+        : 'Lampu rak dimatikan.',
+      'info'
+    );
+    this.emit('furniture');
+  }
+
+  public waterRoomPlant() {
+    const today = this.state.totalDaysPlayed || 1;
+    if (this.state.plantWateredDay === today) {
+      soundFX.tap();
+      this.notify('Tanaman sudah disiram hari ini, daunnya masih segar! 🌿', 'info');
+      return;
+    }
+    this.state = {
+      ...this.state,
+      plantWateredDay: today,
+      mood: this.clampStat(this.state.mood + 5),
+    };
+    soundFX.tap();
+    this.notify('Tanaman selesai disiram! Kamar terasa segar (+5 Mood 💧)', 'success');
+    this.emit('furniture');
+  }
+
+  public buyPasarItem(item: {
+    id: string;
+    name: string;
+    price: number;
+    kind: 'inventory' | 'meal' | 'cupang' | 'minifan' | 'hygiene' | 'mood' | 'furniture' | 'outfit';
+    hunger?: number;
+    energy?: number;
+    mood?: number;
+    hygiene?: number;
+    outfitId?: OutfitId;
+    furniture?: {
+      type: string;
+      spriteKey: string;
+      displayWidth: number;
+      depthOffset: number;
+      layer: 'floor' | 'rug' | 'wall';
+      label: string;
+      action: string;
+      footprint?: { w: number; h: number; offsetX?: number; offsetY?: number };
+    };
+  }): { ok: boolean; message: string } {
+    if (this.state.money < item.price) {
+      soundFX.errorBuzz();
+      this.notify(`Uang tidak cukup untuk membeli ${item.name}.`, 'warning');
+      return { ok: false, message: 'Uang tidak cukup!' };
+    }
+    if (item.kind === 'cupang' && this.state.hasCupang) {
+      this.notify('Kamu sudah punya Ikan Cupang di kamar kos! 🐟', 'info');
+      return { ok: false, message: 'Sudah punya Ikan Cupang!' };
+    }
+    if (item.kind === 'minifan' && this.state.hasMiniFan) {
+      this.notify('Kamu sudah punya Kipas Angin anti-nyamuk di kamar! 🌀', 'info');
+      return { ok: false, message: 'Sudah punya Kipas!' };
+    }
+    if (item.kind === 'outfit' && item.outfitId && this.state.ownedOutfits.includes(item.outfitId)) {
+      this.notify('Outfit ini sudah ada di lemari kosanmu!', 'info');
+      return { ok: false, message: 'Sudah dimiliki!' };
+    }
+
+    const nextInv = { ...(this.state.inventory || {}) };
+    if (item.kind === 'inventory') {
+      nextInv[item.id] = (nextInv[item.id] || 0) + 1;
+    }
+
+    const nextOwnedOutfits =
+      item.kind === 'outfit' && item.outfitId
+        ? Array.from(new Set([...this.state.ownedOutfits, item.outfitId]))
+        : this.state.ownedOutfits;
+
+    let nextRoomFurniture = this.state.roomFurniture;
+    const roomKey = this.getActiveKosLocation();
+    const roomLoc = LOCATIONS[roomKey];
+    const baseSpawnX = roomLoc ? Math.round(roomLoc.spawn.x - 24) : 340;
+    const baseSpawnY = roomLoc ? Math.round(roomLoc.spawn.y - 34) : 470;
+    if (item.kind === 'furniture' && item.furniture) {
+      const existingList = this.state.roomFurniture[roomKey] || [];
+      const offsetIdx = existingList.length % 4;
+      const newFurn: PlacedFurniture = {
+        uid: `bought_${item.id}_${Date.now()}`,
+        type: item.furniture.type,
+        spriteKey: item.furniture.spriteKey,
+        displayWidth: item.furniture.displayWidth,
+        depthOffset: item.furniture.depthOffset,
+        x: baseSpawnX + (offsetIdx - 1) * 24,
+        y: baseSpawnY + (offsetIdx - 1) * 16,
+        layer: item.furniture.layer,
+        label: item.furniture.label,
+        action: item.furniture.action,
+        movable: true,
+        footprint: item.furniture.footprint,
+      };
+      nextRoomFurniture = {
+        ...this.state.roomFurniture,
+        [roomKey]: [...existingList, newFurn],
+      };
+    } else if (item.kind === 'minifan') {
+      const existingList = this.state.roomFurniture[roomKey] || [];
+      const hasFanSprite = existingList.some((f) => f.type === 'standing_fan');
+      if (!hasFanSprite) {
+        const fanFurn: PlacedFurniture = {
+          uid: `bought_loak_kipas_${Date.now()}`,
+          type: 'standing_fan',
+          spriteKey: 'kos1_fan',
+          displayWidth: 74,
+          depthOffset: -8,
+          x: baseSpawnX + 36,
+          y: baseSpawnY + 8,
+          layer: 'floor',
+          label: 'Kipas Angin Vintage',
+          action: 'toggle_fan',
+          movable: true,
+          footprint: { w: 42, h: 28, offsetY: -8 },
+        };
+        nextRoomFurniture = {
+          ...this.state.roomFurniture,
+          [roomKey]: [...existingList, fanFurn],
+        };
+      }
+    }
+
+    this.state = {
+      ...this.state,
+      money: this.state.money - item.price,
+      inventory: nextInv,
+      ownedOutfits: nextOwnedOutfits,
+      roomFurniture: nextRoomFurniture,
+      hunger: this.clampStat(this.state.hunger + (item.hunger || 0)),
+      energy: this.clampStat(this.state.energy + (item.energy || 0)),
+      mood: this.clampStat(this.state.mood + (item.mood || 0)),
+      hygiene: this.clampStat((this.state.hygiene ?? 100) + (item.hygiene || 0)),
+      hasCupang: item.kind === 'cupang' ? true : this.state.hasCupang,
+      hasMiniFan: item.kind === 'minifan' ? true : this.state.hasMiniFan,
+    };
+
+    soundFX.coin();
+    const msg =
+      item.kind === 'cupang'
+        ? `${item.name} sekarang menghuni meja Kamar Kosmu! 🐟`
+        : item.kind === 'minifan'
+          ? `${item.name} terpasang di Kamar Kos — nyamuk malam berkurang! 🌀`
+          : item.kind === 'furniture'
+            ? `${item.name} sudah dipasang di Kamar Kos! Geser & atur di Mode Dekor ✨`
+            : item.kind === 'outfit'
+              ? `${item.name} masuk ke Lemari Kamar Kosmu! 👕`
+              : item.kind === 'inventory'
+                ? `${item.name} masuk ke tas belanja!`
+                : `Membeli ${item.name}!`;
+    this.notify(msg, 'success');
+    this.emit('furniture');
+    return { ok: true, message: msg };
   }
 
   // ============================================================================
@@ -6564,12 +6916,22 @@ class GameStore {
     if (this.state.cupangFedToday) {
       return { ok: false, message: 'Ikan Cupang sudah diberi pelet hari ini!' };
     }
+    const nextInv = { ...(this.state.inventory || {}) };
+    const hasPellet = (nextInv.pakan_cupang || 0) > 0;
+    if (hasPellet) {
+      nextInv.pakan_cupang = Math.max(0, (nextInv.pakan_cupang || 0) - 1);
+      if (nextInv.pakan_cupang === 0) delete nextInv.pakan_cupang;
+    }
+    const moodGain = hasPellet ? 8 : 5;
     this.state = {
       ...this.state,
-      mood: this.clampStat(this.state.mood + 5),
+      inventory: nextInv,
+      mood: this.clampStat(this.state.mood + moodGain),
       cupangFedToday: true,
     };
-    const msg = 'Cupangmu berenang lincah! (+5 Mood 🐟)';
+    const msg = hasPellet
+      ? `Cupangmu lahap makan Pelet Pakan! (+${moodGain} Mood 🐟✨)`
+      : `Cupangmu berenang lincah! (+${moodGain} Mood 🐟)`;
     this.notify(msg, 'success');
     this.emit();
     return { ok: true, message: msg };
@@ -6727,11 +7089,17 @@ class GameStore {
     this.resetRealtimeAccumulators();
     soundFX.morningChime();
     this.saveToStorage();
-    this.listeners.forEach((l) => l());
-    this.sceneSyncListeners.forEach((l) => l('full_reload'));
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('sak-late-night-passout'));
+    } else {
+      this.listeners.forEach((l) => l());
+      this.sceneSyncListeners.forEach((l) => l('full_reload'));
     }
+  }
+
+  public flushPassOutSceneReload() {
+    this.listeners.forEach((l) => l());
+    this.sceneSyncListeners.forEach((l) => l('full_reload'));
   }
 
   public completeBangDenPassOut() {

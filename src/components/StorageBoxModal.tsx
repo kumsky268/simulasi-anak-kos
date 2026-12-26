@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Package, PackageOpen, PlusCircle, Archive, X } from 'lucide-react';
+import { Package, PackageOpen, PlusCircle, Archive, RotateCcw, X } from 'lucide-react';
 import { gameStore } from '../game/state/GameStore';
 import { soundFX } from '../game/audio/SoundFX';
 import type { PlacedFurniture } from '../game/types';
@@ -58,6 +58,7 @@ export function StorageBoxModal({
   onClose,
 }: StorageBoxModalProps) {
   const [tab, setTab] = useState<'stored' | 'room'>(storedItems.length > 0 ? 'stored' : 'room');
+  const [confirmReset, setConfirmReset] = useState(false);
   const movableInRoom = roomItems.filter((f) => f.movable);
 
   return (
@@ -214,6 +215,49 @@ export function StorageBoxModal({
                 </div>
               );
             })
+          )}
+        </div>
+
+        {/* Footer: Reset layout preset */}
+        <div className="px-3 py-2.5 bg-[#FAF0DE] border-t border-[#E7D4B5]">
+          {confirmReset ? (
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold text-[#6D4832]">
+                Kembalikan posisi default?
+              </span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  onClick={() => {
+                    soundFX.tap();
+                    setConfirmReset(false);
+                  }}
+                  className="px-2.5 py-1.5 rounded-lg bg-[#E7D0B0] text-[#5B3D2A] text-[11px] font-bold active:scale-95"
+                >
+                  Batal
+                </button>
+                <button
+                  onClick={() => {
+                    gameStore.resetRoomLayout(roomKey);
+                    setConfirmReset(false);
+                    onClose();
+                  }}
+                  className="px-2.5 py-1.5 rounded-lg bg-[#D97736] hover:bg-[#C26528] text-white text-[11px] font-extrabold shadow-xs active:scale-95"
+                >
+                  Ya, Reset
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              onClick={() => {
+                soundFX.tap();
+                setConfirmReset(true);
+              }}
+              className="w-full py-2 px-3 rounded-xl bg-[#FFF8EC] hover:bg-[#F3E1C4] border border-[#D8B994] text-[#6D4832] text-xs font-extrabold flex items-center justify-center gap-1.5 transition-colors active:scale-[0.98]"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Rapikan ke Tata Letak Default</span>
+            </button>
           )}
         </div>
       </div>

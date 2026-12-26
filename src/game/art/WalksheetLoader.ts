@@ -118,8 +118,8 @@ export const NPC_SPRITESHEET_DEFS: Record<string, NpcSpritesheetDef> = {
     id: 'karin',
     textureKey: 'npc_sheet_karin',
     url: '/assets/characters/npcs/karin_walk.png',
-    frameWidth: NPC_SPRITESHEET_FRAME_W,
-    frameHeight: NPC_SPRITESHEET_FRAME_H,
+    frameWidth: 576,
+    frameHeight: 576,
   },
   dimas: {
     id: 'dimas',
@@ -139,6 +139,63 @@ export const NPC_SPRITESHEET_DEFS: Record<string, NpcSpritesheetDef> = {
     id: 'tania',
     textureKey: 'npc_sheet_tania',
     url: '/assets/characters/npcs/tania_walk.png',
+    frameWidth: NPC_SPRITESHEET_FRAME_W,
+    frameHeight: NPC_SPRITESHEET_FRAME_H,
+  },
+  rendi: {
+    id: 'rendi',
+    textureKey: 'npc_sheet_rendi',
+    url: '/assets/characters/npcs/rendi_walk.png',
+    frameWidth: NPC_SPRITESHEET_FRAME_W,
+    frameHeight: NPC_SPRITESHEET_FRAME_H,
+  },
+  dinda: {
+    id: 'dinda',
+    textureKey: 'npc_sheet_dinda',
+    url: '/assets/characters/npcs/dinda_walk.png',
+    frameWidth: 576,
+    frameHeight: 576,
+  },
+  // Pasar Nawasena vendors & randomized citizen shoppers (4x3 transparent 512x384)
+  pasar_bu_sari: {
+    id: 'pasar_bu_sari',
+    textureKey: 'npc_sheet_pasar_bu_sari',
+    url: '/assets/characters/npcs/pasar_bu_sari_walk.png',
+    frameWidth: NPC_SPRITESHEET_FRAME_W,
+    frameHeight: NPC_SPRITESHEET_FRAME_H,
+  },
+  pasar_kang_asep: {
+    id: 'pasar_kang_asep',
+    textureKey: 'npc_sheet_pasar_kang_asep',
+    url: '/assets/characters/npcs/pasar_kang_asep_walk.png',
+    frameWidth: NPC_SPRITESHEET_FRAME_W,
+    frameHeight: NPC_SPRITESHEET_FRAME_H,
+  },
+  pasar_koh_hendro: {
+    id: 'pasar_koh_hendro',
+    textureKey: 'npc_sheet_pasar_koh_hendro',
+    url: '/assets/characters/npcs/pasar_koh_hendro_walk.png',
+    frameWidth: NPC_SPRITESHEET_FRAME_W,
+    frameHeight: NPC_SPRITESHEET_FRAME_H,
+  },
+  pasar_mang_ujang: {
+    id: 'pasar_mang_ujang',
+    textureKey: 'npc_sheet_pasar_mang_ujang',
+    url: '/assets/characters/npcs/pasar_mang_ujang_walk.png',
+    frameWidth: NPC_SPRITESHEET_FRAME_W,
+    frameHeight: NPC_SPRITESHEET_FRAME_H,
+  },
+  pasar_ibu_belanja: {
+    id: 'pasar_ibu_belanja',
+    textureKey: 'npc_sheet_pasar_ibu_belanja',
+    url: '/assets/characters/npcs/pasar_ibu_belanja_walk.png',
+    frameWidth: NPC_SPRITESHEET_FRAME_W,
+    frameHeight: NPC_SPRITESHEET_FRAME_H,
+  },
+  pasar_bapak_santai: {
+    id: 'pasar_bapak_santai',
+    textureKey: 'npc_sheet_pasar_bapak_santai',
+    url: '/assets/characters/npcs/pasar_bapak_santai_walk.png',
     frameWidth: NPC_SPRITESHEET_FRAME_W,
     frameHeight: NPC_SPRITESHEET_FRAME_H,
   },
@@ -191,15 +248,17 @@ export const CUSTOM_WALKSHEETS: Record<string, WalksheetDef> = {
   },
   rendi: {
     id: 'rendi',
-    url: '/assets/aistudio/rendy_0e41419c.png',
+    url: '/assets/characters/npcs/rendi_walk.png',
     cols: 4,
     rows: 3,
+    uniformGrid: true,
   },
   dinda: {
     id: 'dinda',
-    url: '/assets/aistudio/dinda_a5cfe56f.png',
+    url: '/assets/characters/npcs/dinda_walk.png',
     cols: 4,
     rows: 3,
+    uniformGrid: true,
   },
   // 10 new uniform 512x384 (128x128) NPC spritesheets (also powers dialogue & Smartphone portraits)
   arfi: {
@@ -690,11 +749,16 @@ function buildNormalizedWalksheet(
       const cell = cleanedCells[r * cols + c];
       const cw = cell.maxX - cell.minX + 1;
       const ch = cell.maxY - cell.minY + 1;
-      const drawW = cw * uniformScale;
-      const drawH = ch * uniformScale;
+      // Keep every direction/frame consistent in height (prevents side-profile frames from shrinking)
+      const frameScale = Math.min(
+        WS_TARGET_CHAR_H / Math.max(1, ch),
+        (WS_FRAME_W - 12) / Math.max(1, cw)
+      );
+      const drawW = cw * frameScale;
+      const drawH = ch * frameScale;
 
       // Align head center horizontally to frame center and feet bottom to WS_FOOT_BASELINE_Y
-      const headOffsetInCrop = (cell.headCenterX - cell.minX) * uniformScale;
+      const headOffsetInCrop = (cell.headCenterX - cell.minX) * frameScale;
       let dx = WS_FRAME_W / 2 - headOffsetInCrop;
       dx = Math.max(4, Math.min(WS_FRAME_W - drawW - 4, dx));
       const dy = WS_FOOT_BASELINE_Y - drawH;

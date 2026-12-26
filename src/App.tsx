@@ -32,6 +32,8 @@ import { SuitMiniGame } from './components/SuitMiniGame';
 import { PasarKagetModal } from './components/PasarKagetModal';
 import { JoggingMiniGame } from './components/JoggingMiniGame';
 import { AnimalInteractionModal, type AnimalId } from './components/AnimalInteractionModal';
+import { DevMapEditorBar } from './components/DevMapEditorBar';
+import { PassOutTransitionOverlay, type PassOutMode } from './components/PassOutTransitionOverlay';
 import { StorageBoxModal } from './components/StorageBoxModal';
 import { PauseMenuOverlay } from './components/PauseMenuOverlay';
 import { TitleMenuOverlay } from './components/TitleMenuOverlay';
@@ -90,6 +92,13 @@ export default function App() {
   const [wardrobeOpen, setWardrobeOpen] = useState(false);
   const [storageBoxOpen, setStorageBoxOpen] = useState(false);
   const [creditsOpen, setCreditsOpen] = useState(false);
+  const [passOutSeq, setPassOutSeq] = useState<{
+    mode: PassOutMode;
+    dialogueNodeId: string;
+    npcId: string;
+  } | null>(null);
+  const passOutSeqRef = useRef(passOutSeq);
+  passOutSeqRef.current = passOutSeq;
   const [activeModal, setActiveModal] = useState<ModalRequest>(null);
   const [miniGame, setMiniGame] = useState<MiniGameRequest>(null);
   const [dismissedEventId, setDismissedEventId] = useState<string | null>(null);
@@ -219,6 +228,14 @@ export default function App() {
         triggerLateNightPassOut: () => gameStore.triggerLateNightPassOut({ advanceDayIfBeforeMidnight: true }),
         triggerJoggingGame: () => setJoggingOpen(true),
         triggerFerryJoggingIntro: () => gameStore.debugTriggerFerryJoggingIntro(),
+        triggerNpcStory: (npcId = 'bu_retno', chapter = 1) => {
+          const prefix = npcId === 'bu_retno' ? 'retno' : npcId;
+          setActiveModal({ type: 'dialogue_node', nodeId: `${prefix}_story_${chapter}_1` });
+        },
+        triggerConfess: (npcId = 'rendi') =>
+          setActiveModal({ type: 'dialogue_node', nodeId: `${npcId}_confess_1` }),
+        triggerRetnoCare: () =>
+          setActiveModal({ type: 'dialogue_node', nodeId: 'retno_care_broke_1' }),
         giveCupang: () => gameStore.debugGiveCupang(),
         setAnimalBonds: (oyen = 5, misty = 3) => gameStore.debugSetAnimalBonds(oyen, misty),
       };
@@ -400,6 +417,7 @@ export default function App() {
     !state.started ||
     decorMode ||
     storageBoxOpen ||
+    Boolean(passOutSeq) ||
     phoneOpen ||
     wardrobeOpen ||
     Boolean(activeModal) ||
@@ -413,6 +431,7 @@ export default function App() {
     isPaused ||
     storyBusy ||
     Boolean(activeCutscene) ||
+    Boolean(passOutSeq) ||
     phoneTutorialActive ||
     phoneOpen ||
     storageBoxOpen ||
@@ -660,26 +679,31 @@ export default function App() {
     return () => window.clearInterval(beepTimer);
   }, [isTokenLowInRoom]);
 
-  // Tutup modal/HP/mini-game jika pemain pingsan & di-teleport darurat ke Klinik 24 Jam, lalu buka dialog dr. Karin sesuai afinitas
+  // Tutup modal/HP/mini-game lalu jalankan transisi dramatis 3 fase (Klinik 24 Jam / Warkop Bang Den)
   useEffect(() => {
-    const onEmergencyKlinik = (evt: Event) => {
-      const detail = (evt as CustomEvent<{ dialogueNodeId?: string }>).detail;
-      const nodeId = detail?.dialogueNodeId || 'klinik_collapse_karin_kenalan';
+    const startPassOut = (mode: PassOutMode, dialogueNodeId: string, npcId: string) => {
+      // Anti-double-trigger: prioritaskan 'clinic' jika sudah berjalan bersamaan
+      if (passOutSeqRef.current?.mode === 'clinic') return;
+      if (passOutSeqRef.current?.mode === mode) return;
       setPhoneOpen(false);
       setWardrobeOpen(false);
-      setMiniGame(null);
-      setActivityBanner(null);
-      setActiveModal({ type: 'dialogue_node', nodeId, npcId: 'karin' });
-    };
-    window.addEventListener('sak-emergency-klinik', onEmergencyKlinik);
-    const onLateNightPassOut = () => {
-      setPhoneOpen(false);
-      setWardrobeOpen(false);
+      setStorageBoxOpen(false);
       setMiniGame(null);
       setActivityBanner(null);
       setMosquitoGame(null);
-      setActiveModal({ type: 'dialogue_node', nodeId: 'bang_den_passout_1', npcId: 'bang_den' });
+      setActiveModal(null);
+      setPassOutSeq({ mode, dialogueNodeId, npcId });
     };
+
+    const onEmergencyKlinik = (evt: Event) => {
+      const detail = (evt as CustomEvent<{ dialogueNodeId?: string }>).detail;
+      const nodeId = detail?.dialogueNodeId || 'klinik_collapse_karin_kenalan';
+      startPassOut('clinic', nodeId, 'karin');
+    };
+    const onLateNightPassOut = () => {
+      startPassOut('warkop', 'bang_den_passout_1', 'bang_den');
+    };
+    window.addEventListener('sak-emergency-klinik', onEmergencyKlinik);
     window.addEventListener('sak-late-night-passout', onLateNightPassOut);
     return () => {
       window.removeEventListener('sak-emergency-klinik', onEmergencyKlinik);
@@ -908,6 +932,17 @@ export default function App() {
             'info'
           );
         }
+      } else if (
+        portal.target === 'pasar_sayur' ||
+        portal.target === 'pasar_ayam_ikan' ||
+        portal.target === 'pasar_sembako' ||
+        portal.target === 'pasar_nasgor' ||
+        portal.target === 'pasar_loak' ||
+        portal.target === 'pasar_baju' ||
+        portal.target === 'pasar_perabot' ||
+        portal.target === 'pasar_cupang'
+      ) {
+        setActiveModal({ type: 'pasar_stall', stall: portal.target });
       } else if (portal.target === 'active_kos' && state.kosTier !== 1) {
         const currentKosLabel =
           state.kosTier === 2
@@ -1016,6 +1051,33 @@ export default function App() {
         case 'stove':
           setActiveModal({ type: 'stove' });
           break;
+        case 'toggle_fan':
+          gameStore.toggleRoomFan();
+          break;
+        case 'toggle_lamp':
+          gameStore.toggleRoomLamp();
+          break;
+        case 'water_plant':
+          gameStore.waterRoomPlant();
+          break;
+        case 'check_clock': {
+          const hh = String(state.hour).padStart(2, '0');
+          const mm = String(state.minute).padStart(2, '0');
+          const curfew =
+            state.kosTier === 1 ? 'Jam malam 22:00' : state.kosTier === 2 ? 'Jam malam 23:00' : 'Akses 24 jam';
+          gameStore.notify(`🕒 Sekarang pukul ${hh}:${mm} (${curfew}).`, 'info');
+          break;
+        }
+        case 'check_calendar': {
+          const dayNames = ['', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+          const dName = dayNames[state.dayOfWeek] || 'Hari ini';
+          const rentLeft = Math.max(0, 14 - ((state.totalDaysPlayed - 1) % 14));
+          gameStore.notify(
+            `📅 ${dName}, Bulan ${state.month} • Tagihan kos berikutnya ±${rentLeft} hari lagi.`,
+            'info'
+          );
+          break;
+        }
         case 'sit':
           if (activeInteraction.label === 'Berdiri') {
             bridgeRef.current?.standUp();
@@ -2150,6 +2212,29 @@ export default function App() {
 
           {/* Non-paywall Credits & Special Thanks Modal */}
           <CreditsModal open={creditsOpen} onClose={() => setCreditsOpen(false)} />
+
+          {/* Transisi Dramatis 3 Fase: Pingsan Klinik & Ketiduran Warkop Bang Den */}
+          {passOutSeq && (
+            <PassOutTransitionOverlay
+              mode={passOutSeq.mode}
+              onExecuteTeleport={() => {
+                gameStore.flushPassOutSceneReload();
+              }}
+              onComplete={() => {
+                const { dialogueNodeId, npcId } = passOutSeq;
+                setPassOutSeq(null);
+                setActiveModal({ type: 'dialogue_node', nodeId: dialogueNodeId, npcId });
+              }}
+            />
+          )}
+
+          {/* DEV-only interactive map building & collision editor */}
+          <DevMapEditorBar
+            visible={
+              screenMode === 'play' &&
+              Boolean(currentLoc.customSprites && currentLoc.customSprites.length > 0)
+            }
+          />
 
           {/* Kardus Penyimpanan Perabotan Kamar Kos */}
           {storageBoxOpen && currentLoc.isEditable && (

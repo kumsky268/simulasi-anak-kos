@@ -191,10 +191,17 @@ export class IsoWorldScene extends Phaser.Scene {
   private lastTintHour = -1;
   private decorHintText: Phaser.GameObjects.Text | null = null;
   private decorGridGraphics: Phaser.GameObjects.Graphics | null = null;
+  private mapEditorActive = false;
+  private mapEditorSelectedUid: string | null = null;
+  private mapEditorOverlayGfx: Phaser.GameObjects.Graphics | null = null;
   private renderedFurniture: RenderedFurnitureItem[] = [];
   private renderedCustomSprites: RenderedCustomSprite[] = [];
   private renderedUpgradeSprites: Phaser.GameObjects.Image[] = [];
+  private decorEffectObjects: Phaser.GameObjects.GameObject[] = [];
+  private decorEffectTweens: Phaser.Tweens.Tween[] = [];
   private renderedNpcs: RenderedNpc[] = [];
+  private renderedPasarCrowd: RenderedNpc[] = [];
+  private lastPasarCrowdKey = '';
   private renderedAnimals: RenderedAnimal[] = [];
   private renderedMapOverlays: Phaser.GameObjects.Image[] = [];
   private animalReactListener: ((ev: Event) => void) | null = null;
@@ -498,41 +505,76 @@ export class IsoWorldScene extends Phaser.Scene {
     const locId = this.currentLoc.id;
     const bedLv = gameStore.state.bedLevel;
 
-    // Exact bed sleep anchor & rotation angle (head onto pillow!) per room
-    // Tier 1 & Tier 2: pillow is upper-right -> +56 deg clockwise puts head onto pillow & legs down-left
-    // Tier 3: pillow is upper-left -> -56 deg counter-clockwise puts head onto pillow & legs down-right
-    const bedSpec =
-      locId === 'kos_tier1'
-        ? bedLv >= 2
-          ? {
-              x: 192,
-              y: 356,
-              angle: 56,
-              headDx: 40,
-              headDy: -30,
-            }
-          : {
-              x: 186,
-              y: 368,
-              angle: 56,
-              headDx: 40,
-              headDy: -30,
-            }
-        : locId === 'kos_tier2'
-          ? {
-              x: 212,
-              y: 414,
-              angle: 56,
-              headDx: 40,
-              headDy: -30,
-            }
-          : {
-              x: 212,
-              y: 386,
-              angle: -56,
-              headDx: -40,
-              headDy: -30,
-            };
+    // Exact bed sleep anchor & rotation angle (head onto pillow!)
+    // Follow the actual placed bed furniture (including custom drag position & flipX orientation)
+    const bedItem = this.renderedFurniture.find((f) => f.data.action === 'sleep');
+    let bedSpec: { x: number; y: number; angle: number; headDx: number; headDy: number };
+    let bedBaseDepth: number;
+
+    if (bedItem) {
+      const flipped = Boolean(bedItem.data.flipX);
+      const fp = bedItem.data.footprint;
+      const extraFp = bedItem.data.extraFootprints?.[0];
+      const spriteH = bedItem.sprite ? bedItem.sprite.displayHeight : 160;
+      const spriteW = bedItem.sprite ? bedItem.sprite.displayWidth : 200;
+
+      // Floor midpoint between footboard and headboard footprints (mirrored when flipped)
+      const rawCenterDx = fp && extraFp ? ((fp.offsetX ?? 0) + (extraFp.offsetX ?? 0)) / 2 : 0;
+      const rawCenterDy = fp && extraFp ? ((fp.offsetY ?? 0) + (extraFp.offsetY ?? 0)) / 2 : -42;
+      const centerDx = flipped ? -rawCenterDx : rawCenterDx;
+
+      // Lift anchor from the floor plane up onto the mattress surface
+      const mattressLift = Math.round(Math.min(48, Math.max(30, spriteH * 0.22)));
+      const headOffsetX = Math.round(Math.min(44, Math.max(32, spriteW * 0.19)));
+
+      bedSpec = {
+        x: Math.round(bedItem.data.x + centerDx),
+        y: Math.round(bedItem.data.y + rawCenterDy - mattressLift),
+        angle: flipped ? -56 : 56,
+        headDx: flipped ? -headOffsetX : headOffsetX,
+        headDy: -30,
+      };
+      bedBaseDepth = bedItem.sprite
+        ? bedItem.sprite.depth
+        : bedItem.data.y + (bedItem.data.depthOffset || 0);
+    } else {
+      // Fallback if no sleep furniture is currently placed in the room
+      bedSpec =
+        locId === 'kos_tier1'
+          ? bedLv >= 2
+            ? {
+                x: 192,
+                y: 356,
+                angle: 56,
+                headDx: 40,
+                headDy: -30,
+              }
+            : {
+                x: 186,
+                y: 368,
+                angle: 56,
+                headDx: 40,
+                headDy: -30,
+              }
+          : locId === 'kos_tier2'
+            ? {
+                x: 212,
+                y: 414,
+                angle: 56,
+                headDx: 40,
+                headDy: -30,
+              }
+            : {
+                x: 212,
+                y: 386,
+                angle: -56,
+                headDx: -40,
+                headDy: -30,
+              };
+      bedBaseDepth = bedSpec.y;
+    }
+
+    const sleepPlayerDepth = Math.max(bedSpec.y, bedBaseDepth) + 60;
 
     // Bersihkan sisa sleepVeil/sleepGlow jika ada sebelum mulai animasi tidur baru
     this.clearSleepVeil();
@@ -548,7 +590,7 @@ export class IsoWorldScene extends Phaser.Scene {
     // Subtle soft cozy moon/star glow over the sleeper
     const sleepGlow = this.add
       .circle(bedSpec.x, bedSpec.y - 8, 72, 0xffe6a3, 0)
-      .setDepth(bedSpec.y + 52)
+      .setDepth(sleepPlayerDepth - 8)
       .setBlendMode(Phaser.BlendModes.ADD);
     this.activeSleepGlow = sleepGlow;
 
@@ -564,7 +606,7 @@ export class IsoWorldScene extends Phaser.Scene {
       onComplete: () => {
         if (!this.player?.active) return;
         this.player.setSleeping(true, bedSpec.angle);
-        this.player.setDepth(bedSpec.y + 60);
+        this.player.setDepth(sleepPlayerDepth);
       },
     });
 
@@ -869,6 +911,48 @@ export class IsoWorldScene extends Phaser.Scene {
       };
     }
 
+    // Listen for dramatic pass-out camera shake / bubble FX
+    const onPassOutFx = (evt: Event) => {
+      const mode = (evt as CustomEvent<{ mode?: 'clinic' | 'warkop' }>).detail?.mode || 'clinic';
+      this.tapTarget = null;
+      if (!this.player) return;
+      this.player.updateWalk(16, false);
+      if (mode === 'clinic') {
+        this.player.showBubble('Aduh... pusing banget... pandanganku gelap...', 1400);
+        this.cameras.main.shake(950, 0.0085);
+      } else {
+        this.player.showBubble('Hoaaam... mata udah nggak kuat... gelap...', 1400);
+        this.tweens.add({
+          targets: this.cameras.main,
+          zoom: this.cameras.main.zoom * 1.04,
+          duration: 950,
+          yoyo: true,
+          ease: 'Sine.easeInOut',
+        });
+      }
+    };
+    window.addEventListener('sak-passout-fx', onPassOutFx);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      window.removeEventListener('sak-passout-fx', onPassOutFx);
+    });
+
+    // Expose lightweight DEV-only map editor hooks on window.sakMapEditor
+    if (import.meta.env.DEV) {
+      (window as unknown as Record<string, unknown>).sakMapEditor = {
+        toggle: (on?: boolean) => this.setMapEditorActive(on ?? !this.mapEditorActive),
+        select: (uid: string) => this.selectMapSprite(uid),
+        nudge: (patch: Parameters<IsoWorldScene['updateSelectedMapSprite']>[0]) =>
+          this.updateSelectedMapSprite(patch),
+        copyJson: () => {
+          const json = this.getMapEditorExportJson();
+          console.log('[sakMapEditor customSprites JSON]\n' + json);
+          navigator.clipboard?.writeText(json).catch(() => {});
+          gameStore.notify('JSON customSprites disalin ke clipboard! 📋', 'success');
+          return json;
+        },
+      };
+    }
+
     // Drag-and-drop + tap-to-flip furniture handling in Kos rooms
     const dragStartPos = new WeakMap<Phaser.GameObjects.Image, { x: number; y: number }>();
     const didDragSprite = new WeakSet<Phaser.GameObjects.Image>();
@@ -895,7 +979,26 @@ export class IsoWorldScene extends Phaser.Scene {
       soundFX.tap();
     };
 
+    this.input.on('gameobjectdown', (_pointer: Phaser.Input.Pointer, obj: Phaser.GameObjects.GameObject) => {
+      if (!this.mapEditorActive) return;
+      const cs = this.renderedCustomSprites.find((c) => c.sprite === obj);
+      if (cs) {
+        this.mapEditorSelectedUid = cs.data.uid;
+        this.renderMapEditorOverlay();
+        this.emitMapEditorState();
+      }
+    });
+
     this.input.on('dragstart', (_pointer: Phaser.Input.Pointer, obj: Phaser.GameObjects.Image) => {
+      if (this.mapEditorActive) {
+        const cs = this.renderedCustomSprites.find((c) => c.sprite === obj);
+        if (cs) {
+          this.mapEditorSelectedUid = cs.data.uid;
+          this.renderMapEditorOverlay();
+          this.emitMapEditorState();
+        }
+        return;
+      }
       if (!gameStore.decorMode || !this.currentLoc.isEditable) return;
       dragStartPos.set(obj, { x: obj.x, y: obj.y });
       didDragSprite.delete(obj);
@@ -908,6 +1011,17 @@ export class IsoWorldScene extends Phaser.Scene {
     this.input.on(
       'drag',
       (_pointer: Phaser.Input.Pointer, obj: Phaser.GameObjects.Image, dragX: number, dragY: number) => {
+        if (this.mapEditorActive) {
+          const cs = this.renderedCustomSprites.find((c) => c.sprite === obj);
+          if (!cs) return;
+          cs.data.x = Math.round(dragX);
+          cs.data.y = Math.round(dragY);
+          obj.setPosition(cs.data.x, cs.data.y);
+          obj.setDepth(cs.data.y + (cs.data.depthOffset || 0));
+          this.renderMapEditorOverlay();
+          this.emitMapEditorState();
+          return;
+        }
         if (!gameStore.decorMode || !this.currentLoc.isEditable) return;
         const item = this.renderedFurniture.find((f) => f.sprite === obj);
         if (!item || !item.data.movable) return;
@@ -1001,6 +1115,7 @@ export class IsoWorldScene extends Phaser.Scene {
     // Direct tap-to-sit on nearby chair/bench, plus Tap-to-Move when controlMode === 'tap'
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       if (
+        this.mapEditorActive ||
         gameStore.decorMode ||
         gameStore.worldInputLocked ||
         Date.now() < gameStore.inputCooldownUntilMs ||
@@ -1151,6 +1266,7 @@ export class IsoWorldScene extends Phaser.Scene {
       } else if (reason === 'furniture' || reason === 'decor_mode') {
         this.rebuildFurniture();
         this.rebuildRoomUpgrades();
+        this.syncAnimals();
         this.updateDecorBanner();
         // If exiting decorMode while standing inside a newly moved furniture collision box, nudge player to nearest free spot
         if (!gameStore.decorMode && this.player && this.currentLoc.isEditable && !this.canMoveTo(this.player.x, this.player.y)) {
@@ -1516,6 +1632,10 @@ export class IsoWorldScene extends Phaser.Scene {
     if (this.player) {
       this.player.destroy();
     }
+    this.decorEffectTweens.forEach((t) => t.stop());
+    this.decorEffectTweens = [];
+    this.decorEffectObjects.forEach((o) => o.destroy());
+    this.decorEffectObjects = [];
     this.renderedFurniture.forEach((f) => {
       f.sprite?.destroy();
       f.backSprite?.destroy();
@@ -1533,6 +1653,7 @@ export class IsoWorldScene extends Phaser.Scene {
     this.renderedUpgradeSprites = [];
     this.renderedNpcs.forEach((n) => n.char.destroy());
     this.renderedNpcs = [];
+    this.clearPasarCrowd();
     this.clearAnimals();
     this.clearMapOverlays();
     this.renderedSigns.forEach((s) => s.destroy());
@@ -2500,14 +2621,13 @@ export class IsoWorldScene extends Phaser.Scene {
       sprite.setDepth(item.y + (item.depthOffset || 0));
 
       const shadows: Phaser.GameObjects.GameObject[] = [];
-      const isBuilding = item.textureKey.startsWith('bldg_');
+      const isBuilding = item.textureKey.startsWith('bldg_') || item.textureKey.startsWith('pasar_bldg_');
 
-      if (isIllustratedOutdoor) {
+      if (isIllustratedOutdoor && !item.textureKey.startsWith('pasar_bldg_')) {
         // Warm afternoon color harmony tint so modular buildings/props blend into the golden-hour watercolor map
         sprite.setTint(0xfff0d4);
 
         if (isBuilding) {
-          // Grounded soft isometric ambient-occlusion & warm directional afternoon cast shadow beneath building
           const baseW = item.displayWidth * 0.94;
           const baseH = baseW * 0.48;
           const shadowCenterY = item.y - baseH * 0.36;
@@ -2520,7 +2640,6 @@ export class IsoWorldScene extends Phaser.Scene {
             .setDepth(1.4);
           shadows.push(outerShadow, contactShadow);
         } else {
-          // Grounded contact shadow for street lamps and parked motorcycles
           const sw = Math.max(22, item.displayWidth * 0.82);
           const sh = Math.max(10, sw * 0.36);
           const propShadow = this.add
@@ -2539,8 +2658,146 @@ export class IsoWorldScene extends Phaser.Scene {
           .setBlendMode(Phaser.BlendModes.ADD);
       }
 
+      if (this.mapEditorActive) {
+        sprite.setInteractive({ draggable: true, useHandCursor: true });
+        this.input.setDraggable(sprite);
+      }
+
       this.renderedCustomSprites.push({ data: item, sprite, shadows, nightGlow });
     });
+
+    this.renderMapEditorOverlay();
+  }
+
+  public setMapEditorActive(active: boolean) {
+    this.mapEditorActive = active;
+    if (!active) {
+      this.mapEditorSelectedUid = null;
+    } else if (!this.mapEditorSelectedUid && this.currentLoc.customSprites?.length) {
+      this.mapEditorSelectedUid = this.currentLoc.customSprites[0].uid;
+    }
+    this.rebuildCustomSprites();
+    this.emitMapEditorState();
+  }
+
+  public selectMapSprite(uid: string) {
+    this.mapEditorSelectedUid = uid;
+    this.renderMapEditorOverlay();
+    this.emitMapEditorState();
+  }
+
+  public updateSelectedMapSprite(patch: {
+    dx?: number;
+    dy?: number;
+    dWidth?: number;
+    dDepth?: number;
+    dColW?: number;
+    dColH?: number;
+    dOffX?: number;
+    dOffY?: number;
+    toggleCollision?: boolean;
+  }) {
+    if (!this.mapEditorSelectedUid || !this.currentLoc.customSprites) return;
+    const item = this.currentLoc.customSprites.find((c) => c.uid === this.mapEditorSelectedUid);
+    if (!item) return;
+
+    if (patch.dx) item.x = Math.round(item.x + patch.dx);
+    if (patch.dy) item.y = Math.round(item.y + patch.dy);
+    if (patch.dWidth) item.displayWidth = Math.max(60, Math.round(item.displayWidth + patch.dWidth));
+    if (patch.dDepth) item.depthOffset = Math.round((item.depthOffset || 0) + patch.dDepth);
+    if (patch.toggleCollision) {
+      item.footprint = item.footprint ? undefined : { w: 150, h: 80, offsetY: -45 };
+    }
+    if (item.footprint) {
+      if (patch.dColW) item.footprint.w = Math.max(20, Math.round(item.footprint.w + patch.dColW));
+      if (patch.dColH) item.footprint.h = Math.max(20, Math.round(item.footprint.h + patch.dColH));
+      if (patch.dOffX) item.footprint.offsetX = Math.round((item.footprint.offsetX || 0) + patch.dOffX);
+      if (patch.dOffY) item.footprint.offsetY = Math.round((item.footprint.offsetY || 0) + patch.dOffY);
+    }
+
+    const rendered = this.renderedCustomSprites.find((r) => r.data.uid === item.uid);
+    if (rendered) {
+      rendered.sprite.setPosition(item.x, item.y);
+      rendered.sprite.setScale(item.displayWidth / Math.max(1, rendered.sprite.width));
+      rendered.sprite.setDepth(item.y + (item.depthOffset || 0));
+    }
+    this.renderMapEditorOverlay();
+    this.emitMapEditorState();
+  }
+
+  public getMapEditorExportJson(): string {
+    return JSON.stringify(this.currentLoc.customSprites || [], null, 2);
+  }
+
+  private emitMapEditorState() {
+    if (typeof window === 'undefined') return;
+    const sel = this.currentLoc.customSprites?.find((c) => c.uid === this.mapEditorSelectedUid) || null;
+    window.dispatchEvent(
+      new CustomEvent('sak-map-editor-state', {
+        detail: {
+          active: this.mapEditorActive,
+          selected: sel ? { ...sel, footprint: sel.footprint ? { ...sel.footprint } : undefined } : null,
+          allUids: (this.currentLoc.customSprites || []).map((c) => c.uid),
+          locId: this.currentLoc.id,
+        },
+      })
+    );
+  }
+
+  private renderMapEditorOverlay() {
+    if (this.mapEditorOverlayGfx) {
+      this.mapEditorOverlayGfx.destroy();
+      this.mapEditorOverlayGfx = null;
+    }
+    if (!this.mapEditorActive) return;
+
+    const gfx = this.add.graphics().setDepth(9999);
+    for (const c of this.renderedCustomSprites) {
+      const isSel = c.data.uid === this.mapEditorSelectedUid;
+      // Anchor dot
+      gfx.fillStyle(isSel ? 0xfacc15 : 0xffffff, 1);
+      gfx.fillCircle(c.data.x, c.data.y, isSel ? 6 : 4);
+      // Collision wireframe box(es) matching collidesFurniture() math exactly
+      const fps = [
+        ...(c.data.footprint ? [c.data.footprint] : []),
+        ...(c.data.extraFootprints || []),
+      ];
+      for (const fp of fps) {
+        const fx = c.data.x + (fp.offsetX || 0);
+        const fy = c.data.y + (fp.offsetY !== undefined ? fp.offsetY : -4);
+        const useIso = fp.iso || c.data.textureKey.startsWith('pasar_bldg_');
+        if (useIso) {
+          // Isometric diamond wireframe (matches user's exact diamond shape!)
+          const rx = fp.w * 0.5 + 6;
+          const ry = fp.h * 0.5 + 4;
+          const pts = [
+            { x: fx, y: fy - ry },
+            { x: fx + rx, y: fy },
+            { x: fx, y: fy + ry },
+            { x: fx - rx, y: fy },
+          ];
+          gfx.fillStyle(isSel ? 0xf97316 : 0xef4444, isSel ? 0.28 : 0.16);
+          gfx.beginPath();
+          gfx.moveTo(pts[0].x, pts[0].y);
+          for (let i = 1; i < pts.length; i++) gfx.lineTo(pts[i].x, pts[i].y);
+          gfx.closePath();
+          gfx.fillPath();
+          gfx.lineStyle(isSel ? 3 : 2.2, isSel ? 0xfacc15 : 0xef4444, 0.95);
+          for (let i = 0; i < pts.length; i++) {
+            const nxt = pts[(i + 1) % pts.length];
+            gfx.lineBetween(pts[i].x, pts[i].y, nxt.x, nxt.y);
+          }
+        } else {
+          const hw = fp.w * 0.42 + 8;
+          const hh = fp.h * 0.42 + 5;
+          gfx.fillStyle(isSel ? 0xf97316 : 0xef4444, isSel ? 0.28 : 0.14);
+          gfx.fillRect(fx - hw, fy - hh, hw * 2, hh * 2);
+          gfx.lineStyle(isSel ? 3 : 2, isSel ? 0xfacc15 : 0xef4444, 0.95);
+          gfx.strokeRect(fx - hw, fy - hh, hw * 2, hh * 2);
+        }
+      }
+    }
+    this.mapEditorOverlayGfx = gfx;
   }
 
   /**
@@ -2632,6 +2889,10 @@ export class IsoWorldScene extends Phaser.Scene {
   }
 
   private rebuildFurniture() {
+    this.decorEffectTweens.forEach((t) => t.stop());
+    this.decorEffectTweens = [];
+    this.decorEffectObjects.forEach((o) => o.destroy());
+    this.decorEffectObjects = [];
     this.renderedFurniture.forEach((f) => {
       f.sprite?.destroy();
       f.backSprite?.destroy();
@@ -2749,6 +3010,65 @@ export class IsoWorldScene extends Phaser.Scene {
 
       this.renderedFurniture.push({ data: f, sprite, backSprite, highlight });
     });
+
+    // Subtle live visual feedback for interactive room decor (fan breeze & bookshelf lamp glow)
+    if (loc.isEditable) {
+      if (gameStore.state.roomFanOn) {
+        const fans = this.renderedFurniture.filter((it) => it.data.type === 'standing_fan' && it.sprite);
+        fans.forEach((fan) => {
+          const dirSign = fan.data.flipX ? -1 : 1;
+          for (let i = 0; i < 3; i++) {
+            const line = this.add
+              .rectangle(
+                fan.data.x + dirSign * (14 + i * 8),
+                fan.data.y - 36 + (i - 1) * 9,
+                16,
+                2.2,
+                0xdbeafe,
+                0.72
+              )
+              .setDepth(fan.data.y + 4);
+            const tw = this.tweens.add({
+              targets: line,
+              x: fan.data.x + dirSign * (42 + i * 10),
+              alpha: { from: 0.72, to: 0 },
+              scaleX: { from: 0.8, to: 1.5 },
+              duration: 780,
+              delay: i * 240,
+              repeat: -1,
+              ease: 'Sine.easeOut',
+            });
+            this.decorEffectObjects.push(line);
+            this.decorEffectTweens.push(tw);
+          }
+        });
+      }
+      if (gameStore.state.roomLampOn) {
+        const shelves = this.renderedFurniture.filter((it) => it.data.type === 'bookshelf' && it.sprite);
+        shelves.forEach((shelf) => {
+          const lampX = shelf.data.x + (shelf.data.flipX ? -12 : 12);
+          const lampY = shelf.data.y - 72;
+          const isNight = gameStore.state.hour >= 17 || gameStore.state.hour < 6;
+          const glow = this.add
+            .circle(lampX, lampY, isNight ? 58 : 34, 0xffd27a, isNight ? 0.24 : 0.14)
+            .setDepth(shelf.data.y + 3);
+          const core = this.add
+            .circle(lampX, lampY, isNight ? 20 : 12, 0xfff3c4, isNight ? 0.34 : 0.2)
+            .setDepth(shelf.data.y + 3.5);
+          const tw = this.tweens.add({
+            targets: [glow, core],
+            alpha: { from: glow.alpha, to: glow.alpha * 0.78 },
+            scale: { from: 0.96, to: 1.06 },
+            duration: 1800,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut',
+          });
+          this.decorEffectObjects.push(glow, core);
+          this.decorEffectTweens.push(tw);
+        });
+      }
+    }
   }
 
   private getIsoFootprintSpec(f: PlacedFurniture): { spanU: number; spanV: number; centerOffY: number } {
@@ -3077,13 +3397,39 @@ export class IsoWorldScene extends Phaser.Scene {
   private rebuildNpcs() {
     this.renderedNpcs.forEach((n) => n.char.destroy());
     this.renderedNpcs = [];
+    this.clearPasarCrowd();
     this.clearAnimals();
     this.clearMapOverlays();
 
     const { location, hour, dayOfWeek } = gameStore.state;
     const present = getNpcsInLocation(location, hour, dayOfWeek, gameStore.state);
 
+    const isOutdoorLoc = this.currentLoc.theme === 'outdoor_gang';
+    const minNpcSpawnDist = isOutdoorLoc ? 54 : 62;
+
     present.forEach(({ npc, slot }, idx) => {
+      let spawnX = slot.x;
+      let spawnY = slot.y;
+      const isTooClose = (cx: number, cy: number) =>
+        this.renderedNpcs.some((other) => Math.hypot(cx - other.x, cy - other.y) < minNpcSpawnDist);
+
+      if (isTooClose(spawnX, spawnY) || !this.canMoveTo(spawnX, spawnY)) {
+        let resolved = false;
+        for (let r = minNpcSpawnDist; r <= 180 && !resolved; r += 20) {
+          for (let a = 0; a < 12; a++) {
+            const rad = (a * Math.PI * 2) / 12 + idx * 0.4;
+            const nx = Math.round(slot.x + Math.cos(rad) * r);
+            const ny = Math.round(slot.y + Math.sin(rad) * r);
+            if (this.canMoveTo(nx, ny) && !isTooClose(nx, ny)) {
+              spawnX = nx;
+              spawnY = ny;
+              resolved = true;
+              break;
+            }
+          }
+        }
+      }
+
       const npcWsId = hasNpcSpritesheet(npc.id)
         ? npc.id
         : this.customWalksheetsReady && hasCustomWalksheet(npc.id)
@@ -3091,14 +3437,13 @@ export class IsoWorldScene extends Phaser.Scene {
           : null;
       const ch = new LayeredCharacter(
         this,
-        slot.x,
-        slot.y,
+        spawnX,
+        spawnY,
         `npc_${npc.id}`,
         npc.appearance,
         npc.name,
         npcWsId
       );
-      const isOutdoorLoc = this.currentLoc.theme === 'outdoor_gang';
       const npcScale = isOutdoorLoc
         ? 0.56
         : this.currentLoc.bgTextureKey
@@ -3108,7 +3453,7 @@ export class IsoWorldScene extends Phaser.Scene {
           : 0.86;
       ch.setWorldScale(npcScale);
       ch.setDirection(slot.dir);
-      ch.setDepth(slot.y);
+      ch.setDepth(spawnY);
 
       if (idx === 0) {
         this.time.delayedCall(650, () => {
@@ -3120,10 +3465,10 @@ export class IsoWorldScene extends Phaser.Scene {
         id: npc.id,
         name: npc.name,
         char: ch,
-        x: slot.x,
-        y: slot.y,
-        anchorX: slot.x,
-        anchorY: slot.y,
+        x: spawnX,
+        y: spawnY,
+        anchorX: spawnX,
+        anchorY: spawnY,
         targetX: null,
         targetY: null,
         pauseTimerMs: 1200 + Math.random() * 2400,
@@ -3132,6 +3477,7 @@ export class IsoWorldScene extends Phaser.Scene {
     });
 
     this.syncAnimals();
+    this.syncPasarCrowd();
     this.spawnMapOverlays();
   }
 
@@ -3207,6 +3553,279 @@ export class IsoWorldScene extends Phaser.Scene {
       if (a.sprite && a.sprite.scene) a.sprite.destroy();
     }
     this.renderedAnimals = [];
+  }
+
+  private clearPasarCrowd() {
+    this.renderedPasarCrowd.forEach((n) => n.char.destroy());
+    this.renderedPasarCrowd = [];
+    this.lastPasarCrowdKey = '';
+  }
+
+  private syncPasarCrowd() {
+    if (this.currentLoc?.id !== 'area_pasar') {
+      if (this.renderedPasarCrowd.length > 0) this.clearPasarCrowd();
+      return;
+    }
+
+    const { hour, minute } = gameStore.state;
+    const isNightNasgor =
+      hour >= 17 && (hour < 23 || (hour === 23 && minute <= 30));
+    const isDayOpen = hour >= 6 && hour < 17;
+    const phaseKey = isNightNasgor
+      ? 'night'
+      : isDayOpen
+        ? hour < 12
+          ? 'morning_busy'
+          : 'afternoon'
+        : 'closed';
+
+    if (this.lastPasarCrowdKey === phaseKey) return;
+    this.clearPasarCrowd();
+    this.lastPasarCrowdKey = phaseKey;
+
+    if (phaseKey === 'closed') return;
+
+    const addCrowdNpc = (
+      id: string,
+      name: string,
+      x: number,
+      y: number,
+      dir: Direction,
+      appearance: import('../types').CharacterAppearance,
+      isShopper: boolean,
+      spriteNpcId?: string
+    ) => {
+      const wsId = spriteNpcId && hasNpcSpritesheet(spriteNpcId) ? spriteNpcId : null;
+      const ch = new LayeredCharacter(this, x, y, `pasar_${id}`, appearance, name, wsId);
+      ch.setWorldScale(0.56);
+      ch.setDirection(dir);
+      ch.setDepth(y);
+      this.renderedPasarCrowd.push({
+        id,
+        name,
+        char: ch,
+        x,
+        y,
+        anchorX: x,
+        anchorY: y,
+        targetX: null,
+        targetY: null,
+        pauseTimerMs: 1800 + Math.random() * 2800,
+        walkSpeed: isShopper ? 42 + Math.random() * 14 : 0,
+      });
+    };
+
+    const VENDORS: Array<{
+      id: string;
+      name: string;
+      x: number;
+      y: number;
+      dir: Direction;
+      shift: 'day' | 'night';
+      spriteNpcId: string;
+      appearance: import('../types').CharacterAppearance;
+      line: string;
+    }> = [
+      {
+        id: 'v_sayur',
+        name: 'Bu Sari',
+        x: 244,
+        y: 388,
+        dir: 'down_right',
+        shift: 'day',
+        spriteNpcId: 'pasar_bu_sari',
+        appearance: { gender: 'cewek', skinTone: 'sawo_matang', hairStyle: 'hijab', hairColor: '#2E2119', outfit: 'kemeja_kuliah', outfitColor: '#4E9A57', pantsColor: '#3A322C' },
+        line: 'Sayur seger-seger, monggo!',
+      },
+      {
+        id: 'v_ayam',
+        name: 'Kang Asep',
+        x: 384,
+        y: 298,
+        dir: 'down_right',
+        shift: 'day',
+        spriteNpcId: 'pasar_kang_asep',
+        appearance: { gender: 'cowok', skinTone: 'sawo_matang', hairStyle: 'kasual_acak', hairColor: '#231A14', outfit: 'kaos_santai', outfitColor: '#B84A39', pantsColor: '#2F3640' },
+        line: 'Ayam & ikan baru turun pagi!',
+      },
+      {
+        id: 'v_sembako',
+        name: 'Koh Hendro',
+        x: 632,
+        y: 356,
+        dir: 'down_left',
+        shift: 'day',
+        spriteNpcId: 'pasar_koh_hendro',
+        appearance: { gender: 'cowok', skinTone: 'cerah', hairStyle: 'cepak_rapi', hairColor: '#2F2620', outfit: 'kemeja_kuliah', outfitColor: '#D99B38', pantsColor: '#3A352E' },
+        line: 'Beras, mie, bumbu lengkap!',
+      },
+      {
+        id: 'v_loak',
+        name: 'Bang Tarjo',
+        x: 492,
+        y: 604,
+        dir: 'down_left',
+        shift: 'day',
+        spriteNpcId: 'pasar_bapak_santai',
+        appearance: { gender: 'cowok', skinTone: 'sawo_matang', hairStyle: 'gondrong', hairColor: '#241B16', outfit: 'jaket_terbuka', outfitColor: '#6B5847', pantsColor: '#2D3035' },
+        line: 'Barang bekas rasa baru, nego!',
+      },
+      {
+        id: 'v_baju',
+        name: 'Teh Nining',
+        x: 744,
+        y: 630,
+        dir: 'down_left',
+        shift: 'day',
+        spriteNpcId: 'pasar_ibu_belanja',
+        appearance: { gender: 'cewek', skinTone: 'kuning_langsat', hairStyle: 'panjang', hairColor: '#2A1D16', outfit: 'cardigan_blus', outfitColor: '#C96A8B', pantsColor: '#4A3A32' },
+        line: 'Daster adem, kaos murah!',
+      },
+      {
+        id: 'v_perabot',
+        name: 'Mas Bowo',
+        x: 562,
+        y: 786,
+        dir: 'down_left',
+        shift: 'day',
+        spriteNpcId: 'pasar_koh_hendro',
+        appearance: { gender: 'cowok', skinTone: 'kuning_langsat', hairStyle: 'kasual_acak', hairColor: '#1E1612', outfit: 'kaos_santai', outfitColor: '#3B7EA1', pantsColor: '#31373E' },
+        line: 'Ember, sapu & ikan cupang!',
+      },
+      {
+        id: 'v_nasgor',
+        name: 'Mang Ujang',
+        x: 778,
+        y: 416,
+        dir: 'down_left',
+        shift: 'night',
+        spriteNpcId: 'pasar_mang_ujang',
+        appearance: { gender: 'cowok', skinTone: 'sawo_matang', hairStyle: 'cepak_rapi', hairColor: '#241A14', outfit: 'kaos_santai', outfitColor: '#D97736', pantsColor: '#2C2D30' },
+        line: 'Nasgor panas, pedes sedang?',
+      },
+    ];
+
+    const activeVendors = VENDORS.filter((v) =>
+      phaseKey === 'night' ? v.shift === 'night' : v.shift === 'day'
+    );
+    activeVendors.forEach((v, idx) => {
+      addCrowdNpc(v.id, v.name, v.x, v.y, v.dir, v.appearance, false, v.spriteNpcId);
+      if (idx % 2 === 0) {
+        const entry = this.renderedPasarCrowd[this.renderedPasarCrowd.length - 1];
+        this.time.delayedCall(1200 + idx * 900, () => {
+          if (entry.char.active) entry.char.showBubble(v.line, 3200);
+        });
+      }
+    });
+
+    // Randomized PNG spritesheet pool for Pasar Nawasena visitors (matched style)
+    const shopperSpritePool = [
+      'pasar_ibu_belanja',
+      'pasar_bapak_santai',
+      'pasar_bu_sari',
+      'pasar_kang_asep',
+      'pasar_koh_hendro',
+    ].filter((id) => hasNpcSpritesheet(id));
+    const shuffledShopperSprites = [...shopperSpritePool].sort(() => Math.random() - 0.5);
+
+    const SHOPPERS: Array<{
+      id: string;
+      name: string;
+      x: number;
+      y: number;
+      appearance: import('../types').CharacterAppearance;
+    }> = [
+      { id: 's_1', name: 'Pengunjung', x: 318, y: 455, appearance: { gender: 'cewek', skinTone: 'kuning_langsat', hairStyle: 'hijab', hairColor: '#2E2119', outfit: 'kemeja_kuliah', outfitColor: '#6B9080', pantsColor: '#3C3530' } },
+      { id: 's_2', name: 'Pengunjung', x: 525, y: 315, appearance: { gender: 'cowok', skinTone: 'sawo_matang', hairStyle: 'kasual_acak', hairColor: '#241A14', outfit: 'kaos_santai', outfitColor: '#5B7C99', pantsColor: '#2F3438' } },
+      { id: 's_3', name: 'Pengunjung', x: 678, y: 485, appearance: { gender: 'cewek', skinTone: 'cerah', hairStyle: 'panjang', hairColor: '#2C1E17', outfit: 'kaos_santai', outfitColor: '#D48A5A', pantsColor: '#3E332E' } },
+      { id: 's_4', name: 'Pengunjung', x: 365, y: 635, appearance: { gender: 'cowok', skinTone: 'kuning_langsat', hairStyle: 'cepak_rapi', hairColor: '#211813', outfit: 'kemeja_kuliah', outfitColor: '#8B6D5C', pantsColor: '#2B3036' } },
+      { id: 's_5', name: 'Pengunjung', x: 455, y: 742, appearance: { gender: 'cewek', skinTone: 'sawo_matang', hairStyle: 'hijab', hairColor: '#2B1E17', outfit: 'jaket_terbuka', outfitColor: '#A67C52', pantsColor: '#32302E' } },
+      { id: 's_6', name: 'Pengunjung', x: 742, y: 446, appearance: { gender: 'cowok', skinTone: 'sawo_matang', hairStyle: 'kasual_acak', hairColor: '#1E1612', outfit: 'hoodie', outfitColor: '#4E5D6C', pantsColor: '#27292C' } },
+    ];
+
+    const shopperList =
+      phaseKey === 'morning_busy'
+        ? SHOPPERS
+        : phaseKey === 'afternoon'
+          ? SHOPPERS.slice(0, 3)
+          : [
+              // Night: 2 customers hanging around Mang Ujang's Nasgor cart
+              { ...SHOPPERS[5], x: 734, y: 438 },
+              { ...SHOPPERS[3], x: 760, y: 468 },
+            ];
+
+    shopperList.forEach((s, idx) => {
+      const spriteId =
+        shuffledShopperSprites.length > 0
+          ? shuffledShopperSprites[idx % shuffledShopperSprites.length]
+          : undefined;
+      addCrowdNpc(s.id, s.name, s.x, s.y, 'down_right', s.appearance, true, spriteId);
+    });
+  }
+
+  private updatePasarCrowd(delta: number) {
+    if (this.currentLoc?.id !== 'area_pasar') return;
+    // Keep schedule in sync dynamically as in-game clock crosses 06:00 / 12:00 / 17:00 / 23:30
+    this.syncPasarCrowd();
+    const px = this.player?.x ?? -999;
+    const py = this.player?.y ?? -999;
+
+    for (const npc of this.renderedPasarCrowd) {
+      if (npc.walkSpeed <= 0) {
+        // Stationary stall vendor gently faces player when approached
+        if (Math.hypot(px - npc.x, py - npc.y) < 95) {
+          npc.char.setDirection(px >= npc.x ? 'down_right' : 'down_left');
+        }
+        npc.char.updateWalk(delta, false);
+        continue;
+      }
+      // Wandering market shopper
+      if (npc.targetX !== null && npc.targetY !== null) {
+        const dx = npc.targetX - npc.x;
+        const dy = npc.targetY - npc.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 4) {
+          npc.targetX = null;
+          npc.targetY = null;
+          npc.pauseTimerMs = 2200 + Math.random() * 2600;
+          npc.char.updateWalk(delta, false);
+        } else {
+          const step = (npc.walkSpeed * delta) / 1000;
+          const nx = npc.x + (dx / dist) * Math.min(step, dist);
+          const ny = npc.y + (dy / dist) * Math.min(step, dist);
+          if (this.canMoveTo(nx, ny)) {
+            npc.x = nx;
+            npc.y = ny;
+            npc.char.setPosition(nx, ny);
+            npc.char.setDepth(ny);
+            npc.char.setDirection(
+              dx >= 0 ? (dy >= 0 ? 'down_right' : 'up_right') : dy >= 0 ? 'down_left' : 'up_left'
+            );
+            npc.char.updateWalk(delta, true);
+          } else {
+            npc.targetX = null;
+            npc.targetY = null;
+            npc.pauseTimerMs = 1500;
+            npc.char.updateWalk(delta, false);
+          }
+        }
+      } else {
+        npc.pauseTimerMs -= delta;
+        npc.char.updateWalk(delta, false);
+        if (npc.pauseTimerMs <= 0) {
+          const ang = Math.random() * Math.PI * 2;
+          const r = 38 + Math.random() * 56;
+          const tx = npc.anchorX + Math.cos(ang) * r;
+          const ty = npc.anchorY + Math.sin(ang) * r * 0.72;
+          if (this.canMoveTo(tx, ty)) {
+            npc.targetX = tx;
+            npc.targetY = ty;
+          } else {
+            npc.pauseTimerMs = 1400;
+          }
+        }
+      }
+    }
   }
 
   private syncAnimals() {
@@ -3285,18 +3904,39 @@ export class IsoWorldScene extends Phaser.Scene {
       addAnimal('jago', 562, 586, 44, 'walk', 40);
     }
 
-    // 4. Ikan Cupang: on study desk inside Kamar Kos once owned
+    // 4. Ikan Cupang: rests cleanly on the movable study desk inside Kamar Kos once owned
     if (
       state.hasCupang &&
       (loc === 'kos_tier1' || loc === 'kos_tier2' || loc === 'kos_tier3')
     ) {
-      const deskPos =
-        loc === 'kos_tier1'
-          ? { x: 444, y: 318 }
-          : loc === 'kos_tier2'
-            ? { x: 430, y: 340 }
-            : { x: 420, y: 340 };
+      const deskItem = this.renderedFurniture.find(
+        (f) => f.data.action === 'study' || f.data.type === 'study_desk'
+      );
+      let deskPos: { x: number; y: number };
+      let bowlDepth: number | null = null;
+      if (deskItem) {
+        const flipped = Boolean(deskItem.data.flipX);
+        const deskH = deskItem.sprite ? deskItem.sprite.displayHeight : 100;
+        deskPos = {
+          x: Math.round(deskItem.data.x + (flipped ? -22 : 22)),
+          y: Math.round(deskItem.data.y - Math.max(46, Math.round(deskH * 0.56))),
+        };
+        bowlDepth = (deskItem.sprite?.depth ?? deskItem.data.y) + 6;
+      } else {
+        deskPos =
+          loc === 'kos_tier1'
+            ? { x: 444, y: 318 }
+            : loc === 'kos_tier2'
+              ? { x: 430, y: 340 }
+              : { x: 420, y: 340 };
+      }
       addAnimal('cupang', deskPos.x, deskPos.y, 34, 'loop', 0);
+      if (bowlDepth !== null) {
+        const cupangEntry = this.renderedAnimals[this.renderedAnimals.length - 1];
+        if (cupangEntry?.id === 'cupang') {
+          cupangEntry.sprite.setDepth(bowlDepth);
+        }
+      }
     }
 
     // 5. Burung Lovebird: hanging cleanly under Warteg Pak Joko's blue-white awning
@@ -3593,9 +4233,23 @@ export class IsoWorldScene extends Phaser.Scene {
       }
     }
     for (const c of this.renderedCustomSprites) {
-      const fp = c.data.footprint;
-      if (!fp) continue;
-      if (hitsBox(c.data.x, c.data.y, fp)) return true;
+      const fps = [
+        ...(c.data.footprint ? [c.data.footprint] : []),
+        ...(c.data.extraFootprints || []),
+      ];
+      for (const fp of fps) {
+        if (fp.iso || c.data.textureKey.startsWith('pasar_bldg_')) {
+          const rx = fp.w * 0.5 + 6;
+          const ry = fp.h * 0.5 + 4;
+          const fx = c.data.x + (fp.offsetX || 0);
+          const fy = c.data.y + (fp.offsetY !== undefined ? fp.offsetY : -4);
+          if (Math.abs(x - fx) / Math.max(1, rx) + Math.abs(y - fy) / Math.max(1, ry) < 1) {
+            return true;
+          }
+        } else if (hitsBox(c.data.x, c.data.y, fp)) {
+          return true;
+        }
+      }
     }
     return false;
   }
@@ -3885,7 +4539,43 @@ export class IsoWorldScene extends Phaser.Scene {
     const speedRatio = Math.min(1.15, Math.max(0.75, mag));
     this.player.updateWalk(delta, isMoving, speedRatio);
     this.updateNpcs(delta);
+    this.updatePasarCrowd(delta);
+    this.updateBuildingOcclusionFade(delta);
     this.detectNearestInteraction();
+  }
+
+  private updateBuildingOcclusionFade(delta: number) {
+    if (!this.player || this.renderedCustomSprites.length === 0) return;
+    const px = this.player.x;
+    const py = this.player.y;
+    // Approximate player standing body box (centered on x, feet at y, head ~68px above in outdoor scale)
+    const pLeft = px - 18;
+    const pRight = px + 18;
+    const pTop = py - 70;
+    const pBottom = py - 4;
+    const step = Math.min(1, delta / 110);
+
+    for (const c of this.renderedCustomSprites) {
+      const sp = c.sprite;
+      if (!sp?.active) continue;
+      const spriteDepth = sp.depth;
+      const isBehind = py < spriteDepth;
+      let shouldFade = false;
+      if (isBehind) {
+        const halfW = sp.displayWidth * 0.44;
+        const left = sp.x - halfW;
+        const right = sp.x + halfW;
+        const top = sp.y - sp.displayHeight * 0.94;
+        const bottom = sp.y;
+        shouldFade = pRight > left && pLeft < right && pBottom > top && pTop < bottom;
+      }
+      const targetAlpha = shouldFade ? 0.46 : 1.0;
+      if (Math.abs(sp.alpha - targetAlpha) > 0.01) {
+        sp.setAlpha(sp.alpha + (targetAlpha - sp.alpha) * step);
+      } else if (sp.alpha !== targetAlpha) {
+        sp.setAlpha(targetAlpha);
+      }
+    }
   }
 
   private detectNearestInteraction() {
@@ -3954,23 +4644,40 @@ export class IsoWorldScene extends Phaser.Scene {
     for (const item of this.renderedFurniture) {
       if (!item.data.action || !item.data.label) continue;
       const ix = item.data.x + (item.data.action === 'sit' ? item.data.seatOffsetX || 0 : 0);
-      const iy = item.data.y + (item.data.action === 'sit' ? item.data.seatOffsetY || 0 : 0);
+      const iy =
+        item.data.y +
+        (item.data.action === 'sit'
+          ? item.data.seatOffsetY || 0
+          : item.data.layer === 'wall'
+            ? 56
+            : 0);
       const d = Math.hypot(px - ix, py - iy);
       const radius =
         item.data.action === 'sit'
           ? 78
-          : item.data.layer === 'rug' || item.data.layer === 'hotspot'
-            ? 76
+          : item.data.layer === 'rug' || item.data.layer === 'hotspot' || item.data.layer === 'wall'
+            ? 84
             : 68;
       // Slightly prioritize nearby chairs/benches so players can always sit cleanly
       const effectiveScore = item.data.action === 'sit' && d < 68 ? d - 12 : d;
       if (d < radius && (!best || effectiveScore < best.score)) {
+        let dynamicLabel = item.data.label;
+        if (item.data.action === 'toggle_fan') {
+          dynamicLabel = gameStore.state.roomFanOn ? 'Matikan Kipas Angin' : 'Nyalakan Kipas Angin';
+        } else if (item.data.action === 'toggle_lamp') {
+          dynamicLabel = gameStore.state.roomLampOn ? 'Matikan Lampu Rak' : 'Nyalakan Lampu Rak';
+        } else if (item.data.action === 'water_plant') {
+          dynamicLabel =
+            gameStore.state.plantWateredDay === (gameStore.state.totalDaysPlayed || 1)
+              ? 'Tanaman Sudah Disiram'
+              : 'Siram Tanaman (+5 Mood)';
+        }
         best = {
           score: effectiveScore,
           interaction: {
             id: `furn_${item.data.uid}`,
             kind: 'furniture',
-            label: item.data.label,
+            label: dynamicLabel,
             targetId: item.data.uid,
             action: item.data.action,
             x: ix,

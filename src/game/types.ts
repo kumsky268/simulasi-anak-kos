@@ -73,6 +73,7 @@ export type LocationId =
   | 'area_kafe'
   | 'area_kampus'
   | 'area_kantor'
+  | 'area_pasar'
   | 'kos_tier1'
   | 'kos_tier1_common'
   | 'kos_tier2'
@@ -131,6 +132,7 @@ export interface FurnitureFootprint {
   h: number;
   offsetX?: number;
   offsetY?: number;
+  iso?: boolean;
 }
 
 export interface PlacedFurniture {
@@ -162,6 +164,7 @@ export interface MapSpritePlacement {
   depthOffset?: number;
   glowAtNight?: boolean;
   footprint?: FurnitureFootprint;
+  extraFootprints?: FurnitureFootprint[];
 }
 
 export interface LocationPortal {
@@ -186,7 +189,15 @@ export interface LocationPortal {
     | 'kantin_kantor'
     | 'bank_atm'
     | 'ruko_fotokopi'
-    | 'campus_dosen_door';
+    | 'campus_dosen_door'
+    | 'pasar_sayur'
+    | 'pasar_ayam_ikan'
+    | 'pasar_sembako'
+    | 'pasar_nasgor'
+    | 'pasar_loak'
+    | 'pasar_baju'
+    | 'pasar_perabot'
+    | 'pasar_cupang';
   spawnX?: number;
   spawnY?: number;
 }
@@ -251,11 +262,13 @@ export interface DialogueCondition {
 
 export interface DialogueEffect {
   affinityDelta?: number;
+  bypassAffinityCap?: boolean;
   moneyDelta?: number;
   energyDelta?: number;
   hungerDelta?: number;
   moodDelta?: number;
   ipkDelta?: number;
+  addItem?: string;
   setFlag?: string;
   setFlags?: string[];
   setObjective?: string | null;
@@ -622,6 +635,14 @@ export interface GameState {
   endlessMode?: boolean;
   roomFurniture: Record<'kos_tier1' | 'kos_tier2' | 'kos_tier3', PlacedFurniture[]>;
   storedFurniture?: PlacedFurniture[];
+  // Interactive room decor states
+  roomFanOn?: boolean;
+  roomLampOn?: boolean;
+  plantWateredDay?: number;
+  // Emergency clinic debt (kasbon pingsan)
+  clinicDebtRemaining?: number;
+  // Bu Retno situational care cooldown tracker
+  retnoLastCareDay?: number;
   // Smartphone
   messages: WasapMessage[];
   // UI stats

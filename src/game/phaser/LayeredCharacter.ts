@@ -30,6 +30,9 @@ const NPC_PROPORTION_ADJUST: Record<string, number> = {
   dimas: 0.88,
   hendra: 0.93,
   tania: 0.93,
+  jessyln: 0.87,
+  jesslyn: 0.87,
+  lia: 0.88,
   // Pasar Nawasena vendors & shoppers matched to player height (~126-128px)
   pasar_bu_sari: 1.04,
   pasar_kang_asep: 1.06,

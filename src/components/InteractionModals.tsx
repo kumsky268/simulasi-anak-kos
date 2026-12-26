@@ -288,6 +288,18 @@ export function InteractionModals({
                 </>
               )}
               <div className="flex items-center gap-2">
+                {content.actionKind === 'attend_class' && onStartClassMiniGame && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onStartClassMiniGame();
+                    }}
+                    className="flex-1 min-h-[44px] px-3 py-2 rounded-xl bg-[#4E7A5B] hover:bg-[#3F654B] text-white text-xs font-bold shadow-sm transition-colors"
+                  >
+                    {content.actionLabel || 'Mulai Kuliah Sekarang'}
+                  </button>
+                )}
                 {content.actionKind === 'study_lab' && onStartLabStudy && (
                   <button
                     type="button"
@@ -309,7 +321,10 @@ export function InteractionModals({
                   type="button"
                   onClick={onClose}
                   className={`${
-                    content.actionKind === 'study_lab' && onStartLabStudy ? 'px-4' : 'w-full'
+                    (content.actionKind === 'study_lab' && onStartLabStudy) ||
+                    (content.actionKind === 'attend_class' && onStartClassMiniGame)
+                      ? 'px-4'
+                      : 'w-full'
                   } min-h-[44px] py-2 rounded-xl bg-[#C96A2B] hover:bg-[#B45C22] text-white text-xs font-bold shadow-sm transition-colors`}
                 >
                   Tutup

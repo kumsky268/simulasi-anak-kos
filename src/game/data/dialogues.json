@@ -382,7 +382,7 @@
       "mood": "happy",
       "isIntro": true,
       "lines": [
-        "Siap! Kuncinya cuma dua: jangan telat masuk kelas Pak Bambang lewat 08:05, dan jangan lupa ngopi!"
+        "Siap! Kuncinya cuma dua: jangan telat masuk kelas Pak Bambang lewat 08:15, dan jangan lupa ngopi!"
       ]
     },
     "rendi_intro_casual": {
@@ -604,7 +604,7 @@
       "isIntro": true,
       "revealName": true,
       "lines": [
-        "Saya Pak Bambang, dosen wali Anda. Kelas reguler berjalan Senin–Kamis pukul 08:00. Hadir tepat waktu sebelum 08:05 agar tidak terkena penalti keterlambatan."
+        "Saya Pak Bambang, dosen wali Anda. Kelas reguler berjalan Senin–Kamis pukul 08:00–13:00. Hadir tepat waktu sebelum 08:15 agar tidak terkena penalti keterlambatan."
       ]
     },
     "pak_haji_dede_intro": {
@@ -1164,7 +1164,7 @@
       "pauseClock": true,
       "lines": [
         "Selamat datang di Ruang Kelas Teori Prodi S1 Teknik Informatika! Sebelum mulai kuliah, perhatikan dua aturan penting dari saya.",
-        "Pertama, kelas reguler berjalan Senin–Kamis mulai pukul 08:00. Batas toleransi kehadiran adalah pukul 08:05—terlambat akan memotong nilai pertemuan, dan pertemuan ke-8 tiap semester adalah UAS berbobot 2×.",
+        "Pertama, kelas reguler berjalan Senin–Kamis pukul 08:00–13:00. Batas toleransi kehadiran adalah pukul 08:15 (hari pertama bebas penalti adaptasi)—terlambat setelah itu memotong nilai pertemuan, dan pertemuan ke-8 tiap semester adalah UAS berbobot 2×.",
         "Kedua, setiap minggu ada 1 Tugas Kuliah Mingguan dengan batas pengumpulan Minggu pukul 23:59. Kalau belum punya laptop di kamar kos, kamu boleh mengerjakan tugas secara gratis di Lab Komputer Kampus.",
         "Ingat, Lab Komputer tutup tepat pukul 22:00 dan dijaga Kang Igap. Atur durasi belajarmu dengan bijak—silakan duduk di kursi kuliah atau dekati podium jika siap mengikuti kelas!"
       ],

@@ -2,7 +2,7 @@
   "dayNames": ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"],
   "classDays": [1, 2, 3, 4],
   "classStartHour": 8,
-  "classEndHour": 15,
+  "classEndHour": 13,
   "classesToGraduate": 64,
   "monthlyParentAllowancePhase1": 220000,
   "phases": [

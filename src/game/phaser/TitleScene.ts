@@ -24,8 +24,12 @@ export class TitleScene extends Phaser.Scene {
   }
 
   preload() {
-    this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, (file: Phaser.Loader.File) => {
+    const onFileLoadError = (file: Phaser.Loader.File) => {
       console.warn(`Gagal memuat aset menu (${file.key}): ${file.url}`);
+    };
+    this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, onFileLoadError);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, onFileLoadError);
     });
 
     if (!this.textures.exists('ui_logo_sak')) {
@@ -73,7 +77,7 @@ export class TitleScene extends Phaser.Scene {
         duration: 600,
         ease: 'Back.easeOut',
         onComplete: () => {
-          if (!logo.active) return;
+          if (!logo.active || !this.sys?.isActive()) return;
           this.tweens.add({
             targets: logo,
             y: logoY - 10,
@@ -85,5 +89,10 @@ export class TitleScene extends Phaser.Scene {
         },
       });
     }
+
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.tweens.killAll();
+      this.time.removeAllEvents();
+    });
   }
 }

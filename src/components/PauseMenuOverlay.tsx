@@ -7,7 +7,7 @@ import {
 } from '../config/support';
 import { soundFX } from '../game/audio/SoundFX';
 import { gameStore } from '../game/state/GameStore';
-import { SaveManager, type ControlMode } from '../utils/SaveManager';
+import { SaveManager, type ControlMode, type GraphicsQuality } from '../utils/SaveManager';
 
 interface PauseMenuOverlayProps {
   open: boolean;
@@ -27,6 +27,9 @@ export function PauseMenuOverlay({
   const [controlMode, setControlMode] = useState<ControlMode>(() =>
     SaveManager.getControlMode()
   );
+  const [graphicsQuality, setGraphicsQuality] = useState<GraphicsQuality>(() =>
+    SaveManager.getGraphicsQuality()
+  );
   const [bgmEnabled, setBgmEnabled] = useState(() => soundFX.isBgmEnabled());
   const [toast, setToast] = useState<string | null>(null);
 
@@ -36,6 +39,7 @@ export function PauseMenuOverlay({
       return;
     }
     setControlMode(SaveManager.getControlMode());
+    setGraphicsQuality(SaveManager.getGraphicsQuality());
     setBgmEnabled(soundFX.isBgmEnabled());
   }, [open]);
 
@@ -129,6 +133,30 @@ export function PauseMenuOverlay({
             }`}
           >
             Musik BGM: {bgmEnabled ? 'ON' : 'OFF'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              soundFX.tap();
+              const next: GraphicsQuality = graphicsQuality === 'normal' ? 'low' : 'normal';
+              SaveManager.setGraphicsQuality(next);
+              setGraphicsQuality(next);
+              setToast(
+                next === 'low'
+                  ? 'Grafis Ringan (Low) aktif — hemat baterai & RAM!'
+                  : 'Grafis Normal aktif!'
+              );
+            }}
+            className={`w-full h-[44px] rounded-xl active:scale-[0.98] border-2 font-display font-bold text-[15px] transition-transform cursor-pointer ${
+              graphicsQuality === 'low'
+                ? 'bg-[#7A543E] hover:bg-[#694633] border-[#523424] text-[#FFF5E4]'
+                : 'bg-[#4E7A5B] hover:bg-[#41684C] border-[#355840] text-white'
+            }`}
+          >
+            {graphicsQuality === 'low'
+              ? 'Grafis: Ringan (Low)'
+              : 'Grafis: Normal'}
           </button>
 
           <button

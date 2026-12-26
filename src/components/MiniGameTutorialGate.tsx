@@ -34,7 +34,7 @@ export const MINIGAME_TUTORIALS: Record<MiniGameTutorialId, TutorialDef> = {
       'Ketuk baris yang tampak salah ketik / bug hingga berubah hijau.',
       'Selesaikan semua bug di 3 file sebelum waktu habis!',
     ],
-    tip: 'Salah ketuk memotong waktu -2 detik. Ikuti kilatan radar untuk petunjuk!',
+    tip: 'Salah ketuk hanya memotong -1 detik (Semester 1–6). Ikuti kilatan radar untuk petunjuk!',
   },
   kuliah_it_flowchart: {
     badge: 'Kuliah IT · Selasa',
@@ -78,7 +78,7 @@ export const MINIGAME_TUTORIALS: Record<MiniGameTutorialId, TutorialDef> = {
       'Ketuk baris yang berisi typo atau angka janggal (mis. diskon 999%).',
       'Selesaikan semua kesalahan di 3 dokumen sebelum waktu habis!',
     ],
-    tip: 'Salah ketuk mengurangi waktu -2 detik. Santai tapi teliti ya!',
+    tip: 'Salah ketuk hanya mengurangi waktu -1 detik. Santai tapi teliti ya!',
   },
   kuliah_mnj_flowchart: {
     badge: 'Kuliah Manajemen · Selasa',

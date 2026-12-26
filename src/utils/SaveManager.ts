@@ -4,17 +4,24 @@ export const SAVE_STORAGE_KEY = 'simulasi_anak_kos_save_v1';
 export const SETTINGS_STORAGE_KEY = 'sak_settings';
 
 export type ControlMode = 'tap' | 'floating';
+export type GraphicsQuality = 'normal' | 'low';
 
 export interface GameSettings {
   controlMode: ControlMode;
+  graphicsQuality: GraphicsQuality;
+  controlChoiceSeen?: boolean;
 }
 
 const DEFAULT_SETTINGS: GameSettings = {
   controlMode: 'tap',
+  graphicsQuality: 'normal',
+  controlChoiceSeen: false,
 };
 
 type ControlModeListener = (mode: ControlMode) => void;
+type GraphicsQualityListener = (quality: GraphicsQuality) => void;
 const controlModeListeners = new Set<ControlModeListener>();
+const graphicsQualityListeners = new Set<GraphicsQualityListener>();
 
 function readSettings(): GameSettings {
   try {
@@ -23,7 +30,9 @@ function readSettings(): GameSettings {
     if (!raw) return { ...DEFAULT_SETTINGS };
     const parsed = JSON.parse(raw) as Partial<GameSettings>;
     const mode: ControlMode = parsed?.controlMode === 'floating' ? 'floating' : 'tap';
-    return { controlMode: mode };
+    const quality: GraphicsQuality = parsed?.graphicsQuality === 'low' ? 'low' : 'normal';
+    const controlChoiceSeen = Boolean(parsed?.controlChoiceSeen);
+    return { controlMode: mode, graphicsQuality: quality, controlChoiceSeen };
   } catch {
     return { ...DEFAULT_SETTINGS };
   }
@@ -40,8 +49,19 @@ function writeSettings(next: GameSettings): boolean {
 }
 
 /**
+ * Returns the capped Device Pixel Ratio to prevent high-DPI mobile phones
+ * from overheating or lagging: max 1.5 in Normal mode, fixed 1.0 in Low mode.
+ */
+export function getEffectiveDpr(quality?: GraphicsQuality): number {
+  const q = quality ?? SaveManager.getGraphicsQuality();
+  if (q === 'low') return 1;
+  const raw = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
+  return Math.max(1, Math.min(raw, 1.5));
+}
+
+/**
  * Safe localStorage wrapper for Web and Capacitor (Android/iOS).
- * Persists full GameState and user control/audio settings.
+ * Persists full GameState and user control/audio/graphics settings.
  */
 export const SaveManager = {
   saveGame(data: GameState): boolean {
@@ -95,12 +115,7 @@ export const SaveManager = {
   setControlMode(mode: ControlMode): void {
     const valid: ControlMode = mode === 'floating' ? 'floating' : 'tap';
     const current = readSettings();
-    if (current.controlMode !== valid) {
-      writeSettings({ ...current, controlMode: valid });
-    } else {
-      // Ensure key is persisted even if toggling back to default
-      writeSettings({ ...current, controlMode: valid });
-    }
+    writeSettings({ ...current, controlMode: valid });
     controlModeListeners.forEach((fn) => fn(valid));
   },
 
@@ -108,6 +123,35 @@ export const SaveManager = {
     controlModeListeners.add(listener);
     return () => {
       controlModeListeners.delete(listener);
+    };
+  },
+
+  hasSeenControlChoice(): boolean {
+    return Boolean(readSettings().controlChoiceSeen);
+  },
+
+  markControlChoiceSeen(): void {
+    const current = readSettings();
+    if (!current.controlChoiceSeen) {
+      writeSettings({ ...current, controlChoiceSeen: true });
+    }
+  },
+
+  getGraphicsQuality(): GraphicsQuality {
+    return readSettings().graphicsQuality;
+  },
+
+  setGraphicsQuality(quality: GraphicsQuality): void {
+    const valid: GraphicsQuality = quality === 'low' ? 'low' : 'normal';
+    const current = readSettings();
+    writeSettings({ ...current, graphicsQuality: valid });
+    graphicsQualityListeners.forEach((fn) => fn(valid));
+  },
+
+  subscribeGraphicsQuality(listener: GraphicsQualityListener): () => void {
+    graphicsQualityListeners.add(listener);
+    return () => {
+      graphicsQualityListeners.delete(listener);
     };
   },
 };

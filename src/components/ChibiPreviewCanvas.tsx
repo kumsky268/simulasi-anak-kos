@@ -7,6 +7,7 @@ import {
   type CardinalDir,
 } from '../game/art/WalksheetLoader';
 import type { CharacterAppearance, Direction } from '../game/types';
+import { getEffectiveDpr } from '../utils/SaveManager';
 
 interface Props {
   appearance?: CharacterAppearance | null;
@@ -131,11 +132,15 @@ export function ChibiPreviewCanvas({
     );
   }
 
+  const dpr = getEffectiveDpr();
+  const canvasW = Math.max(1, Math.round(width * dpr));
+  const canvasH = Math.max(1, Math.round(height * dpr));
+
   return (
     <canvas
       ref={ref}
-      width={width * 3}
-      height={height * 3}
+      width={canvasW}
+      height={canvasH}
       style={{ width: `${width}px`, height: `${height}px` }}
       className={className}
       aria-label="Preview karakter chibi"

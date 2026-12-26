@@ -155,10 +155,18 @@ export function getClassroomBlackboardContent(state: GameState): CampusPopupCont
           ? 'Rekayasa Perangkat Lunak'
           : 'Metodologi & Tugas Akhir';
 
+  const canStartClass = !state.graduated && !state.attendedClassToday;
   return {
     title: 'Papan Tulis Ruang Teori',
     subtitle: `Materi Tahun ${year} • ${state.major}`,
-    body: `Topik hari ini di papan tulis:\n\n"${topic}"`,
+    body: `Topik hari ini di papan tulis:\n\n"${topic}"${
+      canStartClass
+        ? '\n\nSiap mengikuti kelas? Ketuk tombol di bawah untuk langsung memulai sesi kuliah!'
+        : ''
+    }`,
+    ...(canStartClass
+      ? { actionKind: 'attend_class' as const, actionLabel: 'Mulai Kuliah Sekarang' }
+      : {}),
   };
 }
 
@@ -238,15 +246,15 @@ export function getDosenDoorContent(state: GameState): CampusPopupContent {
     subtitle: `Cek Status Akademik · ${acad.fullLabel}`,
     speaker: 'Pak Bambang',
     npcId: 'pak_bambang',
-    body: `Pintu ruang dosen terbuka sedikit. "Oh, ${state.playerName}. Presensimu tercatat ${state.classesAttended}/${state.classesNeededToGraduate} pertemuan dengan IPK sementara ${state.ipk.toFixed(2)}. Tetap jaga kehadiran Senin–Kamis sebelum 08:05 ya."`,
+    body: `Pintu ruang dosen terbuka sedikit. "Oh, ${state.playerName}. Presensimu tercatat ${state.classesAttended}/${state.classesNeededToGraduate} pertemuan dengan IPK sementara ${state.ipk.toFixed(2)}. Tetap jaga kehadiran Senin–Kamis sebelum 08:15 ya."`,
   };
 }
 
 /**
- * Dialog kontekstual telat (> 08:05) bersama Pak Bambang di Ruang Kelas Teori.
+ * Dialog kontekstual telat (> 08:15) bersama Pak Bambang di Ruang Kelas Teori.
  */
 export function getPakBambangLateGreeting(state: GameState): string | null {
-  if (state.graduated || state.hour < 8 || state.hour >= 15) return null;
+  if (state.graduated || state.classesAttended === 0 || state.hour < 8 || state.hour >= 13) return null;
   const { lateMinutes } = calculateLateness(state.hour, state.minute);
   if (lateMinutes <= 0) return null;
 
@@ -256,10 +264,10 @@ export function getPakBambangLateGreeting(state: GameState): string | null {
   }
 
   if (year <= 1) {
-    return `Anda terlambat ${lateMinutes} menit! Di kelas saya, disiplin waktu itu nomor satu. Biasakan sudah duduk rapi sebelum pukul 08:05.`;
+    return `Anda terlambat ${lateMinutes} menit! Di kelas saya, disiplin waktu itu nomor satu. Biasakan sudah duduk rapi sebelum pukul 08:15.`;
   }
 
-  return `Wah, sudah lewat 08:05 (${lateMinutes} menit telat). Nilai pertemuan hari ini kena penalti keterlambatan—lain kali atur waktumu lebih rapi ya.`;
+  return `Wah, sudah lewat 08:15 (${lateMinutes} menit telat). Nilai pertemuan hari ini kena penalti keterlambatan—lain kali atur waktumu lebih rapi ya.`;
 }
 
 /**

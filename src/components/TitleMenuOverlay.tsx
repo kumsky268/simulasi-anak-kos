@@ -5,7 +5,7 @@ import {
   openTrakteerSupport,
 } from '../config/support';
 import { soundFX } from '../game/audio/SoundFX';
-import { SaveManager, type ControlMode } from '../utils/SaveManager';
+import { SaveManager, type ControlMode, type GraphicsQuality } from '../utils/SaveManager';
 
 interface TitleMenuOverlayProps {
   onContinue: () => void;
@@ -27,6 +27,9 @@ export function TitleMenuOverlay({
   const [bgmEnabled, setBgmEnabled] = useState(() => soundFX.isBgmEnabled());
   const [controlMode, setControlMode] = useState<ControlMode>(() =>
     SaveManager.getControlMode()
+  );
+  const [graphicsQuality, setGraphicsQuality] = useState<GraphicsQuality>(() =>
+    SaveManager.getGraphicsQuality()
   );
 
   const hasSave = SaveManager.hasSave();
@@ -101,6 +104,7 @@ export function TitleMenuOverlay({
               setSfxMuted(soundFX.muted);
               setBgmEnabled(soundFX.isBgmEnabled());
               setControlMode(SaveManager.getControlMode());
+              setGraphicsQuality(SaveManager.getGraphicsQuality());
               setSubModal('settings');
             }}
             className="w-full h-[50px] rounded-2xl font-display font-bold text-[18px] bg-[#F6EAD5] hover:bg-[#EFE0C5] active:scale-[0.97] border-[3px] border-[#B99D79] text-[#4A2E1B] shadow-[0_4px_0_rgba(22,14,10,0.35)] transition-transform cursor-pointer"
@@ -261,6 +265,25 @@ export function TitleMenuOverlay({
                 {controlMode === 'tap'
                   ? 'Kontrol: Tap-to-Move'
                   : 'Kontrol: Joystick Mengambang'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  soundFX.tap();
+                  const next: GraphicsQuality = graphicsQuality === 'normal' ? 'low' : 'normal';
+                  SaveManager.setGraphicsQuality(next);
+                  setGraphicsQuality(next);
+                }}
+                className={`w-full h-[44px] rounded-xl font-display font-bold text-[15px] border-2 active:scale-[0.98] transition-transform cursor-pointer ${
+                  graphicsQuality === 'low'
+                    ? 'bg-[#7A543E] hover:bg-[#694633] border-[#523424] text-[#FFF5E4]'
+                    : 'bg-[#4E7A5B] hover:bg-[#41684C] border-[#355840] text-white'
+                }`}
+              >
+                {graphicsQuality === 'low'
+                  ? 'Grafis: Ringan (Low)'
+                  : 'Grafis: Normal'}
               </button>
             </div>
 

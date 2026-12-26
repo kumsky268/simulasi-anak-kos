@@ -242,7 +242,7 @@ export const CAMPUS_INTERIOR_CONFIG: Record<CampusRoomId, CampusRoomDioramaConfi
       },
       {
         id: 'classroom_board',
-        label: 'Lihat Papan Tulis Kuliah',
+        label: 'Papan Tulis (Mulai Kuliah)',
         action: 'campus_classroom_board',
         relX: 162,
         relY: 496,

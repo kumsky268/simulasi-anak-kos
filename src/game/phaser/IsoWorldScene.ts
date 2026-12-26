@@ -13,7 +13,7 @@ import {
   NPC_SPRITESHEET_LIST,
   NPC_WALK_ANIM_FPS,
 } from '../art/WalksheetLoader';
-import { preloadAllPaperDollSprites } from '../art/PaperDollSprites';
+import { preloadAppearanceSprites } from '../art/PaperDollSprites';
 import { bakeCampusInteriorPlaceholder } from '../art/CampusInteriorBaker';
 import {
   bakeAllFurnitureTextures,
@@ -34,7 +34,7 @@ import {
   isSaturday,
   LOCATIONS,
 } from '../state/GameStore';
-import { SaveManager } from '../../utils/SaveManager';
+import { getEffectiveDpr, SaveManager } from '../../utils/SaveManager';
 import { InteriorAtmosphere } from '../systems/InteriorAtmosphere';
 import { pickHygieneBubble } from '../systems/HygieneHelper';
 import { pickAmbientBubble } from '../systems/LivingDialogueHelper';
@@ -244,8 +244,12 @@ export class IsoWorldScene extends Phaser.Scene {
   private seatedBackOverlay: Phaser.GameObjects.Image | null = null;
   private unsubscribeStore: (() => void) | null = null;
   private unsubscribeControlMode: (() => void) | null = null;
+  private unsubscribeGraphics: (() => void) | null = null;
+  private isLowGraphics = SaveManager.getGraphicsQuality() === 'low';
   private tapTarget: { x: number; y: number; stopRadius: number } | null = null;
   private tapStuckMs = 0;
+  private tapLastDist = Infinity;
+  private tapMarker: Phaser.GameObjects.Container | null = null;
   private pendingStoryArrival: 'kos_room_briefing' | 'campus_arrived' | null = null;
   private storyActionListener: ((ev: Event) => void) | null = null;
   private scriptedWalkingChars = new Set<LayeredCharacter>();
@@ -255,6 +259,19 @@ export class IsoWorldScene extends Phaser.Scene {
   constructor(callbacks: IsoWorldSceneCallbacks = {}) {
     super({ key: 'IsoWorldScene' });
     this.callbacks = callbacks;
+  }
+
+  private isInCameraView(x: number, y: number, pad = 96): boolean {
+    const cam = this.cameras?.main;
+    if (!cam) return true;
+    const view = cam.worldView;
+    if (!view || view.width <= 0 || view.height <= 0) return true;
+    return (
+      x >= view.x - pad &&
+      x <= view.right + pad &&
+      y >= view.y - pad &&
+      y <= view.bottom + pad
+    );
   }
 
   private getAnimalsNeededForLocation(
@@ -433,15 +450,24 @@ export class IsoWorldScene extends Phaser.Scene {
   }
 
   preload() {
+    this.isLowGraphics = SaveManager.getGraphicsQuality() === 'low';
     this.callbacks.onLoadProgress?.(0.08);
 
     // Safe fallback listener: missing/broken spritesheet paths will never crash the scene
-    this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, (file: Phaser.Loader.File) => {
+    const onFileLoadError = (file: Phaser.Loader.File) => {
       console.warn(`Gagal memuat aset spritesheet (${file.key}): ${file.url}`);
-    });
-    this.load.on(Phaser.Loader.Events.PROGRESS, (value: number) => {
+    };
+    const onLoadProgress = (value: number) => {
       this.callbacks.onLoadProgress?.(Math.max(0.08, value));
-    });
+    };
+    const cleanupLoadListeners = () => {
+      this.load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, onFileLoadError);
+      this.load.off(Phaser.Loader.Events.PROGRESS, onLoadProgress);
+    };
+    this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, onFileLoadError);
+    this.load.on(Phaser.Loader.Events.PROGRESS, onLoadProgress);
+    this.load.once(Phaser.Loader.Events.COMPLETE, cleanupLoadListeners);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, cleanupLoadListeners);
 
     // Load ONLY the starting location's background, NPCs, and animals in preload()
     // so mobile / slow WebView connections render the world in ~1s instead of blocking on all 29+ assets!
@@ -524,6 +550,21 @@ export class IsoWorldScene extends Phaser.Scene {
 
   public setJoystickVector(vec: JoystickVector) {
     this.joystickVec = vec;
+  }
+
+  public getPlayerPosition(): { x: number; y: number } | null {
+    if (!this.player || !this.player.active) return null;
+    return { x: this.player.x, y: this.player.y };
+  }
+
+  private clearTapTarget() {
+    this.tapTarget = null;
+    this.tapStuckMs = 0;
+    this.tapLastDist = Infinity;
+    if (this.tapMarker) {
+      this.tapMarker.destroy();
+      this.tapMarker = null;
+    }
   }
 
   private clearSeatedBackOverlay() {
@@ -1376,21 +1417,36 @@ export class IsoWorldScene extends Phaser.Scene {
         return;
       }
 
-      // 1) Tapped on an NPC? Walk close enough to trigger interaction prompt
+      // 0) Direct tap right on a doorway/portal? Prioritize door over nearby NPCs/cats!
       let goalX = wx;
       let goalY = wy;
       let stopRadius = 10;
       let isInteractTarget = false;
 
-      let bestNpcDist = 48;
-      for (const npc of this.renderedNpcs) {
-        const d = Math.hypot(wx - npc.x, wy - (npc.y - 26));
-        if (d < bestNpcDist) {
-          bestNpcDist = d;
-          goalX = npc.x;
-          goalY = npc.y;
-          stopRadius = 56;
+      let bestDirectPortalDist = 54;
+      for (const portal of this.currentLoc.portals) {
+        const d = Math.hypot(wx - portal.x, wy - portal.y);
+        if (d < Math.min(bestDirectPortalDist, portal.radius * 0.78)) {
+          bestDirectPortalDist = d;
+          goalX = portal.x;
+          goalY = portal.y;
+          stopRadius = Math.min(44, portal.radius * 0.5);
           isInteractTarget = true;
+        }
+      }
+
+      // 1) Tapped on an NPC? Walk close enough to trigger interaction prompt
+      if (!isInteractTarget) {
+        let bestNpcDist = 46;
+        for (const npc of this.renderedNpcs) {
+          const d = Math.hypot(wx - npc.x, wy - (npc.y - 26));
+          if (d < bestNpcDist) {
+            bestNpcDist = d;
+            goalX = npc.x;
+            goalY = npc.y;
+            stopRadius = 56;
+            isInteractTarget = true;
+          }
         }
       }
 
@@ -1410,12 +1466,12 @@ export class IsoWorldScene extends Phaser.Scene {
         }
       }
 
-      // 3) Tapped on a portal (door, shop, exit)?
+      // 3) Wider portal halo tap fallback
       if (!isInteractTarget) {
-        let bestPortalDist = 64;
+        let bestPortalDist = 72;
         for (const portal of this.currentLoc.portals) {
           const d = Math.hypot(wx - portal.x, wy - portal.y);
-          if (d < Math.min(bestPortalDist, portal.radius * 0.9)) {
+          if (d < Math.min(bestPortalDist, portal.radius * 0.95)) {
             bestPortalDist = d;
             goalX = portal.x;
             goalY = portal.y;
@@ -1425,9 +1481,12 @@ export class IsoWorldScene extends Phaser.Scene {
         }
       }
 
+      this.clearTapTarget();
       this.tapTarget = { x: goalX, y: goalY, stopRadius };
       this.tapStuckMs = 0;
-      this.spawnTapRipple(wx, wy, isInteractTarget);
+      this.tapLastDist = Math.hypot(goalX - this.player.x, goalY - this.player.y);
+      this.spawnTapRipple(goalX, goalY, isInteractTarget);
+      this.showTapDestinationMarker(goalX, goalY, isInteractTarget);
     });
 
     this.interiorAtmosphere = new InteriorAtmosphere(this, () => {
@@ -1437,8 +1496,8 @@ export class IsoWorldScene extends Phaser.Scene {
     });
     this.loadCurrentLocation();
 
-    // Preload 3-layer Paper Doll player PNG sheets so in-game spawn & wardrobe swaps never flicker
-    preloadAllPaperDollSprites();
+    // Lazy-load ONLY the 3 active player Paper Doll PNG layers at startup (wardrobe loads extras on demand)
+    preloadAppearanceSprites(gameStore.state.appearance);
 
     // Load legacy custom 4x3 NPC walksheets (e.g., Bu Retno) asynchronously and upgrade NPCs in-place
     ensureCustomWalksheets(this).then(() => {
@@ -1459,6 +1518,9 @@ export class IsoWorldScene extends Phaser.Scene {
       } else if (reason === 'time') {
         this.rebuildNpcs();
         this.updateDayNightTint();
+        if (this.currentLoc?.id === 'campus_classroom') {
+          this.rebuildZoneSigns();
+        }
       } else if (reason === 'furniture' || reason === 'decor_mode') {
         this.rebuildFurniture();
         this.rebuildRoomUpgrades();
@@ -1540,6 +1602,31 @@ export class IsoWorldScene extends Phaser.Scene {
     };
     window.addEventListener('sak-animal-react', this.animalReactListener);
 
+    this.isLowGraphics = SaveManager.getGraphicsQuality() === 'low';
+    this.unsubscribeGraphics = SaveManager.subscribeGraphicsQuality((quality) => {
+      const nextLow = quality === 'low';
+      if (this.isLowGraphics === nextLow) return;
+      this.isLowGraphics = nextLow;
+      if (!this.scene || !this.sys?.isActive() || !this.currentLoc) return;
+      this.cameras.main.roundPixels = nextLow;
+      if (nextLow) {
+        this.clearOutdoorRainPuddles();
+        if (this.hygieneVisual) {
+          this.hygieneVisual.destroy();
+          this.hygieneVisual = null;
+        }
+      } else {
+        // Restore visibility of any NPCs/crowd/animals that were culled off-screen in Low mode
+        this.renderedNpcs.forEach((n) => n.char.setVisible(true));
+        this.renderedPasarCrowd.forEach((n) => n.char.setVisible(true));
+        this.renderedAnimals.forEach((a) => a.sprite.setVisible(true));
+      }
+      this.ambientModeKey = '';
+      this.outdoorPuddleKey = '';
+      this.rebuildFurniture();
+      this.updateDayNightTint(true);
+    });
+
     const onSceneResume = () => {
       if (this.currentLoc && this.sys?.isActive()) {
         this.updateDayNightTint(true);
@@ -1549,6 +1636,7 @@ export class IsoWorldScene extends Phaser.Scene {
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.events.off(Phaser.Scenes.Events.RESUME, onSceneResume);
+      this.input.removeAllListeners();
       if (this.unsubscribeStore) {
         this.unsubscribeStore();
         this.unsubscribeStore = null;
@@ -1556,6 +1644,10 @@ export class IsoWorldScene extends Phaser.Scene {
       if (this.unsubscribeControlMode) {
         this.unsubscribeControlMode();
         this.unsubscribeControlMode = null;
+      }
+      if (this.unsubscribeGraphics) {
+        this.unsubscribeGraphics();
+        this.unsubscribeGraphics = null;
       }
       if (this.storyActionListener) {
         window.removeEventListener('sak-story-action', this.storyActionListener);
@@ -1569,7 +1661,10 @@ export class IsoWorldScene extends Phaser.Scene {
         window.removeEventListener('sak-animal-react', this.animalReactListener);
         this.animalReactListener = null;
       }
+      this.clearSleepVeil();
+      this.clearWorld();
       this.clearAnimals();
+      this.clearPasarCrowd();
       this.clearMapOverlays();
       this.clearAmbientBubble();
       if (this.interiorAtmosphere) {
@@ -1583,16 +1678,44 @@ export class IsoWorldScene extends Phaser.Scene {
       this.clearHygieneBubbles();
       this.clearBathroomMarkers();
       this.npcHygieneCooldown.clear();
+      this.scriptedWalkingChars.clear();
       this.rendiMieSceneRunning = false;
       this.ferryJoggingSceneRunning = false;
       this.clearOutdoorRainPuddles();
+      this.time.removeAllEvents();
+      this.tweens.killAll();
       soundFX.setRainAmbience(false, false);
       this.setActivityBusy(false);
-      this.tapTarget = null;
+      this.clearTapTarget();
     });
 
     this.callbacks.onLoadProgress?.(1);
     this.callbacks.onSceneReady?.();
+  }
+
+  private showTapDestinationMarker(x: number, y: number, highlight = false) {
+    if (this.tapMarker) {
+      this.tapMarker.destroy();
+      this.tapMarker = null;
+    }
+    const color = highlight ? 0xfce277 : 0xfff3d6;
+    const container = this.add.container(x, y).setDepth(Math.max(y + 8, 3995));
+    const outer = this.add.ellipse(0, 0, 22, 11, color, 0.22).setStrokeStyle(2, color, 0.85);
+    const center = this.add.circle(0, 0, 3, color, 0.95);
+    container.add([outer, center]);
+    if (!this.isLowGraphics) {
+      this.tweens.add({
+        targets: outer,
+        scaleX: { from: 0.92, to: 1.18 },
+        scaleY: { from: 0.92, to: 1.18 },
+        alpha: { from: 0.88, to: 0.45 },
+        duration: 520,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+    }
+    this.tapMarker = container;
   }
 
   private spawnTapRipple(x: number, y: number, highlight = false) {
@@ -1727,12 +1850,12 @@ export class IsoWorldScene extends Phaser.Scene {
   }
 
   private rebuildOutdoorRainPuddles(isRaining: boolean, isNight: boolean) {
-    const nextKey = `${this.currentLoc.id}|${isRaining ? 1 : 0}|${isNight ? 1 : 0}`;
+    const nextKey = `${this.currentLoc.id}|${isRaining ? 1 : 0}|${isNight ? 1 : 0}|${this.isLowGraphics ? 'l' : 'n'}`;
     if (nextKey === this.outdoorPuddleKey) return;
     this.clearOutdoorRainPuddles();
     this.outdoorPuddleKey = nextKey;
 
-    if (!isRaining || this.currentLoc.theme !== 'outdoor_gang') return;
+    if (this.isLowGraphics || !isRaining || this.currentLoc.theme !== 'outdoor_gang') return;
     this.ensureOrganicPuddleTextures();
 
     const spotMap: Record<string, { x: number; y: number; sx: number; sy: number }[]> = {
@@ -1932,8 +2055,7 @@ export class IsoWorldScene extends Phaser.Scene {
 
   private loadCurrentLocation() {
     this.clearWorld();
-    this.tapTarget = null;
-    this.tapStuckMs = 0;
+    this.clearTapTarget();
     const state = gameStore.state;
     const loc = LOCATIONS[state.location] || LOCATIONS.gang_kos;
     const prevLocId = this.currentLoc?.id;
@@ -2715,7 +2837,7 @@ export class IsoWorldScene extends Phaser.Scene {
     const isRaining =
       isOutdoor &&
       (preview?.rain !== undefined ? preview.rain : isNaturalRainActive(gameStore.state));
-    this.ambientModeKey = `${this.currentLoc.id}_${isNight ? 'n' : 'd'}_${isRaining ? 'r' : 'c'}`;
+    this.ambientModeKey = `${this.currentLoc.id}_${isNight ? 'n' : 'd'}_${isRaining ? 'r' : 'c'}_${this.isLowGraphics ? 'l' : 'n'}`;
     const W = this.currentLoc.width;
     const H = this.currentLoc.height;
 
@@ -2724,7 +2846,8 @@ export class IsoWorldScene extends Phaser.Scene {
       const cam = this.cameras.main;
       const vw = Math.max(420, cam.width);
       const vh = Math.max(760, cam.height);
-      for (let i = 0; i < 48; i++) {
+      const rainCount = this.isLowGraphics ? 12 : 48;
+      for (let i = 0; i < rainCount; i++) {
         const rx = Math.random() * vw;
         const ry = Math.random() * vh;
         const isForeground = i % 3 === 0;
@@ -2746,6 +2869,11 @@ export class IsoWorldScene extends Phaser.Scene {
           isRain: true,
         });
       }
+      return;
+    }
+
+    // Low graphics mode skips non-essential floating dust/firefly particles
+    if (this.isLowGraphics) {
       return;
     }
 
@@ -3055,6 +3183,51 @@ export class IsoWorldScene extends Phaser.Scene {
     }
   }
 
+  private getPortalBadgeLabel(portal: LocationConfig['portals'][number]): string | null {
+    if (portal.signText) return portal.signText;
+    const byTarget: Record<string, string> = {
+      active_kos: '🏠 Kos Bu Retno',
+      kos_tier1: '🚪 Kamar Kos',
+      kos_tier1_common: '🚪 Ruang Bersama',
+      kos_tier2_common: '🚪 Ruang Tamu',
+      kos_tier2_room_door: '🏠 Kamar Kos T2',
+      kos_tier3_common: '🚪 Lobby Cave',
+      kos_tier3_room_door: '🏢 Lift Studio',
+      kos_ci_popon_portal: '🏠 Kos Ci Popon',
+      kos_mewah_portal: '🏢 Cave (T3)',
+      warteg: '🍚 Warteg',
+      warkop: '☕ Warkop',
+      toko_serba_ada: '🏪 Warung',
+      ojol_menu: '🛵 Ojol',
+      kafe: '☕ Kafe Senja',
+      taman_santai: '🌿 Gazebo',
+      campus_hallway: '🎓 Kampus',
+      campus_classroom: '📘 R. Teori',
+      campus_lab: '💻 Lab Kom',
+      campus_dosen_door: '📋 R. Dosen',
+      ruko_fotokopi: '🖨️ Fotokopi',
+      klinik: '🏥 Klinik',
+      masjid: '🕌 Masjid',
+      kantor: '🏢 Kantor',
+      coworking_hub: '💼 Co-Work',
+      kantin_kantor: '🍽️ Kantin',
+      bank_atm: '🏧 Bank/ATM',
+      pasar_sayur: '🥬 Sayur',
+      pasar_ayam_ikan: '🐟 Ayam/Ikan',
+      pasar_sembako: '🛒 Sembako',
+      pasar_nasgor: '🍳 Nasgor',
+      pasar_loak: '🧰 Loak',
+      pasar_baju: '👕 Baju',
+      pasar_perabot: '🪑 Perabot',
+      pasar_cupang: '🐠 Cupang',
+      gang_kos: '🚪 Keluar',
+      area_kafe: '🚪 Keluar',
+      area_kampus: '🚪 Keluar',
+      area_kantor: '🚪 Keluar',
+    };
+    return byTarget[portal.target] || null;
+  }
+
   private rebuildZoneSigns() {
     this.renderedSigns.forEach((s) => s.destroy());
     this.renderedSigns = [];
@@ -3063,34 +3236,105 @@ export class IsoWorldScene extends Phaser.Scene {
     this.clearBathroomMarkers();
     this.npcHygieneCooldown.clear();
 
+    const dpr = getEffectiveDpr();
     this.currentLoc.portals.forEach((portal) => {
-      if (!portal.signText) return;
-      const container = this.add.container(portal.x, portal.y - 34);
+      const isRoadSign = Boolean(portal.signText);
+      const badgeText = this.getPortalBadgeLabel(portal);
+      if (!badgeText) return;
+
+      const offsetY = isRoadSign ? -34 : -28;
+      const container = this.add.container(portal.x, portal.y + offsetY);
       const label = this.add
-        .text(0, 0, portal.signText, {
+        .text(0, 0, badgeText, {
           fontFamily: '"Fredoka", "Plus Jakarta Sans", sans-serif',
-          fontSize: '12px',
+          fontSize: isRoadSign ? '12px' : '10.5px',
           fontStyle: 'bold',
-          color: '#FFF9EC',
-          padding: { x: 8, y: 4 },
+          color: isRoadSign ? '#FFF9EC' : '#4A2E1B',
+          padding: { x: isRoadSign ? 8 : 6, y: isRoadSign ? 4 : 3 },
+          resolution: dpr,
         })
         .setOrigin(0.5, 0.5);
 
-      const bw = label.width + 10;
-      const bh = label.height + 4;
+      const bw = label.width + (isRoadSign ? 10 : 8);
+      const bh = label.height + (isRoadSign ? 4 : 2);
       const bg = this.add.graphics();
-      bg.fillStyle(0x6d4832, 0.94);
-      bg.lineStyle(2, 0xf2d3a2, 1);
-      bg.fillRoundedRect(-bw / 2, -bh / 2, bw, bh, 8);
-      bg.strokeRoundedRect(-bw / 2, -bh / 2, bw, bh, 8);
-      // Little wooden sign post beneath
-      bg.fillStyle(0x523424, 1);
-      bg.fillRect(-3, bh / 2, 6, 16);
+      if (isRoadSign) {
+        bg.fillStyle(0x6d4832, 0.94);
+        bg.lineStyle(2, 0xf2d3a2, 1);
+        bg.fillRoundedRect(-bw / 2, -bh / 2, bw, bh, 8);
+        bg.strokeRoundedRect(-bw / 2, -bh / 2, bw, bh, 8);
+        // Little wooden sign post beneath road sign
+        bg.fillStyle(0x523424, 1);
+        bg.fillRect(-3, bh / 2, 6, 16);
+      } else {
+        // Warm cream floating doorway tag with subtle pointer chevron so buildings are unmistakable
+        bg.fillStyle(0xfff7e6, 0.92);
+        bg.lineStyle(1.6, 0x7a4e32, 0.92);
+        bg.fillRoundedRect(-bw / 2, -bh / 2, bw, bh, 7);
+        bg.strokeRoundedRect(-bw / 2, -bh / 2, bw, bh, 7);
+        bg.fillStyle(0x7a4e32, 0.92);
+        bg.fillTriangle(-4, bh / 2, 4, bh / 2, 0, bh / 2 + 5);
+      }
 
       container.add([bg, label]);
-      container.setDepth(portal.y + 80);
+      container.setDepth(isRoadSign ? portal.y + 80 : Math.max(portal.y + 40, 2600));
       this.renderedSigns.push(container);
     });
+
+    // Non-intrusive visual tutorial arrow on the blackboard/podium when entering Ruang Kelas for the first time
+    const st = gameStore.state;
+    if (
+      this.currentLoc.id === 'campus_classroom' &&
+      !st.graduated &&
+      st.classesAttended === 0 &&
+      !st.attendedClassToday
+    ) {
+      const boardProp = this.currentLoc.defaultFurniture.find(
+        (f) => f.uid === 'classroom_board' || f.action === 'campus_classroom_board'
+      );
+      const anchorX = boardProp ? boardProp.x + 56 : 218;
+      const anchorY = boardProp ? boardProp.y - 120 : 376;
+
+      const hintContainer = this.add.container(anchorX, anchorY);
+      const hintLabel = this.add
+        .text(0, 0, '👆 Ketuk Papan Tulis\nuntuk Mulai Kuliah!', {
+          fontFamily: '"Fredoka", "Plus Jakarta Sans", sans-serif',
+          fontSize: '10.5px',
+          fontStyle: 'bold',
+          color: '#3B2110',
+          align: 'center',
+          padding: { x: 7, y: 3 },
+          resolution: dpr,
+        })
+        .setOrigin(0.5, 0.5);
+
+      const hw = hintLabel.width + 10;
+      const hh = hintLabel.height + 4;
+      const hbg = this.add.graphics();
+      hbg.fillStyle(0xfff3c4, 0.96);
+      hbg.lineStyle(2, 0xd9822b, 1);
+      hbg.fillRoundedRect(-hw / 2, -hh / 2, hw, hh, 10);
+      hbg.strokeRoundedRect(-hw / 2, -hh / 2, hw, hh, 10);
+      // Downward pointer arrow aiming at the blackboard
+      hbg.fillStyle(0xd9822b, 1);
+      hbg.fillTriangle(-7, hh / 2 + 1, 7, hh / 2 + 1, 0, hh / 2 + 11);
+
+      hintContainer.add([hbg, hintLabel]);
+      hintContainer.setDepth(3200);
+      this.renderedSigns.push(hintContainer);
+
+      if (!this.isLowGraphics) {
+        const bob = this.tweens.add({
+          targets: hintContainer,
+          y: anchorY - 7,
+          duration: 680,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+        this.decorEffectTweens.push(bob);
+      }
+    }
   }
 
   private rebuildFurniture() {
@@ -3216,8 +3460,8 @@ export class IsoWorldScene extends Phaser.Scene {
       this.renderedFurniture.push({ data: f, sprite, backSprite, highlight });
     });
 
-    // Subtle live visual feedback for interactive room decor (fan breeze & bookshelf lamp glow)
-    if (loc.isEditable) {
+    // Subtle live visual feedback for interactive room decor (skipped in Low graphics mode)
+    if (loc.isEditable && !this.isLowGraphics) {
       if (gameStore.state.roomFanOn) {
         const fans = this.renderedFurniture.filter((it) => it.data.type === 'standing_fan' && it.sprite);
         fans.forEach((fan) => {
@@ -3977,6 +4221,17 @@ export class IsoWorldScene extends Phaser.Scene {
     const py = this.player?.y ?? -999;
 
     for (const npc of this.renderedPasarCrowd) {
+      if (this.isLowGraphics) {
+        const inView = this.isInCameraView(npc.x, npc.y, 96);
+        if (!inView) {
+          if (npc.char.visible) {
+            npc.char.updateWalk(delta, false);
+            npc.char.setVisible(false);
+          }
+          continue;
+        }
+        if (!npc.char.visible) npc.char.setVisible(true);
+      }
       if (npc.walkSpeed <= 0) {
         // Stationary stall vendor gently faces player when approached
         if (Math.hypot(px - npc.x, py - npc.y) < 95) {
@@ -4059,15 +4314,19 @@ export class IsoWorldScene extends Phaser.Scene {
       const scale = displayHeight / Math.max(1, sprite.height);
       sprite.setScale(scale);
       sprite.setDepth(y);
-      // Generous mobile tap hitbox
-      const pad = Math.round(28 / Math.max(0.05, scale));
+      // Balanced mobile tap hitbox so animals near doorways (e.g. Oyen near Kos door) never swallow door clicks
+      const pad = Math.round(14 / Math.max(0.05, scale));
       sprite.setInteractive(
         new Phaser.Geom.Rectangle(-pad, -pad, sprite.width + pad * 2, sprite.height + pad * 2),
         Phaser.Geom.Rectangle.Contains
       );
       sprite.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-        pointer.event?.stopPropagation?.();
         if (gameStore.worldInputLocked || gameStore.storyBusy) return;
+        const tappedDoorway = this.currentLoc?.portals.some(
+          (p) => Math.hypot(pointer.worldX - p.x, pointer.worldY - p.y) < 42
+        );
+        if (tappedDoorway) return;
+        pointer.event?.stopPropagation?.();
         soundFX.tap();
         window.dispatchEvent(new CustomEvent('sak-open-animal', { detail: { animalId: id } }));
       });
@@ -4162,7 +4421,7 @@ export class IsoWorldScene extends Phaser.Scene {
         fontStyle: 'bold',
         color: '#4A2E1B',
         align: 'center',
-        resolution: 2,
+        resolution: getEffectiveDpr(),
       })
       .setOrigin(0.5);
     const bw = txt.width + 16;
@@ -4203,6 +4462,20 @@ export class IsoWorldScene extends Phaser.Scene {
 
     for (const a of this.renderedAnimals) {
       if (!a.sprite?.active) continue;
+      if (this.isLowGraphics) {
+        const inView = this.isInCameraView(a.sprite.x, a.sprite.y, 96);
+        if (!inView) {
+          if (a.sprite.visible) {
+            a.sprite.anims.pause();
+            a.sprite.setVisible(false);
+          }
+          continue;
+        }
+        if (!a.sprite.visible) {
+          a.sprite.setVisible(true);
+          a.sprite.anims.resume();
+        }
+      }
 
       // Ambient animal bubbles
       if (!paused) {
@@ -4488,6 +4761,17 @@ export class IsoWorldScene extends Phaser.Scene {
 
     for (const npc of this.renderedNpcs) {
       if (npc.storyLocked) continue;
+      if (this.isLowGraphics) {
+        const inView = this.isInCameraView(npc.x, npc.y, 96);
+        if (!inView) {
+          if (npc.char.visible) {
+            npc.char.updateWalk(delta, false);
+            npc.char.setVisible(false);
+          }
+          continue;
+        }
+        if (!npc.char.visible) npc.char.setVisible(true);
+      }
       const distToPlayer = Math.hypot(this.player.x - npc.x, this.player.y - npc.y);
 
       // Pause and turn toward the player when close for natural interaction
@@ -4602,14 +4886,21 @@ export class IsoWorldScene extends Phaser.Scene {
 
     this.updateAmbientMotes(delta);
     this.updateAnimals(delta);
-    this.interiorAtmosphere?.updateWindowRain(delta);
-
-    // Lightweight player odor puff & orbiting pixel-flies visual
-    if (!this.hygieneVisual) {
-      this.hygieneVisual = new PlayerHygieneVisual(this);
+    if (!this.isLowGraphics) {
+      this.interiorAtmosphere?.updateWindowRain(delta);
     }
+
+    // Lightweight player odor puff & orbiting pixel-flies visual (disabled in Low graphics mode)
     const curHygiene = typeof gameStore.state.hygiene === 'number' ? gameStore.state.hygiene : 100;
-    this.hygieneVisual.update(this.player.x, this.player.y, curHygiene, delta);
+    if (!this.isLowGraphics) {
+      if (!this.hygieneVisual) {
+        this.hygieneVisual = new PlayerHygieneVisual(this);
+      }
+      this.hygieneVisual.update(this.player.x, this.player.y, curHygiene, delta);
+    } else if (this.hygieneVisual) {
+      this.hygieneVisual.destroy();
+      this.hygieneVisual = null;
+    }
 
     // Throttled (~400ms) NPC proximity hygiene reaction bubbles
     if (curHygiene < 40 && this.renderedNpcs.length > 0) {
@@ -4649,7 +4940,7 @@ export class IsoWorldScene extends Phaser.Scene {
 
     // While sleep, study, or story animation is playing, keep character breathing/walking & lock manual movement
     if (this.activityBusy || gameStore.worldInputLocked) {
-      this.tapTarget = null;
+      this.clearTapTarget();
       if (!this.scriptedWalkingChars.has(this.player)) {
         this.player.updateWalk(delta, false);
       }
@@ -4671,15 +4962,13 @@ export class IsoWorldScene extends Phaser.Scene {
     let usingTapMove = false;
     if (manualMag > 0.12) {
       // Manual keyboard or floating joystick input cancels any active tap-to-move target
-      this.tapTarget = null;
-      this.tapStuckMs = 0;
+      this.clearTapTarget();
     } else if (this.tapTarget && !gameStore.decorMode && SaveManager.getControlMode() === 'tap') {
       const dx = this.tapTarget.x - this.player.x;
       const dy = this.tapTarget.y - this.player.y;
       const dist = Math.hypot(dx, dy);
       if (dist <= this.tapTarget.stopRadius) {
-        this.tapTarget = null;
-        this.tapStuckMs = 0;
+        this.clearTapTarget();
       } else {
         vx = dx / dist;
         vy = dy / dist;
@@ -4718,14 +5007,16 @@ export class IsoWorldScene extends Phaser.Scene {
       actuallyMoved = Math.hypot(this.player.x - prevX, this.player.y - prevY) > 0.1;
       this.player.setDepth(this.player.y);
 
-      if (usingTapMove) {
-        if (actuallyMoved) {
+      if (usingTapMove && this.tapTarget) {
+        const nextDist = Math.hypot(this.tapTarget.x - this.player.x, this.tapTarget.y - this.player.y);
+        const madeProgress = actuallyMoved && nextDist < this.tapLastDist - 0.3;
+        if (madeProgress) {
+          this.tapLastDist = nextDist;
           this.tapStuckMs = 0;
         } else {
           this.tapStuckMs += delta;
-          if (this.tapStuckMs >= 180) {
-            this.tapTarget = null;
-            this.tapStuckMs = 0;
+          if (this.tapStuckMs >= 240) {
+            this.clearTapTarget();
           }
         }
       }
@@ -4809,41 +5100,64 @@ export class IsoWorldScene extends Phaser.Scene {
     const px = this.player.x;
     const py = this.player.y;
     const isOutdoor = this.currentLoc.theme === 'outdoor_gang';
-    const npcRadius = isOutdoor ? 82 : 64;
-    const portalPad = isOutdoor ? 14 : 2;
-    let best: { score: number; interaction: ActiveInteraction } | null = null;
+    const npcRadius = isOutdoor ? 84 : 66;
+    const portalPad = isOutdoor ? 26 : 16;
 
-    for (const npc of this.renderedNpcs) {
-      const d = Math.hypot(px - npc.x, py - npc.y);
-      if (d < npcRadius && (!best || d < best.score)) {
-        best = {
-          score: d,
-          interaction: {
-            id: `npc_${npc.id}`,
-            kind: 'npc',
-            label: `Ngobrol: ${npc.name}`,
-            targetId: npc.id,
-            x: npc.x,
-            y: npc.y,
-          },
-        };
-      }
-    }
+    // Facing unit vector for natural tie-breaking toward what the player is looking at
+    const dir = this.player.currentDir;
+    const faceX = dir === 'up_right' || dir === 'down_right' ? 0.707 : -0.707;
+    const faceY = dir === 'down_left' || dir === 'down_right' ? 0.707 : -0.707;
+    const facingBonus = (tx: number, ty: number) => {
+      const dx = tx - px;
+      const dy = ty - py;
+      const len = Math.hypot(dx, dy);
+      if (len < 1) return 0;
+      const dot = (dx * faceX + dy * faceY) / len;
+      return dot > 0.25 ? -10 * dot : 0;
+    };
+
+    let bestPortal: { score: number; dist: number; interaction: ActiveInteraction } | null = null;
+    let bestOther: { score: number; dist: number; interaction: ActiveInteraction } | null = null;
 
     for (const portal of this.currentLoc.portals) {
       const d = Math.hypot(px - portal.x, py - portal.y);
-      if (d < portal.radius + portalPad && (!best || d < best.score)) {
-        best = {
-          score: d,
-          interaction: {
-            id: `portal_${portal.id}`,
-            kind: 'portal',
-            label: portal.label,
-            targetId: portal.id,
-            x: portal.x,
-            y: portal.y,
-          },
-        };
+      if (d < portal.radius + portalPad) {
+        const score = d + facingBonus(portal.x, portal.y);
+        if (!bestPortal || score < bestPortal.score) {
+          bestPortal = {
+            score,
+            dist: d,
+            interaction: {
+              id: `portal_${portal.id}`,
+              kind: 'portal',
+              label: portal.label,
+              targetId: portal.id,
+              x: portal.x,
+              y: portal.y,
+            },
+          };
+        }
+      }
+    }
+
+    for (const npc of this.renderedNpcs) {
+      const d = Math.hypot(px - npc.x, py - npc.y);
+      if (d < npcRadius) {
+        const score = d + facingBonus(npc.x, npc.y);
+        if (!bestOther || score < bestOther.score) {
+          bestOther = {
+            score,
+            dist: d,
+            interaction: {
+              id: `npc_${npc.id}`,
+              kind: 'npc',
+              label: `Ngobrol: ${npc.name}`,
+              targetId: npc.id,
+              x: npc.x,
+              y: npc.y,
+            },
+          };
+        }
       }
     }
 
@@ -4865,8 +5179,9 @@ export class IsoWorldScene extends Phaser.Scene {
             ? 84
             : 68;
       // Slightly prioritize nearby chairs/benches so players can always sit cleanly
-      const effectiveScore = item.data.action === 'sit' && d < 68 ? d - 12 : d;
-      if (d < radius && (!best || effectiveScore < best.score)) {
+      const effectiveScore =
+        (item.data.action === 'sit' && d < 68 ? d - 12 : d) + facingBonus(ix, iy);
+      if (d < radius && (!bestOther || effectiveScore < bestOther.score)) {
         let dynamicLabel = item.data.label;
         if (item.data.action === 'toggle_fan') {
           dynamicLabel = gameStore.state.roomFanOn ? 'Matikan Kipas Angin' : 'Nyalakan Kipas Angin';
@@ -4878,8 +5193,9 @@ export class IsoWorldScene extends Phaser.Scene {
               ? 'Tanaman Sudah Disiram'
               : 'Siram Tanaman (+5 Mood)';
         }
-        best = {
+        bestOther = {
           score: effectiveScore,
+          dist: d,
           interaction: {
             id: `furn_${item.data.uid}`,
             kind: 'furniture',
@@ -4904,11 +5220,12 @@ export class IsoWorldScene extends Phaser.Scene {
     for (const a of this.renderedAnimals) {
       if (!a.sprite?.active) continue;
       const d = Math.hypot(px - a.sprite.x, py - a.sprite.y);
-      const radius = a.id === 'cupang' || a.id === 'lovebird' ? 105 : 92;
-      const effectiveScore = d - 10;
-      if (d < radius && (!best || effectiveScore < best.score)) {
-        best = {
+      const radius = a.id === 'cupang' || a.id === 'lovebird' ? 105 : 86;
+      const effectiveScore = d + facingBonus(a.sprite.x, a.sprite.y);
+      if (d < radius && (!bestOther || effectiveScore < bestOther.score)) {
+        bestOther = {
           score: effectiveScore,
+          dist: d,
           interaction: {
             id: `animal_${a.id}`,
             kind: 'animal',
@@ -4921,7 +5238,21 @@ export class IsoWorldScene extends Phaser.Scene {
       }
     }
 
-    gameStore.setActiveInteraction(best ? best.interaction : null);
+    if (bestPortal && bestOther) {
+      // Both a doorway and an NPC/animal/furniture are in range: show BOTH as separate buttons!
+      // Primary goes to doorway if closer/aligned (slight -8 preference so doors feel effortless)
+      if (bestPortal.score - 8 <= bestOther.score) {
+        gameStore.setActiveInteraction(bestPortal.interaction, bestOther.interaction);
+      } else {
+        gameStore.setActiveInteraction(bestOther.interaction, bestPortal.interaction);
+      }
+    } else if (bestPortal) {
+      gameStore.setActiveInteraction(bestPortal.interaction, null);
+    } else if (bestOther) {
+      gameStore.setActiveInteraction(bestOther.interaction, null);
+    } else {
+      gameStore.setActiveInteraction(null, null);
+    }
   }
 
   private renderBathroomMarker(x: number, y: number) {
@@ -4941,7 +5272,7 @@ export class IsoWorldScene extends Phaser.Scene {
         fontSize: '9.5px',
         fontStyle: 'bold',
         color: '#2B5E73',
-        resolution: 2,
+        resolution: getEffectiveDpr(),
       })
       .setOrigin(0.5);
 
@@ -5004,7 +5335,7 @@ export class IsoWorldScene extends Phaser.Scene {
         color: '#4A2E1B',
         align: 'center',
         wordWrap: { width: 146 },
-        resolution: 2,
+        resolution: getEffectiveDpr(),
       })
       .setOrigin(0.5);
 
@@ -5088,7 +5419,7 @@ export class IsoWorldScene extends Phaser.Scene {
         color: urgent ? '#7F1D1D' : '#4A2E1B',
         align: 'center',
         wordWrap: { width: 150 },
-        resolution: 2,
+        resolution: getEffectiveDpr(),
       })
       .setOrigin(0.5);
 

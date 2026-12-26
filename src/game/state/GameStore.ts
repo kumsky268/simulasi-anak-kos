@@ -84,7 +84,7 @@ export interface MiniGamePerformance {
 }
 
 export const PLAYER_MAJOR = 'S1 Teknik Informatika (IT)';
-export const CLASS_ON_TIME_MINUTES = 8 * 60 + 5; // 08:05 = 485 menit sejak 00:00
+export const CLASS_ON_TIME_MINUTES = 8 * 60 + 15; // 08:15 = 495 menit sejak 00:00 (toleransi 15 menit)
 export const OFFICE_START_HOUR = 8; // 08:00
 export const OFFICE_END_HOUR = 17; // 17:00
 export const OFFICE_ON_TIME_MINUTES = 8 * 60 + 5; // 08:05 (toleransi 5 menit)
@@ -330,13 +330,20 @@ export function getAcademicProgress(classesAttended: number): {
   };
 }
 
-export function calculateLateness(hour: number, minute: number): {
+export function calculateLateness(
+  hour: number,
+  minute: number,
+  isFirstClass = false
+): {
   lateMinutes: number;
   latePenalty: number;
 } {
+  if (isFirstClass) {
+    return { lateMinutes: 0, latePenalty: 0 };
+  }
   const currentTimeInMinutes = Math.floor(hour) * 60 + Math.floor(minute);
   const lateMinutes = Math.max(0, currentTimeInMinutes - CLASS_ON_TIME_MINUTES);
-  const latePenalty = Math.min(1.5, Number((lateMinutes * 0.01).toFixed(2)));
+  const latePenalty = Math.min(1.2, Number((lateMinutes * 0.008).toFixed(2)));
   return { lateMinutes, latePenalty };
 }
 
@@ -1038,6 +1045,7 @@ type Listener = () => void;
 class GameStore {
   public state: GameState;
   public activeInteraction: ActiveInteraction | null = null;
+  public secondaryInteraction: ActiveInteraction | null = null;
   public decorMode = false;
   public storyBusy = false;
   public worldInputLocked = false;
@@ -1434,11 +1442,24 @@ class GameStore {
     }, 3400);
   }
 
-  public setActiveInteraction(interaction: ActiveInteraction | null) {
+  public setActiveInteraction(
+    interaction: ActiveInteraction | null,
+    secondary: ActiveInteraction | null = null
+  ) {
     const prevId = this.activeInteraction?.id ?? null;
     const nextId = interaction?.id ?? null;
-    if (prevId === nextId && this.activeInteraction?.label === interaction?.label) return;
+    const prevSecId = this.secondaryInteraction?.id ?? null;
+    const nextSecId = secondary?.id ?? null;
+    if (
+      prevId === nextId &&
+      this.activeInteraction?.label === interaction?.label &&
+      prevSecId === nextSecId &&
+      this.secondaryInteraction?.label === secondary?.label
+    ) {
+      return;
+    }
     this.activeInteraction = interaction;
+    this.secondaryInteraction = secondary;
     this.listeners.forEach((l) => l());
   }
 
@@ -1452,6 +1473,7 @@ class GameStore {
     this.storyBusy = busy;
     if (busy) {
       this.activeInteraction = null;
+      this.secondaryInteraction = null;
     }
     this.listeners.forEach((l) => l());
   }
@@ -2539,9 +2561,9 @@ class GameStore {
     let { hour, minute, energy, hunger, mood } = this.state;
 
     if (!options?.skipDecay) {
-      hunger = this.clampStat(hunger - hours * 5);
-      energy = this.clampStat(energy - hours * 4);
-      mood = this.clampStat(mood - hours * (hunger <= 20 || energy <= 20 ? 4 : 2));
+      hunger = this.clampStat(hunger - hours * 4);
+      energy = this.clampStat(energy - hours * 2.5);
+      mood = this.clampStat(mood - hours * (hunger <= 20 || energy <= 20 ? 3.5 : 1.5));
     }
 
     const totalMinutes = Math.floor(hour) * 60 + Math.floor(minute) + Math.round(hours * 60);
@@ -2687,8 +2709,8 @@ class GameStore {
           : 0) +
       (isRainOutdoor ? STAT_BALANCE.mood.passiveRainOutdoorPerHour : 0);
 
-    this.hungerDrainAccum += (minutesDelta * 4) / 60;
-    this.energyDrainAccum += (minutesDelta * 3) / 60;
+    this.hungerDrainAccum += (minutesDelta * 3.5) / 60;
+    this.energyDrainAccum += (minutesDelta * 2) / 60;
     this.moodDrainAccum += (minutesDelta * moodRatePerHour) / 60;
     this.hygieneDrainAccum += (minutesDelta * hygieneRatePerHour) / 60;
 
@@ -3447,13 +3469,13 @@ class GameStore {
     if (hour < 7 || hour >= PROGRESSION.classEndHour) {
       return {
         ok: false,
-        message: `Kelas reguler ${majorLabel} dibuka pukul 07:00–14:59 (tepat waktu ≤ 08:05, selesai 15:00).`,
+        message: `Kelas reguler ${majorLabel} dibuka pukul 07:00–12:59 (tepat waktu ≤ 08:15, selesai 13:00).`,
       };
     }
     if (attendedClassToday) {
       return { ok: false, message: 'Kamu sudah mengikuti sesi kuliah hari ini.' };
     }
-    if (energy < 22) {
+    if (energy < 15) {
       return { ok: false, message: 'Energi terlalu rendah untuk kuliah! Istirahat atau ngopi dulu.' };
     }
     return { ok: true, message: '' };
@@ -3509,8 +3531,9 @@ class GameStore {
     const rendiEnergySave = rendiAkrab ? 4 : 0;
     const bambangMood = bambangAkrab ? 8 : 0;
 
-    // Compute academic grade (1.00 - 4.00) with Rendi perk (+0.25) and gradual lateness penalty (>08:05)
-    const { latePenalty } = calculateLateness(this.state.hour, this.state.minute);
+    // Compute academic grade (1.00 - 4.00) with Rendi perk (+0.25) and gradual lateness penalty (>08:15)
+    const isFirstClass = this.state.classesAttended === 0;
+    const { latePenalty } = calculateLateness(this.state.hour, this.state.minute, isFirstClass);
     const baseGrade =
       perf?.classBaseGrade !== undefined
         ? perf.classBaseGrade
@@ -3560,18 +3583,18 @@ class GameStore {
       ACADEMIC_CONFIG.affinityBalance.gains.activity
     );
 
-    // Jump time directly to 15:00 (hour = 15, minute = 0) and sync afternoon ambient lighting!
+    // Jump time directly to 13:00 (PROGRESSION.classEndHour) so players have afternoon time to explore!
     // On graduation meeting (#64), prevent hunger/energy 0 faint so CG4A graduation plays cleanly.
-    const rawClassEnergy = Math.max(1, 22 - rendiEnergySave);
+    const rawClassEnergy = Math.max(1, 15 - rendiEnergySave);
     const classEnergyCost = this.state.joggedToday
       ? Math.max(1, Math.round(rawClassEnergy * 0.8))
       : rawClassEnergy;
     const postClassEnergy = this.clampStat(this.state.energy - classEnergyCost);
-    const postClassHunger = this.clampStat(this.state.hunger - 14);
+    const postClassHunger = this.clampStat(this.state.hunger - 10);
     const preClassHygiene = typeof this.state.hygiene === 'number' ? this.state.hygiene : 100;
     this.state = {
       ...this.state,
-      hour: 15,
+      hour: PROGRESSION.classEndHour,
       minute: 0,
       classesAttended: nextClasses,
       grades: nextGrades,
@@ -3768,8 +3791,8 @@ class GameStore {
     if (!finishedSemester) soundFX.coin();
     const sessionTag = `${prevProg.shortLabel}${prevProg.isUas ? ' (UAS)' : ''}`;
     const msg = finishedSemester
-      ? `UAS Semester ${completedSemNumber} selesai (Nilai ${finalGrade.toFixed(2)} · IPK ${nextIpk.toFixed(2)})! Naik ke Semester ${completedSemNumber + 1} · Pukul 15:00.`
-      : `${sessionTag} selesai (Nilai ${finalGrade.toFixed(2)} · IPK ${nextIpk.toFixed(2)})! Pukul 15:00.`;
+      ? `UAS Semester ${completedSemNumber} selesai (Nilai ${finalGrade.toFixed(2)} · IPK ${nextIpk.toFixed(2)})! Naik ke Semester ${completedSemNumber + 1} · Pukul 13:00.`
+      : `${sessionTag} selesai (Nilai ${finalGrade.toFixed(2)} · IPK ${nextIpk.toFixed(2)})! Pukul 13:00.`;
     this.notify(msg, 'success');
     return {
       ok: true,

@@ -61,7 +61,7 @@ const MODE_META: Record<
     title: 'Kuliah IT: Cari Bug',
     dayLabel: 'Senin',
     subject: 'Debugging Kilat · 3 File',
-    baseTimer: 22,
+    baseTimer: 34,
     ctaLabel: 'Selesai Debug!',
     promptHeadline: 'Tangkap Bug Tersembunyi di 3 File!',
   },
@@ -69,7 +69,7 @@ const MODE_META: Record<
     title: 'Kuliah IT: Susun Flowchart',
     dayLabel: 'Selasa',
     subject: 'Algoritma · 4 Ronde + Pengecoh',
-    baseTimer: 24,
+    baseTimer: 36,
     ctaLabel: 'Selesai Susun!',
     promptHeadline: 'Susun Alur Program & Hindari Jebakan!',
   },
@@ -77,7 +77,7 @@ const MODE_META: Record<
     title: 'Kuliah IT: Sambung Kabel 4×4',
     dayLabel: 'Rabu',
     subject: 'Jaringan Komputer · 3 Labirin',
-    baseTimer: 30,
+    baseTimer: 42,
     ctaLabel: 'Selesai Praktikum!',
     promptHeadline: 'Sambung Router ke Laptop, Hindari Korslet!',
   },
@@ -85,7 +85,7 @@ const MODE_META: Record<
     title: 'Kuliah IT: Catat Poin Kuliah',
     dayLabel: 'Kamis',
     subject: 'Tap Sprint 3×3 · 3 Materi',
-    baseTimer: 21,
+    baseTimer: 34,
     ctaLabel: 'Selesai Catat!',
     promptHeadline: 'Pilih 3 Poin Tepat (Posisi Diacak)!',
   },
@@ -106,7 +106,7 @@ const MANAJEMEN_MODE_META: Record<
     title: 'Manajemen: Cek Laporan & Proposal',
     dayLabel: 'Senin',
     subject: 'Audit Ringan · 3 Dokumen',
-    baseTimer: 30,
+    baseTimer: 40,
     ctaLabel: 'Selesai Cek!',
     promptHeadline: 'Temukan Angka Janggal & Typo di Proposal!',
   },
@@ -114,7 +114,7 @@ const MANAJEMEN_MODE_META: Record<
     title: 'Manajemen: Alur Kampanye Marketing',
     dayLabel: 'Selasa',
     subject: 'Strategi Pemasaran · 3 Ronde',
-    baseTimer: 32,
+    baseTimer: 42,
     ctaLabel: 'Selesai Susun!',
     promptHeadline: 'Susun Urutan Kampanye & Hindari Langkah Keliru!',
   },
@@ -122,7 +122,7 @@ const MANAJEMEN_MODE_META: Record<
     title: 'Manajemen: Saluran Distribusi Tim',
     dayLabel: 'Rabu',
     subject: 'Operasional · 2 Jalur Santai',
-    baseTimer: 40,
+    baseTimer: 48,
     ctaLabel: 'Selesai Hubungkan!',
     promptHeadline: 'Hubungkan Jalur Distribusi Gudang ke Toko!',
   },
@@ -130,7 +130,7 @@ const MANAJEMEN_MODE_META: Record<
     title: 'Manajemen: Rangkum Rapat & Ide Bisnis',
     dayLabel: 'Kamis',
     subject: 'Rangkuman Bisnis · 3 Topik',
-    baseTimer: 28,
+    baseTimer: 38,
     ctaLabel: 'Selesai Rangkum!',
     promptHeadline: 'Pilih 3 Poin Rapat Bisnis yang Tepat!',
   },
@@ -138,18 +138,8 @@ const MANAJEMEN_MODE_META: Record<
 
 const MANAJEMEN_REPORT_SNIPPETS: DebugSnippet[] = [
   {
-    filename: 'laporan_kas_umkm.doc',
-    lines: [
-      { clean: 'Periode: Bulan Berjalan', buggy: 'Perioed: Bullan Berjalan' },
-      { clean: 'Omzet Kafe: Rp2.500.000', buggy: 'Omzet Kafe: Rp-2.500.000' },
-      { clean: 'Biaya Bahan: Rp1.100.000', buggy: 'Biaya Bahan: Rp11.000.000' },
-      { clean: 'Margin Laba: 28%', buggy: 'Margin Laba: 2800%' },
-      { clean: 'Status Kas: Surplus', buggy: 'Statuz Kas: Surpluz' },
-      { clean: 'Catatan: Arus kas sehat', buggy: 'Catatan: Arus kas 404' },
-    ],
-  },
-  {
     filename: 'proposal_branding.doc',
+    difficulty: 1,
     lines: [
       { clean: 'Brand: Kopi Senja Kampus', buggy: 'Brnd: Kopi Senja Kampuz' },
       { clean: 'Target: Mahasiswa 18-24 th', buggy: 'Target: Mahasiswa 180-240 th' },
@@ -160,18 +150,8 @@ const MANAJEMEN_REPORT_SNIPPETS: DebugSnippet[] = [
     ],
   },
   {
-    filename: 'anggaran_event.doc',
-    lines: [
-      { clean: 'Acara: Bazar UMKM Kampus', buggy: 'Acra: Bazzar UMKM Kampuz' },
-      { clean: 'Sewa Booth: Rp350.000', buggy: 'Sewa Booth: Rp350.000.000' },
-      { clean: 'Konsumsi Tim: Rp150.000', buggy: 'Konzumsi Tim: Rp-150.000' },
-      { clean: 'Cetak Banner: Rp80.000', buggy: 'Cetak Baner: Rp80.000.000' },
-      { clean: 'Sponsor Masuk: 3 Mitra', buggy: 'Sponzor Masuk: 0.003 Mitra' },
-      { clean: 'PIC Acara: Divisi Humas', buggy: 'PIC Acra: Divizi Humaz' },
-    ],
-  },
-  {
     filename: 'evaluasi_penjualan.doc',
+    difficulty: 1,
     lines: [
       { clean: 'Menu Terlaris: Es Kopi Susu', buggy: 'Menu Terlariz: Es Kopi Zuzu' },
       { clean: 'Rating Pembeli: 4.9 / 5.0', buggy: 'Rating Pembeli: 49 / 5.0' },
@@ -181,11 +161,36 @@ const MANAJEMEN_REPORT_SNIPPETS: DebugSnippet[] = [
       { clean: 'Rekomendasi: Tambah Varian', buggy: 'Rekomendazi: Hapus Semua' },
     ],
   },
+  {
+    filename: 'laporan_kas_umkm.doc',
+    difficulty: 2,
+    lines: [
+      { clean: 'Periode: Bulan Berjalan', buggy: 'Perioed: Bullan Berjalan' },
+      { clean: 'Omzet Kafe: Rp2.500.000', buggy: 'Omzet Kafe: Rp-2.500.000' },
+      { clean: 'Biaya Bahan: Rp1.100.000', buggy: 'Biaya Bahan: Rp11.000.000' },
+      { clean: 'Margin Laba: 28%', buggy: 'Margin Laba: 2800%' },
+      { clean: 'Status Kas: Surplus', buggy: 'Statuz Kas: Surpluz' },
+      { clean: 'Catatan: Arus kas sehat', buggy: 'Catatan: Arus kas 404' },
+    ],
+  },
+  {
+    filename: 'anggaran_event.doc',
+    difficulty: 3,
+    lines: [
+      { clean: 'Acara: Bazar UMKM Kampus', buggy: 'Acra: Bazzar UMKM Kampuz' },
+      { clean: 'Sewa Booth: Rp350.000', buggy: 'Sewa Booth: Rp350.000.000' },
+      { clean: 'Konsumsi Tim: Rp150.000', buggy: 'Konzumsi Tim: Rp-150.000' },
+      { clean: 'Cetak Banner: Rp80.000', buggy: 'Cetak Baner: Rp80.000.000' },
+      { clean: 'Sponsor Masuk: 3 Mitra', buggy: 'Sponzor Masuk: 0.003 Mitra' },
+      { clean: 'PIC Acara: Divisi Humas', buggy: 'PIC Acra: Divizi Humaz' },
+    ],
+  },
 ];
 
 const MANAJEMEN_FLOWCHART_POOL: FlowchartRound[] = [
   {
     title: 'Alur: Kampanye Promo Kafe',
+    difficulty: 1,
     steps: [
       { id: 'm_riset', label: 'Riset Selera Pembeli', icon: 'book' },
       { id: 'm_konten', label: 'Buat Konten Visual', icon: 'layout' },
@@ -198,20 +203,8 @@ const MANAJEMEN_FLOWCHART_POOL: FlowchartRound[] = [
     ],
   },
   {
-    title: 'Alur: Kelola Arus Kas UMKM',
-    steps: [
-      { id: 'm_catat', label: 'Catat Pemasukan Harian', icon: 'book' },
-      { id: 'm_pisah', label: 'Pisahkan Modal & Laba', icon: 'shield' },
-      { id: 'm_rekap', label: 'Evaluasi Laporan Bulanan', icon: 'check' },
-    ],
-    distractors: [
-      { id: 'md_jajan', label: 'Belanja Impulsif Pakai Modal', icon: 'bowl', distractor: true },
-      { id: 'md_hilang', label: 'Buang Semua Struk Belanja', icon: 'flame', distractor: true },
-      { id: 'md_utang', label: 'Tunda Bayar Supplier', icon: 'wifi', distractor: true },
-    ],
-  },
-  {
     title: 'Alur: Peluncuran Produk Baru',
+    difficulty: 1,
     steps: [
       { id: 'm_survei', label: 'Survei Kebutuhan Pasar', icon: 'book' },
       { id: 'm_tester', label: 'Uji Coba Tester ke Pelanggan', icon: 'layout' },
@@ -224,7 +217,22 @@ const MANAJEMEN_FLOWCHART_POOL: FlowchartRound[] = [
     ],
   },
   {
+    title: 'Alur: Kelola Arus Kas UMKM',
+    difficulty: 2,
+    steps: [
+      { id: 'm_catat', label: 'Catat Pemasukan Harian', icon: 'book' },
+      { id: 'm_pisah', label: 'Pisahkan Modal & Laba', icon: 'shield' },
+      { id: 'm_rekap', label: 'Evaluasi Laporan Bulanan', icon: 'check' },
+    ],
+    distractors: [
+      { id: 'md_jajan', label: 'Belanja Impulsif Pakai Modal', icon: 'bowl', distractor: true },
+      { id: 'md_hilang', label: 'Buang Semua Struk Belanja', icon: 'flame', distractor: true },
+      { id: 'md_utang', label: 'Tunda Bayar Supplier', icon: 'wifi', distractor: true },
+    ],
+  },
+  {
     title: 'Alur: Pitching Proposal Sponsor',
+    difficulty: 3,
     steps: [
       { id: 'm_deck', label: 'Susun Pitch Deck Singkat', icon: 'layout' },
       { id: 'm_pres', label: 'Presentasi Nilai Kerja Sama', icon: 'shield' },
@@ -240,8 +248,41 @@ const MANAJEMEN_FLOWCHART_POOL: FlowchartRound[] = [
 
 const MANAJEMEN_NOTES_TOPICS: NoteTopicRound[] = [
   {
+    topicTitle: 'Loyalitas & Layanan Pelanggan',
+    boardHeader: 'RAPAT BISNIS: CUSTOMER CARE',
+    difficulty: 1,
+    cards: [
+      { id: 'ml_ramah', label: 'Respon Cepat & Ramah', correct: true, emoji: '😊' },
+      { id: 'ml_member', label: 'Kartu Member Poin', correct: true, emoji: '💳' },
+      { id: 'ml_review', label: 'Evaluasi Ulasan', correct: true, emoji: '⭐' },
+      { id: 'ml_d1', label: 'Tutup Pintu Rapat', correct: false, emoji: '🚪' },
+      { id: 'ml_d2', label: 'Salah Kirim Chat', correct: false, emoji: '📱' },
+      { id: 'ml_d3', label: 'Jemuran Kehujanan', correct: false, emoji: '👕' },
+      { id: 'ml_d4', label: 'Antre Warteg Panjang', correct: false, emoji: '🍛' },
+      { id: 'ml_d5', label: 'WiFi Kos Lemot', correct: false, emoji: '📡' },
+      { id: 'ml_d6', label: 'Kopi Tumpah', correct: false, emoji: '☕' },
+    ],
+  },
+  {
+    topicTitle: 'Pemasaran Digital & Konten',
+    boardHeader: 'RAPAT BISNIS: DIGITAL MARKETING',
+    difficulty: 1,
+    cards: [
+      { id: 'md_copy', label: 'Copywriting Menarik', correct: true, emoji: '✍️' },
+      { id: 'md_eng', label: 'Engagement Konten', correct: true, emoji: '💬' },
+      { id: 'md_promo', label: 'Promo Bundling', correct: true, emoji: '🎁' },
+      { id: 'md_d1', label: 'Lupa Cas HP', correct: false, emoji: '🔋' },
+      { id: 'md_d2', label: 'Sandal Tertukar', correct: false, emoji: '🩴' },
+      { id: 'md_d3', label: 'Hujan Deras Sore', correct: false, emoji: '🌧️' },
+      { id: 'md_d4', label: 'Token Listrik Bunyi', correct: false, emoji: '⚡' },
+      { id: 'md_d5', label: 'Kipas Angin Rusak', correct: false, emoji: '🌀' },
+      { id: 'md_d6', label: 'Telat Bangun Pagi', correct: false, emoji: '⏰' },
+    ],
+  },
+  {
     topicTitle: 'Strategi Branding Kafe',
     boardHeader: 'RAPAT BISNIS: BRANDING KAFE',
+    difficulty: 2,
     cards: [
       { id: 'mb_logo', label: 'Identitas Visual', correct: true, emoji: '🎨' },
       { id: 'mb_target', label: 'Target Audiens', correct: true, emoji: '🎯' },
@@ -257,6 +298,7 @@ const MANAJEMEN_NOTES_TOPICS: NoteTopicRound[] = [
   {
     topicTitle: 'Keuangan & Arus Kas UMKM',
     boardHeader: 'RAPAT BISNIS: ARUS KAS UMKM',
+    difficulty: 3,
     cards: [
       { id: 'mk_margin', label: 'Margin Keuntungan', correct: true, emoji: '📈' },
       { id: 'mk_cash', label: 'Catatan Cashflow', correct: true, emoji: '📒' },
@@ -267,36 +309,6 @@ const MANAJEMEN_NOTES_TOPICS: NoteTopicRound[] = [
       { id: 'mk_d4', label: 'Nonton Drakor', correct: false, emoji: '📺' },
       { id: 'mk_d5', label: 'Kunci Motor Hilang', correct: false, emoji: '🛵' },
       { id: 'mk_d6', label: 'Makan Mie Tengah Malam', correct: false, emoji: '🍜' },
-    ],
-  },
-  {
-    topicTitle: 'Pemasaran Digital & Konten',
-    boardHeader: 'RAPAT BISNIS: DIGITAL MARKETING',
-    cards: [
-      { id: 'md_copy', label: 'Copywriting Menarik', correct: true, emoji: '✍️' },
-      { id: 'md_eng', label: 'Engagement Konten', correct: true, emoji: '💬' },
-      { id: 'md_promo', label: 'Promo Bundling', correct: true, emoji: '🎁' },
-      { id: 'md_d1', label: 'Lupa Cas HP', correct: false, emoji: '🔋' },
-      { id: 'md_d2', label: 'Sandal Tertukar', correct: false, emoji: '🩴' },
-      { id: 'md_d3', label: 'Hujan Deras Sore', correct: false, emoji: '🌧️' },
-      { id: 'md_d4', label: 'Token Listrik Bunyi', correct: false, emoji: '⚡' },
-      { id: 'md_d5', label: 'Kipas Angin Rusak', correct: false, emoji: '🌀' },
-      { id: 'md_d6', label: 'Telat Bangun Pagi', correct: false, emoji: '⏰' },
-    ],
-  },
-  {
-    topicTitle: 'Loyalitas & Layanan Pelanggan',
-    boardHeader: 'RAPAT BISNIS: CUSTOMER CARE',
-    cards: [
-      { id: 'ml_ramah', label: 'Respon Cepat & Ramah', correct: true, emoji: '😊' },
-      { id: 'ml_member', label: 'Kartu Member Poin', correct: true, emoji: '💳' },
-      { id: 'ml_review', label: 'Evaluasi Ulasan', correct: true, emoji: '⭐' },
-      { id: 'ml_d1', label: 'Tutup Pintu Rapat', correct: false, emoji: '🚪' },
-      { id: 'ml_d2', label: 'Salah Kirim Chat', correct: false, emoji: '📱' },
-      { id: 'ml_d3', label: 'Jemuran Kehujanan', correct: false, emoji: '👕' },
-      { id: 'ml_d4', label: 'Antre Warteg Panjang', correct: false, emoji: '🍛' },
-      { id: 'ml_d5', label: 'WiFi Kos Lemot', correct: false, emoji: '📡' },
-      { id: 'ml_d6', label: 'Kopi Tumpah', correct: false, emoji: '☕' },
     ],
   },
 ];
@@ -310,6 +322,35 @@ function shuffleArray<T>(arr: T[]): T[] {
   return copy;
 }
 
+/**
+ * Selects questions progressively by semester difficulty:
+ * - Semester 1–2: prioritizes Tier 1 (friendly intro), gently backfills Tier 2 if needed
+ * - Semester 3–5: Tier 1–2 (and Tier 3 on UAS)
+ * - Semester 6–8: prioritizes Tier 2–3, full bank unlocked
+ */
+function pickBySemesterTier<T extends { difficulty: 1 | 2 | 3 }>(
+  pool: T[],
+  semesterNum: number,
+  count: number,
+  isUas: boolean
+): T[] {
+  const tier1 = shuffleArray(pool.filter((x) => x.difficulty === 1));
+  const tier2 = shuffleArray(pool.filter((x) => x.difficulty === 2));
+  const tier3 = shuffleArray(pool.filter((x) => x.difficulty === 3));
+
+  let ordered: T[];
+  if (semesterNum <= 2) {
+    ordered = isUas ? [...tier1, ...tier2, ...tier3] : [...tier1, ...tier2, ...tier3];
+  } else if (semesterNum <= 5) {
+    ordered = isUas
+      ? [...shuffleArray([...tier2, ...tier3]), ...tier1]
+      : [...shuffleArray([...tier1, ...tier2]), ...tier3];
+  } else {
+    ordered = [...shuffleArray([...tier2, ...tier3]), ...tier1];
+  }
+  return ordered.slice(0, Math.min(count, ordered.length));
+}
+
 // ============================================================================
 // DATA: A. SENIN — CARI BUG (3 RONDE, 6 BARIS, BUG NYATA + RADAR BERPINDAH)
 // ============================================================================
@@ -320,34 +361,50 @@ interface DebugLineDef {
 
 interface DebugSnippet {
   filename: string;
+  difficulty: 1 | 2 | 3;
   lines: DebugLineDef[];
 }
 
 const DEBUG_SNIPPETS: DebugSnippet[] = [
   {
+    filename: 'halo_kampus.ts',
+    difficulty: 1,
+    lines: [
+      { clean: 'const kampus = "Nawasena";', buggy: 'cons kampus = "Nawasena";' },
+      { clean: 'const semester = 1;', buggy: 'const semester = -100;' },
+      { clean: 'const nama = "Mahasiswa";', buggy: 'const nama = "Mahasiswwa";' },
+      { clean: 'console.log("Halo!");', buggy: 'consol.log("Halo!");' },
+      { clean: 'let semangat = true;', buggy: 'let semangat = truu;' },
+      { clean: 'return "Siap Kuliah";', buggy: 'retrun "Siap Kuliah";' },
+    ],
+  },
+  {
+    filename: 'jadwal_kos.ts',
+    difficulty: 1,
+    lines: [
+      { clean: 'const hari = "Senin";', buggy: 'const hari = "Seninnn";' },
+      { clean: 'const jamKelas = 8;', buggy: 'const jamKelas = 99;' },
+      { clean: 'let sarapan = "Nasi";', buggy: 'let sarapan = 404;' },
+      { clean: 'function berangkat() {', buggy: 'funtion berangkat() {' },
+      { clean: '  console.log("Gas!");', buggy: '  consoel.log("Gas!");' },
+      { clean: '  return true;', buggy: '  return flase;' },
+    ],
+  },
+  {
     filename: 'absen_kuliah.ts',
+    difficulty: 2,
     lines: [
       { clean: 'const nama = "Anak Kos";', buggy: 'cons nama = "Anak Kos";' },
       { clean: 'let hadir = 0;', buggy: 'let hadir == 0;' },
-      { clean: 'if (jam <= 8.05) {', buggy: 'if (jam =< 8.05) {' },
+      { clean: 'if (jam <= 8.15) {', buggy: 'if (jam =< 8.15) {' },
       { clean: '  hadir += 1;', buggy: '  hadir =- 1;' },
       { clean: '  console.log("Hadir!");', buggy: '  consol.log("Hadir!");' },
       { clean: '  return hadir;', buggy: '  retrun hadir;' },
     ],
   },
   {
-    filename: 'hitung_ipk.ts',
-    lines: [
-      { clean: 'const nilai = [4.0, 3.5];', buggy: 'const nilai = [4.0, 3.5);' },
-      { clean: 'let total = 0;', buggy: 'let total = "nol";' },
-      { clean: 'for (const n of nilai) {', buggy: 'for (const n in nilai) {' },
-      { clean: '  total += n;', buggy: '  total =+ n;' },
-      { clean: 'const avg = total / 2;', buggy: 'const avg = total / 0;' },
-      { clean: 'return avg.toFixed(2);', buggy: 'return avg.toFix(2);' },
-    ],
-  },
-  {
     filename: 'order_kopi.ts',
+    difficulty: 2,
     lines: [
       { clean: 'function pesanKopi(m) {', buggy: 'funtion pesanKopi(m) {' },
       { clean: '  const harga = 18000;', buggy: '  const harga = "18rb";' },
@@ -358,7 +415,20 @@ const DEBUG_SNIPPETS: DebugSnippet[] = [
     ],
   },
   {
+    filename: 'hitung_ipk.ts',
+    difficulty: 3,
+    lines: [
+      { clean: 'const nilai = [4.0, 3.5];', buggy: 'const nilai = [4.0, 3.5);' },
+      { clean: 'let total = 0;', buggy: 'let total = "nol";' },
+      { clean: 'for (const n of nilai) {', buggy: 'for (const n in nilai) {' },
+      { clean: '  total += n;', buggy: '  total =+ n;' },
+      { clean: 'const avg = total / 2;', buggy: 'const avg = total / 0;' },
+      { clean: 'return avg.toFixed(2);', buggy: 'return avg.toFix(2);' },
+    ],
+  },
+  {
     filename: 'bayar_kos.ts',
+    difficulty: 3,
     lines: [
       { clean: 'const sewa = 500000;', buggy: 'const sewa = -500000;' },
       { clean: 'if (hari === "Minggu") {', buggy: 'if (hari = "Minggu") {' },
@@ -371,7 +441,7 @@ const DEBUG_SNIPPETS: DebugSnippet[] = [
 ];
 
 // ============================================================================
-// DATA: B. SELASA — SUSUN FLOWCHART (4 RONDE, 3 LANGKAH + 3 KARTU PENGECOH)
+// DATA: B. SELASA — SUSUN FLOWCHART (3 LANGKAH + PENGECOH BERTAHAP PER SEMESTER)
 // ============================================================================
 interface FlowchartStep {
   id: string;
@@ -382,13 +452,29 @@ interface FlowchartStep {
 
 interface FlowchartRound {
   title: string;
+  difficulty: 1 | 2 | 3;
   steps: [FlowchartStep, FlowchartStep, FlowchartStep];
   distractors: [FlowchartStep, FlowchartStep, FlowchartStep];
 }
 
 const FLOWCHART_POOL: FlowchartRound[] = [
   {
+    title: 'Alur: Simpan File Tugas',
+    difficulty: 1,
+    steps: [
+      { id: 'sv_open', label: 'Buka Aplikasi Editor', icon: 'layout' },
+      { id: 'sv_type', label: 'Ketik Isi Tugas', icon: 'book' },
+      { id: 'sv_save', label: 'Klik Simpan (Ctrl+S)', icon: 'check' },
+    ],
+    distractors: [
+      { id: 'd_del2', label: 'Hapus Semua File', icon: 'flame', distractor: true },
+      { id: 'd_sleep2', label: 'Tutup Laptop Langsung', icon: 'bowl', distractor: true },
+      { id: 'd_unp2', label: 'Cabut Listrik Kos', icon: 'key', distractor: true },
+    ],
+  },
+  {
     title: 'Alur: Login Aplikasi',
+    difficulty: 1,
     steps: [
       { id: 'in_user', label: 'Input Username & Pass', icon: 'key' },
       { id: 'val_acc', label: 'Cek Validasi Akun', icon: 'shield' },
@@ -401,20 +487,8 @@ const FLOWCHART_POOL: FlowchartRound[] = [
     ],
   },
   {
-    title: 'Alur: Deploy Web Kampus',
-    steps: [
-      { id: 'dep_test', label: 'Jalankan Unit Test', icon: 'shield' },
-      { id: 'dep_build', label: 'Build Bundle Produksi', icon: 'bowl' },
-      { id: 'dep_live', label: 'Rilis ke Server Live', icon: 'wifi' },
-    ],
-    distractors: [
-      { id: 'd_fmt', label: 'Format Harddisk', icon: 'flame', distractor: true },
-      { id: 'd_nap', label: 'Tidur Siang Dulu', icon: 'layout', distractor: true },
-      { id: 'd_unplug', label: 'Cabut Kabel LAN', icon: 'key', distractor: true },
-    ],
-  },
-  {
     title: 'Alur: Absen Kuliah QR',
+    difficulty: 1,
     steps: [
       { id: 'open_app', label: 'Buka Portal Kampus', icon: 'wifi' },
       { id: 'scan_qr', label: 'Scan QR Pak Bambang', icon: 'shield' },
@@ -427,20 +501,8 @@ const FLOWCHART_POOL: FlowchartRound[] = [
     ],
   },
   {
-    title: 'Alur: Git Push Tugas IT',
-    steps: [
-      { id: 'git_add', label: 'Stage File (git add)', icon: 'book' },
-      { id: 'git_com', label: 'Tulis Pesan Commit', icon: 'key' },
-      { id: 'git_push', label: 'Kirim ke Repo (push)', icon: 'wifi' },
-    ],
-    distractors: [
-      { id: 'd_rm', label: 'Hapus Folder Proyek', icon: 'flame', distractor: true },
-      { id: 'd_clone', label: 'Tutup Terminal Dulu', icon: 'layout', distractor: true },
-      { id: 'd_kopi', label: 'Seduh Kopi Sachet', icon: 'bowl', distractor: true },
-    ],
-  },
-  {
     title: 'Alur: Reset Password Akun',
+    difficulty: 2,
     steps: [
       { id: 'rp_req', label: 'Kirim Kode OTP Email', icon: 'wifi' },
       { id: 'rp_ver', label: 'Verifikasi Kode OTP', icon: 'shield' },
@@ -450,6 +512,34 @@ const FLOWCHART_POOL: FlowchartRound[] = [
       { id: 'd_share', label: 'Share OTP ke Grup', icon: 'book', distractor: true },
       { id: 'd_clear', label: 'Uninstall Browser', icon: 'flame', distractor: true },
       { id: 'd_bday', label: 'Pakai 123456 Saja', icon: 'bowl', distractor: true },
+    ],
+  },
+  {
+    title: 'Alur: Deploy Web Kampus',
+    difficulty: 3,
+    steps: [
+      { id: 'dep_test', label: 'Jalankan Unit Test', icon: 'shield' },
+      { id: 'dep_build', label: 'Build Bundle Produksi', icon: 'bowl' },
+      { id: 'dep_live', label: 'Rilis ke Server Live', icon: 'wifi' },
+    ],
+    distractors: [
+      { id: 'd_fmt', label: 'Format Harddisk', icon: 'flame', distractor: true },
+      { id: 'd_nap', label: 'Tidur Siang Dulu', icon: 'layout', distractor: true },
+      { id: 'd_unplug', label: 'Cabut Kabel LAN', icon: 'key', distractor: true },
+    ],
+  },
+  {
+    title: 'Alur: Git Push Tugas IT',
+    difficulty: 3,
+    steps: [
+      { id: 'git_add', label: 'Stage File (git add)', icon: 'book' },
+      { id: 'git_com', label: 'Tulis Pesan Commit', icon: 'key' },
+      { id: 'git_push', label: 'Kirim ke Repo (push)', icon: 'wifi' },
+    ],
+    distractors: [
+      { id: 'd_rm', label: 'Hapus Folder Proyek', icon: 'flame', distractor: true },
+      { id: 'd_clone', label: 'Tutup Terminal Dulu', icon: 'layout', distractor: true },
+      { id: 'd_kopi', label: 'Seduh Kopi Sachet', icon: 'bowl', distractor: true },
     ],
   },
 ];
@@ -565,87 +655,126 @@ function evaluateCableGrid(tiles: CableTile[]): {
  *  Wait: 10(LT) goes left to 9; 9 needs right+bottom (RB = corner rot 90)! 9 goes bottom to 13(TR = corner rot 0)!
  *  Hazards at 3, 8
  */
-const CABLE_PUZZLE_PRESETS: CableTile[][] = [
-  // Preset 1 (S-Curve + Tee): 0(LR)->1(LB)->5(TB)->9(TR)->10(LB)->14(TR)->15(LR)
-  [
-    { type: 'straight', rotation: 90 }, // 0 solve: 0 (LR)
-    { type: 'corner', rotation: 0 }, // 1 solve: 180 (LB)
-    { type: 'corner', rotation: 90 }, // 2 filler
-    { type: 'straight', rotation: 90 }, // 3 filler
-    { type: 'hazard', rotation: 0 }, // 4 HAZARD
-    { type: 'straight', rotation: 0 }, // 5 solve: 90 (TB)
-    { type: 'tee', rotation: 90 }, // 6 filler
-    { type: 'corner', rotation: 180 }, // 7 filler
-    { type: 'corner', rotation: 270 }, // 8 filler
-    { type: 'corner', rotation: 180 }, // 9 solve: 0 (TR)
-    { type: 'tee', rotation: 0 }, // 10 solve: 180 (RBL) or 270 (BLT) -> needs L+B!
-    { type: 'hazard', rotation: 0 }, // 11 HAZARD
-    { type: 'straight', rotation: 0 }, // 12 filler
-    { type: 'corner', rotation: 0 }, // 13 filler
-    { type: 'corner', rotation: 90 }, // 14 solve: 0 (TR)
-    { type: 'straight', rotation: 90 }, // 15 solve: 0 (LR)
-  ],
-  // Preset 2 (9-tile Snake): 0(LR)->1(LR)->2(LB)->6(LT)->5(RB)->9(TB)->13(TR)->14(LR)->15(LR)
-  [
-    { type: 'straight', rotation: 90 }, // 0 solve: 0
-    { type: 'straight', rotation: 90 }, // 1 solve: 0
-    { type: 'corner', rotation: 90 }, // 2 solve: 180 (LB)
-    { type: 'corner', rotation: 270 }, // 3 filler
-    { type: 'hazard', rotation: 0 }, // 4 HAZARD
-    { type: 'corner', rotation: 270 }, // 5 solve: 90 (RB)
-    { type: 'corner', rotation: 90 }, // 6 solve: 270 (LT)
-    { type: 'straight', rotation: 0 }, // 7 filler
-    { type: 'corner', rotation: 0 }, // 8 filler
-    { type: 'straight', rotation: 0 }, // 9 solve: 90 (TB)
-    { type: 'hazard', rotation: 0 }, // 10 HAZARD
-    { type: 'corner', rotation: 180 }, // 11 filler
-    { type: 'straight', rotation: 90 }, // 12 filler
-    { type: 'corner', rotation: 180 }, // 13 solve: 0 (TR)
-    { type: 'tee', rotation: 90 }, // 14 solve: 0 or 180 (has L+R)
-    { type: 'straight', rotation: 90 }, // 15 solve: 0 (LR)
-  ],
-  // Preset 3 (Deep U-Loop): 0(LB)->4(TB)->8(TR)->9(LT)->5(RB)->6(tee)->7(LB)->11(TB)->15(TR)
-  [
-    { type: 'corner', rotation: 0 }, // 0 solve: 180 (LB)
-    { type: 'straight', rotation: 90 }, // 1 filler
-    { type: 'hazard', rotation: 0 }, // 2 HAZARD
-    { type: 'corner', rotation: 180 }, // 3 filler
-    { type: 'straight', rotation: 0 }, // 4 solve: 90 (TB)
-    { type: 'corner', rotation: 180 }, // 5 solve: 90 (RB)
-    { type: 'tee', rotation: 90 }, // 6 solve: 0 or 180 (L+R)
-    { type: 'corner', rotation: 0 }, // 7 solve: 180 (LB)
-    { type: 'corner', rotation: 90 }, // 8 solve: 0 (TR)
-    { type: 'corner', rotation: 0 }, // 9 solve: 270 (LT)
-    { type: 'corner', rotation: 90 }, // 10 filler
-    { type: 'straight', rotation: 0 }, // 11 solve: 90 (TB)
-    { type: 'straight', rotation: 0 }, // 12 filler
-    { type: 'hazard', rotation: 0 }, // 13 HAZARD
-    { type: 'corner', rotation: 270 }, // 14 filler
-    { type: 'corner', rotation: 180 }, // 15 solve: 0 (TR)
-  ],
-  // Preset 4 (Switchback): 0(LR)->1(LB)->5(TR)->6(LB)->10(LT)->9(RB)->13(TR)->14(LR)->15(LR)
-  [
-    { type: 'straight', rotation: 90 }, // 0 solve: 0 (LR)
-    { type: 'corner', rotation: 270 }, // 1 solve: 180 (LB)
-    { type: 'straight', rotation: 0 }, // 2 filler
-    { type: 'hazard', rotation: 0 }, // 3 HAZARD
-    { type: 'corner', rotation: 90 }, // 4 filler
-    { type: 'corner', rotation: 180 }, // 5 solve: 0 (TR)
-    { type: 'corner', rotation: 0 }, // 6 solve: 180 (LB)
-    { type: 'straight', rotation: 90 }, // 7 filler
-    { type: 'hazard', rotation: 0 }, // 8 HAZARD
-    { type: 'corner', rotation: 270 }, // 9 solve: 90 (RB)
-    { type: 'corner', rotation: 90 }, // 10 solve: 270 (LT)
-    { type: 'corner', rotation: 0 }, // 11 filler
-    { type: 'straight', rotation: 90 }, // 12 filler
-    { type: 'corner', rotation: 90 }, // 13 solve: 0 (TR)
-    { type: 'tee', rotation: 270 }, // 14 solve: 0 or 180 (L+R)
-    { type: 'straight', rotation: 90 }, // 15 solve: 0 (LR)
-  ],
+interface CablePuzzlePreset {
+  difficulty: 1 | 2 | 3;
+  tiles: CableTile[];
+}
+
+const CABLE_PUZZLE_PRESETS: CablePuzzlePreset[] = [
+  // Preset 0 (Tier 1 Beginner L-Path, 1 hazard): 0(LR)->1(LR)->2(LR)->3(LB)->7(TB)->11(TB)->15(TR)
+  {
+    difficulty: 1,
+    tiles: [
+      { type: 'straight', rotation: 90 }, // 0 solve: 0 (LR)
+      { type: 'straight', rotation: 0 }, // 1 already LR
+      { type: 'straight', rotation: 90 }, // 2 solve: 0 (LR)
+      { type: 'corner', rotation: 90 }, // 3 solve: 180 (LB)
+      { type: 'corner', rotation: 0 }, // 4 filler
+      { type: 'straight', rotation: 0 }, // 5 filler
+      { type: 'corner', rotation: 270 }, // 6 filler
+      { type: 'straight', rotation: 90 }, // 7 already TB
+      { type: 'straight', rotation: 90 }, // 8 filler
+      { type: 'hazard', rotation: 0 }, // 9 HAZARD (single, out of the way)
+      { type: 'corner', rotation: 180 }, // 10 filler
+      { type: 'straight', rotation: 0 }, // 11 solve: 90 (TB)
+      { type: 'corner', rotation: 0 }, // 12 filler
+      { type: 'straight', rotation: 0 }, // 13 filler
+      { type: 'corner', rotation: 90 }, // 14 filler
+      { type: 'corner', rotation: 270 }, // 15 solve: 0 (TR)
+    ],
+  },
+  // Preset 1 (Tier 1/2 S-Curve + Tee): 0(LR)->1(LB)->5(TB)->9(TR)->10(LB)->14(TR)->15(LR)
+  {
+    difficulty: 1,
+    tiles: [
+      { type: 'straight', rotation: 90 }, // 0 solve: 0 (LR)
+      { type: 'corner', rotation: 0 }, // 1 solve: 180 (LB)
+      { type: 'corner', rotation: 90 }, // 2 filler
+      { type: 'straight', rotation: 90 }, // 3 filler
+      { type: 'hazard', rotation: 0 }, // 4 HAZARD
+      { type: 'straight', rotation: 0 }, // 5 solve: 90 (TB)
+      { type: 'tee', rotation: 90 }, // 6 filler
+      { type: 'corner', rotation: 180 }, // 7 filler
+      { type: 'corner', rotation: 270 }, // 8 filler
+      { type: 'corner', rotation: 180 }, // 9 solve: 0 (TR)
+      { type: 'tee', rotation: 0 }, // 10 solve: 180 (RBL) or 270 (BLT) -> needs L+B!
+      { type: 'hazard', rotation: 0 }, // 11 HAZARD
+      { type: 'straight', rotation: 0 }, // 12 filler
+      { type: 'corner', rotation: 0 }, // 13 filler
+      { type: 'corner', rotation: 90 }, // 14 solve: 0 (TR)
+      { type: 'straight', rotation: 90 }, // 15 solve: 0 (LR)
+    ],
+  },
+  // Preset 2 (Tier 2 9-tile Snake): 0(LR)->1(LR)->2(LB)->6(LT)->5(RB)->9(TB)->13(TR)->14(LR)->15(LR)
+  {
+    difficulty: 2,
+    tiles: [
+      { type: 'straight', rotation: 90 }, // 0 solve: 0
+      { type: 'straight', rotation: 90 }, // 1 solve: 0
+      { type: 'corner', rotation: 90 }, // 2 solve: 180 (LB)
+      { type: 'corner', rotation: 270 }, // 3 filler
+      { type: 'hazard', rotation: 0 }, // 4 HAZARD
+      { type: 'corner', rotation: 270 }, // 5 solve: 90 (RB)
+      { type: 'corner', rotation: 90 }, // 6 solve: 270 (LT)
+      { type: 'straight', rotation: 0 }, // 7 filler
+      { type: 'corner', rotation: 0 }, // 8 filler
+      { type: 'straight', rotation: 0 }, // 9 solve: 90 (TB)
+      { type: 'hazard', rotation: 0 }, // 10 HAZARD
+      { type: 'corner', rotation: 180 }, // 11 filler
+      { type: 'straight', rotation: 90 }, // 12 filler
+      { type: 'corner', rotation: 180 }, // 13 solve: 0 (TR)
+      { type: 'tee', rotation: 90 }, // 14 solve: 0 or 180 (has L+R)
+      { type: 'straight', rotation: 90 }, // 15 solve: 0 (LR)
+    ],
+  },
+  // Preset 3 (Tier 3 Deep U-Loop): 0(LB)->4(TB)->8(TR)->9(LT)->5(RB)->6(tee)->7(LB)->11(TB)->15(TR)
+  {
+    difficulty: 3,
+    tiles: [
+      { type: 'corner', rotation: 0 }, // 0 solve: 180 (LB)
+      { type: 'straight', rotation: 90 }, // 1 filler
+      { type: 'hazard', rotation: 0 }, // 2 HAZARD
+      { type: 'corner', rotation: 180 }, // 3 filler
+      { type: 'straight', rotation: 0 }, // 4 solve: 90 (TB)
+      { type: 'corner', rotation: 180 }, // 5 solve: 90 (RB)
+      { type: 'tee', rotation: 90 }, // 6 solve: 0 or 180 (L+R)
+      { type: 'corner', rotation: 0 }, // 7 solve: 180 (LB)
+      { type: 'corner', rotation: 90 }, // 8 solve: 0 (TR)
+      { type: 'corner', rotation: 0 }, // 9 solve: 270 (LT)
+      { type: 'corner', rotation: 90 }, // 10 filler
+      { type: 'straight', rotation: 0 }, // 11 solve: 90 (TB)
+      { type: 'straight', rotation: 0 }, // 12 filler
+      { type: 'hazard', rotation: 0 }, // 13 HAZARD
+      { type: 'corner', rotation: 270 }, // 14 filler
+      { type: 'corner', rotation: 180 }, // 15 solve: 0 (TR)
+    ],
+  },
+  // Preset 4 (Tier 3 Switchback): 0(LR)->1(LB)->5(TR)->6(LB)->10(LT)->9(RB)->13(TR)->14(LR)->15(LR)
+  {
+    difficulty: 3,
+    tiles: [
+      { type: 'straight', rotation: 90 }, // 0 solve: 0 (LR)
+      { type: 'corner', rotation: 270 }, // 1 solve: 180 (LB)
+      { type: 'straight', rotation: 0 }, // 2 filler
+      { type: 'hazard', rotation: 0 }, // 3 HAZARD
+      { type: 'corner', rotation: 90 }, // 4 filler
+      { type: 'corner', rotation: 180 }, // 5 solve: 0 (TR)
+      { type: 'corner', rotation: 0 }, // 6 solve: 180 (LB)
+      { type: 'straight', rotation: 90 }, // 7 filler
+      { type: 'hazard', rotation: 0 }, // 8 HAZARD
+      { type: 'corner', rotation: 270 }, // 9 solve: 90 (RB)
+      { type: 'corner', rotation: 90 }, // 10 solve: 270 (LT)
+      { type: 'corner', rotation: 0 }, // 11 filler
+      { type: 'straight', rotation: 90 }, // 12 filler
+      { type: 'corner', rotation: 90 }, // 13 solve: 0 (TR)
+      { type: 'tee', rotation: 270 }, // 14 solve: 0 or 180 (L+R)
+      { type: 'straight', rotation: 90 }, // 15 solve: 0 (LR)
+    ],
+  },
 ];
 
 // ============================================================================
-// DATA: D. KAMIS — CATAT POIN KULIAH (3 RONDE, GRID 3×3 DENGAN PENGECOH IT!)
+// DATA: D. KAMIS — CATAT POIN KULIAH (GRID 3×3 BERTAHAP PER SEMESTER)
 // ============================================================================
 interface NoteCardItem {
   id: string;
@@ -657,43 +786,47 @@ interface NoteCardItem {
 interface NoteTopicRound {
   topicTitle: string;
   boardHeader: string;
+  difficulty: 1 | 2 | 3;
   cards: NoteCardItem[];
 }
 
 const NOTES_TOPICS: NoteTopicRound[] = [
   {
-    topicTitle: 'Dasar Database',
-    boardHeader: 'PAPAN MATERI: DATABASE',
+    topicTitle: 'Pengenalan Komputer',
+    boardHeader: 'PAPAN MATERI: DASAR KOMPUTER',
+    difficulty: 1,
     cards: [
-      { id: 'pk', label: 'Primary Key', correct: true, emoji: '🔑' },
-      { id: 'rel', label: 'Foreign Key', correct: true, emoji: '🗂️' },
-      { id: 'sql', label: 'Query SQL', correct: true, emoji: '🗄️' },
-      { id: 'css', label: 'CSS Flexbox', correct: false, emoji: '🎨' },
-      { id: 'dns', label: 'Router Wi-Fi', correct: false, emoji: '📡' },
-      { id: 'fps', label: 'Frame Rate', correct: false, emoji: '🎮' },
-      { id: 'mie', label: 'Mie Instan', correct: false, emoji: '🍜' },
-      { id: 'nap', label: 'Tidur Siang', correct: false, emoji: '🛏️' },
-      { id: 'moto', label: 'Cicil Motor', correct: false, emoji: '🛵' },
+      { id: 'pc_cpu', label: 'Prosesor CPU', correct: true, emoji: '🖥️' },
+      { id: 'pc_ram', label: 'Memori RAM', correct: true, emoji: '⚡' },
+      { id: 'pc_kb', label: 'Keyboard & Mouse', correct: true, emoji: '⌨️' },
+      { id: 'pc_d1', label: 'Mie Instan', correct: false, emoji: '🍜' },
+      { id: 'pc_d2', label: 'Tidur Siang', correct: false, emoji: '🛏️' },
+      { id: 'pc_d3', label: 'Gorengan Panas', correct: false, emoji: '🥟' },
+      { id: 'pc_d4', label: 'Laundry Kos', correct: false, emoji: '🧺' },
+      { id: 'pc_d5', label: 'Kopi Sachet', correct: false, emoji: '☕' },
+      { id: 'pc_d6', label: 'Sandal Jepit', correct: false, emoji: '🩴' },
     ],
   },
   {
-    topicTitle: 'Keamanan Siber',
-    boardHeader: 'PAPAN MATERI: CYBERSEC',
+    topicTitle: 'Dasar Internet & Web',
+    boardHeader: 'PAPAN MATERI: INTERNET DASAR',
+    difficulty: 1,
     cards: [
-      { id: 'enc', label: 'Enkripsi AES', correct: true, emoji: '🔐' },
-      { id: '2fa', label: 'Otentikasi 2FA', correct: true, emoji: '🛡️' },
-      { id: 'salt', label: 'Hash & Salt', correct: true, emoji: '🧩' },
-      { id: 'wire', label: 'Wireframe UI', correct: false, emoji: '📐' },
-      { id: 'join', label: 'SQL Inner Join', correct: false, emoji: '🗄️' },
-      { id: 'anim', label: 'Keyframe CSS', correct: false, emoji: '✨' },
-      { id: 'bday', label: 'Tanggal Lahir', correct: false, emoji: '🎂' },
-      { id: 'kopi', label: 'Kopi Sachet', correct: false, emoji: '☕' },
-      { id: 'utang', label: 'Nunggak Kos', correct: false, emoji: '💸' },
+      { id: 'iw_br', label: 'Web Browser', correct: true, emoji: '🌐' },
+      { id: 'iw_url', label: 'Alamat Website', correct: true, emoji: '🔗' },
+      { id: 'iw_mail', label: 'Email Kampus', correct: true, emoji: '📧' },
+      { id: 'iw_d1', label: 'Es Teh Manis', correct: false, emoji: '🧋' },
+      { id: 'iw_d2', label: 'Kasur Busa', correct: false, emoji: '🛋️' },
+      { id: 'iw_d3', label: 'Kipas Angin', correct: false, emoji: '🌀' },
+      { id: 'iw_d4', label: 'Nasi Orek', correct: false, emoji: '🍛' },
+      { id: 'iw_d5', label: 'Promo Ojol', correct: false, emoji: '🏍️' },
+      { id: 'iw_d6', label: 'Jemur Handuk', correct: false, emoji: '🧺' },
     ],
   },
   {
     topicTitle: 'Desain UI/UX',
     boardHeader: 'PAPAN MATERI: UI/UX',
+    difficulty: 2,
     cards: [
       { id: 'wire', label: 'Wireframe', correct: true, emoji: '📐' },
       { id: 'kontras', label: 'Kontras Teks', correct: true, emoji: '🎨' },
@@ -707,8 +840,41 @@ const NOTES_TOPICS: NoteTopicRound[] = [
     ],
   },
   {
+    topicTitle: 'Dasar Database',
+    boardHeader: 'PAPAN MATERI: DATABASE',
+    difficulty: 2,
+    cards: [
+      { id: 'pk', label: 'Primary Key', correct: true, emoji: '🔑' },
+      { id: 'rel', label: 'Foreign Key', correct: true, emoji: '🗂️' },
+      { id: 'sql', label: 'Query SQL', correct: true, emoji: '🗄️' },
+      { id: 'css', label: 'CSS Flexbox', correct: false, emoji: '🎨' },
+      { id: 'dns', label: 'Router Wi-Fi', correct: false, emoji: '📡' },
+      { id: 'fps', label: 'Frame Rate', correct: false, emoji: '🎮' },
+      { id: 'mie', label: 'Mie Instan', correct: false, emoji: '🍜' },
+      { id: 'nap', label: 'Tidur Siang', correct: false, emoji: '🛏️' },
+      { id: 'moto', label: 'Cicil Motor', correct: false, emoji: '🛵' },
+    ],
+  },
+  {
+    topicTitle: 'Pemrograman Web',
+    boardHeader: 'PAPAN MATERI: WEB DEV',
+    difficulty: 2,
+    cards: [
+      { id: 'dom', label: 'HTML & DOM', correct: true, emoji: '💻' },
+      { id: 'api', label: 'REST API', correct: true, emoji: '🔌' },
+      { id: 'state', label: 'State React', correct: true, emoji: '⚡' },
+      { id: 'subnet', label: 'Subnet Mask', correct: false, emoji: '📡' },
+      { id: 'bios', label: 'BIOS Firmware', correct: false, emoji: '🖥️' },
+      { id: 'raid', label: 'RAID Disk', correct: false, emoji: '💾' },
+      { id: 'teh', label: 'Es Teh Manis', correct: false, emoji: '🧋' },
+      { id: 'jemur', label: 'Jemur Handuk', correct: false, emoji: '🧺' },
+      { id: 'begad', label: 'Mabar Malam', correct: false, emoji: '🎮' },
+    ],
+  },
+  {
     topicTitle: 'Jaringan Komputer',
     boardHeader: 'PAPAN MATERI: NETWORK',
+    difficulty: 3,
     cards: [
       { id: 'ip', label: 'IP Address', correct: true, emoji: '🌐' },
       { id: 'dns2', label: 'DNS Server', correct: true, emoji: '📡' },
@@ -722,18 +888,19 @@ const NOTES_TOPICS: NoteTopicRound[] = [
     ],
   },
   {
-    topicTitle: 'Pemrograman Web',
-    boardHeader: 'PAPAN MATERI: WEB DEV',
+    topicTitle: 'Keamanan Siber',
+    boardHeader: 'PAPAN MATERI: CYBERSEC',
+    difficulty: 3,
     cards: [
-      { id: 'dom', label: 'HTML & DOM', correct: true, emoji: '💻' },
-      { id: 'api', label: 'REST API', correct: true, emoji: '🔌' },
-      { id: 'state', label: 'State React', correct: true, emoji: '⚡' },
-      { id: 'subnet', label: 'Subnet Mask', correct: false, emoji: '📡' },
-      { id: 'bios', label: 'BIOS Firmware', correct: false, emoji: '🖥️' },
-      { id: 'raid', label: 'RAID Disk', correct: false, emoji: '💾' },
-      { id: 'teh', label: 'Es Teh Manis', correct: false, emoji: '🧋' },
-      { id: 'jemur', label: 'Jemur Handuk', correct: false, emoji: '🧺' },
-      { id: 'begad', label: 'Mabar Malam', correct: false, emoji: '🎮' },
+      { id: 'enc', label: 'Enkripsi AES', correct: true, emoji: '🔐' },
+      { id: '2fa', label: 'Otentikasi 2FA', correct: true, emoji: '🛡️' },
+      { id: 'salt', label: 'Hash & Salt', correct: true, emoji: '🧩' },
+      { id: 'wire', label: 'Wireframe UI', correct: false, emoji: '📐' },
+      { id: 'join', label: 'SQL Inner Join', correct: false, emoji: '🗄️' },
+      { id: 'anim', label: 'Keyframe CSS', correct: false, emoji: '✨' },
+      { id: 'bday', label: 'Tanggal Lahir', correct: false, emoji: '🎂' },
+      { id: 'kopi', label: 'Kopi Sachet', correct: false, emoji: '☕' },
+      { id: 'utang', label: 'Nunggak Kos', correct: false, emoji: '💸' },
     ],
   },
 ];
@@ -1035,13 +1202,18 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
     const semStep = semesterNum - 1; // 0..7 progressive difficulty scaling per semester
     const bambangAkrab = (state.affinity.pak_bambang || 0) >= 70;
     const rendiAkrab = (state.affinity.rendi || 0) >= 70;
-    const { lateMinutes, latePenalty } = calculateLateness(state.hour, state.minute);
+    const isFirstClass = state.classesAttended === 0;
+    const { lateMinutes, latePenalty } = calculateLateness(state.hour, state.minute, isFirstClass);
     const uasBaseTimers: Record<KuliahMode, number> = isManajemen
-      ? { debug: 36, flowchart: 36, cable: 46, notes: 34 }
-      : { debug: 28, flowchart: 28, cable: 38, notes: 26 };
-    const semTimerPenalty = semStep * (isManajemen ? 1 : 2);
-    const rawTimer = (isUas ? uasBaseTimers[mode] : meta.baseTimer) + (bambangAkrab ? 5 : 0);
-    const totalTimer = Math.max(16, rawTimer - semTimerPenalty);
+      ? { debug: 46, flowchart: 48, cable: 54, notes: 44 }
+      : { debug: 40, flowchart: 42, cable: 48, notes: 38 };
+    const semTimerPenalty = Math.floor(semStep * (isManajemen ? 0.5 : 1));
+    const firstClassBonus = isFirstClass ? 6 : 0;
+    const rawTimer =
+      (isUas ? uasBaseTimers[mode] : meta.baseTimer) +
+      (bambangAkrab ? 5 : 0) +
+      firstClassBonus;
+    const totalTimer = Math.max(24, rawTimer - semTimerPenalty);
     const meetingNumber = Math.min(state.classesNeededToGraduate, state.classesAttended + 1);
 
     return {
@@ -1053,6 +1225,7 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
       semesterNum,
       isUas,
       isFinalUas,
+      isFirstClass,
       bambangAkrab,
       rendiAkrab,
       rendiBonus: rendiAkrab ? 0.25 : 0,
@@ -1078,6 +1251,7 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
     semesterNum,
     isUas,
     isFinalUas,
+    isFirstClass,
     bambangAkrab,
     rendiAkrab,
     rendiBonus,
@@ -1103,20 +1277,19 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
   const [floatingNotice, setFloatingNotice] = useState<{ text: string; key: number } | null>(null);
   const [sparkleKey, setSparkleKey] = useState(0);
 
-  // --- Mode A: Debug / Proposal Audit state (skill-based scaling, concise rounds) ---
-  const debugWrongPenaltySec = semesterNum >= 7 ? 4 : semesterNum >= 5 ? 3 : 2;
-  const allowBugRadar = semesterNum <= 2;
+  // --- Mode A: Debug / Proposal Audit state (gentle skill-based scaling for mobile) ---
+  const debugWrongPenaltySec = semesterNum >= 7 ? 2 : 1;
+  const allowBugRadar = semesterNum <= 3;
   const debugRounds = useMemo(() => {
     const pool = isManajemen ? MANAJEMEN_REPORT_SNIPPETS : DEBUG_SNIPPETS;
-    const count = isUas ? 4 : 3;
-    const bugsPerDoc = isManajemen && !isUas && semesterNum <= 2 ? 2 : 3;
-    return shuffleArray(pool)
-      .slice(0, count)
-      .map((snippet) => {
-        const indices = shuffleArray(snippet.lines.map((_, i) => i)).slice(0, bugsPerDoc);
-        return { snippet, bugIndices: new Set<number>(indices), bugList: indices };
-      });
-  }, [isUas, isManajemen, semesterNum]);
+    const count = isUas ? 4 : isFirstClass ? 2 : 3;
+    const bugsPerDoc =
+      isFirstClass || (!isUas && semesterNum <= 2) ? 2 : 3;
+    return pickBySemesterTier(pool, semesterNum, count, isUas).map((snippet) => {
+      const indices = shuffleArray(snippet.lines.map((_, i) => i)).slice(0, bugsPerDoc);
+      return { snippet, bugIndices: new Set<number>(indices), bugList: indices };
+    });
+  }, [isUas, isManajemen, semesterNum, isFirstClass]);
   const [debugRoundIdx, setDebugRoundIdx] = useState(0);
   const [fixedBugLines, setFixedBugLines] = useState<number[]>([]);
   const [wrongLineIdx, setWrongLineIdx] = useState<number | null>(null);
@@ -1125,28 +1298,44 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
     allowBugRadar ? debugRounds[0].bugList[0] : null
   );
 
-  // --- Mode B: Flowchart / Marketing Campaign state (concise rounds) ---
+  // --- Mode B: Flowchart / Marketing Campaign state (progressive semester difficulty) ---
+  const flowDistractorCount = semesterNum <= 2 && !isUas ? 2 : 3;
   const flowchartRounds = useMemo(() => {
     const pool = isManajemen ? MANAJEMEN_FLOWCHART_POOL : FLOWCHART_POOL;
-    const count = isManajemen ? (isUas ? 4 : 3) : isUas ? 5 : 4;
-    return shuffleArray(pool).slice(0, Math.min(count, pool.length));
-  }, [isUas, isManajemen]);
+    const count = isFirstClass ? 2 : semesterNum <= 2 && !isUas ? 3 : isManajemen ? (isUas ? 4 : 3) : isUas ? 5 : 4;
+    return pickBySemesterTier(pool, semesterNum, count, isUas);
+  }, [isUas, isManajemen, isFirstClass, semesterNum]);
   const [flowRoundIdx, setFlowRoundIdx] = useState(0);
   const [flowFilled, setFlowFilled] = useState<FlowchartStep[]>([]);
   const [flowTray, setFlowTray] = useState<FlowchartStep[]>(() =>
-    shuffleArray([...flowchartRounds[0].steps, ...flowchartRounds[0].distractors])
+    shuffleArray([
+      ...flowchartRounds[0].steps,
+      ...flowchartRounds[0].distractors.slice(0, flowDistractorCount),
+    ])
   );
   const [flowWrongId, setFlowWrongId] = useState<string | null>(null);
   const [flowTransitioning, setFlowTransitioning] = useState(false);
 
-  // --- Mode C: Cable / Distribution Channel state (concise rounds) ---
+  // --- Mode C: Cable / Distribution Channel state (progressive semester difficulty) ---
   const cableRounds = useMemo(() => {
     const count = Math.min(
       CABLE_PUZZLE_PRESETS.length,
-      isManajemen ? (isUas ? 3 : 2) : isUas ? 4 : 3
+      isFirstClass
+        ? 2
+        : semesterNum <= 2 && !isUas
+          ? 2
+          : isManajemen
+            ? isUas
+              ? 3
+              : 2
+            : isUas
+              ? 4
+              : 3
     );
-    return shuffleArray(CABLE_PUZZLE_PRESETS).slice(0, count);
-  }, [isUas, isManajemen]);
+    return pickBySemesterTier(CABLE_PUZZLE_PRESETS, semesterNum, count, isUas).map(
+      (preset) => preset.tiles
+    );
+  }, [isUas, isManajemen, isFirstClass, semesterNum]);
   const [cableRoundIdx, setCableRoundIdx] = useState(0);
   const [cableGrid, setCableGrid] = useState<CableTile[]>(() =>
     cableRounds[0].map((t) => ({ ...t }))
@@ -1154,11 +1343,12 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
   const [cableHazardHitIdx, setCableHazardHitIdx] = useState<number | null>(null);
   const [cableTransitioning, setCableTransitioning] = useState(false);
 
-  // --- Mode D: Notes / Business Meeting Summary state (concise rounds) ---
+  // --- Mode D: Notes / Business Meeting Summary state (progressive semester difficulty) ---
   const noteRounds = useMemo(() => {
     const pool = isManajemen ? MANAJEMEN_NOTES_TOPICS : NOTES_TOPICS;
-    return shuffleArray(pool).slice(0, Math.min(pool.length, isUas ? 4 : 3));
-  }, [isUas, isManajemen]);
+    const count = isFirstClass ? 2 : isUas ? 4 : 3;
+    return pickBySemesterTier(pool, semesterNum, count, isUas);
+  }, [isUas, isManajemen, isFirstClass, semesterNum]);
   const [noteRoundIdx, setNoteRoundIdx] = useState(0);
   const [noteCards, setNoteCards] = useState<NoteCardItem[]>(() =>
     shuffleArray([...noteRounds[0].cards])
@@ -1306,7 +1496,10 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
             setFlowRoundIdx(nextIdx);
             setFlowFilled([]);
             setFlowTray(
-              shuffleArray([...flowchartRounds[nextIdx].steps, ...flowchartRounds[nextIdx].distractors])
+              shuffleArray([
+                ...flowchartRounds[nextIdx].steps,
+                ...flowchartRounds[nextIdx].distractors.slice(0, flowDistractorCount),
+              ])
             );
             setFlowTransitioning(false);
             setBambangMood('teaching');
@@ -1315,8 +1508,10 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
           setAllSolved(true);
         }
       } else {
-        // Shuffle remaining tray positions to keep player sharp!
-        setFlowTray((prev) => shuffleArray(prev));
+        // Only reshuffle tray from Semester 2+ so Semester 1 beginners can read calmly
+        if (semesterNum >= 2) {
+          setFlowTray((prev) => shuffleArray(prev));
+        }
         schedule(() => setBambangMood('teaching'), 400);
       }
     } else {
@@ -1374,7 +1569,7 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
   };
 
   // ============================================================================
-  // HANDLERS: D. KAMIS — CATAT POIN KULIAH (3 ROUNDS, 3×3 BOARD, SHUFFLES ON HIT)
+  // HANDLERS: D. KAMIS — CATAT POIN KULIAH (3 ROUNDS, 3×3 BOARD)
   // ============================================================================
   const handleTapNoteCard = (card: NoteCardItem) => {
     if (outcome || allSolved || noteTransitioning) return;
@@ -1403,8 +1598,10 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
           setAllSolved(true);
         }
       } else {
-        // Re-shuffle board positions after each correct pick so you must scan fast!
-        setNoteCards((prev) => shuffleArray(prev));
+        // Keep board steady in Semester 1; re-shuffle on hit from Semester 2+
+        if (semesterNum >= 2) {
+          setNoteCards((prev) => shuffleArray(prev));
+        }
         schedule(() => setBambangMood('teaching'), 380);
       }
     } else {
@@ -1449,13 +1646,15 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
         ? mistakes === 0
           ? 4.0
           : mistakes === 1
-            ? 3.6
+            ? 3.7
             : mistakes === 2
-              ? 3.25
-              : 3.0
+              ? 3.4
+              : mistakes === 3
+                ? 3.15
+                : 2.95
         : kind === 'skipped'
           ? 2.5
-          : Number(Math.min(3.5, Math.max(1.5, 1.5 + progressRatio * 2.1)).toFixed(2));
+          : Number(Math.min(3.6, Math.max(1.8, 1.8 + progressRatio * 1.9)).toFixed(2));
     const finalGrade = Math.max(
       1.0,
       Math.min(4.0, Number((baseGrade + rendiBonus + dimasBonus - latePenalty).toFixed(2)))
@@ -1480,7 +1679,7 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
         ? `UAS Semester ${acad.currentSemester} tuntas sempurna dengan bobot 2×! IPK kamu melesat mantap!`
         : 'Luar biasa! Cepat, teliti, tepat waktu, dan tanpa kesalahan sedikit pun. Pertahankan sampai wisuda!';
     } else if (kind === 'win' && lateMinutes > 0) {
-      reaction = `Materi ${acad.shortLabel} kamu kuasai dengan baik, sayang terpotong telat ${lateMinutes} menit. Besok tiba sebelum 08:05 ya!`;
+      reaction = `Materi ${acad.shortLabel} kamu kuasai dengan baik, sayang terpotong telat ${lateMinutes} menit. Besok tiba sebelum 08:15 ya!`;
     } else if (kind === 'win') {
       reaction = isUas
         ? `UAS Semester ${acad.currentSemester} selesai! Walau sempat ada koreksi kecil, kamu siap melangkah ke semester berikutnya.`
@@ -1580,7 +1779,7 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
 
             {lateMinutes > 0 && (
               <div className="flex items-center justify-between text-[#C24535]">
-                <span>Penalti Telat ({lateMinutes} menit &gt; 08:05)</span>
+                <span>Penalti Telat ({lateMinutes} menit &gt; 08:15)</span>
                 <span className="font-bold tabular-nums">-{latePenalty.toFixed(2)}</span>
               </div>
             )}
@@ -1654,7 +1853,7 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
           )}
 
           <p className="text-center text-[11px] font-semibold text-[#7A543E]">
-            Kelas selesai &middot; Waktu otomatis berlanjut ke pukul <strong>15:00</strong>
+            Kelas selesai &middot; Waktu otomatis berlanjut ke pukul <strong>13:00</strong>
           </p>
 
           <button
@@ -1675,7 +1874,7 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
             className="w-full py-3 rounded-xl bg-gradient-to-r from-[#F5A623] to-[#DF6E15] hover:brightness-105 active:scale-[0.98] text-white font-display font-bold text-sm shadow-md border-2 border-[#4A2E1B] flex items-center justify-center gap-1.5 transition-all"
           >
             <Sparkles className="w-4 h-4" />
-            {res.gradPred ? 'Wisuda & Ambil Ijazah (15:00)' : 'Catat Nilai & Keluar Kelas (15:00)'}
+            {res.gradPred ? 'Wisuda & Ambil Ijazah (13:00)' : 'Catat Nilai & Keluar Kelas (13:00)'}
           </button>
         </div>
       </div>
@@ -1687,7 +1886,13 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
   // ============================================================================
   const timePct = Math.max(0, Math.min(100, (timeLeft / totalTimer) * 100));
   const projectedGradeText =
-    mistakes === 0 ? 'Akurasi: 100% (Grade A / 4.00)' : `Kesalahan: ${mistakes}x (Grade B / 3.00)`;
+    mistakes === 0
+      ? 'Akurasi: 100% (Grade A / 4.00)'
+      : mistakes === 1
+        ? 'Kesalahan: 1x (Grade A / 3.70)'
+        : mistakes === 2
+          ? 'Kesalahan: 2x (Grade B / 3.40)'
+          : `Kesalahan: ${mistakes}x (Grade B / ${mistakes === 3 ? '3.15' : '2.95'})`;
 
   const headerIcon =
     mode === 'debug' ? (
@@ -1778,7 +1983,9 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
               <Clock className="w-3.5 h-3.5" />
               <span>{timeLeft}d</span>
               {penaltyFlash && (
-                <span className="text-[9.5px] font-extrabold text-[#FFE5E0]">-2d</span>
+                <span className="text-[9.5px] font-extrabold text-[#FFE5E0]">
+                  -{debugWrongPenaltySec}d
+                </span>
               )}
             </div>
             <button
@@ -1836,9 +2043,16 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
                 <span className="truncate flex items-center gap-1">
                   {state.majorId === 'manajemen' ? 'S1 Manajemen' : 'S1 TI'} &middot; {acad.fullLabel}
                 </span>
-                {bambangAkrab && (
-                  <span className="text-[#3E7A50] whitespace-nowrap">+5d Perk</span>
-                )}
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {isFirstClass && (
+                    <span className="px-1.5 py-0.5 rounded bg-[#E6F4EA] border border-[#7AC190] text-[#2A6840] text-[9px] font-extrabold whitespace-nowrap">
+                      Adaptasi Perdana +6d
+                    </span>
+                  )}
+                  {bambangAkrab && (
+                    <span className="text-[#3E7A50] whitespace-nowrap">+5d Perk</span>
+                  )}
+                </div>
               </div>
 
               <p className="font-display font-bold text-[12.5px] text-[#4A2E1B] leading-snug mt-0.5">

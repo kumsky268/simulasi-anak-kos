@@ -88,24 +88,31 @@ export function CgCutsceneViewer({ group, onComplete }: Props) {
     setExiting(false);
   }, [group.id]);
 
-  // Preload all frames in this group immediately so frame transitions have zero white flash
+  // Reset load status map whenever cutscene group changes
   useEffect(() => {
-    let cancelled = false;
     const initial: Record<string, FrameLoadStatus> = {};
     frames.forEach((f) => {
       initial[f.id] = 'loading';
     });
     setLoadStatus(initial);
+  }, [group.id, frames]);
 
-    frames.forEach((f) => {
+  // Progressive lazy-load: only decode activeFrame and the immediate next frame into RAM
+  useEffect(() => {
+    let cancelled = false;
+    const toLoad = [frames[frameIndex], frames[frameIndex + 1]].filter(
+      (f): f is CgFrameConfig => Boolean(f)
+    );
+
+    toLoad.forEach((f) => {
       const img = new Image();
       img.onload = () => {
         if (cancelled) return;
-        setLoadStatus((prev) => ({ ...prev, [f.id]: 'ready' }));
+        setLoadStatus((prev) => (prev[f.id] === 'ready' ? prev : { ...prev, [f.id]: 'ready' }));
       };
       img.onerror = () => {
         if (cancelled) return;
-        setLoadStatus((prev) => ({ ...prev, [f.id]: 'error' }));
+        setLoadStatus((prev) => (prev[f.id] === 'error' ? prev : { ...prev, [f.id]: 'error' }));
       };
       img.src = f.imagePath;
     });
@@ -113,7 +120,7 @@ export function CgCutsceneViewer({ group, onComplete }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [group.id, frames]);
+  }, [group.id, frames, frameIndex]);
 
   const finishCutscene = useCallback(() => {
     if (exiting) return;

@@ -414,7 +414,7 @@ export function generateDailyGoals(
         id: `d${totalDaysPlayed}_class`,
         kind: 'attend_class',
         title: `Ikut 1 sesi Kelas ${shortMajor}`,
-        hint: 'Kampus 08:00–15:00 (Tiba ≤08:05 bebas penalti!)',
+        hint: 'Kampus 08:00–13:00 (Tiba ≤08:15 bebas penalti!)',
         rewardMoney: rewards.classGoalMoney,
         rewardMood: 8,
         completed: false,

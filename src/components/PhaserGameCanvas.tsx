@@ -3,6 +3,8 @@ import Phaser from 'phaser';
 import { IsoWorldScene, type JoystickVector } from '../game/phaser/IsoWorldScene';
 import { PauseScene } from '../game/phaser/PauseScene';
 import { TitleScene } from '../game/phaser/TitleScene';
+import { isInAppBrowser } from '../utils/browserEnv';
+import { getEffectiveDpr, SaveManager } from '../utils/SaveManager';
 
 export interface PhaserBridge {
   setJoystickVector: (vec: JoystickVector) => void;
@@ -15,6 +17,7 @@ export interface PhaserBridge {
   pauseGame: () => void;
   resumeGame: () => void;
   returnToTitle: () => void;
+  getPlayerPosition: () => { x: number; y: number } | null;
 }
 
 interface Props {
@@ -59,7 +62,8 @@ export function PhaserGameCanvas({
   onWorldLoadChange,
 }: Props) {
   const mountRef = useRef<HTMLDivElement | null>(null);
-  const [forceCanvas, setForceCanvas] = useState(() => !isWebGLHealthy());
+  // Force Phaser.CANVAS inside Threads / Instagram / Facebook in-app WebViews or if WebGL probe fails
+  const [forceCanvas, setForceCanvas] = useState(() => isInAppBrowser() || !isWebGLHealthy());
   const desiredModeRef = useRef<'title' | 'create' | 'play'>('title');
   const desiredPausedRef = useRef(false);
 
@@ -83,6 +87,10 @@ export function PhaserGameCanvas({
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
+
+    const initialQuality = SaveManager.getGraphicsQuality();
+    const isLow = initialQuality === 'low';
+    const cappedDpr = getEffectiveDpr(initialQuality);
 
     const titleScene = new TitleScene({
       onContinue: () => onContinueRef.current?.(),
@@ -118,8 +126,10 @@ export function PhaserGameCanvas({
       height: 800,
       backgroundColor: '#2B201A',
       render: {
-        antialias: true,
-        roundPixels: false,
+        antialias: !isLow,
+        antialiasGL: !isLow,
+        roundPixels: isLow,
+        powerPreference: isLow ? 'low-power' : 'default',
         failIfMajorPerformanceCaveat: false,
       },
       scale: {
@@ -134,6 +144,7 @@ export function PhaserGameCanvas({
       // TitleScene is registered FIRST as the main menu scene
       scene: [titleScene, worldScene, pauseScene],
     });
+    container.dataset.effectiveDpr = String(cappedDpr);
 
     const isSceneStartingOrLoading = (key: string) => {
       const sc = game.scene.getScene(key);
@@ -258,6 +269,16 @@ export function PhaserGameCanvas({
       game.events.once(Phaser.Core.Events.READY, attachCanvasListeners);
     }
 
+    const unsubGraphics = SaveManager.subscribeGraphicsQuality((quality) => {
+      const low = quality === 'low';
+      container.dataset.effectiveDpr = String(getEffectiveDpr(quality));
+      game.scene.scenes.forEach((sc) => {
+        if (sc.cameras?.main) {
+          sc.cameras.main.roundPixels = low;
+        }
+      });
+    });
+
     // If remounted after a WebGL->Canvas fallback mid-session, restore the active mode seamlessly
     if (desiredModeRef.current === 'play') {
       startGameplay();
@@ -277,9 +298,12 @@ export function PhaserGameCanvas({
       pauseGame,
       resumeGame,
       returnToTitle,
+      getPlayerPosition: () => worldScene.getPlayerPosition(),
     });
 
     return () => {
+      unsubGraphics();
+      game.events.off(Phaser.Core.Events.READY, attachCanvasListeners);
       if (contextLostTimer !== null) {
         window.clearTimeout(contextLostTimer);
         contextLostTimer = null;
@@ -292,6 +316,6 @@ export function PhaserGameCanvas({
     };
   }, [forceCanvas]);
 
-  return <div ref={mountRef} className="w-full h-full overflow-hidden" />;
+  return <div ref={mountRef} className="w-full h-full overflow-hidden touch-none overscroll-none" />;
 }
 

@@ -213,7 +213,7 @@ function StudyMiniGame({
   onSkip: () => void;
 }) {
   const TARGET_GOAL = 12;
-  const [timeLeft, setTimeLeft] = useState(15);
+  const [timeLeft, setTimeLeft] = useState(24);
   const [hits, setHits] = useState(0);
   const [combo, setCombo] = useState(0);
   const [penaltyFlash, setPenaltyFlash] = useState(false);
@@ -246,10 +246,10 @@ function StudyMiniGame({
     return () => window.clearTimeout(timer);
   }, [timeLeft, hits, done]);
 
-  // Fast shifting tiles that accelerate as progress climbs
+  // Gently shifting tiles that accelerate slightly as progress climbs
   useEffect(() => {
     if (done) return;
-    const shiftMs = Math.max(780, 1300 - hits * 45);
+    const shiftMs = Math.max(960, 1520 - hits * 35);
     const timer = window.setInterval(rerollBoard, shiftMs);
     return () => window.clearInterval(timer);
   }, [done, hits]);
@@ -271,7 +271,7 @@ function StudyMiniGame({
       soundFX.errorBuzz();
       setCombo(0);
       setHits((h) => Math.max(0, h - 1));
-      setTimeLeft((s) => Math.max(0, s - 2));
+      setTimeLeft((s) => Math.max(0, s - 1));
       setPenaltyFlash(true);
       window.setTimeout(() => setPenaltyFlash(false), 360);
       rerollBoard();
@@ -554,7 +554,7 @@ function ProjectWorkMiniGame({
   );
   const [idx, setIdx] = useState(0);
   const [correct, setCorrect] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(20);
+  const [timeLeft, setTimeLeft] = useState(28);
   const [wrongFlash, setWrongFlash] = useState(false);
   const [done, setDone] = useState(false);
 
@@ -577,7 +577,7 @@ function ProjectWorkMiniGame({
       setCorrect((c) => c + 1);
     } else {
       soundFX.errorBuzz();
-      setTimeLeft((s) => Math.max(0, s - 2));
+      setTimeLeft((s) => Math.max(0, s - 1));
       setWrongFlash(true);
       window.setTimeout(() => setWrongFlash(false), 320);
     }

@@ -2,10 +2,16 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Calendar,
   Clock,
+  DoorOpen,
   Droplets,
+  Gamepad2,
   Hand,
+  Heart,
   Laptop,
+  Map as MapIcon,
+  MessageCircle,
   Moon,
+  MousePointerClick,
   Package,
   Paintbrush,
   Pause,
@@ -21,6 +27,7 @@ import {
 import { ActivityMiniGames, type MiniGameRequest } from './components/ActivityMiniGames';
 import { CgCutsceneViewer } from './components/CgCutsceneViewer';
 import { CharacterCreator } from './components/CharacterCreator';
+import { CityMinimapModal } from './components/CityMinimapModal';
 import { CreditsModal } from './components/CreditsModal';
 import { MosquitoMiniGame, type MosquitoResult } from './components/MosquitoMiniGame';
 import {
@@ -52,7 +59,7 @@ import {
   playCutscene,
   registerCutsceneHandler,
 } from './game/cutscene/CutsceneController';
-import type { CgCutsceneGroup } from './game/types';
+import type { ActiveInteraction, CgCutsceneGroup } from './game/types';
 import {
   getClassroomBlackboardContent,
   getDimasLabContent,
@@ -62,9 +69,11 @@ import {
   getLabWhiteboardContent,
 } from './game/data/campusInterior';
 import { SaveManager, type ControlMode } from './utils/SaveManager';
+import { isInAppBrowser } from './utils/browserEnv';
 import { soundFX, type BgmDuckMode, type BgmMood } from './game/audio/SoundFX';
 import {
   ACADEMIC_CONFIG,
+  CLASS_ON_TIME_MINUTES,
   formatClock,
   formatRupiah,
   gameStore,
@@ -108,6 +117,9 @@ export default function App() {
   const [worldLoading, setWorldLoading] = useState(false);
   const [worldLoadProgress, setWorldLoadProgress] = useState(0);
   const [worldLoadSlow, setWorldLoadSlow] = useState(false);
+  const [inAppBannerVisible, setInAppBannerVisible] = useState(() => isInAppBrowser());
+  const [minimapOpen, setMinimapOpen] = useState(false);
+  const [showControlPicker, setShowControlPicker] = useState(false);
   const [controlMode, setControlMode] = useState<ControlMode>(() => SaveManager.getControlMode());
   const [activeCutscene, setActiveCutscene] = useState<{
     group: CgCutsceneGroup;
@@ -362,6 +374,7 @@ export default function App() {
 
   const state = gameStore.state;
   const activeInteraction = gameStore.activeInteraction;
+  const secondaryInteraction = gameStore.secondaryInteraction;
   const decorMode = gameStore.decorMode;
   const storyBusy = gameStore.storyBusy;
   const currentLoc = LOCATIONS[state.location] || LOCATIONS.gang_kos;
@@ -457,6 +470,8 @@ export default function App() {
   const isWorldTimePaused =
     screenMode !== 'play' ||
     worldLoading ||
+    minimapOpen ||
+    showControlPicker ||
     isPaused ||
     storyBusy ||
     Boolean(activeCutscene) ||
@@ -484,6 +499,8 @@ export default function App() {
   const isWorldInputLocked =
     screenMode !== 'play' ||
     worldLoading ||
+    minimapOpen ||
+    showControlPicker ||
     isPaused ||
     storyBusy ||
     Boolean(activeCutscene) ||
@@ -649,16 +666,63 @@ export default function App() {
     return () => window.removeEventListener('sak-android-back', onAndroidBack);
   }, [activeCutscene, storyBusy, mosquitoGame, ojolOrder, sanajekTransition, showerOverlay, creditsOpen, phoneTutorialActive, miniGame, phoneOpen, wardrobeOpen, activeModal, screenMode, isPaused]);
 
-  // Auto-advancing in-game clock (+1 in-game minute every 750ms = 45s per in-game hour)
+  // Auto-advancing in-game clock (+1 in-game minute every 1050ms = 63s per in-game hour, ~29% slower)
   // with gradual Energy, Hunger & Mood decay while exploring; pauses cleanly in menus/mini-games
   useEffect(() => {
     if (isWorldTimePaused) return;
     const timer = window.setInterval(() => {
       if (document.hidden) return;
       gameStore.tickRealTime(1);
-    }, 750);
+    }, 1050);
     return () => window.clearInterval(timer);
   }, [isWorldTimePaused]);
+
+  // Pre-class reminder toast (30 in-game minutes before 08:00 on class days)
+  const classReminderDayRef = useRef<string>('');
+  useEffect(() => {
+    if (
+      screenMode !== 'play' ||
+      !state.started ||
+      state.graduated ||
+      state.attendedClassToday ||
+      phoneTutorialActive ||
+      isWorldTimePaused
+    ) {
+      return;
+    }
+    if (!PROGRESSION.classDays.includes(state.dayOfWeek)) return;
+    const nowMinutes = state.hour * 60 + state.minute;
+    if (nowMinutes < 7 * 60 + 30 || nowMinutes > CLASS_ON_TIME_MINUTES) return;
+    if (state.location === 'campus_classroom') return;
+    const dayKey = `${state.month}_${state.totalDaysPlayed}`;
+    if (classReminderDayRef.current === dayKey) return;
+    classReminderDayRef.current = dayKey;
+    soundFX.morningChime();
+    const graceText =
+      state.classesAttended === 0
+        ? 'Hari pertama bebas penalti telat — yuk ke Kampus!'
+        : 'Tiba sebelum 08:15 bebas penalti telat!';
+    gameStore.notify(
+      nowMinutes < 8 * 60
+        ? `⏰ Kelas dimulai pukul 08:00! ${graceText}`
+        : `⏰ Kelas sudah dimulai! Masuk sebelum 08:15 agar nilai tetap aman.`,
+      'info'
+    );
+  }, [
+    screenMode,
+    state.started,
+    state.graduated,
+    state.attendedClassToday,
+    state.dayOfWeek,
+    state.hour,
+    state.minute,
+    state.location,
+    state.month,
+    state.totalDaysPlayed,
+    state.classesAttended,
+    phoneTutorialActive,
+    isWorldTimePaused,
+  ]);
 
   // Auto-trigger scripted scene: Day 1+ Night (19:00–23:59) inside Kos Bu Retno -> Rendi visits & gifts Mie Instan recipe
   useEffect(() => {
@@ -915,9 +979,11 @@ export default function App() {
     }
   }, []);
 
-  const handleActionPress = useCallback(() => {
-    if (!activeInteraction || miniGame) return;
-    soundFX.tap();
+  const executeInteraction = useCallback(
+    (target: ActiveInteraction | null) => {
+      const activeInteraction = target;
+      if (!activeInteraction || miniGame) return;
+      soundFX.tap();
 
     if (activeInteraction.kind === 'npc') {
       setActiveModal({ type: 'npc', npcId: activeInteraction.targetId });
@@ -1057,6 +1123,7 @@ export default function App() {
           setActiveModal({ type: 'campus_popup', content: getHallwayFotokopiContent(state) });
           break;
         }
+        case 'campus_classroom_board':
         case 'campus_blackboard': {
           setActiveModal({ type: 'campus_popup', content: getClassroomBlackboardContent(state) });
           break;
@@ -1143,7 +1210,74 @@ export default function App() {
           break;
       }
     }
-  }, [activeInteraction, activityBanner, currentLoc, miniGame, startClassMiniGame, state]);
+  }, [activityBanner, currentLoc, miniGame, startClassMiniGame, state]);
+
+  const handleActionPress = useCallback(() => {
+    executeInteraction(activeInteraction);
+  }, [activeInteraction, executeInteraction]);
+
+  const formatActionShortLabel = useCallback((item: ActiveInteraction): string => {
+    if (item.kind === 'portal') {
+      const portal = currentLoc.portals.find((p) => p.id === item.targetId);
+      const byTarget: Record<string, string> = {
+        active_kos: 'Masuk Kos',
+        kos_tier1: 'Masuk Kamar',
+        kos_tier1_common: 'Ke R. Bersama',
+        kos_tier2_common: 'Ke R. Tamu',
+        kos_tier2_room_door: 'Masuk Kamar',
+        kos_tier3_common: 'Ke Lobby Cave',
+        kos_tier3_room_door: 'Naik Lift',
+        kos_ci_popon_portal: 'Masuk Kos T2',
+        kos_mewah_portal: 'Masuk Cave',
+        warteg: 'Masuk Warteg',
+        warkop: 'Masuk Warkop',
+        toko_serba_ada: 'Warung',
+        ojol_menu: 'Naik Ojol',
+        kafe: 'Masuk Kafe',
+        taman_santai: 'Gazebo',
+        campus_hallway: 'Masuk Kampus',
+        campus_classroom: 'Masuk R. Teori',
+        campus_lab: 'Masuk Lab',
+        campus_dosen_door: 'R. Dosen',
+        ruko_fotokopi: 'Fotokopi',
+        klinik: 'Masuk Klinik',
+        masjid: 'Masuk Masjid',
+        kantor: 'Masuk Kantor',
+        coworking_hub: 'Co-Working',
+        kantin_kantor: 'Kantin',
+        bank_atm: 'Bank / ATM',
+        gang_kos: 'Ke Gang Kos',
+        area_kafe: 'Ke Jl. Kafe',
+        area_kampus: 'Ke Kampus',
+        area_pasar: 'Ke Pasar',
+        area_kantor: 'Ke Kantor',
+      };
+      if (portal && byTarget[portal.target]) return byTarget[portal.target];
+      return item.label.replace(/^[←→\s]+|[←→\s]+$/g, '').slice(0, 18);
+    }
+    if (item.kind === 'npc') {
+      const cleanName = item.label.replace(/^Ngobrol:\s*/i, '').trim();
+      return cleanName.length <= 12 ? `Ngobrol ${cleanName}` : cleanName.slice(0, 16);
+    }
+    if (item.kind === 'animal') {
+      const shortAnimal: Record<string, string> = {
+        oyen: 'Elus Oyen',
+        misty: 'Elus Misty',
+        jago: 'Si Jago',
+        cupang: 'Ikan Cupang',
+        lovebird: 'Lovebird',
+      };
+      return shortAnimal[item.targetId] || 'Interaksi';
+    }
+    if (item.label === 'Berdiri') return 'Berdiri';
+    if (/tidur|kasur/i.test(item.label)) return 'Tidur';
+    if (/belajar|meja/i.test(item.label)) return 'Belajar';
+    if (/lemari|baju/i.test(item.label)) return 'Lemari';
+    if (/mandi|kamar mandi/i.test(item.label)) return 'Mandi';
+    if (/masak|kompor|dapur/i.test(item.label)) return 'Masak';
+    if (/duduk|kursi|sofa|bangku/i.test(item.label)) return 'Duduk';
+    return item.label.slice(0, 16);
+  }, [currentLoc]);
 
   // Desktop keyboard shortcuts: E / Space for Action, H for Smartphone, ESC / P for Pause
   useEffect(() => {
@@ -1265,10 +1399,10 @@ export default function App() {
   );
 
   return (
-    <div className="w-full h-full bg-[#231914] flex items-center justify-center overflow-hidden">
+    <div className="w-full h-[100dvh] bg-[#231914] flex items-center justify-center overflow-hidden overscroll-none">
       <div className="w-full h-full max-w-[1160px] flex items-center justify-center lg:gap-8 lg:px-6">
         {/* Desktop Cozy Side Guide Panel (hidden on mobile so 9:16 fills viewport cleanly) */}
-        <aside className="hidden lg:flex flex-col w-[300px] max-h-[820px] h-[94vh] rounded-3xl bg-[#2E211B] border border-[#5D4334] p-6 text-[#F5E6D0] justify-between shrink-0">
+        <aside className="hidden lg:flex flex-col w-[300px] max-h-[820px] h-[94dvh] rounded-3xl bg-[#2E211B] border border-[#5D4334] p-6 text-[#F5E6D0] justify-between shrink-0">
           <div className="space-y-6">
             <div>
               <h1 className="font-display text-2xl font-bold text-[#FFF5E4]">Simulasi Anak Kos</h1>
@@ -1431,8 +1565,31 @@ export default function App() {
         </aside>
 
         {/* Primary Mobile-First 9:16 Game Viewport */}
-        <main className="relative w-full h-full sm:w-auto sm:h-[96vh] sm:aspect-[9/16] sm:max-h-[860px] sm:rounded-[30px] sm:border-4 sm:border-[#5D4334] sm:shadow-2xl overflow-hidden bg-[#2B201A]">
-          {/* Always-mounted Phaser 3 Canvas (boots into TitleScene first!) */}
+        <main className="relative w-full h-[100dvh] sm:w-auto sm:h-[96dvh] sm:aspect-[9/16] sm:max-h-[860px] sm:rounded-[30px] sm:border-4 sm:border-[#5D4334] sm:shadow-2xl overflow-hidden bg-[#2B201A]">
+          {/* Dismissible warning banner for Threads / Instagram / Facebook in-app WebViews */}
+          {inAppBannerVisible && (
+            <div
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => e.stopPropagation()}
+              className="absolute left-2.5 right-2.5 z-50 flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#3D2518]/95 border border-[#E5A95E]/70 text-[#FFF5E4] shadow-lg backdrop-blur-xs"
+              style={{ top: 'max(env(safe-area-inset-top, 0px), 8px)' }}
+            >
+              <p className="text-[11px] leading-snug font-medium">
+                Tampilan bermasalah? Ketuk titik tiga (&#8943;) lalu pilih{' '}
+                <span className="font-bold text-[#FFD98E]">Buka di Chrome / Safari</span>.
+              </p>
+              <button
+                type="button"
+                aria-label="Tutup peringatan browser"
+                onClick={() => setInAppBannerVisible(false)}
+                className="w-6 h-6 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 flex items-center justify-center text-xs font-bold text-[#FFE8C2] shrink-0 cursor-pointer"
+              >
+                &times;
+              </button>
+            </div>
+          )}
+
+          {/* Always-mounted Phaser Canvas (boots into TitleScene first!) */}
           <PhaserGameCanvas
             onBridgeReady={(bridge) => {
               bridgeRef.current = bridge;
@@ -1574,6 +1731,9 @@ export default function App() {
                   bridgeRef.current?.startGameplay();
                   playCutscene('cg1', () => {
                     gameStore.markIntroSeen();
+                    if (!SaveManager.hasSeenControlChoice()) {
+                      setShowControlPicker(true);
+                    }
                   });
                 }}
               />
@@ -1798,30 +1958,87 @@ export default function App() {
                   })()}
                 </div>
 
-                {/* Strip 4: Subtle Objective Chip (e.g. Tujuan: Ke Kos Bu Retno) */}
-                {state.activeObjective && !phoneTutorialActive && (
-                  <div className="flex items-center px-0.5">
-                    <div className="px-2.5 py-1 rounded-lg bg-[#3B2618]/88 border border-[#F5C57A]/55 text-[#FFF4DC] text-[10.5px] font-bold shadow-sm max-w-[92%] truncate">
-                      Tujuan:{' '}
-                      {state.activeObjective === 'Ke Kos Bu Retno (belakang kampus)'
-                        ? state.location === 'area_kampus'
-                          ? 'Ke Kos Bu Retno (ikuti jalan Gang Kosan ↗)'
-                          : state.location === 'gang_kos'
-                            ? 'Temui Bu Retno di depan Gang Kosan'
-                            : state.activeObjective
-                        : state.activeObjective === 'Keluar kosan dan berangkat kuliah ke Kampus' &&
-                            state.location === 'kos_tier1'
-                          ? 'Keluar kamar kosan (Pintu Keluar ↘)'
-                          : state.activeObjective}
-                    </div>
-                  </div>
-                )}
+                {/* Strip 4: Subtle Objective Chip (e.g. Tujuan: Ke Kos Bu Retno) & Pre-Class Reminder */}
+                {(() => {
+                  const nowMins = state.hour * 60 + state.minute;
+                  const showClassReminder =
+                    !phoneTutorialActive &&
+                    !state.graduated &&
+                    !state.attendedClassToday &&
+                    PROGRESSION.classDays.includes(state.dayOfWeek) &&
+                    state.location !== 'campus_classroom' &&
+                    nowMins >= 7 * 60 + 30 &&
+                    nowMins <= CLASS_ON_TIME_MINUTES;
+                  const minsToStart = Math.max(0, 8 * 60 - nowMins);
+                  const minsToGraceEnd = Math.max(0, CLASS_ON_TIME_MINUTES - nowMins);
+
+                  return (
+                    <>
+                      {state.activeObjective && !phoneTutorialActive && (
+                        <div className="flex items-center px-0.5">
+                          <div className="px-2.5 py-1 rounded-lg bg-[#3B2618]/88 border border-[#F5C57A]/55 text-[#FFF4DC] text-[10.5px] font-bold shadow-sm max-w-[92%] truncate">
+                            Tujuan:{' '}
+                            {state.activeObjective === 'Ke Kos Bu Retno (belakang kampus)'
+                              ? state.location === 'area_kampus'
+                                ? 'Ke Kos Bu Retno (ikuti jalan Gang Kosan ↗)'
+                                : state.location === 'gang_kos'
+                                  ? 'Temui Bu Retno di depan Gang Kosan'
+                                  : state.activeObjective
+                              : state.activeObjective === 'Keluar kosan dan berangkat kuliah ke Kampus'
+                                ? state.location === 'kos_tier1'
+                                  ? 'Keluar kamar kosan (Pintu Keluar ↘)'
+                                  : state.location === 'gang_kos'
+                                    ? 'Ke Kampus (ikuti jalan ke Area Kampus ↙)'
+                                    : state.location === 'area_kampus'
+                                      ? 'Masuk Gedung Kampus → Ruang Kelas'
+                                      : state.activeObjective
+                                : state.activeObjective}
+                          </div>
+                        </div>
+                      )}
+
+                      {showClassReminder && (
+                        <div className="flex items-center px-0.5">
+                          <div
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[10px] font-extrabold shadow-sm max-w-[94%] truncate ${
+                              nowMins >= 8 * 60
+                                ? 'bg-[#B85224]/92 border-[#FFD2A6] text-[#FFF8F0]'
+                                : 'bg-[#2C5B46]/90 border-[#9BE5B8]/60 text-[#ECFFF3]'
+                            }`}
+                          >
+                            <Clock className="w-3 h-3 shrink-0" />
+                            <span className="truncate">
+                              {nowMins < 8 * 60
+                                ? `Kelas 08:00 (${minsToStart}m lagi) · Toleransi s/d 08:15`
+                                : `Kelas dimulai! Sisa toleransi ${minsToGraceEnd}m (≤ 08:15)`}
+                            </span>
+                          </div>
+                        </div>
+                      )}
+
+                      {!phoneTutorialActive &&
+                        !state.graduated &&
+                        state.location === 'campus_classroom' &&
+                        state.classesAttended === 0 &&
+                        !state.attendedClassToday && (
+                          <div className="flex items-center px-0.5">
+                            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#FFF3C4]/95 border border-[#D9822B] text-[#3B2110] text-[10px] font-extrabold shadow-sm max-w-[94%] truncate">
+                              <span>👆</span>
+                              <span className="truncate">
+                                Ketuk Papan Tulis / Podium di depan untuk mulai kelas
+                              </span>
+                            </div>
+                          </div>
+                        )}
+                    </>
+                  );
+                })()}
               </div>
 
-              {/* Floating Toast Notifications (positioned cleanly below HUD room name & utility pills) */}
+              {/* Floating Toast Notifications (positioned cleanly below HUD chips) */}
               {gameStore.toasts.length > 0 && (
                 <div
-                  style={{ top: 'calc(env(safe-area-inset-top, 0px) + 138px)' }}
+                  style={{ top: 'calc(env(safe-area-inset-top, 0px) + 182px)' }}
                   className="pointer-events-none absolute left-3 right-3 z-[70] flex flex-col items-center gap-1.5"
                 >
                   {gameStore.toasts.map((t) => (
@@ -1969,6 +2186,64 @@ export default function App() {
                       onOpenPendingEvent={() => setDismissedEventId(null)}
                     />
 
+                    {/* Tombol Peta Kota (Minimap Ringan) */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundFX.tap();
+                        setMinimapOpen(true);
+                      }}
+                      title="Buka Peta Kota Nawasena"
+                      aria-label="Peta Kota"
+                      className={`h-10 px-2.5 rounded-xl border text-[11px] font-bold flex items-center gap-1 shadow-lg active:scale-95 transition-all cursor-pointer ${
+                        minimapOpen
+                          ? 'bg-[#D97736] border-[#FCE4B3] text-white'
+                          : 'bg-[#5B3D2A]/90 hover:bg-[#4E3424] border-[#D8B994]/65 text-[#FFF8EC]'
+                      }`}
+                    >
+                      <MapIcon className="w-4 h-4 text-[#F8D38C] shrink-0" />
+                      {!currentLoc.isEditable && <span>Peta</span>}
+                    </button>
+
+                    {/* Toggle Cepat Dual-Control (Tap-to-Move <-> Joystick) */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundFX.tap();
+                        const next: ControlMode = controlMode === 'tap' ? 'floating' : 'tap';
+                        SaveManager.setControlMode(next);
+                        SaveManager.markControlChoiceSeen();
+                        setControlMode(next);
+                        gameStore.notify(
+                          next === 'tap'
+                            ? '👆 Mode Tap-to-Move aktif (ketuk layar untuk jalan)'
+                            : '🕹️ Mode Joystick Mengambang aktif',
+                          'info'
+                        );
+                      }}
+                      title={
+                        controlMode === 'tap'
+                          ? 'Kontrol: Tap-to-Move (Ketuk untuk ganti ke Joystick)'
+                          : 'Kontrol: Joystick (Ketuk untuk ganti ke Tap-to-Move)'
+                      }
+                      aria-label={
+                        controlMode === 'tap'
+                          ? 'Ganti ke Kontrol Joystick'
+                          : 'Ganti ke Kontrol Tap-to-Move'
+                      }
+                      className={`h-10 w-10 rounded-xl border flex items-center justify-center shadow-lg active:scale-95 transition-all cursor-pointer ${
+                        controlMode === 'floating'
+                          ? 'bg-[#365775]/95 border-[#A9D0F5]/80 text-[#EBF6FF]'
+                          : 'bg-[#5B3D2A]/90 hover:bg-[#4E3424] border-[#D8B994]/65 text-[#F8D38C]'
+                      }`}
+                    >
+                      {controlMode === 'floating' ? (
+                        <Gamepad2 className="w-4 h-4" />
+                      ) : (
+                        <MousePointerClick className="w-4 h-4" />
+                      )}
+                    </button>
+
                     {currentLoc.isEditable && (
                       <>
                         <button
@@ -2013,54 +2288,203 @@ export default function App() {
                   <div />
                 )}
 
-                {/* Right Action Button + Floating Yellow Contextual Tooltip */}
-                <div className="pointer-events-auto relative shrink-0 flex flex-col items-end">
-                  {activeInteraction && !decorMode && !activityBanner && !miniGame && !showingKosEvent && (() => {
+                {/* Right Action Area: Specific Action Button + Separate Secondary Button (Door vs NPC/Cat) */}
+                <div className="pointer-events-auto relative shrink-0 flex flex-col items-end gap-2">
+                  {/* Secondary Interaction Button when both a doorway & NPC/animal/furniture are in range */}
+                  {secondaryInteraction &&
+                    !decorMode &&
+                    !activityBanner &&
+                    !miniGame &&
+                    !showingKosEvent && (() => {
+                      const secPortal =
+                        secondaryInteraction.kind === 'portal'
+                          ? currentLoc.portals.find((p) => p.id === secondaryInteraction.targetId)
+                          : null;
+                      const secShop = secPortal ? getShopOpenStatus(secPortal.target, state.hour) : null;
+                      const secClosed = Boolean(secShop && !secShop.isOpen);
+                      const secLabel = formatActionShortLabel(secondaryInteraction);
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => executeInteraction(secondaryInteraction)}
+                          aria-label={secondaryInteraction.label}
+                          className={`px-3 py-2 rounded-2xl border-2 shadow-lg flex items-center gap-1.5 text-xs font-display font-bold active:scale-95 transition-all cursor-pointer max-w-[180px] ${
+                            secClosed
+                              ? 'bg-[#FCE2DD] border-[#B84A39] text-[#8F2A1E]'
+                              : secondaryInteraction.kind === 'portal'
+                                ? 'bg-[#3F7A53] hover:bg-[#356947] border-[#DDF6E4] text-white'
+                                : 'bg-[#FFF5DF] hover:bg-[#FCEAC4] border-[#7A5138] text-[#4A2E1B]'
+                          }`}
+                        >
+                          {secondaryInteraction.kind === 'portal' ? (
+                            <DoorOpen className="w-4 h-4 shrink-0" />
+                          ) : secondaryInteraction.kind === 'npc' ? (
+                            <MessageCircle className="w-4 h-4 shrink-0" />
+                          ) : secondaryInteraction.kind === 'animal' ? (
+                            <Heart className="w-4 h-4 shrink-0 text-[#D95B5B]" />
+                          ) : (
+                            <Hand className="w-4 h-4 shrink-0" />
+                          )}
+                          <span className="truncate">
+                            {secClosed && secShop?.label ? `Tutup (${secShop.label})` : secLabel}
+                          </span>
+                        </button>
+                      );
+                    })()}
+
+                  {/* Floating Shop Hours Hint (only when shop is closed or has explicit opening hours) */}
+                  {activeInteraction &&
+                    !secondaryInteraction &&
+                    !decorMode &&
+                    !activityBanner &&
+                    !miniGame &&
+                    !showingKosEvent && (() => {
+                      const portal =
+                        activeInteraction.kind === 'portal'
+                          ? currentLoc.portals.find((p) => p.id === activeInteraction.targetId)
+                          : null;
+                      const shopStatus = portal ? getShopOpenStatus(portal.target, state.hour) : null;
+                      if (!shopStatus?.label) return null;
+                      const isClosed = !shopStatus.isOpen;
+                      return (
+                        <div
+                          className={`pointer-events-none px-2.5 py-1 rounded-xl border-2 text-[11px] font-bold shadow-md max-w-[220px] whitespace-nowrap truncate ${
+                            isClosed
+                              ? 'bg-[#FCE2DD] border-[#B84A39] text-[#8F2A1E]'
+                              : 'bg-[#FCE277] border-[#6D4832] text-[#4A3123]'
+                          }`}
+                        >
+                          {isClosed ? `Tutup · Buka ${shopStatus.label}` : `Buka ${shopStatus.label}`}
+                        </div>
+                      );
+                    })()}
+
+                  {/* Primary Context-Specific Action Button */}
+                  {(() => {
+                    const enabled = Boolean(
+                      activeInteraction &&
+                        !decorMode &&
+                        !activityBanner &&
+                        !miniGame &&
+                        !showingKosEvent
+                    );
                     const portal =
-                      activeInteraction.kind === 'portal'
+                      activeInteraction?.kind === 'portal'
                         ? currentLoc.portals.find((p) => p.id === activeInteraction.targetId)
                         : null;
                     const shopStatus = portal ? getShopOpenStatus(portal.target, state.hour) : null;
                     const isClosed = Boolean(shopStatus && !shopStatus.isOpen);
+                    const primaryText = activeInteraction
+                      ? formatActionShortLabel(activeInteraction)
+                      : 'Aksi';
                     return (
-                      <div
-                        className={`pointer-events-none absolute bottom-[82px] right-0 px-3 py-1.5 rounded-xl border-2 text-xs font-bold shadow-md max-w-[235px] whitespace-nowrap truncate ${
-                          isClosed
-                            ? 'bg-[#FCE2DD] border-[#B84A39] text-[#8F2A1E]'
-                            : 'bg-[#FCE277] border-[#6D4832] text-[#4A3123] animate-bounce'
+                      <button
+                        type="button"
+                        disabled={!enabled}
+                        onClick={handleActionPress}
+                        className={`shadow-xl flex items-center justify-center transition-all active:scale-95 ${
+                          enabled
+                            ? isClosed
+                              ? 'min-w-[116px] max-w-[180px] h-[54px] px-3.5 gap-2 rounded-2xl border-[3px] bg-[#FCE2DD] border-[#B84A39] text-[#8F2A1E] cursor-pointer'
+                              : activeInteraction?.kind === 'portal'
+                                ? 'min-w-[122px] max-w-[184px] h-[56px] px-3.5 gap-2 rounded-2xl border-[3px] bg-gradient-to-b from-[#498B5F] to-[#366B48] border-[#E7FBE9] text-white ring-4 ring-[#A9E5BC]/45 cursor-pointer'
+                                : 'min-w-[118px] max-w-[184px] h-[56px] px-3.5 gap-2 rounded-2xl border-[3px] bg-gradient-to-b from-[#F5A34C] to-[#DE7B2C] border-[#FFF3DA] text-[#FFFDF8] ring-4 ring-[#FCE277]/45 cursor-pointer'
+                            : 'w-[64px] h-[64px] rounded-full border-[3px] flex-col bg-[#F3E2C5]/80 border-[#B5926E] text-[#7A543E]/70'
                         }`}
+                        aria-label={activeInteraction ? activeInteraction.label : 'Aksi'}
                       >
-                        {isClosed && shopStatus?.label
-                          ? `Tutup · Buka ${shopStatus.label}`
-                          : shopStatus?.label
-                            ? `${activeInteraction.label} (${shopStatus.label})`
-                            : activeInteraction.label}
-                      </div>
+                        {activeInteraction?.kind === 'portal' ? (
+                          <DoorOpen className="w-5 h-5 shrink-0" />
+                        ) : activeInteraction?.kind === 'npc' ? (
+                          <MessageCircle className="w-5 h-5 shrink-0" />
+                        ) : activeInteraction?.kind === 'animal' ? (
+                          <Heart className="w-5 h-5 shrink-0" />
+                        ) : (
+                          <Hand className="w-5 h-5 shrink-0" />
+                        )}
+                        <span className="font-display font-bold text-xs leading-tight truncate">
+                          {primaryText}
+                        </span>
+                      </button>
                     );
                   })()}
-
-                  <button
-                    type="button"
-                    disabled={
-                      !activeInteraction ||
-                      decorMode ||
-                      Boolean(activityBanner) ||
-                      Boolean(miniGame) ||
-                      showingKosEvent
-                    }
-                    onClick={handleActionPress}
-                    className={`w-[72px] h-[72px] rounded-full border-[3.5px] shadow-xl flex flex-col items-center justify-center transition-all active:scale-90 ${
-                      activeInteraction && !decorMode && !activityBanner && !miniGame && !showingKosEvent
-                        ? 'bg-gradient-to-b from-[#F5A34C] to-[#DE7B2C] border-[#FFF3DA] text-[#FFFDF8] ring-4 ring-[#FCE277]/45'
-                        : 'bg-[#F3E2C5]/85 border-[#B5926E] text-[#7A543E]/70'
-                    }`}
-                    aria-label={activeInteraction ? activeInteraction.label : 'Aksi'}
-                  >
-                    <Hand className="w-6 h-6" />
-                    <span className="font-display font-bold text-xs mt-0.5">Aksi</span>
-                  </button>
                 </div>
               </div>
+
+              {/* Lightweight City & Local Area Minimap Modal */}
+              <CityMinimapModal
+                open={minimapOpen}
+                onClose={() => setMinimapOpen(false)}
+                currentLoc={currentLoc}
+                getPlayerPosition={() => bridgeRef.current?.getPlayerPosition() ?? null}
+              />
+
+              {/* First-Time Control Mode Picker Modal (shown once on first New Game entry) */}
+              {showControlPicker && !activeCutscene && !worldLoading && (
+                <div
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => e.stopPropagation()}
+                  className="absolute inset-0 z-50 bg-[#160F0B]/75 backdrop-blur-[2px] flex items-center justify-center p-4 select-none"
+                >
+                  <div className="w-full max-w-[332px] rounded-[24px] bg-[#FBF4E7] border-[3px] border-[#6D4832] p-5 shadow-2xl text-[#3E2414]">
+                    <h2 className="font-display font-bold text-[19px] text-center text-[#4A2E1B]">
+                      Pilih Gaya Kontrolmu
+                    </h2>
+                    <p className="text-[11.5px] text-[#6D4832] text-center mt-1 leading-relaxed">
+                      Kamu bisa menggantinya kapan saja lewat tombol kontrol di bawah layar.
+                    </p>
+                    <div className="grid grid-cols-1 gap-2.5 mt-4">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundFX.tap();
+                          SaveManager.setControlMode('tap');
+                          SaveManager.markControlChoiceSeen();
+                          setControlMode('tap');
+                          setShowControlPicker(false);
+                        }}
+                        className="w-full p-3 rounded-2xl bg-[#FFFDF8] hover:bg-[#FFF2DA] active:scale-[0.98] border-2 border-[#C96A2B] text-left flex items-center gap-3 shadow-sm cursor-pointer transition-transform"
+                      >
+                        <div className="w-10 h-10 rounded-xl bg-[#FCE2B3] border border-[#C96A2B]/60 flex items-center justify-center text-[#8F4616] shrink-0">
+                          <MousePointerClick className="w-5 h-5" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="font-display font-bold text-sm text-[#4A2E1B]">
+                            Tap-to-Move (Santai 1 Tangan)
+                          </div>
+                          <p className="text-[10.5px] text-[#7A543E] leading-snug">
+                            Ketuk jalan, pintu, atau NPC — karakter otomatis berjalan ke sana.
+                          </p>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundFX.tap();
+                          SaveManager.setControlMode('floating');
+                          SaveManager.markControlChoiceSeen();
+                          setControlMode('floating');
+                          setShowControlPicker(false);
+                        }}
+                        className="w-full p-3 rounded-2xl bg-[#FFFDF8] hover:bg-[#EAF4FD] active:scale-[0.98] border-2 border-[#365775] text-left flex items-center gap-3 shadow-sm cursor-pointer transition-transform"
+                      >
+                        <div className="w-10 h-10 rounded-xl bg-[#D9EBFA] border border-[#365775]/60 flex items-center justify-center text-[#253E54] shrink-0">
+                          <Gamepad2 className="w-5 h-5" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="font-display font-bold text-sm text-[#253E54]">
+                            Joystick Mengambang
+                          </div>
+                          <p className="text-[10.5px] text-[#516A80] leading-snug">
+                            Sentuh &amp; geser di area kiri layar seperti analog kontrol bebas.
+                          </p>
+                        </div>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* Modals Overlay */}
               <InteractionModals

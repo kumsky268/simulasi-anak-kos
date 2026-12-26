@@ -8,6 +8,7 @@ import {
   resolveCampusWorldPoint,
   type CampusRoomId,
 } from '../data/campusInteriorConfig';
+import { getMajorDef, normalizeMajorId } from '../data/majors';
 import npcsRaw from '../data/npcs.json';
 import progressionRaw from '../data/progression.json';
 import recipesRaw from '../data/recipes.json';
@@ -534,17 +535,67 @@ export function resolveGenderText(
 }
 
 export function getMajorLabel(majorId?: MajorId): string {
-  return majorId === 'manajemen'
-    ? ACADEMIC_CONFIG.majors.manajemen.name
-    : ACADEMIC_CONFIG.majors.it.name;
+  return getMajorDef(majorId).name;
 }
 
 /**
  * Menyesuaikan teks dialog, chat Wasap, notifikasi, dan label UI agar selaras
- * dengan jurusan yang dipilih pemain ('it' vs 'manajemen') secara menyeluruh.
+ * dengan jurusan yang dipilih pemain ('it', 'manajemen', 'komunikasi', dll) secara modular.
  */
 export function formatTextForMajor(text: string, majorId?: MajorId): string {
-  if (!text || majorId !== 'manajemen') return text;
+  if (!text || !majorId || majorId === 'it') return text;
+
+  if (majorId === 'komunikasi') {
+    return text
+      .replace(/Prodi S1 Teknik Informatika/gi, 'Prodi S1 Ilmu Komunikasi & Media')
+      .replace(/S1 Teknik Informatika \(IT\)/gi, 'S1 Ilmu Komunikasi & Media')
+      .replace(/S1 Teknik Informatika/gi, 'S1 Ilmu Komunikasi & Media')
+      .replace(/Sarjana Teknik Informatika/gi, 'Sarjana Ilmu Komunikasi & Media')
+      .replace(/Teknik Informatika/gi, 'Ilmu Komunikasi & Media')
+      .replace(/\bS1 TI\b/g, 'S1 Komunikasi')
+      .replace(/Kuliah IT/g, 'Kuliah Komunikasi')
+      .replace(/kuliah IT/g, 'kuliah Komunikasi')
+      .replace(/jurusan IT/gi, 'jurusan Ilmu Komunikasi')
+      .replace(/Dosen Praktikum IT/g, 'Dosen Praktikum Media')
+      .replace(/dosen praktikum IT/g, 'dosen praktikum media')
+      .replace(/praktikum IT/gi, 'praktikum Komunikasi')
+      .replace(/Senior IT/gi, 'Senior Redaksi & Media')
+      .replace(/kerja di kantor IT/gi, 'kerja di agensi media & kreatif')
+      .replace(/kantor IT/gi, 'agensi media & kreatif')
+      .replace(/tim IT kami/gi, 'tim kreatif & redaksi kami')
+      .replace(/tim IT/gi, 'tim kreatif')
+      .replace(/Karier IT/gi, 'Karier Media & PR')
+      .replace(/magang IT/gi, 'magang media & PR')
+      .replace(/Angkatan Pejuang Kode/gi, 'Angkatan Kreatif & Media')
+      .replace(/perang sama bug/gi, 'kejar deadline naskah & liputan')
+      .replace(
+        /30 repo praktikum yang lupa nge-push file config/gi,
+        '30 draf berita praktikum yang lupa dicek faktanya'
+      )
+      .replace(/baca stack trace-nya/gi, 'cek draf naskahnya pelan-pelan')
+      .replace(
+        /kode yang gampang dibaca tim jauh lebih berharga daripada kode sok ribet/gi,
+        'pesan yang jelas dan jujur jauh lebih berharga daripada kalimat sok rumit'
+      )
+      .replace(/bukan cuma teknis kodenya/gi, 'termasuk sudut pandang audiensnya')
+      .replace(/kendala teknis di sprint/gi, 'kendala produksi konten')
+      .replace(/alur tiket sprint/gi, 'alur editorial konten')
+      .replace(/hambatan sprint/gi, 'hambatan produksi media')
+      .replace(/info soal sprint/gi, 'info soal jadwal konten')
+      .replace(/proyek sampingan desain & sistem/gi, 'proyek sampingan konten & PR')
+      .replace(/Progres coding/gi, 'Progres penulisan naskah')
+      .replace(/latihan coding/gi, 'latihan menulis & siaran')
+      .replace(/commit rutin/gi, 'simpan draf rutin')
+      .replace(/kodenya error/gi, 'naskahnya mentok')
+      .replace(/kode error/gi, 'naskah mentok')
+      .replace(/cek repo tugas akhirmu/gi, 'cek naskah tugas akhirmu')
+      .replace(/Cek Repo/g, 'Cek Naskah')
+      .replace(/Pendamping Repo/gi, 'Pendamping Tugas Akhir')
+      .replace(/jago debugging/gi, 'jago menyunting & komunikasi')
+      .replace(/debugging/gi, 'sunting naskah')
+      .replace(/anak IT/gi, 'anak Komunikasi');
+  }
+
   return text
     .replace(/Prodi S1 Teknik Informatika/gi, 'Prodi S1 Manajemen & Bisnis Digital')
     .replace(/S1 Teknik Informatika \(IT\)/gi, 'S1 Manajemen & Bisnis Digital')
@@ -556,7 +607,7 @@ export function formatTextForMajor(text: string, majorId?: MajorId): string {
     .replace(/kuliah IT/g, 'kuliah Manajemen')
     .replace(/jurusan IT/gi, 'jurusan Manajemen')
     .replace(/Dosen Praktikum IT/g, 'Dosen Praktikum Bisnis')
-    .replace(/dosen praktikum IT/gi, 'dosen praktikum bisnis')
+    .replace(/dosen praktikum IT/g, 'dosen praktikum bisnis')
     .replace(/praktikum IT/gi, 'praktikum Manajemen')
     .replace(/Senior IT/gi, 'Senior Bisnis Digital')
     .replace(/kerja di kantor IT/gi, 'kerja di agensi bisnis digital')
@@ -589,7 +640,7 @@ export function formatTextForMajor(text: string, majorId?: MajorId): string {
     .replace(/kode error/gi, 'laporan error')
     .replace(/cek repo tugas akhirmu/gi, 'cek draf tugas akhirmu')
     .replace(/Cek Repo/g, 'Cek Draf')
-    .replace(/Pendamping Repo/g, 'Pendamping Tugas Akhir')
+    .replace(/Pendamping Repo/gi, 'Pendamping Tugas Akhir')
     .replace(/jago debugging/gi, 'jago analisis bisnis & data')
     .replace(/debugging/gi, 'analisis data')
     .replace(/anak IT/gi, 'anak Manajemen');
@@ -599,17 +650,17 @@ export function getWeeklyAssignmentTitleForSemester(
   semester: number,
   majorId: MajorId = 'it'
 ): string {
+  const wa = ACADEMIC_CONFIG.weeklyAssignments as typeof ACADEMIC_CONFIG.weeklyAssignments & {
+    titlesBySemesterKomunikasi?: string[];
+  };
   const titles =
     majorId === 'manajemen'
-      ? ACADEMIC_CONFIG.weeklyAssignments.titlesBySemesterManajemen
-      : ACADEMIC_CONFIG.weeklyAssignments.titlesBySemester;
+      ? wa.titlesBySemesterManajemen
+      : majorId === 'komunikasi' && wa.titlesBySemesterKomunikasi
+        ? wa.titlesBySemesterKomunikasi
+        : wa.titlesBySemester;
   const idx = Math.max(0, Math.min(titles.length - 1, semester - 1));
-  return (
-    titles[idx] ||
-    (majorId === 'manajemen'
-      ? 'Tugas Mingguan Manajemen Bisnis'
-      : 'Tugas Mingguan Teknik Informatika')
-  );
+  return titles[idx] || getMajorDef(majorId).weeklyAssignmentFallback;
 }
 
 export function getThesisStageFromProgress(
@@ -1300,7 +1351,7 @@ class GameStore {
           : null;
       parsed.datingDays = typeof parsed.datingDays === 'number' ? parsed.datingDays : 0;
       parsed.lastDateDay = typeof parsed.lastDateDay === 'number' ? parsed.lastDateDay : 0;
-      parsed.majorId = parsed.majorId === 'manajemen' ? 'manajemen' : 'it';
+      parsed.majorId = normalizeMajorId(parsed.majorId);
       parsed.major = getMajorLabel(parsed.majorId);
       const curAcad = getAcademicProgress(parsed.classesAttended || 0);
       parsed.weeklyAssignmentSemester =
@@ -3453,7 +3504,7 @@ class GameStore {
   public canAttendClass(): { ok: boolean; message: string } {
     const { dayOfWeek, hour, graduated, attendedClassToday, energy, majorId } = this.state;
     const majorLabel = getMajorLabel(majorId);
-    const shortMajor = majorId === 'manajemen' ? 'S1 Manajemen' : 'S1 TI';
+    const shortMajor = getMajorDef(majorId).shortLabel;
     if (graduated) {
       return {
         ok: false,
@@ -3755,7 +3806,7 @@ class GameStore {
           : '';
 
       const activeMajorLabel = getMajorLabel(this.state.majorId);
-      const shortMajor = this.state.majorId === 'manajemen' ? 'S1 Manajemen' : 'S1 TI';
+      const shortMajor = getMajorDef(this.state.majorId).shortLabel;
       this.notify(
         `SELAMAT WISUDA ${shortMajor} (8 Semester)! IPK ${nextIpk.toFixed(2)} (${pred.title}).${giftNote}${salaryNote}`,
         'success'

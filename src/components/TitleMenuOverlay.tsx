@@ -5,7 +5,12 @@ import {
   openTrakteerSupport,
 } from '../config/support';
 import { soundFX } from '../game/audio/SoundFX';
-import { SaveManager, type ControlMode, type GraphicsQuality } from '../utils/SaveManager';
+import {
+  SaveManager,
+  type ControlMode,
+  type GraphicsQuality,
+  type OrientationMode,
+} from '../utils/SaveManager';
 
 interface TitleMenuOverlayProps {
   onContinue: () => void;
@@ -30,6 +35,9 @@ export function TitleMenuOverlay({
   );
   const [graphicsQuality, setGraphicsQuality] = useState<GraphicsQuality>(() =>
     SaveManager.getGraphicsQuality()
+  );
+  const [orientationMode, setOrientationMode] = useState<OrientationMode>(() =>
+    SaveManager.getOrientationMode()
   );
 
   const hasSave = SaveManager.hasSave();
@@ -284,6 +292,24 @@ export function TitleMenuOverlay({
                 {graphicsQuality === 'low'
                   ? 'Grafis: Ringan (Low)'
                   : 'Grafis: Normal'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  soundFX.tap();
+                  const order: OrientationMode[] = ['auto', 'portrait', 'landscape'];
+                  const next = order[(order.indexOf(orientationMode) + 1) % order.length];
+                  SaveManager.setOrientationMode(next);
+                  setOrientationMode(next);
+                }}
+                className="w-full h-[44px] rounded-xl font-display font-bold text-[15px] bg-[#6D4832] hover:bg-[#5B3B28] border-2 border-[#4A2E1B] text-[#FFF7E8] active:scale-[0.98] transition-transform cursor-pointer"
+              >
+                {orientationMode === 'auto'
+                  ? 'Layar: Otomatis (Portrait/Landscape)'
+                  : orientationMode === 'portrait'
+                    ? 'Layar: Kunci Portrait'
+                    : 'Layar: Kunci Landscape'}
               </button>
             </div>
 

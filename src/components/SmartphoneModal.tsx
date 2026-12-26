@@ -1226,7 +1226,7 @@ export function SmartphoneModal({
                             <div className="flex items-center gap-1 flex-wrap">
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#DCEBF7] text-[#234565] text-[10px] font-extrabold">
                                 <GraduationCap className="w-3 h-3 text-[#284E73]" />
-                                {state.majorId === 'manajemen' ? 'S1 Manajemen' : 'S1 TI'}
+                                {formatTextForMajor('S1 TI', state.majorId)}
                               </span>
                               <span
                                 className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold ${

@@ -7,7 +7,12 @@ import {
 } from '../config/support';
 import { soundFX } from '../game/audio/SoundFX';
 import { gameStore } from '../game/state/GameStore';
-import { SaveManager, type ControlMode, type GraphicsQuality } from '../utils/SaveManager';
+import {
+  SaveManager,
+  type ControlMode,
+  type GraphicsQuality,
+  type OrientationMode,
+} from '../utils/SaveManager';
 
 interface PauseMenuOverlayProps {
   open: boolean;
@@ -30,6 +35,9 @@ export function PauseMenuOverlay({
   const [graphicsQuality, setGraphicsQuality] = useState<GraphicsQuality>(() =>
     SaveManager.getGraphicsQuality()
   );
+  const [orientationMode, setOrientationMode] = useState<OrientationMode>(() =>
+    SaveManager.getOrientationMode()
+  );
   const [bgmEnabled, setBgmEnabled] = useState(() => soundFX.isBgmEnabled());
   const [toast, setToast] = useState<string | null>(null);
 
@@ -40,6 +48,7 @@ export function PauseMenuOverlay({
     }
     setControlMode(SaveManager.getControlMode());
     setGraphicsQuality(SaveManager.getGraphicsQuality());
+    setOrientationMode(SaveManager.getOrientationMode());
     setBgmEnabled(soundFX.isBgmEnabled());
   }, [open]);
 
@@ -157,6 +166,31 @@ export function PauseMenuOverlay({
             {graphicsQuality === 'low'
               ? 'Grafis: Ringan (Low)'
               : 'Grafis: Normal'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              soundFX.tap();
+              const order: OrientationMode[] = ['auto', 'portrait', 'landscape'];
+              const next = order[(order.indexOf(orientationMode) + 1) % order.length];
+              SaveManager.setOrientationMode(next);
+              setOrientationMode(next);
+              setToast(
+                next === 'auto'
+                  ? 'Orientasi layar: Otomatis (Portrait & Landscape)'
+                  : next === 'portrait'
+                    ? 'Orientasi layar: Kunci Portrait'
+                    : 'Orientasi layar: Mode Landscape aktif!'
+              );
+            }}
+            className="w-full h-[44px] rounded-xl bg-[#6D4832] hover:bg-[#5B3B28] active:scale-[0.98] border-2 border-[#4A2E1B] text-[#FFF7E8] font-display font-bold text-[15px] transition-transform cursor-pointer"
+          >
+            {orientationMode === 'auto'
+              ? 'Layar: Otomatis (Auto)'
+              : orientationMode === 'portrait'
+                ? 'Layar: Kunci Portrait'
+                : 'Layar: Mode Landscape'}
           </button>
 
           <button

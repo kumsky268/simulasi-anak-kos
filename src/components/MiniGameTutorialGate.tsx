@@ -11,6 +11,10 @@ export type MiniGameTutorialId =
   | 'kuliah_mnj_flowchart'
   | 'kuliah_mnj_cable'
   | 'kuliah_mnj_notes'
+  | 'kuliah_kom_debug'
+  | 'kuliah_kom_flowchart'
+  | 'kuliah_kom_cable'
+  | 'kuliah_kom_notes'
   | 'barista'
   | 'warkop'
   | 'study'
@@ -112,6 +116,50 @@ export const MINIGAME_TUTORIALS: Record<MiniGameTutorialId, TutorialDef> = {
       'Setelah tiap pilihan benar, posisi kartu diacak ulang!',
     ],
     tip: 'Abaikan kartu aktivitas santai di luar topik rapat.',
+  },
+  kuliah_kom_debug: {
+    badge: 'Kuliah Komunikasi · Senin',
+    emoji: '📰',
+    title: 'Cara Main: Sunting Naskah & Pers',
+    steps: [
+      'Periksa tiap baris naskah berita, caption, atau siaran pers.',
+      'Ketuk baris yang berisi typo atau fakta janggal (mis. lokasi Planet Mars).',
+      'Selesaikan semua koreksi naskah sebelum waktu habis!',
+    ],
+    tip: 'Salah ketuk hanya mengurangi waktu -1 detik. Santai tapi teliti ya!',
+  },
+  kuliah_kom_flowchart: {
+    badge: 'Kuliah Komunikasi · Selasa',
+    emoji: '🎬',
+    title: 'Cara Main: Alur Produksi Konten',
+    steps: [
+      'Lihat judul proyek konten / PR yang diminta di atas.',
+      'Ketuk kartu langkah secara berurutan dari Ide/Riset → Produksi → Rilis.',
+      'Hindari kartu kesalahan PR yang merugikan!',
+    ],
+    tip: 'Urutan tepat tanpa salah menaikkan nilai IPS & IPK semester.',
+  },
+  kuliah_kom_cable: {
+    badge: 'Kuliah Komunikasi · Rabu',
+    emoji: '📡',
+    title: 'Cara Main: Jalur Siaran Studio',
+    steps: [
+      'Ketuk petak jalur kabel untuk memutarnya 90°.',
+      'Hubungkan sinyal dari Studio sampai ke Pemancar Siaran.',
+      'Hindari petak korslet agar siaran lancar!',
+    ],
+    tip: 'Ikuti cahaya yang menyala agar cepat menemukan sambungan.',
+  },
+  kuliah_kom_notes: {
+    badge: 'Kuliah Komunikasi · Kamis',
+    emoji: '🎙️',
+    title: 'Cara Main: Rangkum Brief Media',
+    steps: [
+      'Perhatikan topik brief komunikasi di papan atas.',
+      'Ketuk 3 kartu poin media & PR yang relevan.',
+      'Abaikan kartu distraksi kehidupan kos!',
+    ],
+    tip: 'Fokus pada istilah jurnalistik, konten, dan relasi publik.',
   },
   barista: {
     badge: 'Part-Time Kafe',

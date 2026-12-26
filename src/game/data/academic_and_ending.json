@@ -46,22 +46,39 @@
       "Manajemen Operasional & Rantai Pasok",
       "Proposal Bisnis & Pitch Deck UMKM",
       "Finalisasi Skripsi Strategi Bisnis Digital"
+    ],
+    "titlesBySemesterKomunikasi": [
+      "Dasar Jurnalistik & Penulisan Berita Kampus",
+      "Produksi Konten Visual & Media Sosial",
+      "Strategi Public Relations & Siaran Pers",
+      "Komunikasi Antarpribadi & Presentasi Publik",
+      "Manajemen Krisis Media & Opini Publik",
+      "Produksi Podcast & Kampanye Digital Kreatif",
+      "Proposal Riset Audiens & Media Massa",
+      "Finalisasi Skripsi Strategi Komunikasi Digital"
     ]
   },
   "majors": {
     "it": {
       "id": "it",
       "name": "S1 Teknik Informatika (IT)",
-      "shortLabel": "Teknik Informatika",
+      "shortLabel": "S1 TI",
       "tagline": "Logika & Coding · Tantangan cepat",
       "thesisTitle": "Implementasi Sistem Informasi & Tugas Akhir IT"
     },
     "manajemen": {
       "id": "manajemen",
       "name": "S1 Manajemen & Bisnis Digital",
-      "shortLabel": "Manajemen & Bisnis",
+      "shortLabel": "S1 Manajemen",
       "tagline": "Strategi & Pemasaran · Lebih Santai",
       "thesisTitle": "Strategi Branding & Keuangan UMKM Kafe Kopi Senja"
+    },
+    "komunikasi": {
+      "id": "komunikasi",
+      "name": "S1 Ilmu Komunikasi & Media",
+      "shortLabel": "S1 Komunikasi",
+      "tagline": "Kreatif & Verbal · Seimbang",
+      "thesisTitle": "Strategi Komunikasi Digital & Branding Komunitas Kampus"
     }
   },
   "laptopPurchase": {

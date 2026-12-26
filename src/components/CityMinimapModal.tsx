@@ -162,7 +162,7 @@ export function CityMinimapModal({ open, onClose, currentLoc, getPlayerPosition 
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[362px] max-h-[88dvh] flex flex-col rounded-[24px] bg-[#FAF2E4] border-[3px] border-[#6D4832] shadow-2xl overflow-hidden text-[#3E2414]"
+        className="sak-minimap-card w-full max-w-[362px] max-h-[88dvh] flex flex-col rounded-[24px] bg-[#FAF2E4] border-[3px] border-[#6D4832] shadow-2xl overflow-hidden text-[#3E2414]"
       >
         {/* Header */}
         <div className="px-4 py-3 bg-[#4A2E1B] text-[#FFF7E8] flex items-center justify-between gap-2 shrink-0">

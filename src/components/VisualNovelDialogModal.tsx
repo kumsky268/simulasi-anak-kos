@@ -648,7 +648,7 @@ export function VisualNovelDialogModal({
       style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 12px)' }}
       className="absolute inset-0 z-40 bg-[#1B120D]/55 backdrop-blur-[2px] flex flex-col justify-end p-3 select-none"
     >
-      <div className="w-full max-w-[440px] mx-auto space-y-2">
+      <div className="sak-vn-card w-full max-w-[440px] mx-auto space-y-2">
         {/* Thumb-friendly Branching Choices above the dialogue box (extra bottom clearance for floating portrait) */}
         {isWaitingForChoice && (
           <div className={`space-y-2 ${portraitNpcId ? 'pb-[72px]' : 'pb-1.5'}`}>
@@ -1109,7 +1109,7 @@ export function VisualNovelDialogModal({
                       }`}
                     >
                       <GraduationCap className="w-4 h-4" />
-                      Ikut Kelas {state.majorId === 'manajemen' ? 'S1 Manajemen' : 'S1 TI'} ({acad.shortLabel}
+                      Ikut Kelas {formatTextForMajor('S1 TI', state.majorId)} ({acad.shortLabel}
                       {acad.isUas ? ' · UAS!' : ''})
                     </button>
                   );

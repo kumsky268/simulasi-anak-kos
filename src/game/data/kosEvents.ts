@@ -1,5 +1,6 @@
 import type { DailyGoal, KosLifeEvent, LifePhase, MajorId } from '../types';
 import dailyGoalsConfig from './daily_goals.json';
+import { getMajorDef } from './majors';
 
 export const KOS_LIFE_EVENTS: KosLifeEvent[] = [
   {
@@ -404,7 +405,7 @@ export function generateDailyGoals(
 ): DailyGoal[] {
   const isClassDay = !graduated && dayOfWeek >= 1 && dayOfWeek <= 4;
   const seed = Math.max(0, totalDaysPlayed - 1);
-  const shortMajor = majorId === 'manajemen' ? 'S1 Manajemen' : 'S1 TI';
+  const shortMajor = getMajorDef(majorId).shortLabel;
 
   // Goal 1: Core daily progression goal
   const rewards = dailyGoalsConfig.rewards;

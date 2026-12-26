@@ -95,7 +95,7 @@ export type LifePhase = 1 | 2 | 3;
 export type KosTier = 1 | 2 | 3;
 export type UpgradeLevel = 1 | 2 | 3;
 export type LaptopLevel = 0 | 1 | 2 | 3;
-export type MajorId = 'it' | 'manajemen';
+export type MajorId = 'it' | 'manajemen' | 'komunikasi';
 export type ThesisStage =
   | 'locked'
   | 'proposal'

@@ -13,6 +13,11 @@ import {
 } from '../game/art/PaperDollSprites';
 import type { CardinalDir } from '../game/art/WalksheetLoader';
 import { formatRupiah } from '../game/state/GameStore';
+import {
+  getMajorDef,
+  PLAYABLE_MAJORS,
+  UPCOMING_MAJOR_TEASERS,
+} from '../game/data/majors';
 import type { CharacterAppearance, Gender, MajorId, OutfitId } from '../game/types';
 import { soundFX } from '../game/audio/SoundFX';
 import { SpriteSheetPreview } from './SpriteSheetPreview';
@@ -325,60 +330,75 @@ export function CharacterCreator({
             </div>
 
             {mode === 'create' && (
-              <div>
-                <span className="block text-xs font-semibold text-[#6B4A35] mb-1.5">
-                  Pilih Jurusan Kuliah (Nawasena University)
-                </span>
-                <div className="grid grid-cols-1 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      soundFX.tap();
-                      setMajorId('it');
-                    }}
-                    className={`min-h-[54px] p-2.5 rounded-xl border-2 text-left transition-all ${
-                      majorId === 'it'
-                        ? 'bg-[#E9F1F7] border-[#3D6582] text-[#28455C] shadow-xs'
-                        : 'bg-[#FFFDF8] border-[#4A3123]/15 text-[#6B4A35]'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-display font-bold text-xs">
-                        S1 Teknik Informatika (IT)
-                      </span>
-                      <span className="px-1.5 py-0.5 rounded-md bg-[#3D6582]/15 text-[#2E5470] text-[9.5px] font-extrabold">
-                        Logika &amp; Coding
-                      </span>
-                    </div>
-                    <p className="text-[10.5px] opacity-85 mt-0.5">
-                      Mini-game cari bug, flowchart algoritma, kabel jaringan, &amp; catat materi IT.
-                    </p>
-                  </button>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold text-[#4A2E1B]">
+                    🎓 Pilih Jurusan Kuliah (Nawasena University)
+                  </span>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EFE0C7] text-[#7A543E]">
+                    {PLAYABLE_MAJORS.length} Jurusan
+                  </span>
+                </div>
+                <p className="text-[10.5px] text-[#7A543E] leading-snug">
+                  Pilihan jurusan menentukan materi kelas, jenis mini-game kuliah, &amp; tugas mingguanmu. Pilih yang paling cocok!
+                </p>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      soundFX.tap();
-                      setMajorId('manajemen');
-                    }}
-                    className={`min-h-[54px] p-2.5 rounded-xl border-2 text-left transition-all ${
-                      majorId === 'manajemen'
-                        ? 'bg-[#F8EAE0] border-[#C96B36] text-[#4A2E1B] shadow-xs'
-                        : 'bg-[#FFFDF8] border-[#4A3123]/15 text-[#6B4A35]'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-display font-bold text-xs">
-                        S1 Manajemen &amp; Bisnis Digital
-                      </span>
-                      <span className="px-1.5 py-0.5 rounded-md bg-[#C96B36]/15 text-[#9A471A] text-[9.5px] font-extrabold">
-                        Lebih Santai
-                      </span>
-                    </div>
-                    <p className="text-[10.5px] opacity-85 mt-0.5">
-                      Strategi &amp; Pemasaran: cek laporan proposal, alur kampanye, saluran tim, &amp; rangkum ide bisnis.
-                    </p>
-                  </button>
+                <div className="grid grid-cols-1 gap-2">
+                  {PLAYABLE_MAJORS.map((m) => {
+                    const selected = majorId === m.id;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => {
+                          soundFX.tap();
+                          setMajorId(m.id);
+                        }}
+                        className={`p-3 rounded-2xl border-2 text-left transition-all cursor-pointer ${
+                          selected
+                            ? `${m.accentBg} ${m.accentBorder} ${m.accentText} shadow-sm ring-2 ring-offset-1 ring-[#C96B36]/30`
+                            : 'bg-[#FFFDF8] border-[#4A3123]/15 text-[#6B4A35] hover:border-[#C96B36]/45'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-display font-bold text-xs flex items-center gap-1.5">
+                            <span className="text-base leading-none">{m.emoji}</span>
+                            <span>{m.name}</span>
+                          </span>
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[9.5px] font-extrabold shrink-0 ${m.badgeBg} ${m.badgeText}`}
+                          >
+                            {m.difficultyLabel}
+                          </span>
+                        </div>
+                        <p className="text-[10.5px] mt-1 leading-snug font-medium opacity-90">
+                          {m.summary}
+                        </p>
+                        <div className="mt-1.5 pt-1.5 border-t border-current/10 space-y-0.5 text-[10px] opacity-85">
+                          <p>
+                            <strong className="font-bold">Kelebihan:</strong> {m.strengths}
+                          </p>
+                          <p>
+                            <strong className="font-bold">Tantangan:</strong> {m.challenge}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[10px] text-[#8B654E]">
+                  <span className="font-semibold">Update berikutnya:</span>
+                  {UPCOMING_MAJOR_TEASERS.map((t) => (
+                    <span
+                      key={t.id}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EFE5D4] border border-[#C9B39A]/70 font-semibold text-[#6D4832]"
+                    >
+                      <span>{t.emoji}</span>
+                      <span>{t.name}</span>
+                      <span className="opacity-70">({t.note})</span>
+                    </span>
+                  ))}
                 </div>
               </div>
             )}
@@ -573,6 +593,17 @@ export function CharacterCreator({
         style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 12px)' }}
         className="px-4 pt-3 bg-[#F5E8D3] border-t border-[#4A3123]/15 space-y-2 shrink-0"
       >
+        {mode === 'create' && (() => {
+          const chosen = getMajorDef(majorId);
+          return (
+            <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/15 text-[11px]">
+              <span className="text-[#7A543E] font-semibold">Jurusan dipilih:</span>
+              <span className="font-display font-bold text-[#4A2E1B] truncate">
+                {chosen.emoji} {chosen.name}
+              </span>
+            </div>
+          );
+        })()}
         <button
           type="button"
           onClick={() =>

@@ -68,7 +68,7 @@ import {
   getHallwayMadingContent,
   getLabWhiteboardContent,
 } from './game/data/campusInterior';
-import { SaveManager, type ControlMode } from './utils/SaveManager';
+import { SaveManager, type ControlMode, type OrientationMode } from './utils/SaveManager';
 import { isInAppBrowser } from './utils/browserEnv';
 import { soundFX, type BgmDuckMode, type BgmMood } from './game/audio/SoundFX';
 import {
@@ -121,6 +121,9 @@ export default function App() {
   const [minimapOpen, setMinimapOpen] = useState(false);
   const [showControlPicker, setShowControlPicker] = useState(false);
   const [controlMode, setControlMode] = useState<ControlMode>(() => SaveManager.getControlMode());
+  const [orientationMode, setOrientationMode] = useState<OrientationMode>(() =>
+    SaveManager.getOrientationMode()
+  );
   const [activeCutscene, setActiveCutscene] = useState<{
     group: CgCutsceneGroup;
     onComplete?: () => void;
@@ -154,6 +157,12 @@ export default function App() {
     return SaveManager.subscribeControlMode((mode) => {
       setControlMode(mode);
       bridgeRef.current?.setJoystickVector({ x: 0, y: 0 });
+    });
+  }, []);
+
+  useEffect(() => {
+    return SaveManager.subscribeOrientationMode((mode) => {
+      setOrientationMode(mode);
     });
   }, []);
 
@@ -1564,8 +1573,11 @@ export default function App() {
           </div>
         </aside>
 
-        {/* Primary Mobile-First 9:16 Game Viewport */}
-        <main className="relative w-full h-[100dvh] sm:w-auto sm:h-[96dvh] sm:aspect-[9/16] sm:max-h-[860px] sm:rounded-[30px] sm:border-4 sm:border-[#5D4334] sm:shadow-2xl overflow-hidden bg-[#2B201A]">
+        {/* Primary Responsive Game Viewport (Portrait & Landscape) */}
+        <main
+          data-orientation-mode={orientationMode}
+          className="sak-game-shell relative w-full h-[100dvh] sm:w-auto sm:h-[96dvh] sm:aspect-[9/16] sm:max-h-[860px] sm:rounded-[30px] sm:border-4 sm:border-[#5D4334] sm:shadow-2xl overflow-hidden bg-[#2B201A]"
+        >
           {/* Dismissible warning banner for Threads / Instagram / Facebook in-app WebViews */}
           {inAppBannerVisible && (
             <div
@@ -1745,10 +1757,10 @@ export default function App() {
               {/* MINIMALIST TOP HUD (Compact status header with safe-area padding) */}
               <div
                 style={{ paddingTop: 'max(env(safe-area-inset-top, 0px), 12px)' }}
-                className={`hud-safe-top pointer-events-none absolute top-0 left-0 right-0 z-20 px-2.5 pb-2 flex flex-col gap-1.5 transition-opacity ${isPaused ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
+                className={`sak-hud-top sak-hud-top-stack hud-safe-top pointer-events-none absolute top-0 left-0 right-0 z-20 px-2.5 pb-2 flex flex-col gap-1.5 transition-opacity ${isPaused ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
               >
                 {/* Strip 1: Clock + +1j + Mute + Pause (uang ditampilkan di HP agar HUD lega) */}
-                <div className="pointer-events-auto flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[#5B3D2A]/90 border border-[#C9A77F]/65 shadow-md backdrop-blur-xs text-[#FFF8EC]">
+                <div className="sak-hud-bar-main pointer-events-auto flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[#5B3D2A]/90 border border-[#C9A77F]/65 shadow-md backdrop-blur-xs text-[#FFF8EC]">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <Calendar className="w-3.5 h-3.5 text-[#F8D38C] shrink-0" />
                     <span className="font-display font-semibold text-xs tracking-wide tabular-nums whitespace-nowrap">
@@ -1797,7 +1809,7 @@ export default function App() {
                 </div>
 
                 {/* Strip 2: Slim inline Energi/Lapar/Mood/Hygiene + Period Badge */}
-                <div className="flex items-center justify-between gap-1.5 px-0.5">
+                <div className="sak-hud-bar-stats flex items-center justify-between gap-1.5 px-0.5">
                   <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2 px-2 py-1 rounded-lg bg-[#4A3123]/82 border border-[#C9A77F]/45 backdrop-blur-xs shadow-sm">
                     <MiniStat
                       label="Energi"
@@ -2142,10 +2154,10 @@ export default function App() {
                 )}
 
               {/* BOTTOM CONTROLS: Stacked Action Pills (Right, above dock) + Quick Utility Dock (Bottom-Left) */}
-              <div className={`pointer-events-none absolute bottom-3 left-3 right-3 z-20 flex flex-col gap-2 transition-opacity ${isPaused || storyBusy ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
+              <div className={`sak-bottom-bar pointer-events-none absolute bottom-3 left-3 right-3 z-20 flex flex-col gap-2 transition-opacity ${isPaused || storyBusy ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
                 {/* Right-Aligned Context Action Buttons (full screen width available, never clipped) */}
                 {!decorMode && !activityBanner && !miniGame && !showingKosEvent && (activeInteraction || secondaryInteraction) && (
-                  <div className="pointer-events-none w-full flex flex-col items-end gap-1.5">
+                  <div className="sak-action-stack pointer-events-none w-full flex flex-col items-end gap-1.5">
                     {/* Secondary Interaction Button when both a doorway & NPC/animal/furniture are in range */}
                     {secondaryInteraction && (() => {
                       const secPortal =
@@ -2248,7 +2260,7 @@ export default function App() {
 
                 {/* Bottom Row: Quick Utility Dock (HP, Agenda, Peta, Kontrol, Dekor) */}
                 {!activityBanner && !miniGame && (
-                  <div className="pointer-events-auto relative flex items-center gap-1.5 flex-wrap">
+                  <div className="sak-utility-dock pointer-events-auto relative flex items-center gap-1.5 flex-wrap">
                     {/* Opening Phone Tutorial Coach-Mark Tooltip */}
                     {phoneTutorialActive && !phoneOpen && (
                       <div className="pointer-events-none absolute -top-16 left-0 z-30 w-[230px] px-3 py-2 rounded-2xl bg-[#FFF7E3] border-2 border-[#C96A2B] text-[#3B2314] text-[11px] font-bold shadow-xl animate-bounce">

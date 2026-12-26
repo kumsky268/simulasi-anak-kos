@@ -1,4 +1,5 @@
 import { calculateLateness, formatTextForMajor, getAcademicProgress } from '../state/GameStore';
+import { getMajorDef } from './majors';
 import type { CharacterAppearance, GameState } from '../types';
 import { CAMPUS_INTERIOR_CONFIG, resolveCampusWorldPoint } from './campusInteriorConfig';
 
@@ -138,22 +139,8 @@ export function getHallwayFotokopiContent(state: GameState): CampusPopupContent 
 
 export function getClassroomBlackboardContent(state: GameState): CampusPopupContent {
   const year = getCampusAcademicYear(state);
-  const isManajemen = state.majorId === 'manajemen';
-  const topic = isManajemen
-    ? year <= 1
-      ? 'Pengantar Manajemen & Bisnis Digital'
-      : year === 2
-        ? 'Strategi Branding & Perilaku Konsumen'
-        : year === 3
-          ? 'Manajemen Keuangan UMKM & Pemasaran'
-          : 'Metodologi Riset & Skripsi Bisnis'
-    : year <= 1
-      ? 'Algoritma & Logika Dasar'
-      : year === 2
-        ? 'Struktur Data'
-        : year === 3
-          ? 'Rekayasa Perangkat Lunak'
-          : 'Metodologi & Tugas Akhir';
+  const topics = getMajorDef(state.majorId).classroomTopicsByYear;
+  const topic = topics[Math.max(0, Math.min(topics.length - 1, year - 1))];
 
   const canStartClass = !state.graduated && !state.attendedClassToday;
   return {

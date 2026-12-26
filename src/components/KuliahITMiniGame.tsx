@@ -34,6 +34,13 @@ import {
   TOTAL_SEMESTERS,
   type MiniGamePerformance,
 } from '../game/state/GameStore';
+import {
+  KOMUNIKASI_DEBUG_SNIPPETS,
+  KOMUNIKASI_FLOWCHART_POOL,
+  KOMUNIKASI_MODE_META,
+  KOMUNIKASI_NOTES_TOPICS,
+} from '../game/data/komunikasiBank';
+import { getMajorDef } from '../game/data/majors';
 import type { GameState } from '../game/types';
 
 type KuliahMode = 'debug' | 'flowchart' | 'cable' | 'notes';
@@ -1194,7 +1201,15 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
               ? 'notes'
               : modes[Math.floor(Math.random() * modes.length)];
     const isManajemen = state.majorId === 'manajemen';
-    const meta = (isManajemen ? MANAJEMEN_MODE_META : MODE_META)[mode];
+    const isKomunikasi = state.majorId === 'komunikasi';
+    const majorDef = getMajorDef(state.majorId);
+    const meta = (
+      isManajemen
+        ? MANAJEMEN_MODE_META
+        : isKomunikasi
+          ? KOMUNIKASI_MODE_META
+          : MODE_META
+    )[mode];
     const acad = getAcademicProgress(state.classesAttended);
     const isUas = acad.isUas;
     const isFinalUas = acad.isFinalUas;
@@ -1206,8 +1221,10 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
     const { lateMinutes, latePenalty } = calculateLateness(state.hour, state.minute, isFirstClass);
     const uasBaseTimers: Record<KuliahMode, number> = isManajemen
       ? { debug: 46, flowchart: 48, cable: 54, notes: 44 }
-      : { debug: 40, flowchart: 42, cable: 48, notes: 38 };
-    const semTimerPenalty = Math.floor(semStep * (isManajemen ? 0.5 : 1));
+      : isKomunikasi
+        ? { debug: 44, flowchart: 46, cable: 52, notes: 42 }
+        : { debug: 40, flowchart: 42, cable: 48, notes: 38 };
+    const semTimerPenalty = Math.floor(semStep * (isManajemen || isKomunikasi ? 0.5 : 1));
     const firstClassBonus = isFirstClass ? 6 : 0;
     const rawTimer =
       (isUas ? uasBaseTimers[mode] : meta.baseTimer) +
@@ -1218,6 +1235,8 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
 
     return {
       isManajemen,
+      isKomunikasi,
+      majorDef,
       mode,
       isReview,
       meta,
@@ -1244,6 +1263,8 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
 
   const {
     isManajemen,
+    isKomunikasi,
+    majorDef,
     mode,
     isReview,
     meta,
@@ -1277,11 +1298,15 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
   const [floatingNotice, setFloatingNotice] = useState<{ text: string; key: number } | null>(null);
   const [sparkleKey, setSparkleKey] = useState(0);
 
-  // --- Mode A: Debug / Proposal Audit state (gentle skill-based scaling for mobile) ---
+  // --- Mode A: Debug / Proposal Audit / Editorial state (gentle skill-based scaling for mobile) ---
   const debugWrongPenaltySec = semesterNum >= 7 ? 2 : 1;
   const allowBugRadar = semesterNum <= 3;
   const debugRounds = useMemo(() => {
-    const pool = isManajemen ? MANAJEMEN_REPORT_SNIPPETS : DEBUG_SNIPPETS;
+    const pool = isManajemen
+      ? MANAJEMEN_REPORT_SNIPPETS
+      : isKomunikasi
+        ? KOMUNIKASI_DEBUG_SNIPPETS
+        : DEBUG_SNIPPETS;
     const count = isUas ? 4 : isFirstClass ? 2 : 3;
     const bugsPerDoc =
       isFirstClass || (!isUas && semesterNum <= 2) ? 2 : 3;
@@ -1289,7 +1314,7 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
       const indices = shuffleArray(snippet.lines.map((_, i) => i)).slice(0, bugsPerDoc);
       return { snippet, bugIndices: new Set<number>(indices), bugList: indices };
     });
-  }, [isUas, isManajemen, semesterNum, isFirstClass]);
+  }, [isUas, isManajemen, isKomunikasi, semesterNum, isFirstClass]);
   const [debugRoundIdx, setDebugRoundIdx] = useState(0);
   const [fixedBugLines, setFixedBugLines] = useState<number[]>([]);
   const [wrongLineIdx, setWrongLineIdx] = useState<number | null>(null);
@@ -1298,13 +1323,28 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
     allowBugRadar ? debugRounds[0].bugList[0] : null
   );
 
-  // --- Mode B: Flowchart / Marketing Campaign state (progressive semester difficulty) ---
+  // --- Mode B: Flowchart / Campaign / Media Production state (progressive semester difficulty) ---
   const flowDistractorCount = semesterNum <= 2 && !isUas ? 2 : 3;
   const flowchartRounds = useMemo(() => {
-    const pool = isManajemen ? MANAJEMEN_FLOWCHART_POOL : FLOWCHART_POOL;
-    const count = isFirstClass ? 2 : semesterNum <= 2 && !isUas ? 3 : isManajemen ? (isUas ? 4 : 3) : isUas ? 5 : 4;
+    const pool = isManajemen
+      ? MANAJEMEN_FLOWCHART_POOL
+      : isKomunikasi
+        ? KOMUNIKASI_FLOWCHART_POOL
+        : FLOWCHART_POOL;
+    const count =
+      isFirstClass
+        ? 2
+        : semesterNum <= 2 && !isUas
+          ? 3
+          : isManajemen || isKomunikasi
+            ? isUas
+              ? 4
+              : 3
+            : isUas
+              ? 5
+              : 4;
     return pickBySemesterTier(pool, semesterNum, count, isUas);
-  }, [isUas, isManajemen, isFirstClass, semesterNum]);
+  }, [isUas, isManajemen, isKomunikasi, isFirstClass, semesterNum]);
   const [flowRoundIdx, setFlowRoundIdx] = useState(0);
   const [flowFilled, setFlowFilled] = useState<FlowchartStep[]>([]);
   const [flowTray, setFlowTray] = useState<FlowchartStep[]>(() =>
@@ -1316,7 +1356,7 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
   const [flowWrongId, setFlowWrongId] = useState<string | null>(null);
   const [flowTransitioning, setFlowTransitioning] = useState(false);
 
-  // --- Mode C: Cable / Distribution Channel state (progressive semester difficulty) ---
+  // --- Mode C: Cable / Distribution / Broadcast state (progressive semester difficulty) ---
   const cableRounds = useMemo(() => {
     const count = Math.min(
       CABLE_PUZZLE_PRESETS.length,
@@ -1324,7 +1364,7 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
         ? 2
         : semesterNum <= 2 && !isUas
           ? 2
-          : isManajemen
+          : isManajemen || isKomunikasi
             ? isUas
               ? 3
               : 2
@@ -1335,7 +1375,7 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
     return pickBySemesterTier(CABLE_PUZZLE_PRESETS, semesterNum, count, isUas).map(
       (preset) => preset.tiles
     );
-  }, [isUas, isManajemen, isFirstClass, semesterNum]);
+  }, [isUas, isManajemen, isKomunikasi, isFirstClass, semesterNum]);
   const [cableRoundIdx, setCableRoundIdx] = useState(0);
   const [cableGrid, setCableGrid] = useState<CableTile[]>(() =>
     cableRounds[0].map((t) => ({ ...t }))
@@ -1343,12 +1383,16 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
   const [cableHazardHitIdx, setCableHazardHitIdx] = useState<number | null>(null);
   const [cableTransitioning, setCableTransitioning] = useState(false);
 
-  // --- Mode D: Notes / Business Meeting Summary state (progressive semester difficulty) ---
+  // --- Mode D: Notes / Business Meeting / Media Brief state (progressive semester difficulty) ---
   const noteRounds = useMemo(() => {
-    const pool = isManajemen ? MANAJEMEN_NOTES_TOPICS : NOTES_TOPICS;
+    const pool = isManajemen
+      ? MANAJEMEN_NOTES_TOPICS
+      : isKomunikasi
+        ? KOMUNIKASI_NOTES_TOPICS
+        : NOTES_TOPICS;
     const count = isFirstClass ? 2 : isUas ? 4 : 3;
     return pickBySemesterTier(pool, semesterNum, count, isUas);
-  }, [isUas, isManajemen, isFirstClass, semesterNum]);
+  }, [isUas, isManajemen, isKomunikasi, isFirstClass, semesterNum]);
   const [noteRoundIdx, setNoteRoundIdx] = useState(0);
   const [noteCards, setNoteCards] = useState<NoteCardItem[]>(() =>
     shuffleArray([...noteRounds[0].cards])
@@ -1837,7 +1881,7 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
               <div className="inline-flex items-center gap-1.5 font-display font-bold text-sm text-[#4A2E1B]">
                 <Award className="w-4 h-4 text-[#B85D19]" />
                 <span>
-                  Wisuda {state.majorId === 'manajemen' ? 'S1 Manajemen' : 'S1 TI'} (8 Semester) · {res.gradPred.title}!
+                  Wisuda {majorDef.shortLabel} (8 Semester) · {res.gradPred.title}!
                 </span>
               </div>
               <p className="text-[11px] font-semibold text-[#6D3E16]">
@@ -1845,9 +1889,7 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
                   ? `Hadiah Orang Tua +Rp250.000 & Gaji Karier +${res.gradPred.salaryBonusPct}% (Gajian tiap Jumat)!`
                   : res.gradPred.salaryBonusPct > 0
                     ? `Gaji Karier otomatis naik +${res.gradPred.salaryBonusPct}% (Gajian tiap Jumat)!`
-                    : state.majorId === 'manajemen'
-                      ? 'Selamat resmi menyandang gelar Sarjana Manajemen & Bisnis Digital!'
-                      : 'Selamat resmi menyandang gelar Sarjana Teknik Informatika!'}
+                    : `Selamat resmi menyandang gelar ${majorDef.degreeTitle}!`}
               </p>
             </div>
           )}
@@ -2041,7 +2083,7 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
 
               <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] font-bold text-[#7A543E]">
                 <span className="truncate flex items-center gap-1">
-                  {state.majorId === 'manajemen' ? 'S1 Manajemen' : 'S1 TI'} &middot; {acad.fullLabel}
+                  {majorDef.shortLabel} &middot; {acad.fullLabel}
                 </span>
                 <div className="flex items-center gap-1.5 shrink-0">
                   {isFirstClass && (

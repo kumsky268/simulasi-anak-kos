@@ -388,6 +388,79 @@ export class IsoWorldScene extends Phaser.Scene {
     return results.some(Boolean);
   }
 
+  private applyCameraLayout(loc: LocationConfig, isInitialLoad = false) {
+    const cam = this.cameras?.main;
+    if (!cam) return;
+    const isOutdoor = loc.theme === 'outdoor_gang';
+    const campusCfg =
+      CAMPUS_INTERIOR_CONFIG[loc.id as keyof typeof CAMPUS_INTERIOR_CONFIG] ?? null;
+    const isLandscape = cam.width > cam.height;
+
+    if (isOutdoor) {
+      cam.setBounds(0, 0, loc.width, loc.height);
+      if (this.player) cam.startFollow(this.player, true, 0.12, 0.12);
+      // In landscape, use a slightly wider camera zoom so the player sees more of the street
+      const baseZoom = isLandscape
+        ? Math.min(1.06, Math.max(0.86, cam.height / 430))
+        : 1.08;
+      cam.setZoom(baseZoom);
+    } else if (campusCfg) {
+      const baseZoom = campusCfg.cameraZoom;
+      const zoom = isLandscape
+        ? Math.min(baseZoom, Math.max(0.68, (cam.height * 0.96) / campusCfg.worldHeight))
+        : baseZoom;
+      const pad = campusCfg.boundsPadding;
+      const renderedW = campusCfg.worldWidth * zoom;
+      const renderedH = campusCfg.worldHeight * zoom;
+      const fitsInSingleViewport =
+        renderedW <= cam.width && renderedH <= cam.height - (isLandscape ? 88 : 140);
+
+      cam.setZoom(zoom);
+      if (fitsInSingleViewport) {
+        cam.stopFollow();
+        cam.removeBounds();
+        cam.centerOn(
+          campusCfg.floorOffset.x + campusCfg.worldWidth / 2,
+          campusCfg.floorOffset.y + campusCfg.worldHeight / 2
+        );
+      } else {
+        cam.setBounds(
+          campusCfg.floorOffset.x - pad.left,
+          campusCfg.floorOffset.y - (isLandscape ? Math.max(40, pad.top - 36) : pad.top),
+          campusCfg.worldWidth + pad.left + pad.right,
+          campusCfg.worldHeight + pad.top + pad.bottom
+        );
+        if (this.player) cam.startFollow(this.player, true, 0.08, 0.08);
+      }
+      if (isInitialLoad) cam.fadeIn(220, 27, 18, 13);
+    } else if (loc.bgTextureKey) {
+      if (loc.width > 640) {
+        cam.setBounds(-30, -110, loc.width + 60, loc.height + 220);
+        if (this.player) cam.startFollow(this.player, true, 0.08, 0.08);
+        cam.setZoom(isLandscape ? Math.min(0.88, Math.max(0.7, cam.height / 520)) : 0.86);
+      } else {
+        const fitZoom = isLandscape
+          ? Math.min(0.92, Math.max(0.68, (cam.height * 0.92) / Math.max(420, loc.height)))
+          : Math.min(0.95, Math.max(0.76, (cam.width * 1.06) / loc.width));
+        cam.setBounds(-20, -90, loc.width + 40, loc.height + 180);
+        if (this.player) cam.startFollow(this.player, true, 0.12, 0.12);
+        cam.setZoom(fitZoom);
+      }
+    } else {
+      const roomZoom = isLandscape
+        ? Math.min(0.9, Math.max(0.68, (cam.height * 0.92) / Math.max(440, loc.height)))
+        : Math.min(0.92, Math.max(0.74, (cam.width * 1.15) / loc.width));
+      cam.setBounds(-30, -40, loc.width + 60, loc.height + 80);
+      if (this.player) cam.startFollow(this.player, true, 0.12, 0.12);
+      cam.setZoom(roomZoom);
+    }
+
+    if (this.nightOverlay?.active) {
+      this.nightOverlay.setPosition(cam.width / 2, cam.height / 2);
+      this.nightOverlay.setSize(Math.max(2400, cam.width * 2), Math.max(2400, cam.height * 2));
+    }
+  }
+
   private hydrateLocationAssets(loc: LocationConfig) {
     const targetLocId = loc.id;
     const roomFurniture = loc.isEditable
@@ -1634,8 +1707,16 @@ export class IsoWorldScene extends Phaser.Scene {
     };
     this.events.on(Phaser.Scenes.Events.RESUME, onSceneResume);
 
+    const onScaleResize = () => {
+      if (this.currentLoc && this.sys?.isActive()) {
+        this.applyCameraLayout(this.currentLoc);
+      }
+    };
+    this.scale.on(Phaser.Scale.Events.RESIZE, onScaleResize);
+
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.events.off(Phaser.Scenes.Events.RESUME, onSceneResume);
+      this.scale.off(Phaser.Scale.Events.RESIZE, onScaleResize);
       this.input.removeAllListeners();
       if (this.unsubscribeStore) {
         this.unsubscribeStore();
@@ -2163,62 +2244,12 @@ export class IsoWorldScene extends Phaser.Scene {
     this.rebuildNpcs();
     this.hydrateLocationAssets(loc);
 
-    if (isOutdoor) {
-      this.cameras.main.setBounds(0, 0, loc.width, loc.height);
-      this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
-      this.cameras.main.setZoom(1.08);
-    } else if (campusCfg) {
-      const cam = this.cameras.main;
-      const zoom = campusCfg.cameraZoom;
-      const pad = campusCfg.boundsPadding;
-      const renderedW = campusCfg.worldWidth * zoom;
-      const renderedH = campusCfg.worldHeight * zoom;
-      const fitsInSingleViewport =
-        renderedW <= cam.width && renderedH <= cam.height - 140;
-
-      cam.setZoom(zoom);
-      if (fitsInSingleViewport) {
-        // Diorama fits cleanly in one portrait viewport -> center on dark brown backdrop like Warkop Bang Den
-        cam.stopFollow();
-        cam.removeBounds();
-        cam.centerOn(
-          campusCfg.floorOffset.x + campusCfg.worldWidth / 2,
-          campusCfg.floorOffset.y + campusCfg.worldHeight / 2
-        );
-      } else {
-        // Diorama exceeds viewport -> smooth follow with extra top/bottom HUD & controls margin
-        cam.setBounds(
-          campusCfg.floorOffset.x - pad.left,
-          campusCfg.floorOffset.y - pad.top,
-          campusCfg.worldWidth + pad.left + pad.right,
-          campusCfg.worldHeight + pad.top + pad.bottom
-        );
-        cam.startFollow(this.player, true, 0.08, 0.08);
-      }
-      cam.fadeIn(220, 27, 18, 13);
-    } else if (loc.bgTextureKey) {
-      if (loc.width > 640) {
-        // Spacious interior (e.g., expanded Kafe Kopi Senja) -> keep crisp scale & smooth follow
-        this.cameras.main.setBounds(-30, -110, loc.width + 60, loc.height + 220);
-        this.cameras.main.startFollow(this.player, true, 0.08, 0.08);
-        this.cameras.main.setZoom(0.86);
-      } else {
-        const fitZoom = Math.min(0.95, Math.max(0.76, (this.cameras.main.width * 1.06) / loc.width));
-        this.cameras.main.setBounds(-20, -90, loc.width + 40, loc.height + 180);
-        this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
-        this.cameras.main.setZoom(fitZoom);
-      }
-    } else {
-      const roomZoom = Math.min(0.92, Math.max(0.74, (this.cameras.main.width * 1.15) / loc.width));
-      this.cameras.main.setBounds(-30, -40, loc.width + 60, loc.height + 80);
-      this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
-      this.cameras.main.setZoom(roomZoom);
-    }
+    this.applyCameraLayout(loc, true);
 
     if (isOutdoor) {
       this.interiorAtmosphere?.setEnabled(false);
       this.nightOverlay = this.add
-        .rectangle(this.cameras.main.width / 2, this.cameras.main.height / 2, 2400, 2400, 0x000000, 0)
+        .rectangle(this.cameras.main.width / 2, this.cameras.main.height / 2, 3200, 3200, 0x000000, 0)
         .setOrigin(0.5, 0.5)
         .setScrollFactor(0)
         .setDepth(9000);

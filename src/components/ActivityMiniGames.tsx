@@ -660,11 +660,16 @@ export function ActivityMiniGames({ request, state, onComplete, onCancel }: Prop
   if (!request) return null;
 
   if (request.kind === 'class') {
-    const isMnj = state.majorId === 'manajemen';
+    const prefix =
+      state.majorId === 'manajemen'
+        ? 'kuliah_mnj'
+        : state.majorId === 'komunikasi'
+          ? 'kuliah_kom'
+          : 'kuliah_it';
     const day = state.dayOfWeek;
     const modeSuffix =
       day === 1 ? 'debug' : day === 2 ? 'flowchart' : day === 3 ? 'cable' : 'notes';
-    const tutId = `${isMnj ? 'kuliah_mnj' : 'kuliah_it'}_${modeSuffix}` as MiniGameTutorialId;
+    const tutId = `${prefix}_${modeSuffix}` as MiniGameTutorialId;
     return (
       <div className="absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-3">
         <div className="w-full max-w-[420px] max-h-[95%] bg-[#FBF4E7] border-2 border-[#4A2E1B] rounded-2xl shadow-2xl overflow-hidden text-[#4A2E1B] flex flex-col">

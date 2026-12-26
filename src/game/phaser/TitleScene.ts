@@ -47,40 +47,43 @@ export class TitleScene extends Phaser.Scene {
     const w = this.scale.width;
     const h = this.scale.height;
 
-    // 1. Cozy background (Gang Kos Bu Retno) with subtle dark warm overlay
+    let bgImg: Phaser.GameObjects.Image | null = null;
+    let fallbackGfx: Phaser.GameObjects.Graphics | null = null;
     if (this.textures.exists('title_bg_gang_kos')) {
-      const bg = this.add.image(w / 2, h / 2, 'title_bg_gang_kos');
-      const scaleCover = Math.max(w / bg.width, h / bg.height);
-      bg.setScale(scaleCover).setOrigin(0.5);
+      bgImg = this.add.image(w / 2, h / 2, 'title_bg_gang_kos').setOrigin(0.5);
+      const scaleCover = Math.max(w / bgImg.width, h / bgImg.height);
+      bgImg.setScale(scaleCover);
     } else {
-      const fallback = this.add.graphics();
-      fallback.fillGradientStyle(0x3a281d, 0x3a281d, 0x1e1510, 0x1e1510, 1);
-      fallback.fillRect(0, 0, w, h);
+      fallbackGfx = this.add.graphics();
+      fallbackGfx.fillGradientStyle(0x3a281d, 0x3a281d, 0x1e1510, 0x1e1510, 1);
+      fallbackGfx.fillRect(0, 0, w, h);
     }
 
     // Soft dark warm overlay for crisp logo & button readability
-    this.add.rectangle(w / 2, h / 2, w, h, 0x1b120d, 0.5).setOrigin(0.5);
+    const darkOverlay = this.add.rectangle(w / 2, h / 2, w, h, 0x1b120d, 0.5).setOrigin(0.5);
     // Subtle vignette strip along bottom
-    this.add.rectangle(w / 2, h - 75, w, 150, 0x160e0a, 0.34).setOrigin(0.5);
+    const bottomVignette = this.add.rectangle(w / 2, h - 75, w, 150, 0x160e0a, 0.34).setOrigin(0.5);
 
     // 2. Animated Logo in upper-center: Pop-in (Back.easeOut 600ms) -> Idle float (Sine.easeInOut yoyo)
-    const logoY = h * 0.255;
+    const isLandscape = w > h;
+    const logoY = isLandscape ? h * 0.24 : h * 0.255;
+    let logoImg: Phaser.GameObjects.Image | null = null;
     if (this.textures.exists('ui_logo_sak')) {
-      const logo = this.add.image(w / 2, logoY, 'ui_logo_sak').setOrigin(0.5);
-      const maxLogoW = Math.min(w * 0.8, 330);
-      const targetScale = maxLogoW / logo.width;
-      logo.setScale(0);
+      logoImg = this.add.image(w / 2, logoY, 'ui_logo_sak').setOrigin(0.5);
+      const maxLogoW = isLandscape ? Math.min(w * 0.36, 260) : Math.min(w * 0.8, 330);
+      const targetScale = maxLogoW / logoImg.width;
+      logoImg.setScale(0);
 
       this.tweens.add({
-        targets: logo,
+        targets: logoImg,
         scale: targetScale,
         duration: 600,
         ease: 'Back.easeOut',
         onComplete: () => {
-          if (!logo.active || !this.sys?.isActive()) return;
+          if (!logoImg?.active || !this.sys?.isActive()) return;
           this.tweens.add({
-            targets: logo,
-            y: logoY - 10,
+            targets: logoImg,
+            y: logoImg.y - 8,
             duration: 1850,
             ease: 'Sine.easeInOut',
             yoyo: true,
@@ -90,7 +93,32 @@ export class TitleScene extends Phaser.Scene {
       });
     }
 
+    const onResize = (gameSize: Phaser.Structs.Size) => {
+      if (!this.sys?.isActive()) return;
+      const nw = gameSize.width;
+      const nh = gameSize.height;
+      const land = nw > nh;
+      if (bgImg?.active) {
+        bgImg.setPosition(nw / 2, nh / 2);
+        bgImg.setScale(Math.max(nw / bgImg.width, nh / bgImg.height));
+      }
+      if (fallbackGfx?.active) {
+        fallbackGfx.clear();
+        fallbackGfx.fillGradientStyle(0x3a281d, 0x3a281d, 0x1e1510, 0x1e1510, 1);
+        fallbackGfx.fillRect(0, 0, nw, nh);
+      }
+      darkOverlay.setPosition(nw / 2, nh / 2).setSize(nw, nh);
+      bottomVignette.setPosition(nw / 2, nh - 75).setSize(nw, 150);
+      if (logoImg?.active) {
+        const nextMaxW = land ? Math.min(nw * 0.36, 260) : Math.min(nw * 0.8, 330);
+        logoImg.setPosition(nw / 2, land ? nh * 0.24 : nh * 0.255);
+        logoImg.setScale(nextMaxW / logoImg.width);
+      }
+    };
+    this.scale.on(Phaser.Scale.Events.RESIZE, onResize);
+
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off(Phaser.Scale.Events.RESIZE, onResize);
       this.tweens.killAll();
       this.time.removeAllEvents();
     });

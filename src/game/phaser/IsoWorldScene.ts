@@ -391,19 +391,24 @@ export class IsoWorldScene extends Phaser.Scene {
   private applyCameraLayout(loc: LocationConfig, isInitialLoad = false) {
     const cam = this.cameras?.main;
     if (!cam) return;
+    const viewW = Math.max(320, Math.round(this.scale.width));
+    const viewH = Math.max(320, Math.round(this.scale.height));
+    cam.setViewport(0, 0, viewW, viewH);
+
     const isOutdoor = loc.theme === 'outdoor_gang';
     const campusCfg =
       CAMPUS_INTERIOR_CONFIG[loc.id as keyof typeof CAMPUS_INTERIOR_CONFIG] ?? null;
-    const isLandscape = cam.width > cam.height;
+    const isLandscape = viewW > viewH;
 
     if (isOutdoor) {
       cam.setBounds(0, 0, loc.width, loc.height);
       if (this.player) cam.startFollow(this.player, true, 0.12, 0.12);
-      // In landscape, use a slightly wider camera zoom so the player sees more of the street
-      const baseZoom = isLandscape
-        ? Math.min(1.06, Math.max(0.86, cam.height / 430))
+      // Ensure outdoor street fills full viewport width in landscape without dark side bars
+      const minFillZoom = Math.max(viewW / Math.max(1, loc.width), viewH / Math.max(1, loc.height));
+      const desiredZoom = isLandscape
+        ? Math.min(1.12, Math.max(0.88, viewH / 430))
         : 1.08;
-      cam.setZoom(baseZoom);
+      cam.setZoom(Math.max(desiredZoom, minFillZoom));
     } else if (campusCfg) {
       const baseZoom = campusCfg.cameraZoom;
       const zoom = isLandscape
@@ -1702,13 +1707,14 @@ export class IsoWorldScene extends Phaser.Scene {
 
     const onSceneResume = () => {
       if (this.currentLoc && this.sys?.isActive()) {
+        this.applyCameraLayout(this.currentLoc);
         this.updateDayNightTint(true);
       }
     };
     this.events.on(Phaser.Scenes.Events.RESUME, onSceneResume);
 
     const onScaleResize = () => {
-      if (this.currentLoc && this.sys?.isActive()) {
+      if (this.currentLoc && this.cameras?.main) {
         this.applyCameraLayout(this.currentLoc);
       }
     };

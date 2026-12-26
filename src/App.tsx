@@ -2141,11 +2141,114 @@ export default function App() {
                   </div>
                 )}
 
-              {/* BOTTOM CONTROLS: Quick Dock (Left/Center) + Aksi Button (Right) */}
-              <div className={`pointer-events-none absolute bottom-3.5 left-3 right-3 z-20 flex items-end justify-between gap-2 transition-opacity ${isPaused || storyBusy ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
-                {/* Quick Utility Dock (HP, Agenda, Dekor) */}
-                {!activityBanner && !miniGame ? (
-                  <div className="pointer-events-auto relative mb-1 flex items-center gap-1.5 shrink-0">
+              {/* BOTTOM CONTROLS: Stacked Action Pills (Right, above dock) + Quick Utility Dock (Bottom-Left) */}
+              <div className={`pointer-events-none absolute bottom-3 left-3 right-3 z-20 flex flex-col gap-2 transition-opacity ${isPaused || storyBusy ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
+                {/* Right-Aligned Context Action Buttons (full screen width available, never clipped) */}
+                {!decorMode && !activityBanner && !miniGame && !showingKosEvent && (activeInteraction || secondaryInteraction) && (
+                  <div className="pointer-events-none w-full flex flex-col items-end gap-1.5">
+                    {/* Secondary Interaction Button when both a doorway & NPC/animal/furniture are in range */}
+                    {secondaryInteraction && (() => {
+                      const secPortal =
+                        secondaryInteraction.kind === 'portal'
+                          ? currentLoc.portals.find((p) => p.id === secondaryInteraction.targetId)
+                          : null;
+                      const secShop = secPortal ? getShopOpenStatus(secPortal.target, state.hour) : null;
+                      const secClosed = Boolean(secShop && !secShop.isOpen);
+                      const secLabel = formatActionShortLabel(secondaryInteraction);
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => executeInteraction(secondaryInteraction)}
+                          aria-label={secondaryInteraction.label}
+                          className={`pointer-events-auto px-3 py-2 rounded-2xl border-2 shadow-lg flex items-center gap-1.5 text-xs font-display font-bold active:scale-95 transition-all cursor-pointer max-w-[240px] ${
+                            secClosed
+                              ? 'bg-[#FCE2DD] border-[#B84A39] text-[#8F2A1E]'
+                              : secondaryInteraction.kind === 'portal'
+                                ? 'bg-[#3F7A53] hover:bg-[#356947] border-[#DDF6E4] text-white'
+                                : 'bg-[#FFF5DF] hover:bg-[#FCEAC4] border-[#7A5138] text-[#4A2E1B]'
+                          }`}
+                        >
+                          {secondaryInteraction.kind === 'portal' ? (
+                            <DoorOpen className="w-4 h-4 shrink-0" />
+                          ) : secondaryInteraction.kind === 'npc' ? (
+                            <MessageCircle className="w-4 h-4 shrink-0" />
+                          ) : secondaryInteraction.kind === 'animal' ? (
+                            <Heart className="w-4 h-4 shrink-0 text-[#D95B5B]" />
+                          ) : (
+                            <Hand className="w-4 h-4 shrink-0" />
+                          )}
+                          <span className="truncate">
+                            {secClosed && secShop?.label ? `Tutup (${secShop.label})` : secLabel}
+                          </span>
+                        </button>
+                      );
+                    })()}
+
+                    {/* Floating Shop Hours Hint (only when shop is closed or has explicit opening hours) */}
+                    {activeInteraction && !secondaryInteraction && (() => {
+                      const portal =
+                        activeInteraction.kind === 'portal'
+                          ? currentLoc.portals.find((p) => p.id === activeInteraction.targetId)
+                          : null;
+                      const shopStatus = portal ? getShopOpenStatus(portal.target, state.hour) : null;
+                      if (!shopStatus?.label) return null;
+                      const isClosed = !shopStatus.isOpen;
+                      return (
+                        <div
+                          className={`pointer-events-none px-2.5 py-1 rounded-xl border-2 text-[11px] font-bold shadow-md max-w-[240px] whitespace-nowrap truncate ${
+                            isClosed
+                              ? 'bg-[#FCE2DD] border-[#B84A39] text-[#8F2A1E]'
+                              : 'bg-[#FCE277] border-[#6D4832] text-[#4A3123]'
+                          }`}
+                        >
+                          {isClosed ? `Tutup · Buka ${shopStatus.label}` : `Buka ${shopStatus.label}`}
+                        </div>
+                      );
+                    })()}
+
+                    {/* Primary Context-Specific Action Button */}
+                    {activeInteraction && (() => {
+                      const portal =
+                        activeInteraction.kind === 'portal'
+                          ? currentLoc.portals.find((p) => p.id === activeInteraction.targetId)
+                          : null;
+                      const shopStatus = portal ? getShopOpenStatus(portal.target, state.hour) : null;
+                      const isClosed = Boolean(shopStatus && !shopStatus.isOpen);
+                      const primaryText = formatActionShortLabel(activeInteraction);
+                      return (
+                        <button
+                          type="button"
+                          onClick={handleActionPress}
+                          aria-label={activeInteraction.label}
+                          className={`pointer-events-auto shadow-xl flex items-center justify-center transition-all active:scale-95 max-w-[240px] ${
+                            isClosed
+                              ? 'min-w-[116px] h-[50px] px-3.5 gap-2 rounded-2xl border-[3px] bg-[#FCE2DD] border-[#B84A39] text-[#8F2A1E] cursor-pointer'
+                              : activeInteraction.kind === 'portal'
+                                ? 'min-w-[122px] h-[52px] px-3.5 gap-2 rounded-2xl border-[3px] bg-gradient-to-b from-[#498B5F] to-[#366B48] border-[#E7FBE9] text-white ring-4 ring-[#A9E5BC]/45 cursor-pointer'
+                                : 'min-w-[118px] h-[52px] px-3.5 gap-2 rounded-2xl border-[3px] bg-gradient-to-b from-[#F5A34C] to-[#DE7B2C] border-[#FFF3DA] text-[#FFFDF8] ring-4 ring-[#FCE277]/45 cursor-pointer'
+                          }`}
+                        >
+                          {activeInteraction.kind === 'portal' ? (
+                            <DoorOpen className="w-5 h-5 shrink-0" />
+                          ) : activeInteraction.kind === 'npc' ? (
+                            <MessageCircle className="w-5 h-5 shrink-0" />
+                          ) : activeInteraction.kind === 'animal' ? (
+                            <Heart className="w-5 h-5 shrink-0" />
+                          ) : (
+                            <Hand className="w-5 h-5 shrink-0" />
+                          )}
+                          <span className="font-display font-bold text-xs leading-tight truncate">
+                            {primaryText}
+                          </span>
+                        </button>
+                      );
+                    })()}
+                  </div>
+                )}
+
+                {/* Bottom Row: Quick Utility Dock (HP, Agenda, Peta, Kontrol, Dekor) */}
+                {!activityBanner && !miniGame && (
+                  <div className="pointer-events-auto relative flex items-center gap-1.5 flex-wrap">
                     {/* Opening Phone Tutorial Coach-Mark Tooltip */}
                     {phoneTutorialActive && !phoneOpen && (
                       <div className="pointer-events-none absolute -top-16 left-0 z-30 w-[230px] px-3 py-2 rounded-2xl bg-[#FFF7E3] border-2 border-[#C96A2B] text-[#3B2314] text-[11px] font-bold shadow-xl animate-bounce">
@@ -2284,131 +2387,7 @@ export default function App() {
                       </>
                     )}
                   </div>
-                ) : (
-                  <div />
                 )}
-
-                {/* Right Action Area: Specific Action Button + Separate Secondary Button (Door vs NPC/Cat) */}
-                <div className="pointer-events-auto relative shrink-0 flex flex-col items-end gap-2">
-                  {/* Secondary Interaction Button when both a doorway & NPC/animal/furniture are in range */}
-                  {secondaryInteraction &&
-                    !decorMode &&
-                    !activityBanner &&
-                    !miniGame &&
-                    !showingKosEvent && (() => {
-                      const secPortal =
-                        secondaryInteraction.kind === 'portal'
-                          ? currentLoc.portals.find((p) => p.id === secondaryInteraction.targetId)
-                          : null;
-                      const secShop = secPortal ? getShopOpenStatus(secPortal.target, state.hour) : null;
-                      const secClosed = Boolean(secShop && !secShop.isOpen);
-                      const secLabel = formatActionShortLabel(secondaryInteraction);
-                      return (
-                        <button
-                          type="button"
-                          onClick={() => executeInteraction(secondaryInteraction)}
-                          aria-label={secondaryInteraction.label}
-                          className={`px-3 py-2 rounded-2xl border-2 shadow-lg flex items-center gap-1.5 text-xs font-display font-bold active:scale-95 transition-all cursor-pointer max-w-[180px] ${
-                            secClosed
-                              ? 'bg-[#FCE2DD] border-[#B84A39] text-[#8F2A1E]'
-                              : secondaryInteraction.kind === 'portal'
-                                ? 'bg-[#3F7A53] hover:bg-[#356947] border-[#DDF6E4] text-white'
-                                : 'bg-[#FFF5DF] hover:bg-[#FCEAC4] border-[#7A5138] text-[#4A2E1B]'
-                          }`}
-                        >
-                          {secondaryInteraction.kind === 'portal' ? (
-                            <DoorOpen className="w-4 h-4 shrink-0" />
-                          ) : secondaryInteraction.kind === 'npc' ? (
-                            <MessageCircle className="w-4 h-4 shrink-0" />
-                          ) : secondaryInteraction.kind === 'animal' ? (
-                            <Heart className="w-4 h-4 shrink-0 text-[#D95B5B]" />
-                          ) : (
-                            <Hand className="w-4 h-4 shrink-0" />
-                          )}
-                          <span className="truncate">
-                            {secClosed && secShop?.label ? `Tutup (${secShop.label})` : secLabel}
-                          </span>
-                        </button>
-                      );
-                    })()}
-
-                  {/* Floating Shop Hours Hint (only when shop is closed or has explicit opening hours) */}
-                  {activeInteraction &&
-                    !secondaryInteraction &&
-                    !decorMode &&
-                    !activityBanner &&
-                    !miniGame &&
-                    !showingKosEvent && (() => {
-                      const portal =
-                        activeInteraction.kind === 'portal'
-                          ? currentLoc.portals.find((p) => p.id === activeInteraction.targetId)
-                          : null;
-                      const shopStatus = portal ? getShopOpenStatus(portal.target, state.hour) : null;
-                      if (!shopStatus?.label) return null;
-                      const isClosed = !shopStatus.isOpen;
-                      return (
-                        <div
-                          className={`pointer-events-none px-2.5 py-1 rounded-xl border-2 text-[11px] font-bold shadow-md max-w-[220px] whitespace-nowrap truncate ${
-                            isClosed
-                              ? 'bg-[#FCE2DD] border-[#B84A39] text-[#8F2A1E]'
-                              : 'bg-[#FCE277] border-[#6D4832] text-[#4A3123]'
-                          }`}
-                        >
-                          {isClosed ? `Tutup · Buka ${shopStatus.label}` : `Buka ${shopStatus.label}`}
-                        </div>
-                      );
-                    })()}
-
-                  {/* Primary Context-Specific Action Button */}
-                  {(() => {
-                    const enabled = Boolean(
-                      activeInteraction &&
-                        !decorMode &&
-                        !activityBanner &&
-                        !miniGame &&
-                        !showingKosEvent
-                    );
-                    const portal =
-                      activeInteraction?.kind === 'portal'
-                        ? currentLoc.portals.find((p) => p.id === activeInteraction.targetId)
-                        : null;
-                    const shopStatus = portal ? getShopOpenStatus(portal.target, state.hour) : null;
-                    const isClosed = Boolean(shopStatus && !shopStatus.isOpen);
-                    const primaryText = activeInteraction
-                      ? formatActionShortLabel(activeInteraction)
-                      : 'Aksi';
-                    return (
-                      <button
-                        type="button"
-                        disabled={!enabled}
-                        onClick={handleActionPress}
-                        className={`shadow-xl flex items-center justify-center transition-all active:scale-95 ${
-                          enabled
-                            ? isClosed
-                              ? 'min-w-[116px] max-w-[180px] h-[54px] px-3.5 gap-2 rounded-2xl border-[3px] bg-[#FCE2DD] border-[#B84A39] text-[#8F2A1E] cursor-pointer'
-                              : activeInteraction?.kind === 'portal'
-                                ? 'min-w-[122px] max-w-[184px] h-[56px] px-3.5 gap-2 rounded-2xl border-[3px] bg-gradient-to-b from-[#498B5F] to-[#366B48] border-[#E7FBE9] text-white ring-4 ring-[#A9E5BC]/45 cursor-pointer'
-                                : 'min-w-[118px] max-w-[184px] h-[56px] px-3.5 gap-2 rounded-2xl border-[3px] bg-gradient-to-b from-[#F5A34C] to-[#DE7B2C] border-[#FFF3DA] text-[#FFFDF8] ring-4 ring-[#FCE277]/45 cursor-pointer'
-                            : 'w-[64px] h-[64px] rounded-full border-[3px] flex-col bg-[#F3E2C5]/80 border-[#B5926E] text-[#7A543E]/70'
-                        }`}
-                        aria-label={activeInteraction ? activeInteraction.label : 'Aksi'}
-                      >
-                        {activeInteraction?.kind === 'portal' ? (
-                          <DoorOpen className="w-5 h-5 shrink-0" />
-                        ) : activeInteraction?.kind === 'npc' ? (
-                          <MessageCircle className="w-5 h-5 shrink-0" />
-                        ) : activeInteraction?.kind === 'animal' ? (
-                          <Heart className="w-5 h-5 shrink-0" />
-                        ) : (
-                          <Hand className="w-5 h-5 shrink-0" />
-                        )}
-                        <span className="font-display font-bold text-xs leading-tight truncate">
-                          {primaryText}
-                        </span>
-                      </button>
-                    );
-                  })()}
-                </div>
               </div>
 
               {/* Lightweight City & Local Area Minimap Modal */}

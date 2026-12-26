@@ -959,6 +959,7 @@ export function VisualNovelDialogModal({
                           triggerPortraitReaction('hop');
                           const confessNodeId = getNpcConfessionNodeId(npc.id);
                           if (confessNodeId && getDialogueNode(confessNodeId)) {
+                            soundFX.setBgmMood('romantic');
                             setActiveNodeId(confessNodeId);
                             setLineIdx(0);
                           } else {

@@ -1,7 +1,17 @@
 const BGM_STORAGE_KEY = 'sak_bgm_enabled';
 const LEGACY_BGM_STORAGE_KEY = 'simulasi_anak_kos_bgm_on';
 
-export type BgmMood = 'title' | 'day' | 'night' | 'minigame';
+export type BgmMood =
+  | 'title'
+  | 'create'
+  | 'day'
+  | 'evening'
+  | 'night'
+  | 'pasar'
+  | 'cafe'
+  | 'romantic'
+  | 'tense'
+  | 'minigame';
 export type BgmDuckMode = 'normal' | 'ducked' | 'silent';
 
 interface BgmMoodConfig {
@@ -22,33 +32,59 @@ interface BgmMoodConfig {
 }
 
 const BGM_MOODS: Record<BgmMood, BgmMoodConfig> = {
-  // Title: warm hopeful Rhodes & soft bass, no heavy drums
+  // Title Menu: signature nostalgic warm G-major Rhodes & music-box theme
   title: {
-    bpm: 84,
-    filterHz: 1500,
+    bpm: 86,
+    filterHz: 1620,
     chords: [
+      [196.0, 246.94, 293.66, 369.99], // Gmaj7
+      [164.81, 196.0, 246.94, 293.66], // Em7
       [261.63, 329.63, 392.0, 493.88], // Cmaj7
+      [293.66, 369.99, 440.0, 523.25], // D7
+      [246.94, 293.66, 369.99, 440.0], // Bm7
+      [164.81, 196.0, 246.94, 329.63], // Em9
       [220.0, 261.63, 329.63, 392.0], // Am7
-      [174.61, 220.0, 261.63, 329.63], // Fmaj7
-      [196.0, 246.94, 293.66, 392.0], // Gadd9
-      [261.63, 329.63, 392.0, 587.33], // Cadd9
-      [293.66, 349.23, 440.0, 523.25], // Dm7
-      [174.61, 220.0, 261.63, 329.63], // Fmaj7
-      [196.0, 246.94, 329.63, 392.0], // G6
+      [293.66, 329.63, 392.0, 440.0], // D9sus4
     ],
-    bass: [130.81, 110.0, 87.31, 98.0, 130.81, 146.83, 87.31, 98.0],
-    melodyA: [523.25, null, 659.25, null, 587.33, null, null, 493.88, 523.25, null, 440.0, null, 392.0, null, null, null],
-    melodyB: [659.25, null, 783.99, null, 659.25, null, 587.33, null, 523.25, null, 493.88, null, 440.0, null, 392.0, null],
+    bass: [98.0, 82.41, 130.81, 146.83, 123.47, 82.41, 110.0, 146.83],
+    melodyA: [587.33, null, 739.99, null, 783.99, null, 659.25, null, 587.33, null, 493.88, null, 440.0, null, null, null],
+    melodyB: [783.99, null, 739.99, null, 659.25, null, 587.33, null, 493.88, null, 587.33, null, 659.25, null, 587.33, null],
     kickSteps: [0],
-    hatSteps: [],
+    hatSteps: [4],
     rimSteps: [],
-    chordGain: 0.022,
+    chordGain: 0.024,
     bassGain: 0.036,
-    leadGain: 0.024,
-    drumGain: 0.025,
+    leadGain: 0.028,
+    drumGain: 0.022,
     vinyl: false,
   },
-  // Day: cozy indie morning-afternoon lo-fi groove
+  // Character Creator: bright playful F-major creative dress-up groove
+  create: {
+    bpm: 98,
+    filterHz: 1950,
+    chords: [
+      [174.61, 220.0, 261.63, 329.63], // Fmaj7
+      [196.0, 233.08, 293.66, 349.23], // Gm7
+      [220.0, 261.63, 329.63, 392.0], // Am7
+      [233.08, 293.66, 349.23, 440.0], // Bbmaj7
+      [174.61, 220.0, 261.63, 329.63], // Fmaj7
+      [293.66, 349.23, 440.0, 523.25], // Dm7
+      [196.0, 233.08, 293.66, 349.23], // Gm7
+      [261.63, 329.63, 392.0, 466.16], // C7
+    ],
+    bass: [87.31, 98.0, 110.0, 116.54, 87.31, 146.83, 98.0, 130.81],
+    melodyA: [523.25, null, 587.33, 698.46, null, 659.25, 587.33, null, 523.25, null, 440.0, null, 523.25, null, 587.33, null],
+    melodyB: [698.46, null, 659.25, null, 587.33, 523.25, 440.0, null, 466.16, null, 523.25, null, 587.33, null, 523.25, null],
+    kickSteps: [0, 4],
+    hatSteps: [0, 2, 4, 6],
+    rimSteps: [2, 6],
+    chordGain: 0.021,
+    bassGain: 0.036,
+    leadGain: 0.025,
+    drumGain: 0.036,
+    vinyl: false,
+  },
+  // Day: cozy indie morning-afternoon lo-fi groove (C major)
   day: {
     bpm: 92,
     filterHz: 1900,
@@ -74,10 +110,36 @@ const BGM_MOODS: Record<BgmMood, BgmMoodConfig> = {
     drumGain: 0.042,
     vinyl: false,
   },
-  // Night: mellow sleepy lo-fi with subtle vinyl crackle
+  // Evening / Golden Hour (16:00–18:59): warm sunset jazz-lofi (Eb major)
+  evening: {
+    bpm: 82,
+    filterHz: 1420,
+    chords: [
+      [311.13, 392.0, 466.16, 587.33], // Ebmaj7
+      [261.63, 311.13, 392.0, 466.16], // Cm7
+      [207.65, 261.63, 311.13, 392.0], // Abmaj7
+      [233.08, 293.66, 349.23, 415.3], // Bb7
+      [196.0, 233.08, 293.66, 349.23], // Gm7
+      [261.63, 311.13, 392.0, 466.16], // Cm7
+      [174.61, 207.65, 261.63, 311.13], // Fm7
+      [233.08, 261.63, 311.13, 349.23], // Bb9sus4
+    ],
+    bass: [155.56, 130.81, 103.83, 116.54, 98.0, 130.81, 87.31, 116.54],
+    melodyA: [622.25, null, 587.33, null, 466.16, null, 523.25, null, 466.16, null, 392.0, null, 415.3, null, null, null],
+    melodyB: [466.16, null, 523.25, null, 587.33, null, 622.25, null, 523.25, null, 466.16, null, 392.0, null, null, null],
+    kickSteps: [0, 5],
+    hatSteps: [2, 6],
+    rimSteps: [4],
+    chordGain: 0.022,
+    bassGain: 0.036,
+    leadGain: 0.021,
+    drumGain: 0.028,
+    vinyl: true,
+  },
+  // Night (19:00–04:59): mellow sleepy lo-fi with subtle vinyl crackle (A minor)
   night: {
-    bpm: 74,
-    filterHz: 1150,
+    bpm: 72,
+    filterHz: 1120,
     chords: [
       [220.0, 261.63, 329.63, 392.0], // Am7
       [174.61, 220.0, 261.63, 329.63], // Fmaj7
@@ -100,10 +162,114 @@ const BGM_MOODS: Record<BgmMood, BgmMoodConfig> = {
     drumGain: 0.02,
     vinyl: true,
   },
+  // Pasar Nawasena & Pasar Kaget: lively cheerful folk-pentatonic market groove (D major)
+  pasar: {
+    bpm: 106,
+    filterHz: 2100,
+    chords: [
+      [293.66, 369.99, 440.0, 587.33], // Dadd9
+      [196.0, 246.94, 293.66, 392.0], // G6
+      [220.0, 277.18, 329.63, 440.0], // A
+      [293.66, 369.99, 440.0, 554.37], // Dmaj7
+      [246.94, 293.66, 369.99, 440.0], // Bm7
+      [196.0, 246.94, 293.66, 369.99], // Gmaj7
+      [164.81, 196.0, 246.94, 293.66], // Em7
+      [220.0, 277.18, 329.63, 392.0], // A7
+    ],
+    bass: [146.83, 98.0, 110.0, 146.83, 123.47, 98.0, 82.41, 110.0],
+    melodyA: [587.33, 659.25, 739.99, null, 880.0, null, 739.99, 659.25, 587.33, null, 493.88, 587.33, 659.25, null, 587.33, null],
+    melodyB: [880.0, null, 739.99, 659.25, 587.33, 659.25, 739.99, null, 659.25, null, 587.33, 493.88, 440.0, null, 587.33, null],
+    kickSteps: [0, 3, 4],
+    hatSteps: [0, 2, 3, 4, 6, 7],
+    rimSteps: [2, 6],
+    chordGain: 0.019,
+    bassGain: 0.039,
+    leadGain: 0.026,
+    drumGain: 0.044,
+    vinyl: false,
+  },
+  // Kafe Kopi Senja, Warkop & Warteg: cozy bossa-lofi chill (F major)
+  cafe: {
+    bpm: 78,
+    filterHz: 1350,
+    chords: [
+      [174.61, 220.0, 261.63, 329.63], // Fmaj7
+      [293.66, 349.23, 440.0, 523.25], // Dm7
+      [196.0, 233.08, 293.66, 349.23], // Gm7
+      [261.63, 329.63, 392.0, 466.16], // C7
+      [220.0, 261.63, 329.63, 392.0], // Am7
+      [293.66, 369.99, 440.0, 523.25], // D7
+      [196.0, 233.08, 293.66, 349.23], // Gm7
+      [261.63, 293.66, 349.23, 466.16], // C9sus4
+    ],
+    bass: [87.31, 146.83, 98.0, 130.81, 110.0, 146.83, 98.0, 130.81],
+    melodyA: [523.25, null, null, 587.33, 523.25, null, 440.0, null, 466.16, null, 440.0, null, 392.0, null, null, null],
+    melodyB: [440.0, null, 523.25, null, 659.25, null, 587.33, null, 523.25, null, 466.16, null, 440.0, null, null, null],
+    kickSteps: [0, 3, 6],
+    hatSteps: [0, 2, 4, 6],
+    rimSteps: [2, 5],
+    chordGain: 0.022,
+    bassGain: 0.036,
+    leadGain: 0.02,
+    drumGain: 0.026,
+    vinyl: true,
+  },
+  // Romantic / Heart Events / Confessions / Emotional Cutscenes: tender dreamy Dmaj9, no drums
+  romantic: {
+    bpm: 74,
+    filterHz: 1650,
+    chords: [
+      [293.66, 369.99, 440.0, 554.37], // Dmaj7
+      [246.94, 293.66, 369.99, 440.0], // Bm7
+      [196.0, 246.94, 293.66, 369.99], // Gmaj7
+      [220.0, 277.18, 329.63, 440.0], // Aadd9
+      [185.0, 220.0, 277.18, 329.63], // F#m7
+      [246.94, 293.66, 369.99, 440.0], // Bm7
+      [196.0, 246.94, 293.66, 369.99], // Gmaj7
+      [220.0, 293.66, 329.63, 440.0], // Asus4
+    ],
+    bass: [146.83, 123.47, 98.0, 110.0, 92.5, 123.47, 98.0, 110.0],
+    melodyA: [739.99, null, null, 659.25, 587.33, null, null, null, 493.88, null, 587.33, null, 659.25, null, null, null],
+    melodyB: [880.0, null, 739.99, null, 659.25, null, 587.33, null, 554.37, null, 587.33, null, 739.99, null, null, null],
+    kickSteps: [],
+    hatSteps: [],
+    rimSteps: [],
+    chordGain: 0.025,
+    bassGain: 0.032,
+    leadGain: 0.024,
+    drumGain: 0.0,
+    vinyl: false,
+  },
+  // Tense / Klinik / Pass-out / Crisis: hushed emotional E-minor pulse
+  tense: {
+    bpm: 96,
+    filterHz: 1080,
+    chords: [
+      [164.81, 196.0, 246.94, 293.66], // Em7
+      [220.0, 261.63, 329.63, 392.0], // Am7
+      [246.94, 293.66, 369.99, 440.0], // Bm7
+      [164.81, 196.0, 246.94, 293.66], // Em7
+      [261.63, 329.63, 392.0, 493.88], // Cmaj7
+      [220.0, 261.63, 329.63, 392.0], // Am7
+      [185.0, 220.0, 261.63, 329.63], // F#m7b5
+      [246.94, 311.13, 369.99, 440.0], // B7
+    ],
+    bass: [82.41, 110.0, 123.47, 82.41, 130.81, 110.0, 92.5, 123.47],
+    melodyA: [329.63, null, null, 392.0, 369.99, null, null, null, 329.63, null, 293.66, null, 246.94, null, null, null],
+    melodyB: [493.88, null, null, 440.0, 392.0, null, 369.99, null, 329.63, null, null, null, 293.66, null, null, null],
+    kickSteps: [0, 2],
+    hatSteps: [4, 6],
+    rimSteps: [],
+    chordGain: 0.022,
+    bassGain: 0.038,
+    leadGain: 0.018,
+    drumGain: 0.03,
+    vinyl: false,
+  },
   // Minigame: upbeat bouncy lo-fi groove
   minigame: {
-    bpm: 112,
-    filterHz: 1950,
+    bpm: 114,
+    filterHz: 1980,
     chords: [
       [261.63, 329.63, 392.0, 493.88], // Cmaj7
       [196.0, 246.94, 293.66, 392.0], // G6
@@ -133,6 +299,8 @@ class CozySoundFX {
   private _muted = false;
   private bgmEnabled = true;
   private bgmMood: BgmMood = 'title';
+  private pendingBgmMood: BgmMood | null = null;
+  private bgmTransitioning = false;
   private bgmDuckMode: BgmDuckMode = 'normal';
   private bgmSchedulerTimer: number | null = null;
   private bgmFadeTimer: number | null = null;
@@ -432,13 +600,13 @@ class CozySoundFX {
       const masterGain = ctx.createGain();
       masterGain.gain.value = 1.0;
 
-      // Subtle delay send for warm room depth
+      // Subtle short room ambiance (tight enough to never echo across chord changes)
       const delay = ctx.createDelay(1.0);
-      delay.delayTime.value = 0.28;
+      delay.delayTime.value = 0.11;
       const delayFb = ctx.createGain();
-      delayFb.gain.value = 0.22;
+      delayFb.gain.value = 0.08;
       const delayWet = ctx.createGain();
-      delayWet.gain.value = 0.12;
+      delayWet.gain.value = 0.05;
 
       filter.connect(duckGain);
       filter.connect(delay);
@@ -503,8 +671,9 @@ class CozySoundFX {
   }
 
   public setBgmMood(mood: BgmMood) {
-    if (mood === this.bgmMood) return;
-    this.bgmMood = mood;
+    if (mood === this.bgmMood && !this.bgmTransitioning) return;
+    if (this.bgmTransitioning && this.pendingBgmMood === mood) return;
+    this.pendingBgmMood = mood;
 
     if (this.bgmFadeTimer !== null && typeof window !== 'undefined') {
       window.clearTimeout(this.bgmFadeTimer);
@@ -513,37 +682,46 @@ class CozySoundFX {
 
     const ctx = this.ctx;
     if (!ctx || !this.bgmMasterGain || !this.bgmFilter || !this.bgmEnabled) {
+      this.bgmMood = mood;
+      this.pendingBgmMood = null;
+      this.bgmTransitioning = false;
       this.bgmStep = 0;
       return;
     }
 
-    // Smooth crossfade out -> swap pattern/filter/vinyl -> fade back in
+    // Pause scheduling immediately while fading out so old & new bars NEVER overlap!
+    this.bgmTransitioning = true;
     try {
       const now = ctx.currentTime;
       this.bgmMasterGain.gain.cancelScheduledValues(now);
-      this.bgmMasterGain.gain.setValueAtTime(this.bgmMasterGain.gain.value, now);
-      this.bgmMasterGain.gain.linearRampToValueAtTime(0.0001, now + 0.32);
+      this.bgmMasterGain.gain.setValueAtTime(Math.max(0.0001, this.bgmMasterGain.gain.value), now);
+      this.bgmMasterGain.gain.linearRampToValueAtTime(0.0001, now + 0.24);
     } catch {
       // Ignore
     }
 
     this.bgmFadeTimer = window.setTimeout(() => {
       this.bgmFadeTimer = null;
+      if (this.pendingBgmMood) {
+        this.bgmMood = this.pendingBgmMood;
+        this.pendingBgmMood = null;
+      }
       this.bgmStep = 0;
-      this.bgmNextNoteTime = (this.ctx?.currentTime || 0) + 0.05;
+      this.bgmNextNoteTime = (this.ctx?.currentTime || 0) + 0.06;
+      this.bgmTransitioning = false;
       if (this.ctx && this.bgmFilter) {
         const now = this.ctx.currentTime;
         this.bgmFilter.frequency.cancelScheduledValues(now);
-        this.bgmFilter.frequency.setTargetAtTime(BGM_MOODS[this.bgmMood].filterHz, now, 0.22);
+        this.bgmFilter.frequency.setTargetAtTime(BGM_MOODS[this.bgmMood].filterHz, now, 0.2);
       }
       this.syncVinylCrackle();
       if (this.ctx && this.bgmMasterGain && this.bgmEnabled) {
         const now = this.ctx.currentTime;
         this.bgmMasterGain.gain.cancelScheduledValues(now);
         this.bgmMasterGain.gain.setValueAtTime(0.0001, now);
-        this.bgmMasterGain.gain.linearRampToValueAtTime(1.0, now + 0.45);
+        this.bgmMasterGain.gain.linearRampToValueAtTime(1.0, now + 0.34);
       }
-    }, 340);
+    }, 300);
   }
 
   private syncVinylCrackle() {
@@ -620,11 +798,11 @@ class CozySoundFX {
     const slotIn2Bar = step % 16;
 
     // 1. Warm Electric Piano (Rhodes-style: fundamental + gentle 2nd harmonic)
+    const activeChord = cfg.chords[barIdx];
     if (slotInBar === 0 || (this.bgmMood === 'minigame' && slotInBar === 4)) {
-      const chord = cfg.chords[barIdx];
-      const dur = this.bgmMood === 'minigame' ? eighthDur * 3.6 : eighthDur * 7.6;
-      chord.forEach((freq, i) => {
-        const t = time + i * 0.022;
+      const dur = this.bgmMood === 'minigame' ? eighthDur * 3.0 : eighthDur * 5.8;
+      activeChord.forEach((freq, i) => {
+        const t = time + i * 0.018;
         const osc1 = ctx.createOscillator();
         const osc2 = ctx.createOscillator();
         const g = ctx.createGain();
@@ -633,10 +811,10 @@ class CozySoundFX {
         osc1.frequency.setValueAtTime(freq, t);
         osc2.frequency.setValueAtTime(freq * 2, t);
         const harmG = ctx.createGain();
-        harmG.gain.value = 0.16;
+        harmG.gain.value = 0.14;
 
         g.gain.setValueAtTime(0.0001, t);
-        g.gain.linearRampToValueAtTime(cfg.chordGain, t + 0.045);
+        g.gain.linearRampToValueAtTime(cfg.chordGain, t + 0.04);
         g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
 
         osc1.connect(g);
@@ -645,8 +823,8 @@ class CozySoundFX {
         g.connect(dest);
         osc1.start(t);
         osc2.start(t);
-        osc1.stop(t + dur + 0.05);
-        osc2.stop(t + dur + 0.05);
+        osc1.stop(t + dur + 0.04);
+        osc2.stop(t + dur + 0.04);
       });
     }
 
@@ -657,7 +835,7 @@ class CozySoundFX {
       const g = ctx.createGain();
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(root, time);
-      const dur = eighthDur * (this.bgmMood === 'minigame' ? 3.2 : 6.4);
+      const dur = eighthDur * (this.bgmMood === 'minigame' ? 2.8 : 5.4);
       g.gain.setValueAtTime(0.0001, time);
       g.gain.linearRampToValueAtTime(cfg.bassGain, time + 0.03);
       g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
@@ -667,22 +845,38 @@ class CozySoundFX {
       osc.stop(time + dur + 0.04);
     }
 
-    // 3. Gentle Pentatonic Lead / Pluck (alternating A/B phrasing every 2 bars)
+    // 3. Gentle Pentatonic Lead / Pluck (harmonically guarded against semitone clashes)
     const phrase = Math.floor(step / 16) % 2 === 0 ? cfg.melodyA : cfg.melodyB;
-    const note = phrase[slotIn2Bar];
-    if (note) {
+    const rawNote = phrase[slotIn2Bar];
+    if (rawNote) {
+      // Prevent minor-2nd semitone clashes against any active chord tone across octaves
+      let note = rawNote;
+      const isSemitoneClash = (f: number) =>
+        activeChord.some((cf) => {
+          const semitones = Math.abs(12 * Math.log2(f / cf)) % 12;
+          const dist = Math.min(semitones, 12 - semitones);
+          return dist > 0.35 && dist < 1.35;
+        });
+      if (isSemitoneClash(note)) {
+        // Snap smoothly to the nearest clean chord tone in the melody register
+        const chordHi = activeChord.map((cf) => (cf < 360 ? cf * 2 : cf));
+        note = chordHi.reduce((best, cand) =>
+          Math.abs(cand - rawNote) < Math.abs(best - rawNote) ? cand : best
+        );
+      }
+
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(note, time);
-      const dur = eighthDur * 2.1;
+      const dur = eighthDur * 1.45;
       g.gain.setValueAtTime(0.0001, time);
       g.gain.linearRampToValueAtTime(cfg.leadGain, time + 0.015);
       g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
       osc.connect(g);
       g.connect(dest);
       osc.start(time);
-      osc.stop(time + dur + 0.04);
+      osc.stop(time + dur + 0.03);
     }
 
     // 4. Lo-fi Percussion (soft kick, brushed shaker/hat, gentle rim)
@@ -775,6 +969,7 @@ class CozySoundFX {
         this.stopVinylCrackle();
         return;
       }
+      if (this.bgmTransitioning) return;
       const audioCtx = this.ensureAudioContext(true);
       if (!audioCtx || audioCtx.state !== 'running') return;
       const dest = this.ensureBgmBus(audioCtx);

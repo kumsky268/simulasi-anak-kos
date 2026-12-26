@@ -374,19 +374,61 @@ export default function App() {
     !state.hasCompletedPhoneTutorial &&
     !activeCutscene;
 
-  // Dynamic 4-mood BGM sync ('title' | 'day' | 'night' | 'minigame')
+  // Dynamic 10-mood BGM sync across Menu, Character Creator, Mini-Games, Story/Confessions, Locations & Time of Day
   useEffect(() => {
-    const isAnyActiveMiniGame = Boolean(miniGame) || Boolean(ojolOrder) || joggingOpen;
+    const isAnyActiveMiniGame =
+      Boolean(miniGame) || Boolean(ojolOrder) || Boolean(suitNpc) || joggingOpen;
+    const activeNodeId =
+      activeModal?.type === 'dialogue_node' ? activeModal.nodeId : '';
+    const cutsceneId = activeCutscene?.group.id || '';
+    const isRomanticMoment =
+      /_story_|_confess_|retno_care_/.test(activeNodeId) ||
+      cutsceneId === 'cg2' ||
+      cutsceneId === 'cg3' ||
+      cutsceneId === 'cg5';
+    const isTenseMoment =
+      Boolean(passOutSeq) ||
+      state.location === 'klinik' ||
+      /klinik_collapse|bang_den_passout/.test(activeNodeId);
+    const isPasarMoment =
+      pasarKagetOpen || (state.location === 'area_pasar' && state.hour >= 6 && state.hour < 17);
+    const isCafeMoment =
+      state.location === 'kafe' || state.location === 'warkop' || state.location === 'warteg';
+
     const targetMood: BgmMood =
-      screenMode === 'title' || screenMode === 'create'
+      screenMode === 'title'
         ? 'title'
-        : isAnyActiveMiniGame
-          ? 'minigame'
-          : state.hour >= 5 && state.hour < 17
-            ? 'day'
-            : 'night';
+        : screenMode === 'create'
+          ? 'create'
+          : isAnyActiveMiniGame
+            ? 'minigame'
+            : isTenseMoment
+              ? 'tense'
+              : isRomanticMoment
+                ? 'romantic'
+                : isPasarMoment
+                  ? 'pasar'
+                  : isCafeMoment
+                    ? 'cafe'
+                    : state.hour >= 5 && state.hour < 16
+                      ? 'day'
+                      : state.hour >= 16 && state.hour < 19
+                        ? 'evening'
+                        : 'night';
     soundFX.setBgmMood(targetMood);
-  }, [screenMode, miniGame, ojolOrder, joggingOpen, state.hour]);
+  }, [
+    screenMode,
+    miniGame,
+    ojolOrder,
+    suitNpc,
+    joggingOpen,
+    pasarKagetOpen,
+    passOutSeq,
+    activeModal,
+    activeCutscene,
+    state.location,
+    state.hour,
+  ]);
 
   // Smooth BGM auto-ducking ('silent' for Mosquito buzz, 'ducked' for VN dialogue/CG, 'normal' otherwise)
   useEffect(() => {

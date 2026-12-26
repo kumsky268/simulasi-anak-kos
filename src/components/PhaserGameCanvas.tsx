@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Phaser from 'phaser';
 import { IsoWorldScene, type JoystickVector } from '../game/phaser/IsoWorldScene';
 import { PauseScene } from '../game/phaser/PauseScene';
@@ -25,6 +25,27 @@ interface Props {
   onPauseChange?: (paused: boolean) => void;
   onReturnToTitle?: () => void;
   onOpenCredits?: () => void;
+  onWorldLoadChange?: (loading: boolean, progress: number) => void;
+}
+
+function isWebGLHealthy(): boolean {
+  try {
+    const testCanvas = document.createElement('canvas');
+    const gl =
+      (testCanvas.getContext('webgl2', { failIfMajorPerformanceCaveat: false }) as
+        | WebGL2RenderingContext
+        | null) ||
+      (testCanvas.getContext('webgl', { failIfMajorPerformanceCaveat: false }) as
+        | WebGLRenderingContext
+        | null);
+    if (!gl || gl.isContextLost()) return false;
+    const maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;
+    // Release probe context cleanly on low-RAM mobile WebViews
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return typeof maxTex === 'number' && maxTex >= 2048;
+  } catch {
+    return false;
+  }
 }
 
 export function PhaserGameCanvas({
@@ -35,8 +56,13 @@ export function PhaserGameCanvas({
   onPauseChange,
   onReturnToTitle,
   onOpenCredits,
+  onWorldLoadChange,
 }: Props) {
   const mountRef = useRef<HTMLDivElement | null>(null);
+  const [forceCanvas, setForceCanvas] = useState(() => !isWebGLHealthy());
+  const desiredModeRef = useRef<'title' | 'create' | 'play'>('title');
+  const desiredPausedRef = useRef(false);
+
   const onReadyRef = useRef(onBridgeReady);
   onReadyRef.current = onBridgeReady;
   const onContinueRef = useRef(onTitleContinue);
@@ -51,6 +77,8 @@ export function PhaserGameCanvas({
   onReturnToTitleRef.current = onReturnToTitle;
   const onOpenCreditsRef = useRef(onOpenCredits);
   onOpenCreditsRef.current = onOpenCredits;
+  const onWorldLoadChangeRef = useRef(onWorldLoadChange);
+  onWorldLoadChangeRef.current = onWorldLoadChange;
 
   useEffect(() => {
     const container = mountRef.current;
@@ -63,7 +91,16 @@ export function PhaserGameCanvas({
       onOpenCredits: () => onOpenCreditsRef.current?.(),
     });
 
-    const worldScene = new IsoWorldScene();
+    const worldScene = new IsoWorldScene({
+      onLoadProgress: (progress) => {
+        if (desiredModeRef.current === 'play') {
+          onWorldLoadChangeRef.current?.(progress < 1, progress);
+        }
+      },
+      onSceneReady: () => {
+        onWorldLoadChangeRef.current?.(false, 1);
+      },
+    });
 
     const pauseScene = new PauseScene({
       onResume: () => onPauseChangeRef.current?.(false),
@@ -75,13 +112,16 @@ export function PhaserGameCanvas({
     });
 
     const game = new Phaser.Game({
-      type: Phaser.AUTO,
+      type: forceCanvas ? Phaser.CANVAS : Phaser.AUTO,
       parent: container,
       width: 450,
       height: 800,
       backgroundColor: '#2B201A',
-      antialias: true,
-      roundPixels: false,
+      render: {
+        antialias: true,
+        roundPixels: false,
+        failIfMajorPerformanceCaveat: false,
+      },
       scale: {
         mode: Phaser.Scale.ENVELOP,
         autoCenter: Phaser.Scale.CENTER_BOTH,
@@ -95,31 +135,66 @@ export function PhaserGameCanvas({
       scene: [titleScene, worldScene, pauseScene],
     });
 
+    const isSceneStartingOrLoading = (key: string) => {
+      const sc = game.scene.getScene(key);
+      const status = sc?.sys?.settings?.status;
+      return (
+        status === Phaser.Scenes.START ||
+        status === Phaser.Scenes.LOADING ||
+        status === Phaser.Scenes.CREATING
+      );
+    };
+
+    const stopSceneSafely = (key: string) => {
+      if (
+        game.scene.isActive(key) ||
+        game.scene.isPaused(key) ||
+        game.scene.isSleeping(key) ||
+        isSceneStartingOrLoading(key)
+      ) {
+        game.scene.stop(key);
+      }
+    };
+
+    const runWhenBooted = (fn: () => void) => {
+      if (game.isBooted) {
+        fn();
+      } else {
+        game.events.once(Phaser.Core.Events.READY, fn);
+      }
+    };
+
     const openCharacterCreator = () => {
-      if (game.scene.isActive('PauseScene')) {
-        game.scene.stop('PauseScene');
-      }
-      if (game.scene.isActive('TitleScene')) {
-        game.scene.stop('TitleScene');
-      }
+      desiredModeRef.current = 'create';
+      desiredPausedRef.current = false;
+      onWorldLoadChangeRef.current?.(false, 0);
+      runWhenBooted(() => {
+        stopSceneSafely('PauseScene');
+        stopSceneSafely('TitleScene');
+      });
     };
 
     const startGameplay = () => {
-      if (game.scene.isActive('PauseScene')) {
-        game.scene.stop('PauseScene');
-      }
-      if (game.scene.isActive('TitleScene')) {
-        game.scene.stop('TitleScene');
-      }
-      if (game.scene.isPaused('IsoWorldScene')) {
-        game.scene.resume('IsoWorldScene');
-      } else if (!game.scene.isActive('IsoWorldScene')) {
-        game.scene.start('IsoWorldScene');
-      }
-      onPauseChangeRef.current?.(false);
+      desiredModeRef.current = 'play';
+      desiredPausedRef.current = false;
+      runWhenBooted(() => {
+        stopSceneSafely('PauseScene');
+        stopSceneSafely('TitleScene');
+        if (game.scene.isPaused('IsoWorldScene')) {
+          game.scene.resume('IsoWorldScene');
+          onWorldLoadChangeRef.current?.(false, 1);
+        } else if (game.scene.isActive('IsoWorldScene')) {
+          onWorldLoadChangeRef.current?.(false, 1);
+        } else if (!isSceneStartingOrLoading('IsoWorldScene')) {
+          onWorldLoadChangeRef.current?.(true, 0.05);
+          game.scene.start('IsoWorldScene');
+        }
+        onPauseChangeRef.current?.(false);
+      });
     };
 
     const pauseGame = () => {
+      desiredPausedRef.current = true;
       if (!game.scene.isActive('IsoWorldScene') || game.scene.isPaused('IsoWorldScene')) {
         return;
       }
@@ -131,9 +206,8 @@ export function PhaserGameCanvas({
     };
 
     const resumeGame = () => {
-      if (game.scene.isActive('PauseScene')) {
-        game.scene.stop('PauseScene');
-      }
+      desiredPausedRef.current = false;
+      stopSceneSafely('PauseScene');
       if (game.scene.isPaused('IsoWorldScene')) {
         game.scene.resume('IsoWorldScene');
       }
@@ -141,17 +215,55 @@ export function PhaserGameCanvas({
     };
 
     const returnToTitle = () => {
-      if (game.scene.isActive('PauseScene')) {
-        game.scene.stop('PauseScene');
-      }
-      if (game.scene.isActive('IsoWorldScene') || game.scene.isPaused('IsoWorldScene')) {
-        game.scene.stop('IsoWorldScene');
-      }
-      if (!game.scene.isActive('TitleScene')) {
-        game.scene.start('TitleScene');
-      }
-      onPauseChangeRef.current?.(false);
+      desiredModeRef.current = 'title';
+      desiredPausedRef.current = false;
+      onWorldLoadChangeRef.current?.(false, 0);
+      runWhenBooted(() => {
+        stopSceneSafely('PauseScene');
+        stopSceneSafely('IsoWorldScene');
+        if (!game.scene.isActive('TitleScene') && !isSceneStartingOrLoading('TitleScene')) {
+          game.scene.start('TitleScene');
+        }
+        onPauseChangeRef.current?.(false);
+      });
     };
+
+    // Recover automatically if mobile WebView (e.g. Threads/IG in-app browser) drops the WebGL context
+    let contextLostTimer: number | null = null;
+    const handleContextLost = (ev: Event) => {
+      ev.preventDefault();
+      if (forceCanvas || contextLostTimer !== null) return;
+      console.warn('WebGL context lost — menjadwalkan fallback ke Phaser Canvas 2D...');
+      contextLostTimer = window.setTimeout(() => {
+        contextLostTimer = null;
+        setForceCanvas(true);
+      }, 1200);
+    };
+    const handleContextRestored = () => {
+      if (contextLostTimer !== null) {
+        window.clearTimeout(contextLostTimer);
+        contextLostTimer = null;
+      }
+    };
+
+    const attachCanvasListeners = () => {
+      const canvas = game.canvas;
+      if (!canvas) return;
+      canvas.addEventListener('webglcontextlost', handleContextLost, false);
+      canvas.addEventListener('webglcontextrestored', handleContextRestored, false);
+    };
+    if (game.canvas) {
+      attachCanvasListeners();
+    } else {
+      game.events.once(Phaser.Core.Events.READY, attachCanvasListeners);
+    }
+
+    // If remounted after a WebGL->Canvas fallback mid-session, restore the active mode seamlessly
+    if (desiredModeRef.current === 'play') {
+      startGameplay();
+    } else if (desiredModeRef.current === 'create') {
+      openCharacterCreator();
+    }
 
     onReadyRef.current({
       setJoystickVector: (vec) => worldScene.setJoystickVector(vec),
@@ -168,9 +280,18 @@ export function PhaserGameCanvas({
     });
 
     return () => {
+      if (contextLostTimer !== null) {
+        window.clearTimeout(contextLostTimer);
+        contextLostTimer = null;
+      }
+      if (game.canvas) {
+        game.canvas.removeEventListener('webglcontextlost', handleContextLost, false);
+        game.canvas.removeEventListener('webglcontextrestored', handleContextRestored, false);
+      }
       game.destroy(true);
     };
-  }, []);
+  }, [forceCanvas]);
 
   return <div ref={mountRef} className="w-full h-full overflow-hidden" />;
 }
+

@@ -476,26 +476,15 @@ function processPropCellCanvas(
   return cropped;
 }
 
-/**
- * Loads active room upgrade overlays + separated interior furniture sprite sheets.
- * Legacy building/prop PNGs are ONLY lazy-loaded if `requiredLegacyKeys` explicitly asks for them,
- * saving RAM and startup time while outdoor maps use full illustrated backgrounds.
- */
-export async function ensureCustomMapAssets(
-  scene: Phaser.Scene,
-  requiredLegacyKeys?: Iterable<string>
-): Promise<void> {
-  const neededLegacy = requiredLegacyKeys ? new Set(requiredLegacyKeys) : null;
-  const defsToLoad: MapAssetDef[] = [
-    ...ROOM_UPGRADE_ASSET_DEFS,
-    ...(neededLegacy && neededLegacy.size > 0
-      ? LEGACY_MAP_ASSET_DEFS.filter((d) => neededLegacy.has(d.key))
-      : []),
-  ];
+const inFlightMapLoads = new Map<string, Promise<void>>();
+const inFlightSheetLoads = new Map<string, Promise<void>>();
+const inFlightBgLoads = new Map<string, Promise<void>>();
 
-  await Promise.all([
-    ...defsToLoad.map(async (def) => {
-      if (scene.textures.exists(def.key)) return;
+async function loadMapAssetDef(scene: Phaser.Scene, def: MapAssetDef): Promise<void> {
+  if (scene.textures.exists(def.key)) return;
+  let pending = inFlightMapLoads.get(def.key);
+  if (!pending) {
+    pending = (async () => {
       try {
         let canvas = processedCache.get(def.key);
         if (!canvas) {
@@ -508,15 +497,30 @@ export async function ensureCustomMapAssets(
         }
       } catch (err) {
         console.warn(`Gagal memuat aset peta ${def.key}:`, err);
+      } finally {
+        inFlightMapLoads.delete(def.key);
       }
-    }),
-    ...INTERIOR_PROP_SHEETS.map(async (sheet) => {
-      const missing = sheet.cells.filter((c) => !scene.textures.exists(c.key));
-      if (missing.length === 0) return;
+    })();
+    inFlightMapLoads.set(def.key, pending);
+  }
+  await pending;
+  // Ensure texture is attached to this scene's texture manager even if another caller loaded the cache
+  const cached = processedCache.get(def.key);
+  if (cached && scene.sys && !scene.textures.exists(def.key)) {
+    scene.textures.addCanvas(def.key, cached);
+  }
+}
+
+async function loadPropSheetDef(scene: Phaser.Scene, sheet: PropSheetDef): Promise<void> {
+  const missing = sheet.cells.filter((c) => !scene.textures.exists(c.key));
+  if (missing.length === 0) return;
+  let pending = inFlightSheetLoads.get(sheet.url);
+  if (!pending) {
+    pending = (async () => {
       try {
         const needImage = missing.some((c) => !processedCache.has(c.key));
         const img = needImage ? await loadImageElement(sheet.url) : null;
-        for (const cell of missing) {
+        for (const cell of sheet.cells) {
           let canvas = processedCache.get(cell.key);
           if (!canvas && img) {
             const cw = Math.floor(img.naturalWidth / sheet.cols);
@@ -538,8 +542,67 @@ export async function ensureCustomMapAssets(
         }
       } catch (err) {
         console.warn(`Gagal memuat lembar furnitur ${sheet.url}:`, err);
+      } finally {
+        inFlightSheetLoads.delete(sheet.url);
       }
-    }),
+    })();
+    inFlightSheetLoads.set(sheet.url, pending);
+  }
+  await pending;
+  for (const cell of sheet.cells) {
+    const cached = processedCache.get(cell.key);
+    if (cached && scene.sys && !scene.textures.exists(cell.key)) {
+      scene.textures.addCanvas(cell.key, cached);
+    }
+  }
+}
+
+/**
+ * Loads ONLY the prop sheets, room upgrade overlays, and legacy building sprites
+ * actually referenced by the active location, keeping mobile WebView RAM & bandwidth low.
+ */
+export async function ensureLocationMapAssets(
+  scene: Phaser.Scene,
+  neededKeys: Iterable<string>,
+  includeRoomUpgrades = false
+): Promise<void> {
+  const keySet = new Set(neededKeys);
+  const defsToLoad: MapAssetDef[] = [
+    ...(includeRoomUpgrades ? ROOM_UPGRADE_ASSET_DEFS : []),
+    ...LEGACY_MAP_ASSET_DEFS.filter((d) => keySet.has(d.key)),
+  ];
+  const sheetsToLoad = INTERIOR_PROP_SHEETS.filter((sheet) =>
+    sheet.cells.some((c) => keySet.has(c.key))
+  );
+
+  if (defsToLoad.length === 0 && sheetsToLoad.length === 0) return;
+
+  await Promise.all([
+    ...defsToLoad.map((def) => loadMapAssetDef(scene, def)),
+    ...sheetsToLoad.map((sheet) => loadPropSheetDef(scene, sheet)),
+  ]);
+}
+
+/**
+ * Loads active room upgrade overlays + separated interior furniture sprite sheets.
+ * Legacy building/prop PNGs are ONLY lazy-loaded if `requiredLegacyKeys` explicitly asks for them,
+ * saving RAM and startup time while outdoor maps use full illustrated backgrounds.
+ */
+export async function ensureCustomMapAssets(
+  scene: Phaser.Scene,
+  requiredLegacyKeys?: Iterable<string>
+): Promise<void> {
+  const neededLegacy = requiredLegacyKeys ? new Set(requiredLegacyKeys) : null;
+  const defsToLoad: MapAssetDef[] = [
+    ...ROOM_UPGRADE_ASSET_DEFS,
+    ...(neededLegacy && neededLegacy.size > 0
+      ? LEGACY_MAP_ASSET_DEFS.filter((d) => neededLegacy.has(d.key))
+      : []),
+  ];
+
+  await Promise.all([
+    ...defsToLoad.map((def) => loadMapAssetDef(scene, def)),
+    ...INTERIOR_PROP_SHEETS.map((sheet) => loadPropSheetDef(scene, sheet)),
   ]);
 }
 
@@ -581,23 +644,41 @@ export const INTERIOR_BG_DEFS: MapAssetDef[] = [
   { key: 'window_view_klinik', url: '/assets/interiors/klinik_window_view.png', maxSize: 384 },
 ];
 
+const INTERIOR_BG_BY_KEY = new Map<string, MapAssetDef>(
+  INTERIOR_BG_DEFS.map((d) => [d.key, d])
+);
+
 const interiorBgCache = new Map<string, HTMLCanvasElement>();
 
-/**
- * Loads full-art illustrated isometric interior backgrounds (Kamar Kos Tier 1, 2, 3)
- * cleanly without modifying background colors or cropping borders.
- */
-export async function ensureCustomInteriorBgs(scene: Phaser.Scene): Promise<void> {
-  await Promise.all(
-    INTERIOR_BG_DEFS.map(async (def) => {
-      if (scene.textures.exists(def.key)) return;
+export function getInteriorBgDef(key?: string | null): MapAssetDef | null {
+  if (!key) return null;
+  return INTERIOR_BG_BY_KEY.get(key) || null;
+}
+
+async function loadInteriorBgDef(scene: Phaser.Scene, def: MapAssetDef): Promise<void> {
+  if (scene.textures.exists(def.key)) return;
+  let pending = inFlightBgLoads.get(def.key);
+  if (!pending) {
+    pending = (async () => {
       try {
         let canvas = interiorBgCache.get(def.key);
         if (!canvas) {
-          const img = await loadImageElement(def.url);
-          const scale = Math.min(1, def.maxSize / Math.max(img.naturalWidth, img.naturalHeight));
-          const w = Math.max(1, Math.round(img.naturalWidth * scale));
-          const h = Math.max(1, Math.round(img.naturalHeight * scale));
+          // Reuse already-decoded TitleScene Gang Kos background to avoid duplicate fetch on startup
+          let srcImg: HTMLImageElement | null = null;
+          if (def.key === 'bg_art_map_gang_kos' && scene.textures.exists('title_bg_gang_kos')) {
+            const raw = scene.textures.get('title_bg_gang_kos').getSourceImage() as
+              | HTMLImageElement
+              | undefined;
+            if (raw && (raw.naturalWidth || raw.width) > 0) {
+              srcImg = raw;
+            }
+          }
+          const img = srcImg || (await loadImageElement(def.url));
+          const iw = img.naturalWidth || img.width;
+          const ih = img.naturalHeight || img.height;
+          const scale = Math.min(1, def.maxSize / Math.max(1, iw, ih));
+          const w = Math.max(1, Math.round(iw * scale));
+          const h = Math.max(1, Math.round(ih * scale));
           canvas = document.createElement('canvas');
           canvas.width = w;
           canvas.height = h;
@@ -614,8 +695,48 @@ export async function ensureCustomInteriorBgs(scene: Phaser.Scene): Promise<void
         if (!def.key.startsWith('bg_art_campus_')) {
           console.warn(`Gagal memuat latar interior ${def.key}:`, err);
         }
+      } finally {
+        inFlightBgLoads.delete(def.key);
       }
-    })
-  );
+    })();
+    inFlightBgLoads.set(def.key, pending);
+  }
+  await pending;
+  const cached = interiorBgCache.get(def.key);
+  if (cached && scene.sys && !scene.textures.exists(def.key)) {
+    scene.textures.addCanvas(def.key, cached);
+  }
 }
+
+/**
+ * Loads ONLY the background & optional window view textures needed for a specific location,
+ * avoiding massive simultaneous downloads and GPU RAM spikes on mobile WebViews.
+ */
+export async function ensureLocationInteriorBgs(
+  scene: Phaser.Scene,
+  locId: string,
+  bgTextureKey?: string
+): Promise<void> {
+  const keys = new Set<string>();
+  if (bgTextureKey) keys.add(bgTextureKey);
+  keys.add(`window_view_${locId}`);
+  const defs: MapAssetDef[] = [];
+  for (const key of keys) {
+    const def = INTERIOR_BG_BY_KEY.get(key);
+    if (def && !scene.textures.exists(def.key)) {
+      defs.push(def);
+    }
+  }
+  if (defs.length === 0) return;
+  await Promise.all(defs.map((def) => loadInteriorBgDef(scene, def)));
+}
+
+/**
+ * Loads full-art illustrated isometric interior backgrounds (Kamar Kos Tier 1, 2, 3)
+ * cleanly without modifying background colors or cropping borders.
+ */
+export async function ensureCustomInteriorBgs(scene: Phaser.Scene): Promise<void> {
+  await Promise.all(INTERIOR_BG_DEFS.map((def) => loadInteriorBgDef(scene, def)));
+}
+
 

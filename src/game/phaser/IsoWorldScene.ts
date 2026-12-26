@@ -1,7 +1,12 @@
 import Phaser from 'phaser';
-import { ensureCustomInteriorBgs, ensureCustomMapAssets } from '../art/CustomAssetLoader';
+import {
+  ensureLocationInteriorBgs,
+  ensureLocationMapAssets,
+  getInteriorBgDef,
+} from '../art/CustomAssetLoader';
 import {
   ensureCustomWalksheets,
+  getNpcSpritesheetDef,
   getNpcWalkAnimKey,
   hasCustomWalksheet,
   hasNpcSpritesheet,
@@ -47,6 +52,11 @@ import { LayeredCharacter } from './LayeredCharacter';
 export interface JoystickVector {
   x: number;
   y: number;
+}
+
+export interface IsoWorldSceneCallbacks {
+  onLoadProgress?: (progress: number) => void;
+  onSceneReady?: () => void;
 }
 
 function pointInPolygon(x: number, y: number, poly: Point2D[]): boolean {
@@ -211,9 +221,11 @@ export class IsoWorldScene extends Phaser.Scene {
   private outdoorPuddleTweens: Phaser.Tweens.Tween[] = [];
   private outdoorPuddleKey = '';
   private ambientModeKey = '';
-  private customAssetsReady = false;
   private customWalksheetsReady = false;
   private activityBusy = false;
+  private callbacks: IsoWorldSceneCallbacks;
+  private inFlightNpcSheetLoads = new Map<string, Promise<void>>();
+  private inFlightAnimalLoads = new Map<string, Promise<void>>();
 
   private keys!: {
     W: Phaser.Input.Keyboard.Key;
@@ -240,18 +252,218 @@ export class IsoWorldScene extends Phaser.Scene {
   private rendiMieSceneRunning = false;
   private ferryJoggingSceneRunning = false;
 
-  constructor() {
+  constructor(callbacks: IsoWorldSceneCallbacks = {}) {
     super({ key: 'IsoWorldScene' });
+    this.callbacks = callbacks;
+  }
+
+  private getAnimalsNeededForLocation(
+    locId: LocationConfig['id'],
+    presentNpcIds: Set<string>
+  ): Array<RenderedAnimal['id']> {
+    const needed = new Set<RenderedAnimal['id']>();
+    if (locId === 'gang_kos') {
+      needed.add('oyen');
+      needed.add('jago');
+      needed.add('lovebird');
+    } else if (locId === 'kos_tier1_common') {
+      needed.add('oyen');
+    } else if (locId === 'kos_tier1' || locId === 'kos_tier2' || locId === 'kos_tier3') {
+      if (gameStore.state.hasCupang) needed.add('cupang');
+    }
+    if (presentNpcIds.has('jessyln')) {
+      needed.add('misty');
+    }
+    return Array.from(needed);
+  }
+
+  private getNpcIdsNeededForLocation(locId: LocationConfig['id']): string[] {
+    const { hour, dayOfWeek } = gameStore.state;
+    const present = getNpcsInLocation(locId, hour, dayOfWeek, gameStore.state);
+    const ids = new Set<string>(present.map((p) => p.npc.id));
+    if (locId === 'area_pasar') {
+      for (const def of NPC_SPRITESHEET_LIST) {
+        if (def.id.startsWith('pasar_')) ids.add(def.id);
+      }
+    }
+    return Array.from(ids);
+  }
+
+  private loadRawImage(url: string): Promise<HTMLImageElement> {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => resolve(img);
+      img.onerror = (err) => reject(err);
+      img.src = url;
+    });
+  }
+
+  private async ensureNpcSpritesheetsByIds(ids: Iterable<string>): Promise<boolean> {
+    const tasks: Promise<boolean>[] = [];
+    for (const id of ids) {
+      const def = getNpcSpritesheetDef(id);
+      if (!def || this.textures.exists(def.textureKey)) continue;
+      tasks.push(
+        (async () => {
+          let pending = this.inFlightNpcSheetLoads.get(def.textureKey);
+          if (!pending) {
+            pending = (async () => {
+              try {
+                const img = await this.loadRawImage(def.url);
+                if (this.sys && !this.textures.exists(def.textureKey)) {
+                  this.textures.addSpriteSheet(def.textureKey, img, {
+                    frameWidth: def.frameWidth,
+                    frameHeight: def.frameHeight,
+                  });
+                }
+              } catch (err) {
+                console.warn(`Gagal memuat spritesheet NPC (${def.textureKey}):`, err);
+              } finally {
+                this.inFlightNpcSheetLoads.delete(def.textureKey);
+              }
+            })();
+            this.inFlightNpcSheetLoads.set(def.textureKey, pending);
+          }
+          await pending;
+          return this.textures.exists(def.textureKey);
+        })()
+      );
+    }
+    if (tasks.length === 0) return false;
+    const results = await Promise.all(tasks);
+    return results.some(Boolean);
+  }
+
+  private async ensureAnimalAssetsByIds(ids: Iterable<RenderedAnimal['id']>): Promise<boolean> {
+    const tasks: Promise<boolean>[] = [];
+    for (const id of ids) {
+      const cfg = ANIMAL_ASSETS.find((a) => a.id === id);
+      if (!cfg) continue;
+      const rawKey = `animal_raw_${cfg.id}`;
+      const sheetKey = `animal_sheet_${cfg.id}`;
+      if (this.textures.exists(sheetKey) || this.textures.exists(rawKey)) continue;
+      tasks.push(
+        (async () => {
+          let pending = this.inFlightAnimalLoads.get(rawKey);
+          if (!pending) {
+            pending = (async () => {
+              try {
+                const img = await this.loadRawImage(cfg.url);
+                if (this.sys && !this.textures.exists(rawKey)) {
+                  this.textures.addImage(rawKey, img);
+                }
+              } catch (err) {
+                console.warn(`Gagal memuat aset hewan (${rawKey}):`, err);
+              } finally {
+                this.inFlightAnimalLoads.delete(rawKey);
+              }
+            })();
+            this.inFlightAnimalLoads.set(rawKey, pending);
+          }
+          await pending;
+          return this.textures.exists(rawKey);
+        })()
+      );
+    }
+    if (tasks.length === 0) return false;
+    const results = await Promise.all(tasks);
+    return results.some(Boolean);
+  }
+
+  private hydrateLocationAssets(loc: LocationConfig) {
+    const targetLocId = loc.id;
+    const roomFurniture = loc.isEditable
+      ? gameStore.state.roomFurniture[loc.id as 'kos_tier1' | 'kos_tier2' | 'kos_tier3'] ||
+        loc.defaultFurniture
+      : loc.defaultFurniture;
+
+    const neededMapKeys = new Set<string>();
+    for (const item of roomFurniture) {
+      if (item.spriteKey) neededMapKeys.add(item.spriteKey);
+    }
+    for (const cs of loc.customSprites || []) {
+      if (cs.textureKey) neededMapKeys.add(cs.textureKey);
+    }
+
+    ensureLocationInteriorBgs(this, loc.id, loc.bgTextureKey).then(() => {
+      if (this.scene && this.sys?.isActive() && this.currentLoc?.id === targetLocId) {
+        this.applyIllustratedBgIfAvailable();
+      }
+    });
+
+    ensureLocationMapAssets(this, neededMapKeys, Boolean(loc.isEditable)).then(() => {
+      if (this.scene && this.sys?.isActive() && this.currentLoc?.id === targetLocId) {
+        this.rebuildFurniture();
+        this.rebuildCustomSprites();
+        this.rebuildRoomUpgrades();
+        this.updateDayNightTint();
+      }
+    });
+  }
+
+  private hydrateCurrentNpcsAndAnimals() {
+    if (!this.currentLoc) return;
+    const targetLocId = this.currentLoc.id;
+    const npcIds = this.getNpcIdsNeededForLocation(targetLocId);
+    const animalIds = this.getAnimalsNeededForLocation(targetLocId, new Set(npcIds));
+
+    this.ensureNpcSpritesheetsByIds(npcIds).then((loadedAny) => {
+      if (!loadedAny || !this.scene || !this.sys?.isActive() || this.currentLoc?.id !== targetLocId) {
+        return;
+      }
+      this.registerNpcSpritesheetAnimations();
+      this.renderedNpcs.forEach((npc) => {
+        if (hasNpcSpritesheet(npc.id)) {
+          npc.char.setWalksheet(npc.id);
+        }
+      });
+      if (targetLocId === 'area_pasar') {
+        this.lastPasarCrowdKey = '';
+        this.syncPasarCrowd();
+      }
+    });
+
+    this.ensureAnimalAssetsByIds(animalIds).then((loadedAny) => {
+      if (!loadedAny || !this.scene || !this.sys?.isActive() || this.currentLoc?.id !== targetLocId) {
+        return;
+      }
+      this.syncAnimals();
+    });
   }
 
   preload() {
+    this.callbacks.onLoadProgress?.(0.08);
+
     // Safe fallback listener: missing/broken spritesheet paths will never crash the scene
     this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, (file: Phaser.Loader.File) => {
       console.warn(`Gagal memuat aset spritesheet (${file.key}): ${file.url}`);
     });
+    this.load.on(Phaser.Loader.Events.PROGRESS, (value: number) => {
+      this.callbacks.onLoadProgress?.(Math.max(0.08, value));
+    });
 
-    for (const def of NPC_SPRITESHEET_LIST) {
-      if (!this.textures.exists(def.textureKey)) {
+    // Load ONLY the starting location's background, NPCs, and animals in preload()
+    // so mobile / slow WebView connections render the world in ~1s instead of blocking on all 29+ assets!
+    const state = gameStore.state;
+    const startLoc = LOCATIONS[state.location] || LOCATIONS.gang_kos;
+
+    if (startLoc.bgTextureKey && !this.textures.exists(startLoc.bgTextureKey)) {
+      const canReuseTitleBg =
+        startLoc.bgTextureKey === 'bg_art_map_gang_kos' &&
+        this.textures.exists('title_bg_gang_kos');
+      if (!canReuseTitleBg) {
+        const bgDef = getInteriorBgDef(startLoc.bgTextureKey);
+        if (bgDef) {
+          this.load.image(bgDef.key, bgDef.url);
+        }
+      }
+    }
+
+    const startNpcIds = this.getNpcIdsNeededForLocation(startLoc.id);
+    for (const npcId of startNpcIds) {
+      const def = getNpcSpritesheetDef(npcId);
+      if (def && !this.textures.exists(def.textureKey)) {
         this.load.spritesheet(def.textureKey, def.url, {
           frameWidth: def.frameWidth,
           frameHeight: def.frameHeight,
@@ -259,8 +471,10 @@ export class IsoWorldScene extends Phaser.Scene {
       }
     }
 
-    // Load animal PNGs as raw images so frameWidth/frameHeight are sliced dynamically
-    for (const animal of ANIMAL_ASSETS) {
+    const startAnimalIds = this.getAnimalsNeededForLocation(startLoc.id, new Set(startNpcIds));
+    for (const animalId of startAnimalIds) {
+      const animal = ANIMAL_ASSETS.find((a) => a.id === animalId);
+      if (!animal) continue;
       const rawKey = `animal_raw_${animal.id}`;
       if (!this.textures.exists(rawKey)) {
         this.load.image(rawKey, animal.url);
@@ -1223,28 +1437,10 @@ export class IsoWorldScene extends Phaser.Scene {
     });
     this.loadCurrentLocation();
 
-    // Load custom high-res transparent building/prop PNGs & separated interior furniture sprites asynchronously
-    ensureCustomMapAssets(this).then(() => {
-      this.customAssetsReady = true;
-      if (this.scene && this.sys && this.sys.isActive()) {
-        this.rebuildFurniture();
-        this.rebuildCustomSprites();
-        this.rebuildRoomUpgrades();
-        this.updateDayNightTint();
-      }
-    });
-
-    // Load illustrated full-art Kamar Kos interior backgrounds asynchronously
-    ensureCustomInteriorBgs(this).then(() => {
-      if (this.scene && this.sys && this.sys.isActive()) {
-        this.applyIllustratedBgIfAvailable();
-      }
-    });
-
     // Preload 3-layer Paper Doll player PNG sheets so in-game spawn & wardrobe swaps never flicker
     preloadAllPaperDollSprites();
 
-    // Load custom 4x3 NPC walksheets asynchronously and upgrade NPCs in-place
+    // Load legacy custom 4x3 NPC walksheets (e.g., Bu Retno) asynchronously and upgrade NPCs in-place
     ensureCustomWalksheets(this).then(() => {
       this.customWalksheetsReady = true;
       if (this.scene && this.sys && this.sys.isActive()) {
@@ -1394,6 +1590,9 @@ export class IsoWorldScene extends Phaser.Scene {
       this.setActivityBusy(false);
       this.tapTarget = null;
     });
+
+    this.callbacks.onLoadProgress?.(1);
+    this.callbacks.onSceneReady?.();
   }
 
   private spawnTapRipple(x: number, y: number, highlight = false) {
@@ -1668,6 +1867,13 @@ export class IsoWorldScene extends Phaser.Scene {
   }
 
   private getEffectiveBgKey(loc: LocationConfig): string | undefined {
+    if (
+      loc.bgTextureKey === 'bg_art_map_gang_kos' &&
+      !this.textures.exists('bg_art_map_gang_kos') &&
+      this.textures.exists('title_bg_gang_kos')
+    ) {
+      return 'title_bg_gang_kos';
+    }
     return loc.bgTextureKey;
   }
 
@@ -1829,12 +2035,11 @@ export class IsoWorldScene extends Phaser.Scene {
     this.player.setDepth(spawn.y);
 
     this.rebuildFurniture();
-    if (this.customAssetsReady) {
-      this.rebuildCustomSprites();
-      this.rebuildRoomUpgrades();
-    }
+    this.rebuildCustomSprites();
+    this.rebuildRoomUpgrades();
     this.rebuildZoneSigns();
     this.rebuildNpcs();
+    this.hydrateLocationAssets(loc);
 
     if (isOutdoor) {
       this.cameras.main.setBounds(0, 0, loc.width, loc.height);
@@ -3479,6 +3684,7 @@ export class IsoWorldScene extends Phaser.Scene {
     this.syncAnimals();
     this.syncPasarCrowd();
     this.spawnMapOverlays();
+    this.hydrateCurrentNpcsAndAnimals();
   }
 
   private clearMapOverlays() {

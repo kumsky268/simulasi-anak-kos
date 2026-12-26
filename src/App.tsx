@@ -105,6 +105,9 @@ export default function App() {
   const [muted, setMuted] = useState(false);
   const [screenMode, setScreenMode] = useState<'title' | 'create' | 'play'>('title');
   const [isPaused, setIsPaused] = useState(false);
+  const [worldLoading, setWorldLoading] = useState(false);
+  const [worldLoadProgress, setWorldLoadProgress] = useState(0);
+  const [worldLoadSlow, setWorldLoadSlow] = useState(false);
   const [controlMode, setControlMode] = useState<ControlMode>(() => SaveManager.getControlMode());
   const [activeCutscene, setActiveCutscene] = useState<{
     group: CgCutsceneGroup;
@@ -442,8 +445,18 @@ export default function App() {
     soundFX.setBgmDuck(duckMode);
   }, [mosquitoGame, activeModal, activeCutscene]);
 
+  useEffect(() => {
+    if (!worldLoading || screenMode !== 'play') {
+      setWorldLoadSlow(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setWorldLoadSlow(true), 6000);
+    return () => window.clearTimeout(timer);
+  }, [worldLoading, screenMode]);
+
   const isWorldTimePaused =
     screenMode !== 'play' ||
+    worldLoading ||
     isPaused ||
     storyBusy ||
     Boolean(activeCutscene) ||
@@ -470,6 +483,7 @@ export default function App() {
   // Keep Phaser world input cleanly locked during overlays, cutscenes, story walks, or mandatory phone tutorial
   const isWorldInputLocked =
     screenMode !== 'play' ||
+    worldLoading ||
     isPaused ||
     storyBusy ||
     Boolean(activeCutscene) ||
@@ -1437,6 +1451,10 @@ export default function App() {
             onAudioToggle={(nextMuted) => setMuted(nextMuted)}
             onPauseChange={(paused) => setIsPaused(paused)}
             onOpenCredits={() => setCreditsOpen(true)}
+            onWorldLoadChange={(loading, progress) => {
+              setWorldLoading(loading);
+              setWorldLoadProgress(progress);
+            }}
             onReturnToTitle={() => {
               setPhoneOpen(false);
               setWardrobeOpen(false);
@@ -1444,10 +1462,48 @@ export default function App() {
               setActiveModal(null);
               setMiniGame(null);
               setIsPaused(false);
+              setWorldLoading(false);
               gameStore.resetToTitle();
               setScreenMode('title');
             }}
           />
+
+          {/* Cozy loading overlay while Phaser finishes loading active map assets (never shows bare brown void) */}
+          {screenMode === 'play' && worldLoading && !activeCutscene && (
+            <div className="absolute inset-0 z-30 flex flex-col items-center justify-center px-6 bg-[#2B201A]/95 text-[#FFF8EC] backdrop-blur-xs">
+              <div className="w-full max-w-[260px] rounded-2xl bg-[#3D2B20]/95 border border-[#C9A77F]/50 px-5 py-5 shadow-xl text-center">
+                <div className="font-display font-bold text-base tracking-wide text-[#FFE9B8] mb-1">
+                  Menyiapkan Kota Nawasena...
+                </div>
+                <p className="text-[11px] text-[#E6D3BC]/90 mb-3.5">
+                  Memuat peta &amp; karakter di sekitar kos
+                </p>
+                <div className="w-full h-2.5 rounded-full bg-[#241913] border border-[#8E6A4E]/50 overflow-hidden mb-1.5">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#E69A4C] to-[#F9D276] transition-all duration-200"
+                    style={{ width: `${Math.max(8, Math.min(100, Math.round(worldLoadProgress * 100)))}%` }}
+                  />
+                </div>
+                <div className="text-[11px] font-semibold tabular-nums text-[#F8D38C]">
+                  {Math.max(8, Math.min(100, Math.round(worldLoadProgress * 100)))}%
+                </div>
+                {worldLoadSlow && (
+                  <div className="mt-3 pt-3 border-t border-[#C9A77F]/25 space-y-2">
+                    <p className="text-[10px] leading-relaxed text-[#E6D3BC]/85">
+                      Koneksi agak lambat atau dibatasi in-app browser. Coba tunggu sebentar, atau buka di Chrome/Safari jika macet.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => window.location.reload()}
+                      className="px-3.5 py-1.5 rounded-xl bg-[#D97736] hover:bg-[#E58645] active:scale-95 text-xs font-bold text-[#FFF8EC] shadow transition"
+                    >
+                      Muat Ulang
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Crisp HiDPI React Title Menu Overlay (sits over Phaser animated logo + backdrop) */}
           {screenMode === 'title' && (

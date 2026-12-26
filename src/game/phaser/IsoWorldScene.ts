@@ -412,13 +412,13 @@ export class IsoWorldScene extends Phaser.Scene {
     } else if (campusCfg) {
       const baseZoom = campusCfg.cameraZoom;
       const zoom = isLandscape
-        ? Math.min(baseZoom, Math.max(0.68, (cam.height * 0.96) / campusCfg.worldHeight))
+        ? Math.min(baseZoom, Math.max(0.72, (viewH * 0.94) / campusCfg.worldHeight))
         : baseZoom;
       const pad = campusCfg.boundsPadding;
       const renderedW = campusCfg.worldWidth * zoom;
       const renderedH = campusCfg.worldHeight * zoom;
       const fitsInSingleViewport =
-        renderedW <= cam.width && renderedH <= cam.height - (isLandscape ? 88 : 140);
+        renderedW <= viewW && renderedH <= viewH - (isLandscape ? 72 : 140);
 
       cam.setZoom(zoom);
       if (fitsInSingleViewport) {
@@ -429,35 +429,59 @@ export class IsoWorldScene extends Phaser.Scene {
           campusCfg.floorOffset.y + campusCfg.worldHeight / 2
         );
       } else {
+        const extraWorldX = Math.max(0, (viewW / zoom - campusCfg.worldWidth) / 2);
+        const boundLeft = campusCfg.floorOffset.x - Math.max(pad.left, extraWorldX);
+        const boundWidth = campusCfg.worldWidth + Math.max(pad.left + pad.right, extraWorldX * 2);
         cam.setBounds(
-          campusCfg.floorOffset.x - pad.left,
-          campusCfg.floorOffset.y - (isLandscape ? Math.max(40, pad.top - 36) : pad.top),
-          campusCfg.worldWidth + pad.left + pad.right,
+          boundLeft,
+          campusCfg.floorOffset.y - (isLandscape ? Math.max(36, pad.top - 36) : pad.top),
+          boundWidth,
           campusCfg.worldHeight + pad.top + pad.bottom
         );
         if (this.player) cam.startFollow(this.player, true, 0.08, 0.08);
       }
       if (isInitialLoad) cam.fadeIn(220, 27, 18, 13);
     } else if (loc.bgTextureKey) {
-      if (loc.width > 640) {
-        cam.setBounds(-30, -110, loc.width + 60, loc.height + 220);
-        if (this.player) cam.startFollow(this.player, true, 0.08, 0.08);
-        cam.setZoom(isLandscape ? Math.min(0.88, Math.max(0.7, cam.height / 520)) : 0.86);
+      const zoom =
+        loc.width > 640
+          ? isLandscape
+            ? Math.min(0.9, Math.max(0.72, viewH / 500))
+            : 0.86
+          : isLandscape
+            ? Math.min(0.95, Math.max(0.74, (viewH * 0.94) / Math.max(420, loc.height)))
+            : Math.min(0.95, Math.max(0.76, (viewW * 1.06) / loc.width));
+      cam.setZoom(zoom);
+      const renderedW = loc.width * zoom;
+      const renderedH = loc.height * zoom;
+      if (renderedW <= viewW && renderedH <= viewH - (isLandscape ? 56 : 120)) {
+        cam.stopFollow();
+        cam.removeBounds();
+        cam.centerOn(loc.width / 2, loc.height / 2);
       } else {
-        const fitZoom = isLandscape
-          ? Math.min(0.92, Math.max(0.68, (cam.height * 0.92) / Math.max(420, loc.height)))
-          : Math.min(0.95, Math.max(0.76, (cam.width * 1.06) / loc.width));
-        cam.setBounds(-20, -90, loc.width + 40, loc.height + 180);
-        if (this.player) cam.startFollow(this.player, true, 0.12, 0.12);
-        cam.setZoom(fitZoom);
+        const basePadX = loc.width > 640 ? 30 : 20;
+        const basePadY = loc.width > 640 ? 110 : 90;
+        const extraWorldX = Math.max(0, (viewW / zoom - loc.width) / 2);
+        const padX = Math.max(basePadX, extraWorldX);
+        cam.setBounds(-padX, -basePadY, loc.width + padX * 2, loc.height + basePadY * 2);
+        if (this.player) cam.startFollow(this.player, true, 0.1, 0.1);
       }
     } else {
       const roomZoom = isLandscape
-        ? Math.min(0.9, Math.max(0.68, (cam.height * 0.92) / Math.max(440, loc.height)))
-        : Math.min(0.92, Math.max(0.74, (cam.width * 1.15) / loc.width));
-      cam.setBounds(-30, -40, loc.width + 60, loc.height + 80);
-      if (this.player) cam.startFollow(this.player, true, 0.12, 0.12);
+        ? Math.min(0.92, Math.max(0.72, (viewH * 0.92) / Math.max(440, loc.height)))
+        : Math.min(0.92, Math.max(0.74, (viewW * 1.15) / loc.width));
       cam.setZoom(roomZoom);
+      const renderedW = loc.width * roomZoom;
+      const renderedH = loc.height * roomZoom;
+      if (renderedW <= viewW && renderedH <= viewH - (isLandscape ? 56 : 120)) {
+        cam.stopFollow();
+        cam.removeBounds();
+        cam.centerOn(loc.width / 2, loc.height / 2);
+      } else {
+        const extraWorldX = Math.max(0, (viewW / roomZoom - loc.width) / 2);
+        const padX = Math.max(30, extraWorldX);
+        cam.setBounds(-padX, -40, loc.width + padX * 2, loc.height + 80);
+        if (this.player) cam.startFollow(this.player, true, 0.12, 0.12);
+      }
     }
 
     if (this.nightOverlay?.active) {

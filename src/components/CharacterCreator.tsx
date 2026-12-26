@@ -201,8 +201,10 @@ export function CharacterCreator({
         )}
       </div>
 
+      {/* Responsive Body: Vertical in Portrait, 2-Column Side-by-Side in Landscape */}
+      <div className="sak-creator-body flex-1 min-h-0 flex flex-col overflow-hidden">
       {/* Live 4-Direction 3-Layer Paper Doll Stage */}
-      <div className="relative flex flex-col items-center justify-center py-3 bg-gradient-to-b from-[#EFE0C7] to-[#FBF4E7] border-b border-[#4A3123]/12 shrink-0">
+      <div className="sak-creator-preview relative flex flex-col items-center justify-center py-3 bg-gradient-to-b from-[#EFE0C7] to-[#FBF4E7] border-b border-[#4A3123]/12 shrink-0">
         <div className="flex items-center gap-4">
           <button
             type="button"
@@ -253,6 +255,8 @@ export function CharacterCreator({
         </div>
       </div>
 
+      {/* Right Column in Landscape: Tabs + Form + CTA */}
+      <div className="sak-creator-panel flex-1 min-h-0 flex flex-col overflow-hidden">
       {/* Category Tabs */}
       <div className="flex gap-1.5 px-4 pt-3 pb-2 shrink-0">
         {(mode === 'create'
@@ -628,6 +632,8 @@ export function CharacterCreator({
             Lanjutkan Permainan Tersimpan
           </button>
         )}
+      </div>
+      </div>
       </div>
     </div>
   );

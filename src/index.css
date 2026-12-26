@@ -318,6 +318,22 @@
   .sak-minimap-card {
     max-width: min(680px, 94vw) !important;
   }
+
+  .sak-creator-body {
+    flex-direction: row !important;
+  }
+
+  .sak-creator-preview {
+    width: 34% !important;
+    min-width: 210px;
+    border-bottom: none !important;
+    border-right: 1px solid rgba(74, 49, 35, 0.14);
+    padding: 8px !important;
+  }
+
+  .sak-creator-panel {
+    width: 66% !important;
+  }
 }
 
 /* Explicit Landscape Lock mode on desktop/tablet/mobile */
@@ -337,12 +353,47 @@
   }
 }
 
+.sak-game-shell[data-orientation-mode="landscape"] .sak-hud-top-stack {
+  display: flex;
+  flex-direction: row !important;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px !important;
+}
+
+.sak-game-shell[data-orientation-mode="landscape"] .sak-hud-top-stack > .sak-hud-bar-main {
+  flex: 1 1 auto;
+  min-width: 240px;
+  max-width: 360px;
+}
+
+.sak-game-shell[data-orientation-mode="landscape"] .sak-hud-top-stack > .sak-hud-bar-stats {
+  flex: 0 1 auto;
+  max-width: none;
+}
+
 .sak-game-shell[data-orientation-mode="landscape"] .sak-vn-card {
   max-width: min(680px, 92%) !important;
 }
 
 .sak-game-shell[data-orientation-mode="landscape"] .sak-minimap-card {
   max-width: min(680px, 92%) !important;
+}
+
+.sak-game-shell[data-orientation-mode="landscape"] .sak-creator-body {
+  flex-direction: row !important;
+}
+
+.sak-game-shell[data-orientation-mode="landscape"] .sak-creator-preview {
+  width: 36% !important;
+  min-width: 230px;
+  border-bottom: none !important;
+  border-right: 1px solid rgba(74, 49, 35, 0.14);
+}
+
+.sak-game-shell[data-orientation-mode="landscape"] .sak-creator-panel {
+  width: 64% !important;
 }
 
 .sak-game-shell[data-orientation-mode="landscape"] .sak-bottom-bar {

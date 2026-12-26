@@ -216,6 +216,12 @@ export class IsoWorldScene extends Phaser.Scene {
   private renderedMapOverlays: Phaser.GameObjects.Image[] = [];
   private animalReactListener: ((ev: Event) => void) | null = null;
   private renderedSigns: Phaser.GameObjects.Container[] = [];
+  private portalSignEntries: Array<{
+    container: Phaser.GameObjects.Container;
+    x: number;
+    y: number;
+    isRoadSign: boolean;
+  }> = [];
   private ambientMotes: AmbientMote[] = [];
   private outdoorPuddles: Phaser.GameObjects.GameObject[] = [];
   private outdoorPuddleTweens: Phaser.Tweens.Tween[] = [];
@@ -2091,6 +2097,7 @@ export class IsoWorldScene extends Phaser.Scene {
     this.clearMapOverlays();
     this.renderedSigns.forEach((s) => s.destroy());
     this.renderedSigns = [];
+    this.portalSignEntries = [];
     this.clearHygieneBubbles();
     this.clearAmbientBubble();
     this.clearBathroomMarkers();
@@ -3292,6 +3299,7 @@ export class IsoWorldScene extends Phaser.Scene {
   private rebuildZoneSigns() {
     this.renderedSigns.forEach((s) => s.destroy());
     this.renderedSigns = [];
+    this.portalSignEntries = [];
     this.clearHygieneBubbles();
     this.clearAmbientBubble();
     this.clearBathroomMarkers();
@@ -3300,46 +3308,57 @@ export class IsoWorldScene extends Phaser.Scene {
     const dpr = getEffectiveDpr();
     this.currentLoc.portals.forEach((portal) => {
       const isRoadSign = Boolean(portal.signText);
-      const badgeText = this.getPortalBadgeLabel(portal);
-      if (!badgeText) return;
+      const rawBadgeText = this.getPortalBadgeLabel(portal);
+      if (!rawBadgeText) return;
 
-      const offsetY = isRoadSign ? -34 : -28;
+      // Hide redundant "Keluar" floating text on interior exit doormats (door button appears when near)
+      const cleanText = rawBadgeText.replace(/^[\p{Extended_Pictographic}\p{Emoji_Presentation}\uFE0F\u200D\s]+/gu, '').trim();
+      if (!isRoadSign && /^keluar$/i.test(cleanText)) return;
+
+      const displayText = isRoadSign ? rawBadgeText : cleanText || rawBadgeText;
+      const offsetY = isRoadSign ? -36 : -54;
       const container = this.add.container(portal.x, portal.y + offsetY);
       const label = this.add
-        .text(0, 0, badgeText, {
+        .text(0, 0, displayText, {
           fontFamily: '"Fredoka", "Plus Jakarta Sans", sans-serif',
-          fontSize: isRoadSign ? '12px' : '10.5px',
+          fontSize: isRoadSign ? '11.5px' : '9.5px',
           fontStyle: 'bold',
-          color: isRoadSign ? '#FFF9EC' : '#4A2E1B',
-          padding: { x: isRoadSign ? 8 : 6, y: isRoadSign ? 4 : 3 },
+          color: '#FFF9EC',
+          padding: { x: isRoadSign ? 8 : 5, y: isRoadSign ? 3.5 : 2 },
           resolution: dpr,
         })
         .setOrigin(0.5, 0.5);
 
-      const bw = label.width + (isRoadSign ? 10 : 8);
-      const bh = label.height + (isRoadSign ? 4 : 2);
+      const bw = label.width + (isRoadSign ? 10 : 6);
+      const bh = label.height + (isRoadSign ? 3 : 2);
       const bg = this.add.graphics();
       if (isRoadSign) {
-        bg.fillStyle(0x6d4832, 0.94);
-        bg.lineStyle(2, 0xf2d3a2, 1);
+        bg.fillStyle(0x6d4832, 0.92);
+        bg.lineStyle(1.8, 0xf2d3a2, 0.95);
         bg.fillRoundedRect(-bw / 2, -bh / 2, bw, bh, 8);
         bg.strokeRoundedRect(-bw / 2, -bh / 2, bw, bh, 8);
         // Little wooden sign post beneath road sign
         bg.fillStyle(0x523424, 1);
         bg.fillRect(-3, bh / 2, 6, 16);
       } else {
-        // Warm cream floating doorway tag with subtle pointer chevron so buildings are unmistakable
-        bg.fillStyle(0xfff7e6, 0.92);
-        bg.lineStyle(1.6, 0x7a4e32, 0.92);
-        bg.fillRoundedRect(-bw / 2, -bh / 2, bw, bh, 7);
-        bg.strokeRoundedRect(-bw / 2, -bh / 2, bw, bh, 7);
-        bg.fillStyle(0x7a4e32, 0.92);
-        bg.fillTriangle(-4, bh / 2, 4, bh / 2, 0, bh / 2 + 5);
+        // Minimalist warm translucent pill that sits unobtrusively behind the player
+        bg.fillStyle(0x4a3123, 0.78);
+        bg.lineStyle(1, 0xf2d3a2, 0.55);
+        bg.fillRoundedRect(-bw / 2, -bh / 2, bw, bh, 6);
+        bg.strokeRoundedRect(-bw / 2, -bh / 2, bw, bh, 6);
       }
 
       container.add([bg, label]);
-      container.setDepth(isRoadSign ? portal.y + 80 : Math.max(portal.y + 40, 2600));
+      // Keep doorway tags behind player Y-sort so they never cover the character body
+      container.setDepth(isRoadSign ? portal.y + 40 : Math.max(10, portal.y - 45));
+      container.setAlpha(isRoadSign ? 0.92 : 0.22);
       this.renderedSigns.push(container);
+      this.portalSignEntries.push({
+        container,
+        x: portal.x,
+        y: portal.y,
+        isRoadSign,
+      });
     });
 
     // Non-intrusive visual tutorial arrow on the blackboard/podium when entering Ruang Kelas for the first time
@@ -5313,6 +5332,18 @@ export class IsoWorldScene extends Phaser.Scene {
       gameStore.setActiveInteraction(bestOther.interaction, null);
     } else {
       gameStore.setActiveInteraction(null, null);
+    }
+
+    // Fade doorway labels smoothly by player proximity so interiors stay clean & uncluttered
+    if (this.player && this.portalSignEntries.length > 0) {
+      for (const entry of this.portalSignEntries) {
+        if (entry.isRoadSign || !entry.container.active) continue;
+        const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, entry.x, entry.y);
+        const targetAlpha = dist < 95 ? 0.96 : dist < 175 ? 0.22 + ((175 - dist) / 80) * 0.74 : 0.2;
+        if (Math.abs(entry.container.alpha - targetAlpha) > 0.02) {
+          entry.container.setAlpha(targetAlpha);
+        }
+      }
     }
   }
 

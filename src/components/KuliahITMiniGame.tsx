@@ -1449,6 +1449,17 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
     return () => window.clearTimeout(id);
   }, [timeLeft, outcome, allSolved]);
 
+  // Auto-advance to the result screen shortly after finishing the last round
+  // so players on short/landscape screens never think the mini-game is stuck.
+  useEffect(() => {
+    if (!allSolved || outcome !== null) return;
+    const id = window.setTimeout(() => {
+      soundFX.fanfare();
+      setOutcome('win');
+    }, 700);
+    return () => window.clearTimeout(id);
+  }, [allSolved, outcome]);
+
   const triggerShake = () => {
     setShaking(false);
     window.requestAnimationFrame(() => setShaking(true));
@@ -2479,9 +2490,10 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
             </div>
           )}
         </div>
+        </div>
 
-        {/* 4. FOOTER AKURASI + CTA + LEWATI CEPAT */}
-        <div className="px-3 pb-2.5 pt-2 bg-gradient-to-b from-[#C7915B] to-[#A66F3D] border-t-2 border-[#4A2E1B] space-y-1.5">
+        {/* 4. FOOTER AKURASI + CTA + LEWATI CEPAT (pinned outside scroll so always visible) */}
+        <div className="shrink-0 px-3 pb-2.5 pt-2 bg-gradient-to-b from-[#C7915B] to-[#A66F3D] border-t-2 border-[#4A2E1B] space-y-1.5">
           <div className="flex items-center justify-center gap-1.5 text-[11px] font-bold text-[#FFF8EC]">
             <Star className="w-3.5 h-3.5 text-[#FFE082] fill-[#FFE082] shrink-0" />
             <span className="tabular-nums">{projectedGradeText}</span>
@@ -2531,7 +2543,6 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
             Lewati Cepat (Hadir Standar · 2.50)
           </button>
         </div>
-      </div>
     </div>
   );
 }

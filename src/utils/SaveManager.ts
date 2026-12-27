@@ -1,7 +1,10 @@
 import type { GameState } from '../game/types';
+import { shouldCapDprToOne } from './browserEnv';
 
 export const SAVE_STORAGE_KEY = 'simulasi_anak_kos_save_v1';
 export const SETTINGS_STORAGE_KEY = 'sak_settings';
+const PLAYING_SESSION_KEY = 'sak_active_play_session';
+const INAPP_BANNER_DISMISSED_KEY = 'sak_inapp_banner_dismissed';
 
 export type ControlMode = 'tap' | 'floating';
 export type GraphicsQuality = 'normal' | 'low';
@@ -59,9 +62,12 @@ function writeSettings(next: GameSettings): boolean {
 
 /**
  * Returns the capped Device Pixel Ratio to prevent high-DPI mobile phones
- * from overheating or lagging: max 1.5 in Normal mode, fixed 1.0 in Low mode.
+ * from overheating, crashing, or reloading:
+ * - Fixed 1.0 on iOS / in-app WebViews (Threads/IG/FB/Line) and in Low graphics mode
+ * - Max 1.5 in Normal mode on other devices
  */
 export function getEffectiveDpr(quality?: GraphicsQuality): number {
+  if (shouldCapDprToOne()) return 1;
   const q = quality ?? SaveManager.getGraphicsQuality();
   if (q === 'low') return 1;
   const raw = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
@@ -111,9 +117,50 @@ export const SaveManager = {
     try {
       if (typeof window === 'undefined' || !window.localStorage) return false;
       window.localStorage.removeItem(SAVE_STORAGE_KEY);
+      window.localStorage.removeItem(PLAYING_SESSION_KEY);
       return true;
     } catch {
       return false;
+    }
+  },
+
+  markPlayingSession(active: boolean): void {
+    try {
+      if (typeof window === 'undefined' || !window.localStorage) return;
+      if (active) {
+        window.localStorage.setItem(PLAYING_SESSION_KEY, '1');
+      } else {
+        window.localStorage.removeItem(PLAYING_SESSION_KEY);
+      }
+    } catch {
+      // ignore storage restrictions
+    }
+  },
+
+  wasInterruptedSession(): boolean {
+    try {
+      if (typeof window === 'undefined' || !window.localStorage) return false;
+      return window.localStorage.getItem(PLAYING_SESSION_KEY) === '1' && this.hasSave();
+    } catch {
+      return false;
+    }
+  },
+
+  isInAppBannerDismissed(): boolean {
+    try {
+      if (typeof window === 'undefined' || !window.sessionStorage) return false;
+      return window.sessionStorage.getItem(INAPP_BANNER_DISMISSED_KEY) === '1';
+    } catch {
+      return false;
+    }
+  },
+
+  dismissInAppBanner(): void {
+    try {
+      if (typeof window === 'undefined' || !window.sessionStorage) return;
+      window.sessionStorage.setItem(INAPP_BANNER_DISMISSED_KEY, '1');
+    } catch {
+      // ignore storage restrictions
     }
   },
 

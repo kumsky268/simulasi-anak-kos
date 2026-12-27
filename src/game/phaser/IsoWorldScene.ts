@@ -3,7 +3,9 @@ import {
   ensureLocationInteriorBgs,
   ensureLocationMapAssets,
   getInteriorBgDef,
+  pruneUnusedInteriorBgTextures,
 } from '../art/CustomAssetLoader';
+import { shouldCapDprToOne } from '../../utils/browserEnv';
 import {
   ensureCustomWalksheets,
   getNpcSpritesheetDef,
@@ -1754,6 +1756,8 @@ export class IsoWorldScene extends Phaser.Scene {
       this.events.off(Phaser.Scenes.Events.RESUME, onSceneResume);
       this.scale.off(Phaser.Scale.Events.RESIZE, onScaleResize);
       this.input.removeAllListeners();
+      this.input.keyboard?.removeAllListeners();
+      this.input.keyboard?.removeAllKeys(true);
       if (this.unsubscribeStore) {
         this.unsubscribeStore();
         this.unsubscribeStore = null;
@@ -1801,6 +1805,9 @@ export class IsoWorldScene extends Phaser.Scene {
       this.clearOutdoorRainPuddles();
       this.time.removeAllEvents();
       this.tweens.killAll();
+      if (shouldCapDprToOne()) {
+        pruneUnusedInteriorBgTextures(this, ['title_bg_gang_kos']);
+      }
       soundFX.setRainAmbience(false, false);
       this.setActivityBusy(false);
       this.clearTapTarget();
@@ -2049,6 +2056,8 @@ export class IsoWorldScene extends Phaser.Scene {
 
   private clearWorld() {
     this.activityBusy = false;
+    this.time.removeAllEvents();
+    this.tweens.killAll();
     this.clearSleepVeil();
     this.clearOutdoorRainPuddles();
     this.interiorAtmosphere?.clearLampGlows();
@@ -2178,6 +2187,17 @@ export class IsoWorldScene extends Phaser.Scene {
     const loc = LOCATIONS[state.location] || LOCATIONS.gang_kos;
     const prevLocId = this.currentLoc?.id;
     this.currentLoc = loc;
+
+    // On iOS / in-app WebViews, release previously visited room background canvases
+    // so WebKit's strict canvas backing-store RAM limit never triggers a silent page reload.
+    if (shouldCapDprToOne()) {
+      const keepKeys = [
+        loc.bgTextureKey,
+        `window_view_${loc.id}`,
+        'title_bg_gang_kos',
+      ].filter((k): k is string => Boolean(k));
+      pruneUnusedInteriorBgTextures(this, keepKeys);
+    }
 
     // Auto-trigger Saturday morning Ferry jogging intro when exiting kos into gang_kos
     const exitedKos =

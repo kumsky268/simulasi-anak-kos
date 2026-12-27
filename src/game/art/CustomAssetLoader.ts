@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { shouldCapDprToOne } from '../../utils/browserEnv';
 
 export interface MapAssetDef {
   key: string;
@@ -676,7 +677,8 @@ async function loadInteriorBgDef(scene: Phaser.Scene, def: MapAssetDef): Promise
           const img = srcImg || (await loadImageElement(def.url));
           const iw = img.naturalWidth || img.width;
           const ih = img.naturalHeight || img.height;
-          const scale = Math.min(1, def.maxSize / Math.max(1, iw, ih));
+          const effectiveMax = shouldCapDprToOne() ? Math.min(def.maxSize, 820) : def.maxSize;
+          const scale = Math.min(1, effectiveMax / Math.max(1, iw, ih));
           const w = Math.max(1, Math.round(iw * scale));
           const h = Math.max(1, Math.round(ih * scale));
           canvas = document.createElement('canvas');
@@ -732,11 +734,49 @@ export async function ensureLocationInteriorBgs(
 }
 
 /**
+ * Releases offscreen canvas & Phaser texture memory for previously visited room backgrounds
+ * not in `keepKeys`. Zeroing canvas dimensions before eviction prompts iOS WebKit to reclaim
+ * IOSurface backing-store RAM immediately instead of triggering a silent page reload.
+ */
+export function pruneUnusedInteriorBgTextures(
+  scene: Phaser.Scene,
+  keepKeys: Iterable<string>
+): void {
+  const keep = new Set(keepKeys);
+  keep.add('title_bg_gang_kos');
+
+  for (const [key, canvas] of Array.from(interiorBgCache.entries())) {
+    if (keep.has(key) || inFlightBgLoads.has(key)) continue;
+    try {
+      if (scene.sys && scene.textures.exists(key)) {
+        scene.textures.remove(key);
+      }
+      canvas.width = 0;
+      canvas.height = 0;
+    } catch {
+      // ignore texture removal race
+    }
+    interiorBgCache.delete(key);
+  }
+
+  if (scene.sys && scene.textures) {
+    for (const def of INTERIOR_BG_DEFS) {
+      if (keep.has(def.key) || inFlightBgLoads.has(def.key)) continue;
+      if (scene.textures.exists(def.key)) {
+        try {
+          scene.textures.remove(def.key);
+        } catch {
+          // ignore
+        }
+      }
+    }
+  }
+}
+
+/**
  * Loads full-art illustrated isometric interior backgrounds (Kamar Kos Tier 1, 2, 3)
  * cleanly without modifying background colors or cropping borders.
  */
 export async function ensureCustomInteriorBgs(scene: Phaser.Scene): Promise<void> {
   await Promise.all(INTERIOR_BG_DEFS.map((def) => loadInteriorBgDef(scene, def)));
 }
-
-

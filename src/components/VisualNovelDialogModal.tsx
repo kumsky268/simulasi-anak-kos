@@ -674,47 +674,49 @@ export function VisualNovelDialogModal({
         {/* Date Spot Picker Drawer (Partner mode only) */}
         {!activeNode && showDatePicker && npc && state.partnerNpcId === npc.id && (
           <div
-            className={`bg-[#FBEFF2] border-2 border-[#C84B68] rounded-2xl p-2.5 space-y-1.5 shadow-xl ${
+            className={`sak-vn-drawer bg-[#FBEFF2] border-2 border-[#C84B68] rounded-2xl p-2.5 space-y-1.5 shadow-xl ${
               portraitNpcId ? 'mb-[70px]' : ''
             }`}
           >
             <p className="text-[11px] font-bold text-[#8E2B44]">
               Pilih lokasi kencan bareng {npc.name}:
             </p>
-            {DATE_SPOTS.map((spot) => {
-              const cantAfford = spot.cost > 0 && state.money < spot.cost;
-              return (
-                <button
-                  key={spot.id}
-                  type="button"
-                  disabled={cantAfford}
-                  onClick={() => {
-                    const res = gameStore.datePartner(npc.id, spot.id);
-                    setFreeText(res.ok ? res.dialogueLine || res.message : res.message);
-                    setFreeMood(res.ok ? 'happy' : 'normal');
-                    setShowDatePicker(false);
-                  }}
-                  className={`w-full min-h-[44px] flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left border transition-colors ${
-                    cantAfford
-                      ? 'bg-[#F2E4E7] border-[#D8B8C0] text-[#9B757E] opacity-70'
-                      : 'bg-[#FFFDF9] hover:bg-[#FCE4EA] border-[#D48A9D]/60 text-[#4A2630]'
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold truncate">{spot.name}</div>
-                    <div className="text-[10px] text-[#7A543E]">{spot.subtitle}</div>
-                  </div>
-                  <ChevronRight className="w-4 h-4 text-[#C84B68] shrink-0" />
-                </button>
-              );
-            })}
+            <div className="sak-vn-drawer-grid space-y-1.5">
+              {DATE_SPOTS.map((spot) => {
+                const cantAfford = spot.cost > 0 && state.money < spot.cost;
+                return (
+                  <button
+                    key={spot.id}
+                    type="button"
+                    disabled={cantAfford}
+                    onClick={() => {
+                      const res = gameStore.datePartner(npc.id, spot.id);
+                      setFreeText(res.ok ? res.dialogueLine || res.message : res.message);
+                      setFreeMood(res.ok ? 'happy' : 'normal');
+                      setShowDatePicker(false);
+                    }}
+                    className={`w-full min-h-[44px] flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left border transition-colors ${
+                      cantAfford
+                        ? 'bg-[#F2E4E7] border-[#D8B8C0] text-[#9B757E] opacity-70'
+                        : 'bg-[#FFFDF9] hover:bg-[#FCE4EA] border-[#D48A9D]/60 text-[#4A2630]'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold truncate">{spot.name}</div>
+                      <div className="text-[10px] text-[#7A543E]">{spot.subtitle}</div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-[#C84B68] shrink-0" />
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
 
         {/* Gift Picker Drawer (Free-talk mode only) */}
         {!activeNode && showGiftList && (
           <div
-            className={`bg-[#F5E8D3] border-2 border-[#4A2E1B] rounded-2xl p-2.5 space-y-1.5 max-h-40 overflow-y-auto cozy-scroll shadow-xl ${
+            className={`sak-vn-drawer bg-[#F5E8D3] border-2 border-[#4A2E1B] rounded-2xl p-2.5 space-y-1.5 max-h-40 overflow-y-auto cozy-scroll shadow-xl ${
               portraitNpcId ? 'mb-[70px]' : ''
             }`}
           >
@@ -724,23 +726,25 @@ export function VisualNovelDialogModal({
                 Tas hadiah kosong. Beli hadiah dulu di Warung Madura atau HP.
               </p>
             ) : (
-              giftItems.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handleGift(item.id)}
-                  className="w-full min-h-[40px] flex items-center justify-between px-3 py-2 rounded-xl bg-[#FFFDF9] hover:bg-[#FCEFD9] text-xs font-semibold text-left border border-[#C9B39A]/60"
-                >
-                  <span>{item.name}</span>
-                  <span className="text-[#7A543E] tabular-nums">x{state.inventory[item.id]}</span>
-                </button>
-              ))
+              <div className="sak-vn-drawer-grid space-y-1.5">
+                {giftItems.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleGift(item.id)}
+                    className="w-full min-h-[40px] flex items-center justify-between px-3 py-2 rounded-xl bg-[#FFFDF9] hover:bg-[#FCEFD9] text-xs font-semibold text-left border border-[#C9B39A]/60"
+                  >
+                    <span>{item.name}</span>
+                    <span className="text-[#7A543E] tabular-nums">x{state.inventory[item.id]}</span>
+                  </button>
+                ))}
+              </div>
             )}
           </div>
         )}
 
         {/* Visual Novel Bottom-Sheet Card */}
-        <div className="relative rounded-3xl bg-[#FAF5EE] border-[2.5px] border-[#4A2E1B] shadow-[0_16px_40px_rgba(20,12,7,0.45)] overflow-visible text-[#3E2414]">
+        <div className="sak-vn-sheet relative rounded-3xl bg-[#FAF5EE] border-[2.5px] border-[#4A2E1B] shadow-[0_16px_40px_rgba(20,12,7,0.45)] overflow-visible text-[#3E2414]">
           {/* Floating Portrait Top-Left (NPC only — NO fixed face portrait for MC/Narrator!) */}
           {portraitNpcId && (
             <div
@@ -752,7 +756,7 @@ export function VisualNovelDialogModal({
                 <div
                   key={floatingEmote.id}
                   aria-hidden="true"
-                  className="pointer-events-none absolute -top-4 -right-3 z-20 text-xl sm:text-2xl drop-shadow-[0_2px_4px_rgba(0,0,0,0.35)] animate-vn-emote-float"
+                  className="sak-vn-emote pointer-events-none absolute -top-4 -right-3 z-20 text-xl sm:text-2xl drop-shadow-[0_2px_4px_rgba(0,0,0,0.35)] animate-vn-emote-float"
                 >
                   {floatingEmote.icon}
                 </div>
@@ -797,8 +801,8 @@ export function VisualNovelDialogModal({
 
           {/* Header Bar */}
           <div
-            className={`pt-3 pb-2 px-3.5 flex items-start justify-between gap-2 ${
-              portraitNpcId ? 'pl-[112px] sm:pl-[124px]' : ''
+            className={`sak-vn-header pt-3 pb-2 px-3.5 flex items-start justify-between gap-2 ${
+              portraitNpcId ? 'sak-vn-header-portrait pl-[112px] sm:pl-[124px]' : ''
             }`}
           >
             <div className="min-w-0">
@@ -869,10 +873,10 @@ export function VisualNovelDialogModal({
           </div>
 
           {/* Dialogue Text Box (Tap to complete typing / advance) */}
-          <div className="px-3.5 pb-3.5 space-y-2.5">
+          <div className="sak-vn-body px-3.5 pb-3.5 space-y-2.5">
             <div
               onClick={handleBoxTap}
-              className="relative min-h-[82px] max-h-[145px] overflow-y-auto cozy-scroll rounded-2xl bg-[#FFFDF9] border border-[#D8C2A6] px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[#3E2414] cursor-pointer"
+              className="sak-vn-textbox relative min-h-[82px] max-h-[145px] overflow-y-auto cozy-scroll rounded-2xl bg-[#FFFDF9] border border-[#D8C2A6] px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[#3E2414] cursor-pointer"
             >
               <p className="whitespace-pre-line">{renderEmphasisSlice(parsedText.segments, visibleChars)}</p>
 
@@ -892,27 +896,27 @@ export function VisualNovelDialogModal({
               )}
             </div>
 
-        {/* Micro-Choice Harian (2 tombol pilihan dinamis Lapis 2) */}
-        {!activeNode && activeMicroChoice && !isTyping && (
-          <div className={`space-y-2 ${portraitNpcId ? 'pb-[72px]' : 'pb-1.5'}`}>
-            {activeMicroChoice.choices.map((opt, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => handleSelectMicroChoice(opt)}
-                className="w-full min-h-[46px] px-4 py-2.5 rounded-2xl bg-[#FAF3E6] hover:bg-[#FFF8EC] active:scale-[0.98] border-2 border-[#4A2E1B] text-[#3B2314] text-xs sm:text-[13px] font-bold text-left shadow-lg flex items-center justify-between gap-2 transition-all"
-              >
-                <span className="leading-snug">{opt.label}</span>
-                <ChevronRight className="w-4 h-4 text-[#C96A2B] shrink-0" />
-              </button>
-            ))}
-          </div>
-        )}
+            {/* Micro-Choice Harian (2 tombol pilihan dinamis Lapis 2) */}
+            {!activeNode && activeMicroChoice && !isTyping && (
+              <div className="sak-vn-micro-choices space-y-2 pb-0.5">
+                {activeMicroChoice.choices.map((opt, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => handleSelectMicroChoice(opt)}
+                    className="sak-vn-choice-btn w-full min-h-[46px] px-4 py-2.5 rounded-2xl bg-[#FAF3E6] hover:bg-[#FFF8EC] active:scale-[0.98] border-2 border-[#4A2E1B] text-[#3B2314] text-xs sm:text-[13px] font-bold text-left shadow-lg flex items-center justify-between gap-2 transition-all"
+                  >
+                    <span className="leading-snug">{opt.label}</span>
+                    <ChevronRight className="w-4 h-4 text-[#C96A2B] shrink-0" />
+                  </button>
+                ))}
+              </div>
+            )}
 
-        {/* Free-Talk Action Buttons (only shown outside structured intro/story nodes) */}
+            {/* Free-Talk Action Buttons (only shown outside structured intro/story nodes) */}
             {!activeNode && npc && !activeMicroChoice && (
-              <div className="space-y-2">
-                <div className="grid grid-cols-2 gap-2">
+              <div className="sak-vn-actions space-y-2">
+                <div className="sak-vn-primary-row grid grid-cols-2 gap-2">
                   {(() => {
                     const prog = getNpcStoryProgress(npc.id, state);
                     const hasNewStory = Boolean(prog.readyEvent);

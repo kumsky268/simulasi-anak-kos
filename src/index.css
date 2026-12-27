@@ -336,33 +336,144 @@
   }
 
   .sak-vn-overlay {
-    padding: 8px 12px max(env(safe-area-inset-bottom, 0px), 8px) !important;
+    padding: 6px 12px max(env(safe-area-inset-bottom, 0px), 6px) !important;
   }
 
   .sak-vn-card {
-    max-width: min(720px, 94vw) !important;
-    gap: 4px !important;
+    max-width: min(740px, 95vw) !important;
+    max-height: 96% !important;
+    gap: 6px !important;
+  }
+
+  .sak-vn-card > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0 !important;
+  }
+
+  .sak-vn-sheet {
+    display: flex !important;
+    flex-direction: column !important;
+    max-height: 100% !important;
+    overflow: hidden !important;
+    border-radius: 20px !important;
+  }
+
+  .sak-vn-portrait {
+    top: 8px !important;
+    left: 10px !important;
+    width: 46px !important;
+    height: 58px !important;
+  }
+
+  .sak-vn-emote {
+    top: -6px !important;
+    right: -6px !important;
+    font-size: 15px !important;
+  }
+
+  .sak-vn-header {
+    padding: 8px 12px 6px !important;
+    flex-shrink: 0 !important;
+    align-items: center !important;
+  }
+
+  .sak-vn-header-portrait {
+    padding-left: 66px !important;
+    min-height: 68px !important;
+  }
+
+  .sak-vn-body {
+    padding: 0 12px 10px !important;
+    overflow-y: auto !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+  }
+
+  .sak-vn-body > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0 !important;
+  }
+
+  .sak-vn-textbox {
+    min-height: 48px !important;
+    max-height: 92px !important;
+    padding: 8px 12px !important;
+    font-size: 12.5px !important;
+    line-height: 1.42 !important;
+    border-radius: 14px !important;
   }
 
   .sak-vn-choices {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 6px !important;
-    max-height: 44dvh;
+    max-height: 36dvh !important;
+    padding-bottom: 0 !important;
+  }
+
+  .sak-vn-choices > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0 !important;
   }
 
   .sak-vn-choices-portrait {
-    padding-bottom: 42px !important;
+    padding-bottom: 0 !important;
+  }
+
+  .sak-vn-micro-choices {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    padding-bottom: 0 !important;
+  }
+
+  .sak-vn-micro-choices > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0 !important;
   }
 
   .sak-vn-choice-btn {
-    min-height: 36px !important;
+    min-height: 38px !important;
     padding: 6px 12px !important;
     font-size: 12px !important;
     border-radius: 12px !important;
   }
 
-  .sak-vn-portrait {
-    width: 68px !important;
-    top: -40px !important;
+  .sak-vn-drawer {
+    margin-bottom: 0 !important;
+    padding: 8px 10px !important;
+    max-height: 34dvh !important;
+    overflow-y: auto !important;
+  }
+
+  .sak-vn-drawer-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+
+  .sak-vn-drawer-grid > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0 !important;
+  }
+
+  .sak-vn-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+
+  .sak-vn-actions > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0 !important;
+  }
+
+  .sak-vn-primary-row {
+    grid-column: 1 / -1 !important;
+    gap: 6px !important;
+  }
+
+  .sak-vn-actions button {
+    min-height: 36px !important;
+    padding-top: 6px !important;
+    padding-bottom: 6px !important;
   }
 
   .sak-minimap-card {
@@ -1317,33 +1428,144 @@
 }
 
 .sak-game-shell[data-orientation-mode="landscape"] .sak-vn-overlay {
-  padding: 8px 12px max(env(safe-area-inset-bottom, 0px), 8px) !important;
+  padding: 6px 12px max(env(safe-area-inset-bottom, 0px), 6px) !important;
 }
 
 .sak-game-shell[data-orientation-mode="landscape"] .sak-vn-card {
-  max-width: min(720px, 94%) !important;
-  gap: 4px !important;
+  max-width: min(740px, 95%) !important;
+  max-height: 96% !important;
+  gap: 6px !important;
+}
+
+.sak-game-shell[data-orientation-mode="landscape"] .sak-vn-card > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 0 !important;
+}
+
+.sak-game-shell[data-orientation-mode="landscape"] .sak-vn-sheet {
+  display: flex !important;
+  flex-direction: column !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+  border-radius: 20px !important;
+}
+
+.sak-game-shell[data-orientation-mode="landscape"] .sak-vn-portrait {
+  top: 8px !important;
+  left: 10px !important;
+  width: 46px !important;
+  height: 58px !important;
+}
+
+.sak-game-shell[data-orientation-mode="landscape"] .sak-vn-emote {
+  top: -6px !important;
+  right: -6px !important;
+  font-size: 15px !important;
+}
+
+.sak-game-shell[data-orientation-mode="landscape"] .sak-vn-header {
+  padding: 8px 12px 6px !important;
+  flex-shrink: 0 !important;
+  align-items: center !important;
+}
+
+.sak-game-shell[data-orientation-mode="landscape"] .sak-vn-header-portrait {
+  padding-left: 66px !important;
+  min-height: 68px !important;
+}
+
+.sak-game-shell[data-orientation-mode="landscape"] .sak-vn-body {
+  padding: 0 12px 10px !important;
+  overflow-y: auto !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+}
+
+.sak-game-shell[data-orientation-mode="landscape"] .sak-vn-body > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 0 !important;
+}
+
+.sak-game-shell[data-orientation-mode="landscape"] .sak-vn-textbox {
+  min-height: 48px !important;
+  max-height: 92px !important;
+  padding: 8px 12px !important;
+  font-size: 12.5px !important;
+  line-height: 1.42 !important;
+  border-radius: 14px !important;
 }
 
 .sak-game-shell[data-orientation-mode="landscape"] .sak-vn-choices {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   gap: 6px !important;
-  max-height: 44dvh;
+  max-height: 36dvh !important;
+  padding-bottom: 0 !important;
+}
+
+.sak-game-shell[data-orientation-mode="landscape"] .sak-vn-choices > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 0 !important;
 }
 
 .sak-game-shell[data-orientation-mode="landscape"] .sak-vn-choices-portrait {
-  padding-bottom: 42px !important;
+  padding-bottom: 0 !important;
+}
+
+.sak-game-shell[data-orientation-mode="landscape"] .sak-vn-micro-choices {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  padding-bottom: 0 !important;
+}
+
+.sak-game-shell[data-orientation-mode="landscape"] .sak-vn-micro-choices > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 0 !important;
 }
 
 .sak-game-shell[data-orientation-mode="landscape"] .sak-vn-choice-btn {
-  min-height: 36px !important;
+  min-height: 38px !important;
   padding: 6px 12px !important;
   font-size: 12px !important;
   border-radius: 12px !important;
 }
 
-.sak-game-shell[data-orientation-mode="landscape"] .sak-vn-portrait {
-  width: 68px !important;
-  top: -40px !important;
+.sak-game-shell[data-orientation-mode="landscape"] .sak-vn-drawer {
+  margin-bottom: 0 !important;
+  padding: 8px 10px !important;
+  max-height: 34dvh !important;
+  overflow-y: auto !important;
+}
+
+.sak-game-shell[data-orientation-mode="landscape"] .sak-vn-drawer-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+}
+
+.sak-game-shell[data-orientation-mode="landscape"] .sak-vn-drawer-grid > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 0 !important;
+}
+
+.sak-game-shell[data-orientation-mode="landscape"] .sak-vn-actions {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+}
+
+.sak-game-shell[data-orientation-mode="landscape"] .sak-vn-actions > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 0 !important;
+}
+
+.sak-game-shell[data-orientation-mode="landscape"] .sak-vn-primary-row {
+  grid-column: 1 / -1 !important;
+  gap: 6px !important;
+}
+
+.sak-game-shell[data-orientation-mode="landscape"] .sak-vn-actions button {
+  min-height: 36px !important;
+  padding-top: 6px !important;
+  padding-bottom: 6px !important;
 }
 
 .sak-game-shell[data-orientation-mode="landscape"] .sak-minimap-card {

@@ -3,7 +3,8 @@ import Phaser from 'phaser';
 import { IsoWorldScene, type JoystickVector } from '../game/phaser/IsoWorldScene';
 import { PauseScene } from '../game/phaser/PauseScene';
 import { TitleScene } from '../game/phaser/TitleScene';
-import { isInAppBrowser } from '../utils/browserEnv';
+import { gameStore } from '../game/state/GameStore';
+import { shouldCapDprToOne, shouldForceCanvasRenderer } from '../utils/browserEnv';
 import { getEffectiveDpr, SaveManager } from '../utils/SaveManager';
 
 export interface PhaserBridge {
@@ -62,8 +63,10 @@ export function PhaserGameCanvas({
   onWorldLoadChange,
 }: Props) {
   const mountRef = useRef<HTMLDivElement | null>(null);
-  // Force Phaser.CANVAS inside Threads / Instagram / Facebook in-app WebViews or if WebGL probe fails
-  const [forceCanvas, setForceCanvas] = useState(() => isInAppBrowser() || !isWebGLHealthy());
+  // Force Phaser.CANVAS on iOS (iPhone/iPad/iPod), in-app WebViews (Threads/IG/FB/Line), or unhealthy WebGL
+  const [forceCanvas, setForceCanvas] = useState(
+    () => shouldForceCanvasRenderer() || !isWebGLHealthy()
+  );
   const desiredModeRef = useRef<'title' | 'create' | 'play'>('title');
   const desiredPausedRef = useRef(false);
 
@@ -89,7 +92,8 @@ export function PhaserGameCanvas({
     if (!container) return;
 
     const initialQuality = SaveManager.getGraphicsQuality();
-    const isLow = initialQuality === 'low';
+    const lowMemPlatform = shouldCapDprToOne();
+    const isLow = initialQuality === 'low' || lowMemPlatform;
     const cappedDpr = getEffectiveDpr(initialQuality);
 
     const titleScene = new TitleScene({
@@ -278,16 +282,20 @@ export function PhaserGameCanvas({
       });
     };
 
-    // Recover automatically if mobile WebView (e.g. Threads/IG in-app browser) drops the WebGL context
+    // Recover automatically if WebGL context is dropped (e.g., mobile GPU pressure or WebView backgrounding)
     let contextLostTimer: number | null = null;
     const handleContextLost = (ev: Event) => {
       ev.preventDefault();
+      // Immediately persist latest progress so a subsequent fallback or reload never loses data
+      if (gameStore.state.started) {
+        SaveManager.saveGame(gameStore.state);
+      }
       if (forceCanvas || contextLostTimer !== null) return;
-      console.warn('WebGL context lost — menjadwalkan fallback ke Phaser Canvas 2D...');
+      console.warn('WebGL context lost — menyimpan progres & beralih ke Phaser Canvas 2D...');
       contextLostTimer = window.setTimeout(() => {
         contextLostTimer = null;
         setForceCanvas(true);
-      }, 1200);
+      }, 600);
     };
     const handleContextRestored = () => {
       if (contextLostTimer !== null) {
@@ -355,11 +363,21 @@ export function PhaserGameCanvas({
         window.clearTimeout(contextLostTimer);
         contextLostTimer = null;
       }
-      if (game.canvas) {
-        game.canvas.removeEventListener('webglcontextlost', handleContextLost, false);
-        game.canvas.removeEventListener('webglcontextrestored', handleContextRestored, false);
+      const canvasRef = game.canvas;
+      if (canvasRef) {
+        canvasRef.removeEventListener('webglcontextlost', handleContextLost, false);
+        canvasRef.removeEventListener('webglcontextrestored', handleContextRestored, false);
       }
       game.destroy(true);
+      // Prompt iOS WebKit to immediately reclaim main canvas backing-store RAM on unmount/fallback
+      if (canvasRef) {
+        try {
+          canvasRef.width = 0;
+          canvasRef.height = 0;
+        } catch {
+          // ignore detached canvas errors
+        }
+      }
     };
   }, [forceCanvas]);
 

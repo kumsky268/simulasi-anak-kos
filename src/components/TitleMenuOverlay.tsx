@@ -41,6 +41,7 @@ export function TitleMenuOverlay({
   );
 
   const hasSave = SaveManager.hasSave();
+  const wasInterrupted = hasSave && SaveManager.wasInterruptedSession();
   const showTrakteer = isTrakteerSupportVisible();
 
   const stopProp = (e: React.SyntheticEvent) => {
@@ -69,6 +70,14 @@ export function TitleMenuOverlay({
           Hidup Mandiri di Kota Nawasena
         </p>
 
+        {wasInterrupted && (
+          <div className="w-full mb-2.5 px-3 py-2 rounded-2xl bg-[#1F442E]/95 border border-[#8CE0A7]/70 text-[#EAFCEF] text-center shadow-lg">
+            <p className="text-[11px] font-bold leading-snug">
+              Halaman sempat ter-reload — progres terakhirmu aman tersimpan!
+            </p>
+          </div>
+        )}
+
         <div className="sak-title-btn-list w-full flex flex-col gap-3">
           {/* Lanjutkan */}
           <button
@@ -79,13 +88,15 @@ export function TitleMenuOverlay({
               soundFX.tap();
               onContinue();
             }}
-            className={`sak-title-btn w-full h-[50px] rounded-2xl font-display font-bold text-[18px] border-[3px] shadow-[0_4px_0_rgba(22,14,10,0.35)] transition-transform ${
+            className={`sak-title-btn w-full h-[50px] rounded-2xl font-display font-bold border-[3px] shadow-[0_4px_0_rgba(22,14,10,0.35)] transition-transform ${
+              wasInterrupted ? 'text-[15.5px] ring-2 ring-[#A9E5BC]/75' : 'text-[18px]'
+            } ${
               hasSave
                 ? 'bg-[#3F7A53] hover:bg-[#366B48] active:scale-[0.97] border-[#2C563A] text-white cursor-pointer'
                 : 'bg-[#5C534C]/80 border-[#3F3934]/75 text-[#B7ACA3] cursor-not-allowed'
             }`}
           >
-            Lanjutkan
+            {wasInterrupted ? 'Lanjutkan Permainan Tersimpan' : 'Lanjutkan'}
           </button>
 
           {/* Mulai Baru */}

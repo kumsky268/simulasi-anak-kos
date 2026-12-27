@@ -117,7 +117,9 @@ export default function App() {
   const [worldLoading, setWorldLoading] = useState(false);
   const [worldLoadProgress, setWorldLoadProgress] = useState(0);
   const [worldLoadSlow, setWorldLoadSlow] = useState(false);
-  const [inAppBannerVisible, setInAppBannerVisible] = useState(() => isInAppBrowser());
+  const [inAppBannerVisible, setInAppBannerVisible] = useState(
+    () => isInAppBrowser() && !SaveManager.isInAppBannerDismissed()
+  );
   const [minimapOpen, setMinimapOpen] = useState(false);
   const [showControlPicker, setShowControlPicker] = useState(false);
   const [controlMode, setControlMode] = useState<ControlMode>(() => SaveManager.getControlMode());
@@ -165,6 +167,38 @@ export default function App() {
       setOrientationMode(mode);
     });
   }, []);
+
+  // Aggressive auto-save before iOS / in-app WebViews can background, freeze, or silently reload the page
+  useEffect(() => {
+    const flushSaveNow = () => {
+      if (gameStore.state.started) {
+        SaveManager.saveGame(gameStore.state);
+      }
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        flushSaveNow();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('pagehide', flushSaveNow);
+    window.addEventListener('beforeunload', flushSaveNow);
+    window.addEventListener('freeze', flushSaveNow);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('pagehide', flushSaveNow);
+      window.removeEventListener('beforeunload', flushSaveNow);
+      window.removeEventListener('freeze', flushSaveNow);
+    };
+  }, []);
+
+  // Explicitly auto-save whenever player enters a new location/room during active gameplay
+  const currentLocationId = gameStore.state.location;
+  useEffect(() => {
+    if (screenMode === 'play' && gameStore.state.started) {
+      SaveManager.saveGame(gameStore.state);
+    }
+  }, [screenMode, currentLocationId]);
 
   // Register global playCutscene(groupId, onComplete?) API + DevTools console helper & Alt+1..6 debug shortcuts
   useEffect(() => {
@@ -875,6 +909,7 @@ export default function App() {
 
       if (req.kind === 'class') {
         const res = gameStore.attendClass(perf);
+        gameStore.saveToStorage();
         if (!res.ok) {
           gameStore.notify(res.message, 'warning');
           return;
@@ -882,6 +917,7 @@ export default function App() {
         if (res.justGraduated && !gameStore.state.storyFlags?.seen_cg4a_graduation) {
           playCutscene('cg4a', () => {
             gameStore.markGraduationCgSeen();
+            gameStore.saveToStorage();
           });
         }
         return;
@@ -896,6 +932,7 @@ export default function App() {
         if (bridgeRef.current) {
           bridgeRef.current.playStudyAnimation(() => {
             const res = gameStore.studyAtDesk(perf);
+            gameStore.saveToStorage();
             setActivityBanner(null);
             if (!res.ok) {
               gameStore.notify(res.message, 'warning');
@@ -905,6 +942,7 @@ export default function App() {
           });
         } else {
           const res = gameStore.studyAtDesk(perf);
+          gameStore.saveToStorage();
           setActivityBanner(null);
           if (!res.ok) gameStore.notify(res.message, 'warning');
         }
@@ -925,6 +963,7 @@ export default function App() {
           });
           bridgeRef.current.playStudyAnimation(() => {
             const res = gameStore.performJob(req.job.id, perf);
+            gameStore.saveToStorage();
             setActivityBanner(null);
             if (!res.ok) {
               gameStore.notify(res.message, 'warning');
@@ -934,6 +973,7 @@ export default function App() {
           });
         } else {
           const res = gameStore.performJob(req.job.id, perf);
+          gameStore.saveToStorage();
           if (!res.ok) gameStore.notify(res.message, 'warning');
         }
       }
@@ -1589,7 +1629,7 @@ export default function App() {
           data-orientation-mode={orientationMode}
           className="sak-game-shell relative w-full h-[100dvh] sm:w-auto sm:h-[96dvh] sm:aspect-[9/16] sm:max-h-[860px] sm:rounded-[30px] sm:border-4 sm:border-[#5D4334] sm:shadow-2xl overflow-hidden bg-[#2B201A]"
         >
-          {/* Dismissible warning banner for Threads / Instagram / Facebook in-app WebViews */}
+          {/* Dismissible warning banner for Threads / Instagram / Facebook / Line in-app WebViews */}
           {inAppBannerVisible && (
             <div
               onPointerDown={(e) => e.stopPropagation()}
@@ -1598,13 +1638,16 @@ export default function App() {
               style={{ top: 'max(env(safe-area-inset-top, 0px), 8px)' }}
             >
               <p className="text-[11px] leading-snug font-medium">
-                Tampilan bermasalah? Ketuk titik tiga (&#8943;) lalu pilih{' '}
-                <span className="font-bold text-[#FFD98E]">Buka di Chrome / Safari</span>.
+                Biar nggak sering ke-reset di HP, buka link ini langsung di{' '}
+                <span className="font-bold text-[#FFD98E]">Safari / Chrome</span> ya!
               </p>
               <button
                 type="button"
                 aria-label="Tutup peringatan browser"
-                onClick={() => setInAppBannerVisible(false)}
+                onClick={() => {
+                  SaveManager.dismissInAppBanner();
+                  setInAppBannerVisible(false);
+                }}
                 className="w-6 h-6 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 flex items-center justify-center text-xs font-bold text-[#FFE8C2] shrink-0 cursor-pointer"
               >
                 &times;
@@ -1619,6 +1662,7 @@ export default function App() {
             }}
             onTitleContinue={() => {
               gameStore.continueSavedGame();
+              SaveManager.markPlayingSession(true);
               setScreenMode('play');
               setIsPaused(false);
               bridgeRef.current?.startGameplay();
@@ -1636,6 +1680,10 @@ export default function App() {
               setWorldLoadProgress(progress);
             }}
             onReturnToTitle={() => {
+              if (gameStore.state.started) {
+                gameStore.saveToStorage();
+              }
+              SaveManager.markPlayingSession(false);
               setPhoneOpen(false);
               setWardrobeOpen(false);
               setCreditsOpen(false);
@@ -1690,6 +1738,7 @@ export default function App() {
             <TitleMenuOverlay
               onContinue={() => {
                 gameStore.continueSavedGame();
+                SaveManager.markPlayingSession(true);
                 setScreenMode('play');
                 setIsPaused(false);
                 bridgeRef.current?.startGameplay();
@@ -1713,6 +1762,10 @@ export default function App() {
               setIsPaused(false);
             }}
             onReturnToTitle={() => {
+              if (gameStore.state.started) {
+                gameStore.saveToStorage();
+              }
+              SaveManager.markPlayingSession(false);
               bridgeRef.current?.returnToTitle();
               setPhoneOpen(false);
               setWardrobeOpen(false);
@@ -1738,6 +1791,7 @@ export default function App() {
                 hasSavedGame={gameStore.hasSavedGame()}
                 onContinueSaved={() => {
                   gameStore.continueSavedGame();
+                  SaveManager.markPlayingSession(true);
                   setScreenMode('play');
                   setIsPaused(false);
                   bridgeRef.current?.startGameplay();
@@ -1749,11 +1803,14 @@ export default function App() {
                 }}
                 onConfirm={(name, appearance, majorId) => {
                   gameStore.startNewGame(name, appearance, majorId);
+                  SaveManager.markPlayingSession(true);
+                  gameStore.saveToStorage();
                   setScreenMode('play');
                   setIsPaused(false);
                   bridgeRef.current?.startGameplay();
                   playCutscene('cg1', () => {
                     gameStore.markIntroSeen();
+                    gameStore.saveToStorage();
                     if (!SaveManager.hasSeenControlChoice()) {
                       setShowControlPicker(true);
                     }
@@ -2473,7 +2530,12 @@ export default function App() {
               <InteractionModals
                 modal={activeModal}
                 state={state}
-                onClose={() => setActiveModal(null)}
+                onClose={() => {
+                  setActiveModal(null);
+                  if (gameStore.state.started) {
+                    gameStore.saveToStorage();
+                  }
+                }}
                 onStartClassMiniGame={startClassMiniGame}
                 onStartJobMiniGame={startJobMiniGame}
                 onRunRemoteJob={(jobId) => startJobMiniGame(jobId)}
@@ -2784,6 +2846,7 @@ export default function App() {
                 } else {
                   runActualSleep(outcome);
                 }
+                gameStore.saveToStorage();
               }}
             />
           )}
@@ -2797,6 +2860,7 @@ export default function App() {
                 const current = ojolOrder;
                 setOjolOrder(null);
                 gameStore.completeOjolShift(current.order, result);
+                gameStore.saveToStorage();
               }}
             />
           )}
@@ -2810,6 +2874,7 @@ export default function App() {
                 const target = suitNpc;
                 setSuitNpc(null);
                 gameStore.completeSuitGame(target.id, res.outcome);
+                gameStore.saveToStorage();
               }}
             />
           )}
@@ -2822,6 +2887,7 @@ export default function App() {
               onFinish={(res) => {
                 setJoggingOpen(false);
                 gameStore.completeJogging(res.wonSprint || res.hits <= 1 ? 'win' : 'lose');
+                gameStore.saveToStorage();
               }}
             />
           )}

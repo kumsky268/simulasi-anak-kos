@@ -1,8 +1,8 @@
 # STATUS GAME SNAPSHOT — Simulasi Anak Kos
 
-> **Diperbarui:** 26 Desember 2026  
-> **Stack:** Vite 8 + React 19 + TypeScript + Phaser 3/4 + Tailwind v4 + Capacitor Android  
-> **Deploy Web:** Vercel (`https://simulasi-anak-kos.vercel.app`) — Early Access mobile-first 9:16 portrait  
+> **Diperbarui:** 27 Desember 2026  
+> **Stack:** Vite 8 + React 19 + TypeScript + Phaser 4 + Tailwind v4 + Capacitor Android  
+> **Deploy Web:** Vercel (`https://simulasi-anak-kos.vercel.app`) — Early Access responsive Portrait & Landscape  
 > **Pembuat:** Nawasena Games — Arfi Mulya (`@arfimulya`)
 
 Dokumen ini merangkum kondisi kode aktual agar AI (Gemini/dll.) atau kontributor bisa langsung menambah fitur, event, dialog, atau aset tanpa memindai seluruh repositori.
@@ -15,35 +15,38 @@ Dokumen ini merangkum kondisi kode aktual agar AI (Gemini/dll.) atau kontributor
 src/
 ├── App.tsx                           # Root shell, HUD, mount mini-game/modal, BGM sync, PassOutTransition, Dev helpers
 ├── main.tsx                          # Bootstrap + @vercel/analytics inject() (khusus PROD & non-native Capacitor)
-├── index.css                         # 100dvh, safe-area HUD, keyframes animasi portrait/emote VN, touch-action
+├── index.css                         # 100dvh, safe-area HUD, keyframes animasi VN, sistem layout Landscape penuh (mini-game & modal 2 kolom)
 ├── config/support.ts                 # VITE_TRAKTEER_URL, IS_NATIVE_CAPACITOR, ENABLE_EXTERNAL_SUPPORT_LINK
 ├── data/credits.ts                   # CREDITS_INFO & daftar SUPPORTERS
-├── utils/SaveManager.ts              # localStorage save/load + controlMode ('tap' | 'floating')
+├── utils/SaveManager.ts              # localStorage save/load + controlMode, graphicsQuality (DPR cap), orientationMode ('auto'|'portrait'|'landscape')
 ├── components/
 │   ├── TitleMenuOverlay.tsx          # Menu Utama & Pengaturan (React HiDPI DOM)
-│   ├── PauseMenuOverlay.tsx          # Menu Jeda, Simpan Game, Kontrol, BGM, Trakteer & Credits
+│   ├── PauseMenuOverlay.tsx          # Menu Jeda (grid 2 kolom di landscape), Simpan, Kontrol, BGM, Grafis, Orientasi, Trakteer & Credits
 │   ├── CharacterCreator.tsx          # Kustomisasi karakter + jurusan (IT / Manajemen)
-│   ├── PhaserGameCanvas.tsx          # Mount Phaser (TitleScene, IsoWorldScene, PauseScene)
-│   ├── InteractionModals.tsx         # Vendor (+Bungkus), Toko, Pasar Nawasena (8 lapak + gambar), KM, Kulkas, Kompor,
-│   │                                 #   Pangkalan Ojol (rute Area Kantor), Kerja, ATM, Klinik, Lemari, Meja Belajar
+│   ├── PhaserGameCanvas.tsx          # Mount Phaser (TitleScene, IsoWorldScene, PauseScene) + sync ResizeObserver `setParentSize()`
+│   ├── InteractionModals.tsx         # 14 modal interaksi (Vendor +Bungkus, Warung Madura, 8 Lapak Pasar, KM, Kulkas, Kompor, Ojol, Kerja, ATM, Klinik, Fotokopi, Meja Belajar) — adaptif 2 kolom landscape
 │   ├── VisualNovelDialogModal.tsx    # Dialog VN Juice Lapis 1 (voice blip, jeda tanda baca, animasi portrait, **bold**, emote)
-│   ├── SmartphoneModal.tsx           # Home App-Grid: Wasap, Sanajek (fast travel), Kampus/UKT, Dompet (Cicilan RS & Kasbon Klinik), Toko
+│   ├── SmartphoneModal.tsx           # Home App-Grid: Wasap, Sanajek, Kampus/UKT, Dompet (Cicilan RS & Kasbon Klinik), Peta, Toko
+│   ├── CityMinimapModal.tsx          # Peta Kota Nawasena + real-time denah lokal (split 2 kolom di landscape & tab HP)
 │   ├── AnimalInteractionModal.tsx    # Modal interaksi 5 hewan (Oyen, Misty, Si Jago, Cupang, Lovebird)
 │   ├── StorageBoxModal.tsx           # Kardus penyimpanan perabotan kos + reset tata letak default
 │   ├── PasarKagetModal.tsx           # Event mingguan Minggu pagi (06:00–11:30)
 │   ├── DevMapEditorBar.tsx           # Toolbar DEV-only atur posisi/collision bangunan Pasar Nawasena
 │   ├── PassOutTransitionOverlay.tsx  # Transisi dramatis 3 fase pingsan (Klinik & Warkop Bang Den)
-│   ├── CookingMiniGame.tsx           # Mini-game memasak di kompor kos
-│   ├── MosquitoMiniGame.tsx          # Mini-game tepuk nyamuk saat tidur (9 detik, peluang tergantung tier kos & kipas)
-│   ├── OjolMiniGame.tsx              # Mini-game narik Sanajek 3 jalur (khusus lewat Kang Epat setelah unlock)
-│   ├── JoggingMiniGame.tsx           # Mini-game jogging pagi bareng Ferry (2 fase: lompat + adu sprint)
-│   ├── SuitMiniGame.tsx              # Mini-game Adu Suit Jawa 3 ronde bareng NPC
-│   ├── KuliahITMiniGame.tsx          # Mini-game kuliah 4 hari (IT & Manajemen)
-│   ├── ActivityMiniGames.tsx         # Mini-game kerja/tugas mingguan
+│   ├── MiniGameTutorialGate.tsx      # Gerbang tutorial awal tiap mini-game (compact di landscape)
+│   ├── BaristaMiniGame.tsx           # Mini-game Barista Kafe Kopi Senja (anti-scroll landscape)
+│   ├── WarkopMiniGame.tsx            # Mini-game Jaga Warkop Bang Den (anti-scroll landscape)
+│   ├── CookingMiniGame.tsx           # Mini-game memasak di kompor kos (anti-scroll landscape)
+│   ├── MosquitoMiniGame.tsx          # Mini-game tepuk nyamuk saat tidur (anti-scroll landscape)
+│   ├── OjolMiniGame.tsx              # Mini-game narik Sanajek 3 jalur (anti-scroll landscape)
+│   ├── JoggingMiniGame.tsx           # Mini-game jogging pagi bareng Ferry (anti-scroll landscape)
+│   ├── SuitMiniGame.tsx              # Mini-game Adu Suit Jawa 3 ronde bareng NPC (anti-scroll landscape)
+│   ├── KuliahITMiniGame.tsx          # Mini-game kuliah 4 hari IT & Manajemen (anti-scroll landscape)
+│   ├── ActivityMiniGames.tsx         # Mini-game kerja/tugas mingguan (anti-scroll landscape)
 │   ├── CgCutsceneViewer.tsx          # Cutscene 9:16 (cg1a–c, cg2a–c, cg3, cg4a, cg4b, cg5)
-│   ├── KosEventModal.tsx             # Modal event pilihan
-│   ├── DailyChecklistWidget.tsx      # Agenda harian
-│   ├── CreditsModal.tsx              # Modal Credits scrollable
+│   ├── KosEventModal.tsx             # Modal event pilihan (split landscape)
+│   ├── DailyChecklistWidget.tsx      # Agenda harian (drawer 2 kolom di landscape)
+│   ├── CreditsModal.tsx              # Modal Credits scrollable (split landscape)
 │   └── FloatingJoystick.tsx          # Joystick mengambang (mobile)
 └── game/
     ├── types.ts                      # GameState, LocationId, PlacedFurniture, ShopItem, RecipeConfig, DialogueNode, dll.
@@ -91,7 +94,10 @@ src/
 | **Pingsan Kelelahan (`energy <= 0`) → Klinik** | `[JALAN]` | Transisi 3 fase ke Klinik 24 Jam (dr. Karin). Tarif `Rp100.000` dengan diskon afinitas (gratis jika pacar). Kekurangan jadi **Kasbon Klinik (`clinicDebtRemaining`)**, bisa dicicil/lunas via HP → Dompet. |
 | **Modular Kos Tier 1, 2, 3 + Dekorasi** | `[JALAN]` | Background kosong, furnitur bisa digeser/flip/simpan ke **Kardus Penyimpanan** (`StorageBoxModal.tsx`), isometric grid snap, reset layout. **Tidur dinamis mengikuti posisi & `flipX` kasur.** **Ruang Tamu Kos Tier 2** & **Lobby Kos Tier 3 (Lift)**. |
 | **5 Hewan Fisik Beranimasi** | `[JALAN]` | `oyen` (Gang Kos / Ruang Bersama saat hujan), `misty` (ikut Jessyln), `jago` (Gang Kos siang), `lovebird` (teras Warteg Pak Joko), `cupang` (**otomatis mengikuti meja belajar yang digeser**). |
-| **Mini-Games** | `[JALAN]` | **Cooking**, **Mosquito** (peluang turun jika punya kipas), **Ojol/Narik Sanajek** (khusus lewat Kang Epat setelah unlock), **Jogging Bareng Ferry** (intro Sabtu pertama), **Adu Suit Jawa** (3 ronde). |
+| **Mini-Games (10 jenis + Tutorial Gate)** | `[JALAN]` | **Barista**, **Warkop**, **Cooking**, **Mosquito**, **Ojol/Narik Sanajek**, **Jogging Bareng Ferry**, **Adu Suit Jawa**, **Kuliah IT/Manajemen**, **Kerja/Tugas Mingguan** + `MiniGameTutorialGate`. Semua sudah adaptif anti-scroll di mode landscape. |
+| **Fix Canvas Resize Landscape / Preview** | `[JALAN]` | `PhaserGameCanvas.tsx` memakai `game.scale.setParentSize(nextW, nextH)` + `ResizeObserver` + `orientationchange` agar peta tidak lagi terpotong setengah layar saat preview desktop/iframe atau rotasi Portrait ↔ Landscape. |
+| **Sistem UI Landscape Penuh (Mini-Game & Semua Modal)** | `[JALAN]` | Berlaku otomatis di HP landscape (`@media (orientation: landscape) and (max-height: 540px)`) maupun mode kunci landscape (`.sak-game-shell[data-orientation-mode="landscape"]`). Semua modal (`InteractionModals`, `PasarKaget`, `KosEvent`, `Animal`, `StorageBox`, `PauseMenu`, `CityMinimap`, `Credits`, `DailyChecklist`, `Smartphone`, Control Picker, Drop Out SP 3/3, Ending 8 Tahun) melebar ke layout 2 kolom/split dengan header & footer ringkas. |
+| **Peta Kota Interaktif (`CityMinimapModal`)** | `[JALAN]` | Denah lokal real-time (polling posisi pemain + pin portal/bangunan) + jaringan 5 distrik Kota Nawasena + direktori landmark; tampil di modal peta & tab Peta HP. |
 | **Pasar Nawasena (`area_pasar`)** | `[JALAN]` | Base map kosong `area_pasar_base.jpg` + 8 bangunan terpisah (`pasar_bldg_*`), diamond collision, occlusion fade (`0.46`). `area_kantor` sementara **khusus lewat Pangkalan Ojol** (`Rp8.000`, +15 mnt). |
 | **Penjual & Pengunjung Pasar PNG** | `[JALAN]` | 6 spritesheet 4×3 transparan baru di `public/assets/characters/npcs/` (`pasar_bu_sari`, `pasar_kang_asep`, `pasar_koh_hendro`, `pasar_mang_ujang`, `pasar_ibu_belanja`, `pasar_bapak_santai`). Tinggi disamakan via `NPC_PROPORTION_ADJUST`. Pengunjung diacak & diatur jam ramai (malam sisa Mang Ujang Nasgor + 2 pembeli). |
 | **Barang Pasar Terpakai + Thumbnail PNG** | `[JALAN]` | Semua item Pasar punya `<img>` PNG (`public/assets/items/food/`, `public/assets/items/pasar/`, `cupang_portrait.png`). Bahan masak → tas/kulkas; `pakan_cupang` → bonus `+8 Mood` saat beri makan cupang; Loak/Perabot → langsung terpasang di Kamar Kos (`kos1_bookshelf` lampu hangat, `kos1_fan`, `kos1_desk`, `kos1_rug`, `kos1_plant`). **Lapak Teh Nining** hanya menjual outfit yang belum dimiliki dengan preview **crop langsung dari spritesheet `/sprites/outfit_*.png`**. |
@@ -121,14 +127,28 @@ Semua backward-compatible (fallback aman di `GameStore.loadFromStorage()`):
 
 ---
 
-## 5. Catatan / Backlog Kecil
+## 5. Changelog Terbaru (Sesi 27 Desember 2026)
 
-- **5 PNG unik Pasar belum dibuat** karena kuota AI gambar sempat habis (`HTTP 429`): `Bang Tarjo`, `Teh Nining`, `Mas Bowo`, `Mahasiswi`, dan `Pemuda Kos` (sementara memakai pool spritesheet Pasar yang sudah ada).
-- **GitHub & APK:** commit terakhir yang sudah di-push/build APK adalah `4ee2ba4` — perubahan sesudahnya (Pasar Nawasena, spritesheet Pasar, Rendi/Dinda baru, fix tidur/cupang, kasbon Klinik) masih di working tree lokal.
+1. **Fix Canvas Terpotong Setengah di Preview & Rotasi Landscape (`PhaserGameCanvas.tsx`)**
+   - Mengganti `game.scale.resize()` menjadi `game.scale.setParentSize(nextW, nextH)` + `ResizeObserver` + reset inline `canvas.style.width/height` agar canvas Phaser selalu sinkron penuh dengan container saat masuk preview desktop/iframe atau berpindah orientasi Portrait ↔ Landscape.
+2. **Adaptasi Anti-Scroll Landscape untuk Seluruh 10 Mini-Game + Tutorial Gate**
+   - `WarkopMiniGame`, `BaristaMiniGame`, `CookingMiniGame`, `MosquitoMiniGame`, `OjolMiniGame`, `JoggingMiniGame`, `SuitMiniGame`, `KuliahITMiniGame`, `ActivityMiniGames`, dan `MiniGameTutorialGate` dirapikan menjadi layout horizontal ringkas yang muat 1 layar penuh di HP landscape maupun mode kunci landscape tanpa scroll.
+3. **Perombakan Landscape 2 Kolom untuk Seluruh Modal, Menu & Overlay (`src/index.css` + 11 komponen)**
+   - Menambahkan sistem kelas CSS terpadu (`.sak-modal-backdrop`, `.sak-modal-card`, `.sak-modal-card-md`, `.sak-modal-header`, `.sak-modal-subheader`, `.sak-modal-body`, `.sak-modal-footer`, `.sak-modal-grid-2`, `.sak-modal-split*`, `.sak-pause-*`, `.sak-minimap-*`, `.sak-checklist-*`, `.sak-phone-*`) pada `@media (orientation: landscape) and (max-height: 540px)` dan `.sak-game-shell[data-orientation-mode="landscape"]`.
+   - Diterapkan ke `InteractionModals` (14 tipe modal), `PasarKagetModal`, `KosEventModal`, `AnimalInteractionModal`, `StorageBoxModal`, `PauseMenuOverlay`, `CityMinimapModal`, `CreditsModal`, `DailyChecklistWidget`, `SmartphoneModal`, serta 3 modal inline di `App.tsx` (Pilih Kontrol, Evaluasi Drop Out SP 3/3, Ending 8 Tahun).
+4. **Verifikasi Build & TypeScript**
+   - `npm run build` (`compile_applet`) dan `tsc --noEmit` (`lint_applet`) lolos bersih tanpa error.
 
 ---
 
-## 6. Helper Debug (`import.meta.env.DEV`)
+## 6. Catatan / Backlog Kecil
+
+- **5 PNG unik Pasar belum dibuat** karena kuota AI gambar sempat habis (`HTTP 429`): `Bang Tarjo`, `Teh Nining`, `Mas Bowo`, `Mahasiswi`, dan `Pemuda Kos` (sementara memakai pool spritesheet Pasar yang sudah ada).
+- **GitHub & APK:** perubahan terbaru (Pasar Nawasena, spritesheet baru, fix canvas resize, seluruh layout landscape mini-game & modal) siap di-push ke repo GitHub & di-rebuild untuk APK Android.
+
+---
+
+## 7. Helper Debug (`import.meta.env.DEV`)
 
 - `window.__setHygiene(0..100)`
 - `window.playCutscene('cg1' | 'cg2' | 'cg3' | 'cg4a' | 'cg4b' | 'cg5')`

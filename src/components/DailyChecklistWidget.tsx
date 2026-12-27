@@ -29,7 +29,7 @@ export function DailyChecklistWidget({ state, onOpenPendingEvent }: Props) {
     <div className="relative pointer-events-auto">
       {/* Expanded Cozy Parchment Checklist Drawer (Opens Upward) */}
       {expanded && (
-        <div className="absolute bottom-12 left-1/2 -translate-x-1/2 w-[252px] rounded-2xl bg-[#FBF4E7]/97 border-2 border-[#6D4832] shadow-2xl p-2.5 text-[#4A3123] space-y-2 backdrop-blur-xs z-30">
+        <div className="sak-checklist-drawer absolute bottom-12 left-1/2 -translate-x-1/2 w-[252px] rounded-2xl bg-[#FBF4E7]/97 border-2 border-[#6D4832] shadow-2xl p-2.5 text-[#4A3123] space-y-2 backdrop-blur-xs z-30">
           <div className="flex items-center justify-between px-0.5">
             <span className="text-[11px] font-extrabold text-[#5D3D2A] flex items-center gap-1">
               <ClipboardList className="w-3.5 h-3.5 text-[#C96B36]" />
@@ -81,7 +81,7 @@ export function DailyChecklistWidget({ state, onOpenPendingEvent }: Props) {
           ) : null}
 
           {/* 3 Daily Goals & NPC Hangout Quest */}
-          <div className="space-y-1.5">
+          <div className="sak-checklist-goals space-y-1.5">
             {goals.map((g) => (
               <div
                 key={g.id}

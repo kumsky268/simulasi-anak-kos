@@ -177,10 +177,10 @@ export function InteractionModals({
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
         style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 12px)' }}
-        className="absolute inset-0 z-40 bg-[#1B120D]/55 backdrop-blur-[2px] flex items-end justify-center p-3 select-none"
+        className="sak-modal-backdrop absolute inset-0 z-40 bg-[#1B120D]/55 backdrop-blur-[2px] flex items-end justify-center p-3 select-none"
       >
-        <div className="w-full max-w-[430px] rounded-3xl bg-[#FAF5EE] border-[2.5px] border-[#4A2E1B] shadow-2xl overflow-hidden text-[#3E2414]">
-          <div className="px-4 py-3 bg-[#6E4B32] text-[#FFF8EC] flex items-center justify-between gap-2">
+        <div className="sak-modal-card-md w-full max-w-[430px] rounded-3xl bg-[#FAF5EE] border-[2.5px] border-[#4A2E1B] shadow-2xl overflow-hidden text-[#3E2414]">
+          <div className="sak-modal-header px-4 py-3 bg-[#6E4B32] text-[#FFF8EC] flex items-center justify-between gap-2">
             <div className="min-w-0">
               <h2 className="font-display font-bold text-sm sm:text-base leading-tight truncate">
                 {content.title}
@@ -199,31 +199,33 @@ export function InteractionModals({
             </button>
           </div>
 
-          <div className="p-4 space-y-3">
-            {content.speaker && (
-              <div className="flex items-center gap-2.5">
-                {content.npcId ? (
-                  <img
-                    src={`/assets/characters/portraits/${content.npcId}_neutral.png`}
-                    alt={content.speaker}
-                    className="w-12 h-12 rounded-xl object-cover object-top border-2 border-[#4A2E1B] bg-[#F4E6CE] shrink-0"
-                    onError={(e) => {
-                      e.currentTarget.style.display = 'none';
-                    }}
-                  />
-                ) : (
-                  <div className="w-10 h-10 rounded-xl bg-[#486882] text-white font-display font-bold text-sm flex items-center justify-center shrink-0">
-                    {content.speaker.slice(0, 2).toUpperCase()}
-                  </div>
-                )}
-                <span className="font-display font-bold text-sm text-[#4A2E1B]">
-                  {content.speaker}
-                </span>
-              </div>
-            )}
+          <div className="sak-modal-body sak-modal-split-center p-4 space-y-3">
+            <div className="space-y-2.5">
+              {content.speaker && (
+                <div className="flex items-center gap-2.5">
+                  {content.npcId ? (
+                    <img
+                      src={`/assets/characters/portraits/${content.npcId}_neutral.png`}
+                      alt={content.speaker}
+                      className="w-12 h-12 rounded-xl object-cover object-top border-2 border-[#4A2E1B] bg-[#F4E6CE] shrink-0"
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}
+                    />
+                  ) : (
+                    <div className="w-10 h-10 rounded-xl bg-[#486882] text-white font-display font-bold text-sm flex items-center justify-center shrink-0">
+                      {content.speaker.slice(0, 2).toUpperCase()}
+                    </div>
+                  )}
+                  <span className="font-display font-bold text-sm text-[#4A2E1B]">
+                    {content.speaker}
+                  </span>
+                </div>
+              )}
 
-            <div className="rounded-2xl bg-[#FFFDF9] border border-[#D8C2A6] px-3.5 py-3 text-[13px] leading-relaxed text-[#3E2414] whitespace-pre-line">
-              {content.body}
+              <div className="rounded-2xl bg-[#FFFDF9] border border-[#D8C2A6] px-3.5 py-3 text-[13px] leading-relaxed text-[#3E2414] whitespace-pre-line">
+                {content.body}
+              </div>
             </div>
 
             <div className="space-y-2">
@@ -359,10 +361,10 @@ export function InteractionModals({
       <div
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
-        className="absolute inset-0 z-40 bg-[#231914]/65 backdrop-blur-[2px] flex items-end justify-center p-3"
+        className="sak-modal-backdrop absolute inset-0 z-40 bg-[#231914]/65 backdrop-blur-[2px] flex items-end justify-center p-3"
       >
-        <div className="w-full max-w-[420px] max-h-[82%] flex flex-col bg-[#FBF4E7] border-2 border-[#6D4832] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]">
-          <div className="flex items-center justify-between px-4 py-3 bg-[#6D4832] text-[#FFF8EC]">
+        <div className="sak-modal-card w-full max-w-[420px] max-h-[82%] flex flex-col bg-[#FBF4E7] border-2 border-[#6D4832] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]">
+          <div className="sak-modal-header flex items-center justify-between px-4 py-3 bg-[#6D4832] text-[#FFF8EC]">
             <div>
               <h2 className="font-display font-bold text-base">{titles[modal.vendor].title}</h2>
               <p className="text-[11px] text-[#EED9BD]">{titles[modal.vendor].sub}</p>
@@ -376,7 +378,7 @@ export function InteractionModals({
             </button>
           </div>
 
-          <div className="p-4 overflow-y-auto cozy-scroll space-y-3">
+          <div className="sak-modal-body p-4 overflow-y-auto cozy-scroll space-y-3">
             {modal.vendor === 'warkop' && (state.hour >= 21 || state.hour < 6) && (
               <div className="p-3 rounded-xl bg-[#EFE6FA] border border-[#6B4E8A]/35 space-y-2">
                 <p className="text-[11px] font-bold text-[#4A2E66]">
@@ -404,6 +406,7 @@ export function InteractionModals({
                 )}
                 Menu Makanan & Minuman
               </p>
+              <div className="sak-modal-grid-2 space-y-2">
               {items.map((item) => {
                 const price = gameStore.getItemPrice(item);
                 const discounted = price < item.price;
@@ -447,6 +450,7 @@ export function InteractionModals({
                   </div>
                 );
               })}
+              </div>
             </div>
 
             {jobs.length > 0 && (
@@ -460,6 +464,7 @@ export function InteractionModals({
                     Maks. 1x/hari per tempat
                   </span>
                 </div>
+                <div className="sak-modal-grid-2 space-y-2">
                 {jobs.map((job) => {
                   const lockedPhase = state.phase < job.minPhase;
                   const lockedNpc =
@@ -521,6 +526,7 @@ export function InteractionModals({
                     </div>
                   );
                 })}
+                </div>
               </div>
             )}
           </div>
@@ -601,10 +607,10 @@ export function InteractionModals({
       <div
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
-        className="absolute inset-0 z-40 bg-[#231914]/65 backdrop-blur-[2px] flex items-end justify-center p-3"
+        className="sak-modal-backdrop absolute inset-0 z-40 bg-[#231914]/65 backdrop-blur-[2px] flex items-end justify-center p-3"
       >
-        <div className="w-full max-w-[420px] bg-[#FBF4E7] border-2 border-[#3B7A57] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]">
-          <div className="flex items-center justify-between px-4 py-3 bg-[#3B7A57] text-white">
+        <div className="sak-modal-card w-full max-w-[420px] bg-[#FBF4E7] border-2 border-[#3B7A57] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]">
+          <div className="sak-modal-header flex items-center justify-between px-4 py-3 bg-[#3B7A57] text-white">
             <div>
               <h2 className="font-display font-bold text-base">Pangkalan Ojol Kang Epat</h2>
               <p className="text-[11px] text-[#DDF3E4]">
@@ -617,7 +623,7 @@ export function InteractionModals({
             </button>
           </div>
 
-          <div className="p-4 space-y-2.5 max-h-[70vh] overflow-y-auto">
+          <div className="sak-modal-body sak-modal-grid-2 p-4 space-y-2.5 max-h-[70vh] overflow-y-auto cozy-scroll">
             {destinations.map((dest) => {
               const destFare = dest.fareOverride ?? fare;
               return (
@@ -663,10 +669,10 @@ export function InteractionModals({
       <div
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
-        className="absolute inset-0 z-40 bg-[#231914]/65 backdrop-blur-[2px] flex items-end justify-center p-3"
+        className="sak-modal-backdrop absolute inset-0 z-40 bg-[#231914]/65 backdrop-blur-[2px] flex items-end justify-center p-3"
       >
-        <div className="w-full max-w-[420px] bg-[#FBF4E7] border-2 border-[#6D4832] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]">
-          <div className="flex items-center justify-between px-4 py-3 bg-[#4A5D6E] text-white">
+        <div className="sak-modal-card w-full max-w-[420px] bg-[#FBF4E7] border-2 border-[#6D4832] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]">
+          <div className="sak-modal-header flex items-center justify-between px-4 py-3 bg-[#4A5D6E] text-white">
             <div>
               <h2 className="font-display font-bold text-base">Workstation Cave</h2>
               <p className="text-[11px] text-[#DCE6EE]">Karier penuh waktu & kelola proyek bisnis</p>
@@ -675,9 +681,9 @@ export function InteractionModals({
               <X className="w-4 h-4" />
             </button>
           </div>
-          <div className="p-4 space-y-2.5">
+          <div className="sak-modal-body sak-modal-grid-2 p-4 space-y-2.5">
             {state.graduated && (
-              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#EBF4FA] border border-[#3D6582]/30 text-[11px] font-bold text-[#284E6B] tabular-nums">
+              <div className="sak-modal-span-2 flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#EBF4FA] border border-[#3D6582]/30 text-[11px] font-bold text-[#284E6B] tabular-nums">
                 <span>
                   Tahun {state.careerYear} &middot; Q{state.careerQuarter} &middot; {state.weeklyWorkDays}/5 hari
                 </span>
@@ -781,10 +787,10 @@ export function InteractionModals({
       <div
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
-        className="absolute inset-0 z-40 bg-[#231914]/65 backdrop-blur-[2px] flex items-end justify-center p-3"
+        className="sak-modal-backdrop absolute inset-0 z-40 bg-[#231914]/65 backdrop-blur-[2px] flex items-end justify-center p-3"
       >
-        <div className="w-full max-w-[420px] max-h-[82%] flex flex-col bg-[#FBF4E7] border-2 border-[#4B749F] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]">
-          <div className="flex items-center justify-between px-4 py-3 bg-[#4B749F] text-white">
+        <div className="sak-modal-card w-full max-w-[420px] max-h-[82%] flex flex-col bg-[#FBF4E7] border-2 border-[#4B749F] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]">
+          <div className="sak-modal-header flex items-center justify-between px-4 py-3 bg-[#4B749F] text-white">
             <div>
               <h2 className="font-display font-bold text-base flex items-center gap-1.5">
                 <Store className="w-4 h-4" />
@@ -799,7 +805,7 @@ export function InteractionModals({
             </button>
           </div>
 
-          <div className="grid grid-cols-2 gap-1.5 px-4 pt-3 pb-1 shrink-0">
+          <div className="sak-modal-subheader grid grid-cols-2 gap-1.5 px-4 pt-3 pb-1 shrink-0">
             <button
               type="button"
               onClick={() => setTokoTab('utilitas')}
@@ -826,10 +832,10 @@ export function InteractionModals({
             </button>
           </div>
 
-          <div className="p-4 pt-2.5 overflow-y-auto cozy-scroll space-y-2">
+          <div className="sak-modal-body p-4 pt-2.5 overflow-y-auto cozy-scroll space-y-2">
             {tokoTab === 'utilitas' ? (
-              <div className="space-y-2">
-                <div className="p-2.5 rounded-xl bg-[#F5EBDC] border border-[#4A3123]/12 flex items-center justify-between text-[11px] font-bold">
+              <div className="sak-modal-grid-2 space-y-2">
+                <div className="sak-modal-span-2 p-2.5 rounded-xl bg-[#F5EBDC] border border-[#4A3123]/12 flex items-center justify-between text-[11px] font-bold">
                   <span className="flex items-center gap-1 text-[#2E6E54]">
                     <Wifi className="w-3.5 h-3.5" />
                     Kuota: {state.internetQuota}%
@@ -839,7 +845,7 @@ export function InteractionModals({
                     Listrik: {elecIncluded ? 'Included' : `${state.electricityToken}%`}
                   </span>
                 </div>
-                <p className="text-[10.5px] text-[#7A543E]">
+                <p className="sak-modal-span-2 text-[10.5px] text-[#7A543E]">
                   Buka 24 jam! Harga sedikit lebih mahal (+20%) sebagai penyelamat darurat tengah malam.
                 </p>
                 {UTILITY_TOPUP_ITEMS.map((item) => {
@@ -882,7 +888,8 @@ export function InteractionModals({
                 })}
               </div>
             ) : (
-              bahanMasak.map((item) => {
+              <div className="sak-modal-grid-2 space-y-2">
+              {bahanMasak.map((item) => {
                 const price = gameStore.getItemPrice(item);
                 const counts = gameStore.getIngredientCount(item.id);
                 return (
@@ -909,7 +916,8 @@ export function InteractionModals({
                     </button>
                   </div>
                 );
-              })
+              })}
+              </div>
             )}
           </div>
         </div>
@@ -925,10 +933,10 @@ export function InteractionModals({
       <div
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
-        className="absolute inset-0 z-40 bg-[#231914]/65 backdrop-blur-[2px] flex items-end justify-center p-3"
+        className="sak-modal-backdrop absolute inset-0 z-40 bg-[#231914]/65 backdrop-blur-[2px] flex items-end justify-center p-3"
       >
-        <div className="w-full max-w-[420px] bg-[#FBF4E7] border-2 border-[#3E8E7E] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]">
-          <div className="flex items-center justify-between px-4 py-3 bg-[#3E8E7E] text-white">
+        <div className="sak-modal-card-md w-full max-w-[420px] bg-[#FBF4E7] border-2 border-[#3E8E7E] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]">
+          <div className="sak-modal-header flex items-center justify-between px-4 py-3 bg-[#3E8E7E] text-white">
             <div>
               <h2 className="font-display font-bold text-base flex items-center gap-1.5">
                 <HeartPulse className="w-4 h-4" />
@@ -943,9 +951,9 @@ export function InteractionModals({
             </button>
           </div>
 
-          <div className="p-4 space-y-2.5">
+          <div className="sak-modal-body sak-modal-grid-2 p-4 space-y-2.5">
             {hasKarinDiscount && (
-              <div className="px-3 py-1.5 rounded-xl bg-[#E5F4EC] border border-[#3E8E7E]/40 text-[11px] font-bold text-[#256355]">
+              <div className="sak-modal-span-2 px-3 py-1.5 rounded-xl bg-[#E5F4EC] border border-[#3E8E7E]/40 text-[11px] font-bold text-[#256355]">
                 Perk Akrab dr. Karin aktif: Diskon -25% semua layanan klinik!
               </div>
             )}
@@ -1005,10 +1013,10 @@ export function InteractionModals({
       <div
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
-        className="absolute inset-0 z-40 bg-[#231914]/65 backdrop-blur-[2px] flex items-end justify-center p-3"
+        className="sak-modal-backdrop absolute inset-0 z-40 bg-[#231914]/65 backdrop-blur-[2px] flex items-end justify-center p-3"
       >
-        <div className="w-full max-w-[420px] max-h-[82%] flex flex-col bg-[#FBF4E7] border-2 border-[#4A5D6E] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]">
-          <div className="flex items-center justify-between px-4 py-3 bg-[#4A5D6E] text-white">
+        <div className="sak-modal-card w-full max-w-[420px] max-h-[82%] flex flex-col bg-[#FBF4E7] border-2 border-[#4A5D6E] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]">
+          <div className="sak-modal-header flex items-center justify-between px-4 py-3 bg-[#4A5D6E] text-white">
             <div>
               <h2 className="font-display font-bold text-base">
                 {isCoworking ? 'Co-Working & Studio Kreatif' : 'Kantor Nusantara Digital'}
@@ -1023,9 +1031,9 @@ export function InteractionModals({
               <X className="w-4 h-4" />
             </button>
           </div>
-          <div className="p-4 space-y-2.5 overflow-y-auto cozy-scroll">
+          <div className="sak-modal-body sak-modal-grid-2 p-4 space-y-2.5 overflow-y-auto cozy-scroll">
             {state.graduated && (
-              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#EBF4FA] border border-[#3D6582]/30 text-[11px] font-bold text-[#284E6B] tabular-nums">
+              <div className="sak-modal-span-2 flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#EBF4FA] border border-[#3D6582]/30 text-[11px] font-bold text-[#284E6B] tabular-nums">
                 <span>
                   Tahun {state.careerYear} &middot; Q{state.careerQuarter} &middot; {state.weeklyWorkDays}/5 hari
                 </span>
@@ -1143,10 +1151,10 @@ export function InteractionModals({
       <div
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
-        className="absolute inset-0 z-40 bg-[#231914]/65 backdrop-blur-[2px] flex items-end justify-center p-3"
+        className="sak-modal-backdrop absolute inset-0 z-40 bg-[#231914]/65 backdrop-blur-[2px] flex items-end justify-center p-3"
       >
-        <div className="w-full max-w-[420px] bg-[#FBF4E7] border-2 border-[#2D5E7E] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]">
-          <div className="flex items-center justify-between px-4 py-3 bg-[#2D5E7E] text-white">
+        <div className="sak-modal-card-md w-full max-w-[420px] bg-[#FBF4E7] border-2 border-[#2D5E7E] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]">
+          <div className="sak-modal-header flex items-center justify-between px-4 py-3 bg-[#2D5E7E] text-white">
             <div>
               <h2 className="font-display font-bold text-base">Bank & ATM Center</h2>
               <p className="text-[11px] text-[#D7EBF7]">Cek saldo, estimasi sewa & kondisi keuangan kos</p>
@@ -1156,18 +1164,24 @@ export function InteractionModals({
             </button>
           </div>
 
-          <div className="p-4 space-y-3">
-            <div className="p-3.5 rounded-xl bg-[#FFFDF8] border border-[#2D5E7E]/20">
-              <p className="text-[11px] text-[#7A543E] font-medium">Saldo Rekening & Dompet Aktif</p>
-              <p className="text-xl font-display font-bold text-[#2D5E7E] tabular-nums mt-0.5">
-                {formatRupiah(state.money)}
-              </p>
-              <p className="text-[11px] text-[#7A543E] mt-1">
-                Status: {state.money >= rentInfo.rent ? 'Aman untuk sewa bulan ini' : 'Perlu tambah tabungan sebelum hari Minggu'}
+          <div className="sak-modal-body sak-modal-split p-4 space-y-3">
+            <div className="space-y-2.5">
+              <div className="p-3.5 rounded-xl bg-[#FFFDF8] border border-[#2D5E7E]/20">
+                <p className="text-[11px] text-[#7A543E] font-medium">Saldo Rekening & Dompet Aktif</p>
+                <p className="text-xl font-display font-bold text-[#2D5E7E] tabular-nums mt-0.5">
+                  {formatRupiah(state.money)}
+                </p>
+                <p className="text-[11px] text-[#7A543E] mt-1">
+                  Status: {state.money >= rentInfo.rent ? 'Aman untuk sewa bulan ini' : 'Perlu tambah tabungan sebelum hari Minggu'}
+                </p>
+              </div>
+
+              <p className="text-[11px] text-[#7A543E] bg-[#FFFDF8] border border-[#4A3123]/10 rounded-xl p-3">
+                Tips Gustavo: Sisihkan minimal Rp100.000 per minggu dari kerja part-time atau magang kantor supaya cepat naik ke Kos Ci Popon dan Cave.
               </p>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-[#F5EBDC] border border-[#4A3123]/12 space-y-1.5 text-xs">
+            <div className="p-3.5 rounded-xl bg-[#F5EBDC] border border-[#4A3123]/12 space-y-2 text-xs">
               <div className="flex items-center justify-between">
                 <span className="text-[#7A543E]">Hunian Aktif</span>
                 <span className="font-bold">{rentInfo.kosName}</span>
@@ -1186,10 +1200,6 @@ export function InteractionModals({
                 </span>
               </div>
             </div>
-
-            <p className="text-[11px] text-[#7A543E] bg-[#FFFDF8] border border-[#4A3123]/10 rounded-xl p-3">
-              Tips Gustavo: Sisihkan minimal Rp100.000 per minggu dari kerja part-time atau magang kantor supaya cepat naik ke Kos Ci Popon dan Cave.
-            </p>
           </div>
         </div>
       </div>
@@ -1208,10 +1218,10 @@ export function InteractionModals({
       <div
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
-        className="absolute inset-0 z-40 bg-[#231914]/65 backdrop-blur-[2px] flex items-end justify-center p-3"
+        className="sak-modal-backdrop absolute inset-0 z-40 bg-[#231914]/65 backdrop-blur-[2px] flex items-end justify-center p-3"
       >
-        <div className="w-full max-w-[420px] bg-[#FBF4E7] border-2 border-[#6D4832] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]">
-          <div className="flex items-center justify-between px-4 py-3 bg-[#6D4832] text-[#FFF8EC]">
+        <div className="sak-modal-card-md w-full max-w-[420px] bg-[#FBF4E7] border-2 border-[#6D4832] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]">
+          <div className="sak-modal-header flex items-center justify-between px-4 py-3 bg-[#6D4832] text-[#FFF8EC]">
             <div>
               <h2 className="font-display font-bold text-base">
                 {hasLaptop ? `Meja Belajar · ${lapCfg.name}` : 'Meja Belajar Kos (Belum Ada Laptop)'}
@@ -1227,7 +1237,7 @@ export function InteractionModals({
             </button>
           </div>
 
-          <div className="p-4 space-y-2.5">
+          <div className="sak-modal-body sak-modal-split-center p-4 space-y-2.5">
             {!hasLaptop ? (
               <>
                 <div className="p-3 rounded-xl bg-[#FFFDF8] border border-[#C96B36]/35 text-xs text-[#5C3D2B] leading-relaxed">
@@ -1274,56 +1284,58 @@ export function InteractionModals({
                     ))}
                   </div>
                 </div>
-                {canShowWeekly && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const res = gameStore.workOnWeeklyAssignment('room', studyHours);
-                      if (!res.ok) gameStore.notify(res.message, 'warning');
-                      onClose();
-                    }}
-                    className="w-full min-h-[44px] py-2.5 px-3 rounded-xl bg-[#3D6582] hover:bg-[#30536C] text-white text-xs font-bold shadow-sm"
-                  >
-                    Kerjakan Tugas Mingguan ({studyHours} Jam · Progres {state.weeklyAssignmentProgress || 0}%)
-                  </button>
-                )}
-                {canShowThesis && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const res = gameStore.workOnThesis('room', studyHours);
-                      if (!res.ok) {
-                        gameStore.notify(res.message, 'warning');
+                <div className="space-y-2">
+                  {canShowWeekly && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const res = gameStore.workOnWeeklyAssignment('room', studyHours);
+                        if (!res.ok) gameStore.notify(res.message, 'warning');
                         onClose();
-                        return;
-                      }
-                      onClose();
-                      if (res.shouldTriggerCg4b) {
-                        window.dispatchEvent(new CustomEvent('sak-trigger-thesis-cg4b'));
-                      }
-                    }}
-                    className="w-full min-h-[44px] py-2.5 px-3 rounded-xl bg-[#6B4E8A] hover:bg-[#583E73] text-white text-xs font-bold shadow-sm"
-                  >
-                    Kerjakan Skripsi ({studyHours} Jam · {state.thesisProgress || 0}% · {state.thesisStage?.replace('_', ' ')})
-                  </button>
-                )}
-                {onStartLabStudy && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const check = gameStore.canStudyAtDesk();
-                      if (!check.ok) {
-                        gameStore.notify(check.message, 'warning');
-                        return;
-                      }
-                      onClose();
-                      onStartLabStudy();
-                    }}
-                    className="w-full min-h-[44px] py-2.5 px-3 rounded-xl bg-[#C96B36] hover:bg-[#B45C2B] text-white text-xs font-bold shadow-sm"
-                  >
-                    Belajar Fokus / Proyek Magang (Mini-Game · 2 Jam)
-                  </button>
-                )}
+                      }}
+                      className="w-full min-h-[44px] py-2.5 px-3 rounded-xl bg-[#3D6582] hover:bg-[#30536C] text-white text-xs font-bold shadow-sm"
+                    >
+                      Kerjakan Tugas Mingguan ({studyHours} Jam · Progres {state.weeklyAssignmentProgress || 0}%)
+                    </button>
+                  )}
+                  {canShowThesis && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const res = gameStore.workOnThesis('room', studyHours);
+                        if (!res.ok) {
+                          gameStore.notify(res.message, 'warning');
+                          onClose();
+                          return;
+                        }
+                        onClose();
+                        if (res.shouldTriggerCg4b) {
+                          window.dispatchEvent(new CustomEvent('sak-trigger-thesis-cg4b'));
+                        }
+                      }}
+                      className="w-full min-h-[44px] py-2.5 px-3 rounded-xl bg-[#6B4E8A] hover:bg-[#583E73] text-white text-xs font-bold shadow-sm"
+                    >
+                      Kerjakan Skripsi ({studyHours} Jam · {state.thesisProgress || 0}% · {state.thesisStage?.replace('_', ' ')})
+                    </button>
+                  )}
+                  {onStartLabStudy && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const check = gameStore.canStudyAtDesk();
+                        if (!check.ok) {
+                          gameStore.notify(check.message, 'warning');
+                          return;
+                        }
+                        onClose();
+                        onStartLabStudy();
+                      }}
+                      className="w-full min-h-[44px] py-2.5 px-3 rounded-xl bg-[#C96B36] hover:bg-[#B45C2B] text-white text-xs font-bold shadow-sm"
+                    >
+                      Belajar Fokus / Proyek Magang (Mini-Game · 2 Jam)
+                    </button>
+                  )}
+                </div>
               </>
             )}
           </div>
@@ -1361,10 +1373,10 @@ export function InteractionModals({
       <div
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
-        className="absolute inset-0 z-40 bg-[#231914]/65 backdrop-blur-[2px] flex items-end justify-center p-3"
+        className="sak-modal-backdrop absolute inset-0 z-40 bg-[#231914]/65 backdrop-blur-[2px] flex items-end justify-center p-3"
       >
-        <div className="w-full max-w-[420px] bg-[#FBF4E7] border-2 border-[#3D6582] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]">
-          <div className="flex items-center justify-between px-4 py-3 bg-[#3D6582] text-white">
+        <div className="sak-modal-card w-full max-w-[420px] bg-[#FBF4E7] border-2 border-[#3D6582] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]">
+          <div className="sak-modal-header flex items-center justify-between px-4 py-3 bg-[#3D6582] text-white">
             <div>
               <h2 className="font-display font-bold text-base flex items-center gap-1.5">
                 <Printer className="w-4 h-4" />
@@ -1379,7 +1391,7 @@ export function InteractionModals({
             </button>
           </div>
 
-          <div className="p-4 space-y-2.5">
+          <div className="sak-modal-body sak-modal-grid-2 p-4 space-y-2.5">
             {services.map((svc) => (
               <div
                 key={svc.id}
@@ -1417,13 +1429,13 @@ export function InteractionModals({
           e.stopPropagation();
           onClose();
         }}
-        className="absolute inset-0 z-50 bg-[#1B120C]/68 backdrop-blur-xs flex items-center justify-center p-4"
+        className="sak-modal-backdrop absolute inset-0 z-50 bg-[#1B120C]/68 backdrop-blur-xs flex items-center justify-center p-4"
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-[348px] bg-[#FBF4E7] text-[#4A3123] rounded-3xl border-2 border-[#6D4832] shadow-2xl overflow-hidden"
+          className="sak-modal-card-md w-full max-w-[348px] bg-[#FBF4E7] text-[#4A3123] rounded-3xl border-2 border-[#6D4832] shadow-2xl overflow-hidden"
         >
-          <div className="px-4 py-3.5 bg-[#6D4832] text-[#FFF8EC] flex items-center justify-between gap-2">
+          <div className="sak-modal-header px-4 py-3.5 bg-[#6D4832] text-[#FFF8EC] flex items-center justify-between gap-2">
             <div>
               <h2 className="font-display font-bold text-base flex items-center gap-1.5">
                 <Droplets className="w-4 h-4 text-[#9EE2F5]" />
@@ -1443,7 +1455,7 @@ export function InteractionModals({
             </button>
           </div>
 
-          <div className="p-4 space-y-3">
+          <div className="sak-modal-body sak-modal-split-center p-4 space-y-3">
             {/* Current Hygiene Status Bar */}
             <div className="p-3 rounded-2xl bg-[#FFFDF8] border border-[#4A3123]/15 space-y-1.5">
               <div className="flex items-center justify-between text-xs font-bold">
@@ -1476,59 +1488,61 @@ export function InteractionModals({
               )}
             </div>
 
-            {/* Action 1: Mandi Penuh */}
-            <button
-              type="button"
-              onClick={() => {
-                if (isAlreadyClean) {
-                  gameStore.takeFullShower();
-                  onClose();
-                  return;
-                }
-                if (onTakeFullShower) {
-                  onTakeFullShower();
-                } else {
-                  gameStore.takeFullShower();
-                  onClose();
-                }
-              }}
-              className="w-full p-3.5 rounded-2xl bg-[#C96A2B] hover:bg-[#B45B20] active:scale-[0.98] text-white text-left shadow-sm transition-all flex items-center justify-between gap-2"
-            >
-              <div>
-                <p className="font-display font-bold text-sm flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4 text-[#FFE6A3]" />
-                  {HYGIENE_BATHROOM_TEXT.mandi_label}
-                </p>
-                <p className="text-[11px] text-[#FFE8D1] mt-0.5">
-                  {HYGIENE_BATHROOM_TEXT.mandi_detail}
-                </p>
-              </div>
-              <span className="text-[11px] font-extrabold px-2 py-1 rounded-lg bg-black/20 shrink-0">
-                Mandi
-              </span>
-            </button>
+            <div className="space-y-2.5">
+              {/* Action 1: Mandi Penuh */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (isAlreadyClean) {
+                    gameStore.takeFullShower();
+                    onClose();
+                    return;
+                  }
+                  if (onTakeFullShower) {
+                    onTakeFullShower();
+                  } else {
+                    gameStore.takeFullShower();
+                    onClose();
+                  }
+                }}
+                className="w-full p-3.5 rounded-2xl bg-[#C96A2B] hover:bg-[#B45B20] active:scale-[0.98] text-white text-left shadow-sm transition-all flex items-center justify-between gap-2"
+              >
+                <div>
+                  <p className="font-display font-bold text-sm flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4 text-[#FFE6A3]" />
+                    {HYGIENE_BATHROOM_TEXT.mandi_label}
+                  </p>
+                  <p className="text-[11px] text-[#FFE8D1] mt-0.5">
+                    {HYGIENE_BATHROOM_TEXT.mandi_detail}
+                  </p>
+                </div>
+                <span className="text-[11px] font-extrabold px-2 py-1 rounded-lg bg-black/20 shrink-0">
+                  Mandi
+                </span>
+              </button>
 
-            {/* Action 2: Cuci Muka Cepat */}
-            <button
-              type="button"
-              onClick={() => {
-                gameStore.washFaceQuick();
-                onClose();
-              }}
-              className="w-full p-3.5 rounded-2xl bg-[#EFE3D2] hover:bg-[#E4D3BC] active:scale-[0.98] border border-[#C4AE92] text-[#4A3123] text-left transition-all flex items-center justify-between gap-2"
-            >
-              <div>
-                <p className="font-display font-bold text-sm">
-                  {HYGIENE_BATHROOM_TEXT.cuci_muka_label}
-                </p>
-                <p className="text-[11px] text-[#7A543E] mt-0.5">
-                  {HYGIENE_BATHROOM_TEXT.cuci_muka_detail}
-                </p>
-              </div>
-              <span className="text-[11px] font-extrabold px-2 py-1 rounded-lg bg-[#4A3123]/10 text-[#4A3123] shrink-0">
-                Bilas
-              </span>
-            </button>
+              {/* Action 2: Cuci Muka Cepat */}
+              <button
+                type="button"
+                onClick={() => {
+                  gameStore.washFaceQuick();
+                  onClose();
+                }}
+                className="w-full p-3.5 rounded-2xl bg-[#EFE3D2] hover:bg-[#E4D3BC] active:scale-[0.98] border border-[#C4AE92] text-[#4A3123] text-left transition-all flex items-center justify-between gap-2"
+              >
+                <div>
+                  <p className="font-display font-bold text-sm">
+                    {HYGIENE_BATHROOM_TEXT.cuci_muka_label}
+                  </p>
+                  <p className="text-[11px] text-[#7A543E] mt-0.5">
+                    {HYGIENE_BATHROOM_TEXT.cuci_muka_detail}
+                  </p>
+                </div>
+                <span className="text-[11px] font-extrabold px-2 py-1 rounded-lg bg-[#4A3123]/10 text-[#4A3123] shrink-0">
+                  Bilas
+                </span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -1565,13 +1579,13 @@ export function InteractionModals({
           e.stopPropagation();
           onClose();
         }}
-        className="absolute inset-0 z-50 bg-[#1B120C]/68 backdrop-blur-xs flex items-center justify-center p-4"
+        className="sak-modal-backdrop absolute inset-0 z-50 bg-[#1B120C]/68 backdrop-blur-xs flex items-center justify-center p-4"
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-[360px] max-h-[84dvh] flex flex-col bg-[#FBF4E7] text-[#4A3123] rounded-3xl border-2 border-[#6D4832] shadow-2xl overflow-hidden"
+          className="sak-modal-card w-full max-w-[360px] max-h-[84dvh] flex flex-col bg-[#FBF4E7] text-[#4A3123] rounded-3xl border-2 border-[#6D4832] shadow-2xl overflow-hidden"
         >
-          <div className="px-4 py-3.5 bg-[#3D6582] text-[#FFF8EC] flex items-center justify-between gap-2 shrink-0">
+          <div className="sak-modal-header px-4 py-3.5 bg-[#3D6582] text-[#FFF8EC] flex items-center justify-between gap-2 shrink-0">
             <div>
               <h2 className="font-display font-bold text-base">🧊 Kulkas Bersama</h2>
               <p className="text-[11px] text-[#DCEBF7]">
@@ -1588,7 +1602,7 @@ export function InteractionModals({
             </button>
           </div>
 
-          <div className="p-4 space-y-4 overflow-y-auto cozy-scroll">
+          <div className="sak-modal-body sak-modal-split-equal p-4 space-y-4 overflow-y-auto cozy-scroll">
             {/* Section 1: Isi Kulkas */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -1643,7 +1657,7 @@ export function InteractionModals({
             </div>
 
             {/* Section 2: Dari Tas (Masukin ke Kulkas) */}
-            <div className="space-y-2 pt-2 border-t border-[#4A3123]/12">
+            <div className="sak-modal-split-divider space-y-2 pt-2 border-t border-[#4A3123]/12">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-bold text-[#6D4832]">Dari Tas (Masukin ke Kulkas)</p>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EFE3D2] text-[#6D4832] tabular-nums">
@@ -1712,13 +1726,13 @@ export function InteractionModals({
           e.stopPropagation();
           onClose();
         }}
-        className="absolute inset-0 z-50 bg-[#1B120C]/68 backdrop-blur-xs flex items-center justify-center p-4"
+        className="sak-modal-backdrop absolute inset-0 z-50 bg-[#1B120C]/68 backdrop-blur-xs flex items-center justify-center p-4"
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-[368px] max-h-[85dvh] flex flex-col bg-[#FBF4E7] text-[#4A3123] rounded-3xl border-2 border-[#6D4832] shadow-2xl overflow-hidden"
+          className="sak-modal-card w-full max-w-[368px] max-h-[85dvh] flex flex-col bg-[#FBF4E7] text-[#4A3123] rounded-3xl border-2 border-[#6D4832] shadow-2xl overflow-hidden"
         >
-          <div className="px-4 py-3.5 bg-[#B4532A] text-[#FFF8EC] flex items-center justify-between gap-2 shrink-0">
+          <div className="sak-modal-header px-4 py-3.5 bg-[#B4532A] text-[#FFF8EC] flex items-center justify-between gap-2 shrink-0">
             <div>
               <h2 className="font-display font-bold text-base">🍳 Kompor Kos (Memasak)</h2>
               <p className="text-[11px] text-[#FFE4D4]">
@@ -1735,7 +1749,7 @@ export function InteractionModals({
             </button>
           </div>
 
-          <div className="p-4 space-y-2.5 overflow-y-auto cozy-scroll">
+          <div className="sak-modal-body sak-modal-grid-2 p-4 space-y-2.5 overflow-y-auto cozy-scroll">
             {RECIPES.map((recipe) => {
               const isUnlocked = unlockedSet.has(recipe.id);
               const cookCheck = gameStore.canCookRecipe(recipe.id);
@@ -1829,7 +1843,7 @@ export function InteractionModals({
               );
             })}
 
-            <p className="text-[10.5px] text-center text-[#7A543E] pt-1">
+            <p className="sak-modal-span-2 text-[10.5px] text-center text-[#7A543E] pt-1">
               Beli bahan masak di <strong>Warung Madura → tab Bahan</strong>, lalu simpan di Kulkas atau langsung masak di sini!
             </p>
           </div>
@@ -2125,10 +2139,10 @@ export function InteractionModals({
       <div
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
-        className="absolute inset-0 z-40 bg-[#231914]/65 backdrop-blur-[2px] flex items-end justify-center p-3"
+        className="sak-modal-backdrop absolute inset-0 z-40 bg-[#231914]/65 backdrop-blur-[2px] flex items-end justify-center p-3"
       >
-        <div className="w-full max-w-[420px] bg-[#FBF4E7] border-2 border-[#6D4832] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]">
-          <div className="flex items-center justify-between px-4 py-3 bg-[#6D4832] text-[#FFF8EC]">
+        <div className="sak-modal-card w-full max-w-[420px] bg-[#FBF4E7] border-2 border-[#6D4832] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]">
+          <div className="sak-modal-header flex items-center justify-between px-4 py-3 bg-[#6D4832] text-[#FFF8EC]">
             <div className="flex items-center gap-2">
               <span className="text-xl">{stall.emoji}</span>
               <div>
@@ -2140,13 +2154,13 @@ export function InteractionModals({
               <X className="w-4 h-4" />
             </button>
           </div>
-          <div className="p-4 space-y-2.5 max-h-[65vh] overflow-y-auto">
+          <div className="sak-modal-body sak-modal-grid-2 p-4 space-y-2.5 max-h-[65vh] overflow-y-auto cozy-scroll">
             {stall.closedMessage ? (
-              <div className="py-6 text-center text-sm font-bold text-[#8A5A3A]">
+              <div className="sak-modal-span-2 py-6 text-center text-sm font-bold text-[#8A5A3A]">
                 {stall.closedMessage}
               </div>
             ) : stall.items.length === 0 ? (
-              <div className="py-6 text-center text-sm font-bold text-[#6B8E5C]">
+              <div className="sak-modal-span-2 py-6 text-center text-sm font-bold text-[#6B8E5C]">
                 {stall.emptyMessage || 'Stok sedang kosong hari ini.'}
               </div>
             ) : (

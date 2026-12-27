@@ -98,11 +98,11 @@ export function AnimalInteractionModal({
           onClose();
         }
       }}
-      className="absolute inset-0 z-[60] bg-[#1A120D]/75 backdrop-blur-xs flex items-center justify-center p-4 select-none"
+      className="sak-modal-backdrop absolute inset-0 z-[60] bg-[#1A120D]/75 backdrop-blur-xs flex items-center justify-center p-4 select-none"
     >
-      <div className="w-full max-w-[344px] rounded-3xl border-[3px] border-[#6D4832] bg-[#FBF4E7] text-[#4A2E1B] shadow-2xl overflow-hidden">
+      <div className="sak-modal-card-md w-full max-w-[344px] rounded-3xl border-[3px] border-[#6D4832] bg-[#FBF4E7] text-[#4A2E1B] shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="px-4 py-3 bg-[#6D4832] text-[#FFF8EC] flex items-center justify-between gap-2">
+        <div className="sak-modal-header px-4 py-3 bg-[#6D4832] text-[#FFF8EC] flex items-center justify-between gap-2">
           <div className="min-w-0">
             <h3 className="font-display font-bold text-base leading-tight truncate">
               {meta.name}
@@ -123,35 +123,37 @@ export function AnimalInteractionModal({
         </div>
 
         {/* Portrait & Reaction */}
-        <div className="p-4 flex flex-col items-center gap-3 text-center">
-          <div className="relative">
-            <div className="w-28 h-28 rounded-2xl bg-[#EFE0C7] border-2 border-[#6D4832]/35 overflow-hidden flex items-center justify-center shadow-inner">
-              {!imgErr ? (
-                <img
-                  src={portraitSrc}
-                  alt={meta.name}
-                  onError={() => setImgErr(true)}
-                  className={`w-full h-full object-cover transition-transform duration-200 ${
-                    happy ? 'scale-105' : ''
-                  }`}
-                />
-              ) : (
-                <span className="text-5xl">{meta.emoji}</span>
+        <div className="sak-modal-body sak-modal-split-center p-4 flex flex-col items-center gap-3 text-center">
+          <div className="flex flex-col items-center gap-2.5 w-full">
+            <div className="relative">
+              <div className="sak-animal-portrait w-28 h-28 rounded-2xl bg-[#EFE0C7] border-2 border-[#6D4832]/35 overflow-hidden flex items-center justify-center shadow-inner">
+                {!imgErr ? (
+                  <img
+                    src={portraitSrc}
+                    alt={meta.name}
+                    onError={() => setImgErr(true)}
+                    className={`w-full h-full object-cover transition-transform duration-200 ${
+                      happy ? 'scale-105' : ''
+                    }`}
+                  />
+                ) : (
+                  <span className="text-5xl">{meta.emoji}</span>
+                )}
+              </div>
+              {happy && (
+                <div className="pointer-events-none absolute -top-2 -right-2 text-2xl animate-bounce">
+                  ❤️
+                </div>
               )}
             </div>
-            {happy && (
-              <div className="pointer-events-none absolute -top-2 -right-2 text-2xl animate-bounce">
-                ❤️
+
+            {reaction && (
+              <div className="w-full px-3 py-2 rounded-2xl bg-[#FFFDF8] border border-[#D4BEA0] text-xs font-semibold text-[#4A2E1B] flex items-center justify-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-[#D9822B] shrink-0" />
+                <span>{reaction}</span>
               </div>
             )}
           </div>
-
-          {reaction && (
-            <div className="w-full px-3 py-2 rounded-2xl bg-[#FFFDF8] border border-[#D4BEA0] text-xs font-semibold text-[#4A2E1B] flex items-center justify-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[#D9822B] shrink-0" />
-              <span>{reaction}</span>
-            </div>
-          )}
 
           {/* Action Buttons per Animal */}
           <div className="w-full space-y-2">

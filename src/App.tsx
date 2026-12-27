@@ -2407,16 +2407,16 @@ export default function App() {
                 <div
                   onPointerDown={(e) => e.stopPropagation()}
                   onClick={(e) => e.stopPropagation()}
-                  className="absolute inset-0 z-50 bg-[#160F0B]/75 backdrop-blur-[2px] flex items-center justify-center p-4 select-none"
+                  className="sak-modal-backdrop absolute inset-0 z-50 bg-[#160F0B]/75 backdrop-blur-[2px] flex items-center justify-center p-4 select-none"
                 >
-                  <div className="w-full max-w-[332px] rounded-[24px] bg-[#FBF4E7] border-[3px] border-[#6D4832] p-5 shadow-2xl text-[#3E2414]">
+                  <div className="sak-modal-card-md w-full max-w-[332px] rounded-[24px] bg-[#FBF4E7] border-[3px] border-[#6D4832] p-5 shadow-2xl text-[#3E2414]">
                     <h2 className="font-display font-bold text-[19px] text-center text-[#4A2E1B]">
                       Pilih Gaya Kontrolmu
                     </h2>
                     <p className="text-[11.5px] text-[#6D4832] text-center mt-1 leading-relaxed">
                       Kamu bisa menggantinya kapan saja lewat tombol kontrol di bawah layar.
                     </p>
-                    <div className="grid grid-cols-1 gap-2.5 mt-4">
+                    <div className="sak-modal-grid-2 grid grid-cols-1 gap-2.5 mt-4">
                       <button
                         type="button"
                         onClick={() => {
@@ -2570,10 +2570,10 @@ export default function App() {
                 <div
                   onPointerDown={(e) => e.stopPropagation()}
                   onClick={(e) => e.stopPropagation()}
-                  className="absolute inset-0 z-[60] bg-[#1A120E]/80 backdrop-blur-xs flex items-center justify-center p-4"
+                  className="sak-modal-backdrop absolute inset-0 z-[60] bg-[#1A120E]/80 backdrop-blur-xs flex items-center justify-center p-4"
                 >
-                  <div className="w-full max-w-[380px] bg-[#FBF4E7] border-2 border-[#B84A39] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]">
-                    <div className="px-4 py-3 bg-[#B84A39] text-white">
+                  <div className="sak-modal-card-md w-full max-w-[380px] bg-[#FBF4E7] border-2 border-[#B84A39] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]">
+                    <div className="sak-modal-header px-4 py-3 bg-[#B84A39] text-white">
                       <h2 className="font-display font-bold text-base">
                         Evaluasi Drop Out (SP 3/3)
                       </h2>
@@ -2581,36 +2581,38 @@ export default function App() {
                         {state.academicWarningReason || 'Batas peringatan akademik tercapai.'}
                       </p>
                     </div>
-                    <div className="p-4 space-y-2.5 text-xs">
+                    <div className="sak-modal-body sak-modal-split-center p-4 space-y-2.5 text-xs">
                       <p className="leading-relaxed text-[#5C3D2B]">
                         Status kuliahmu di Nawasena University dihentikan sementara karena peringatan akademik mencapai SP 3. Kamu tetap bisa memilih langkah berikutnya:
                       </p>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          gameStore.reloadLastSave();
-                          bridgeRef.current?.startGameplay();
-                        }}
-                        className="w-full min-h-[44px] py-2 px-3 rounded-xl bg-[#3D6582] hover:bg-[#30536C] text-white font-bold"
-                      >
-                        Muat Save Terakhir
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => gameStore.chooseNonDegreeTrack()}
-                        className="w-full min-h-[44px] py-2 px-3 rounded-xl bg-[#4E7A5B] hover:bg-[#3F654B] text-white font-bold"
-                      >
-                        Lanjut Jalur Non-Sarjana (Kerja &amp; Bisnis)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setScreenMode('create');
-                        }}
-                        className="w-full min-h-[44px] py-2 px-3 rounded-xl bg-[#EFE3D2] hover:bg-[#E2D0B7] text-[#4A3123] border border-[#D4BEA0] font-bold"
-                      >
-                        Mulai Baru
-                      </button>
+                      <div className="space-y-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            gameStore.reloadLastSave();
+                            bridgeRef.current?.startGameplay();
+                          }}
+                          className="w-full min-h-[44px] py-2 px-3 rounded-xl bg-[#3D6582] hover:bg-[#30536C] text-white font-bold"
+                        >
+                          Muat Save Terakhir
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => gameStore.chooseNonDegreeTrack()}
+                          className="w-full min-h-[44px] py-2 px-3 rounded-xl bg-[#4E7A5B] hover:bg-[#3F654B] text-white font-bold"
+                        >
+                          Lanjut Jalur Non-Sarjana (Kerja &amp; Bisnis)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setScreenMode('create');
+                          }}
+                          className="w-full min-h-[44px] py-2 px-3 rounded-xl bg-[#EFE3D2] hover:bg-[#E2D0B7] text-[#4A3123] border border-[#D4BEA0] font-bold"
+                        >
+                          Mulai Baru
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -2641,39 +2643,41 @@ export default function App() {
                   <div
                     onPointerDown={(e) => e.stopPropagation()}
                     onClick={(e) => e.stopPropagation()}
-                    className="absolute inset-0 z-[65] bg-[#1A120E]/82 backdrop-blur-xs flex items-center justify-center p-4"
+                    className="sak-modal-backdrop absolute inset-0 z-[65] bg-[#1A120E]/82 backdrop-blur-xs flex items-center justify-center p-4"
                   >
-                    <div className="w-full max-w-[390px] bg-[#FBF4E7] border-2 border-[#C96B36] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]">
-                      <div className="px-4 py-3.5 bg-gradient-to-r from-[#6D4832] to-[#9E5225] text-[#FFF8EC]">
+                    <div className="sak-modal-card w-full max-w-[390px] bg-[#FBF4E7] border-2 border-[#C96B36] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]">
+                      <div className="sak-modal-header px-4 py-3.5 bg-gradient-to-r from-[#6D4832] to-[#9E5225] text-[#FFF8EC]">
                         <span className="inline-block px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-extrabold uppercase tracking-wider">
                           {endingCfg.badge} · 8 Tahun ({state.totalDaysPlayed} Hari)
                         </span>
                         <h2 className="font-display font-bold text-lg mt-1">{endingCfg.title}</h2>
                       </div>
-                      <div className="p-4 space-y-3 text-xs">
-                        <p className="leading-relaxed text-[#5C3D2B]">{endingCfg.description}</p>
-                        <div className="grid grid-cols-2 gap-2 p-3 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/15 text-[11px]">
-                          <div>
-                            <span className="text-[#8B6A53] block">Status Akademik</span>
-                            <strong>
-                              {state.graduated
-                                ? `Lulus (IPK ${state.ipk.toFixed(2)})`
-                                : state.nonDegreeTrack
-                                  ? 'Jalur Non-Sarjana'
-                                  : `IPK ${state.ipk.toFixed(2)}`}
-                            </strong>
-                          </div>
-                          <div>
-                            <span className="text-[#8B6A53] block">Saldo Akhir</span>
-                            <strong>{formatRupiah(state.money)}</strong>
-                          </div>
-                          <div>
-                            <span className="text-[#8B6A53] block">Hunian Kos</span>
-                            <strong>Tier {state.kosTier}</strong>
-                          </div>
-                          <div>
-                            <span className="text-[#8B6A53] block">Teman Akrab</span>
-                            <strong>{akrabCount} NPC</strong>
+                      <div className="sak-modal-body sak-modal-split-center p-4 space-y-3 text-xs">
+                        <div className="space-y-2.5">
+                          <p className="leading-relaxed text-[#5C3D2B]">{endingCfg.description}</p>
+                          <div className="grid grid-cols-2 gap-2 p-3 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/15 text-[11px]">
+                            <div>
+                              <span className="text-[#8B6A53] block">Status Akademik</span>
+                              <strong>
+                                {state.graduated
+                                  ? `Lulus (IPK ${state.ipk.toFixed(2)})`
+                                  : state.nonDegreeTrack
+                                    ? 'Jalur Non-Sarjana'
+                                    : `IPK ${state.ipk.toFixed(2)}`}
+                              </strong>
+                            </div>
+                            <div>
+                              <span className="text-[#8B6A53] block">Saldo Akhir</span>
+                              <strong>{formatRupiah(state.money)}</strong>
+                            </div>
+                            <div>
+                              <span className="text-[#8B6A53] block">Hunian Kos</span>
+                              <strong>Tier {state.kosTier}</strong>
+                            </div>
+                            <div>
+                              <span className="text-[#8B6A53] block">Teman Akrab</span>
+                              <strong>{akrabCount} NPC</strong>
+                            </div>
                           </div>
                         </div>
                         <div className="space-y-2 pt-1">

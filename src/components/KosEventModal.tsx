@@ -94,13 +94,13 @@ export function KosEventModal({
     <div
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
-      className="absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[3px] flex items-center justify-center p-4"
+      className="sak-modal-backdrop absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[3px] flex items-center justify-center p-4"
     >
       <div
-        className={`w-full max-w-[375px] rounded-2xl bg-[#FBF4E7] border-2 ${style.border} shadow-2xl overflow-hidden text-[#4A3123]`}
+        className={`sak-modal-card-md w-full max-w-[375px] rounded-2xl bg-[#FBF4E7] border-2 ${style.border} shadow-2xl overflow-hidden text-[#4A3123]`}
       >
         {/* Thematic Story Header */}
-        <div className={`px-4 py-3.5 ${style.headerBg} text-[#FFF8EC] flex items-start justify-between gap-2`}>
+        <div className={`sak-modal-header px-4 py-3.5 ${style.headerBg} text-[#FFF8EC] flex items-start justify-between gap-2`}>
           <div className="flex items-start gap-2.5 min-w-0">
             <div className="w-9 h-9 rounded-xl bg-black/20 flex items-center justify-center shrink-0 mt-0.5">
               <Icon className={`w-5 h-5 ${style.accentText}`} />
@@ -133,30 +133,32 @@ export function KosEventModal({
 
         {/* Body */}
         {outcome ? (
-          <div className="p-4 space-y-3.5">
+          <div className="sak-modal-body sak-modal-split-center p-4 space-y-3.5">
             <div className="p-3.5 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/15 text-xs leading-relaxed text-[#4A3123]">
               {outcome.text}
             </div>
 
-            <div className="px-3 py-2 rounded-xl bg-[#EFE0C7] text-[11px] font-semibold text-[#5C3D2B] flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[#C96B36] shrink-0" />
-              <span>{outcome.choice.sublabel}</span>
-            </div>
+            <div className="space-y-2.5">
+              <div className="px-3 py-2 rounded-xl bg-[#EFE0C7] text-[11px] font-semibold text-[#5C3D2B] flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-[#C96B36] shrink-0" />
+                <span>{outcome.choice.sublabel}</span>
+              </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                soundFX.tap();
-                setOutcome(null);
-                onResolved();
-              }}
-              className="w-full py-2.5 rounded-xl bg-[#C96B36] hover:bg-[#B45C2B] text-white font-display font-bold text-sm shadow-sm active:scale-[0.98] transition-transform"
-            >
-              Lanjut Aktivitas
-            </button>
+              <button
+                type="button"
+                onClick={() => {
+                  soundFX.tap();
+                  setOutcome(null);
+                  onResolved();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#C96B36] hover:bg-[#B45C2B] text-white font-display font-bold text-sm shadow-sm active:scale-[0.98] transition-transform"
+              >
+                Lanjut Aktivitas
+              </button>
+            </div>
           </div>
         ) : ev ? (
-          <div className="p-4 space-y-3">
+          <div className="sak-modal-body sak-modal-split-center p-4 space-y-3">
             <p className="text-xs leading-relaxed text-[#5C3D2B] bg-[#FFFDF8] border border-[#4A3123]/12 rounded-xl p-3">
               {ev.description}
             </p>

@@ -63,15 +63,15 @@ export function StorageBoxModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]"
+      className="sak-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[360px] rounded-2xl border-2 border-[#6D4832] bg-[#FFF8EC] text-[#4A3123] shadow-2xl overflow-hidden flex flex-col max-h-[78dvh]"
+        className="sak-modal-card w-full max-w-[360px] rounded-2xl border-2 border-[#6D4832] bg-[#FFF8EC] text-[#4A3123] shadow-2xl overflow-hidden flex flex-col max-h-[78dvh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 bg-[#F3E1C4] border-b border-[#D8B994]">
+        <div className="sak-modal-header flex items-center justify-between px-4 py-3 bg-[#F3E1C4] border-b border-[#D8B994]">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-xl bg-[#D97736] text-white flex items-center justify-center shadow-sm">
               <Package className="w-4 h-4" />
@@ -94,7 +94,7 @@ export function StorageBoxModal({
         </div>
 
         {/* Tabs */}
-        <div className="grid grid-cols-2 gap-1.5 p-2.5 bg-[#FAF0DE] border-b border-[#E7D4B5]">
+        <div className="sak-modal-subheader grid grid-cols-2 gap-1.5 p-2.5 bg-[#FAF0DE] border-b border-[#E7D4B5]">
           <button
             onClick={() => {
               soundFX.tap();
@@ -126,10 +126,10 @@ export function StorageBoxModal({
         </div>
 
         {/* Content list */}
-        <div className="p-3 overflow-y-auto space-y-2 flex-1">
+        <div className="sak-modal-body sak-modal-grid-2 p-3 overflow-y-auto space-y-2 flex-1">
           {tab === 'stored' ? (
             storedItems.length === 0 ? (
-              <div className="py-8 text-center space-y-1.5">
+              <div className="sak-modal-span-2 py-8 text-center space-y-1.5">
                 <div className="text-3xl">📦</div>
                 <p className="text-xs font-bold text-[#6D4832]">Kardus masih kosong</p>
                 <p className="text-[11px] text-[#8A684E] px-4">
@@ -173,7 +173,7 @@ export function StorageBoxModal({
               })
             )
           ) : movableInRoom.length === 0 ? (
-            <div className="py-8 text-center space-y-1.5">
+            <div className="sak-modal-span-2 py-8 text-center space-y-1.5">
               <div className="text-3xl">🧹</div>
               <p className="text-xs font-bold text-[#6D4832]">Kamar sedang kosong melompong!</p>
               <p className="text-[11px] text-[#8A684E]">
@@ -219,7 +219,7 @@ export function StorageBoxModal({
         </div>
 
         {/* Footer: Reset layout preset */}
-        <div className="px-3 py-2.5 bg-[#FAF0DE] border-t border-[#E7D4B5]">
+        <div className="sak-modal-footer px-3 py-2.5 bg-[#FAF0DE] border-t border-[#E7D4B5]">
           {confirmReset ? (
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-bold text-[#6D4832]">

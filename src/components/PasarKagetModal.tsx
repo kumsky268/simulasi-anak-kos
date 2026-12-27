@@ -99,11 +99,11 @@ export function PasarKagetModal({ open, state, onClose }: PasarKagetModalProps) 
           onClose();
         }
       }}
-      className="absolute inset-0 z-[60] bg-[#1A120D]/80 backdrop-blur-xs flex items-center justify-center p-3 select-none"
+      className="sak-modal-backdrop absolute inset-0 z-[60] bg-[#1A120D]/80 backdrop-blur-xs flex items-center justify-center p-3 select-none"
     >
-      <div className="w-full max-w-[384px] max-h-[90%] rounded-3xl border-[3px] border-[#C96B36] bg-[#FBF4E7] text-[#4A2E1B] shadow-2xl overflow-hidden flex flex-col">
+      <div className="sak-modal-card w-full max-w-[384px] max-h-[90%] rounded-3xl border-[3px] border-[#C96B36] bg-[#FBF4E7] text-[#4A2E1B] shadow-2xl overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="px-4 py-3 bg-gradient-to-r from-[#C96B36] to-[#DF8B2E] text-[#FFF8EC] flex items-center justify-between gap-2 shrink-0">
+        <div className="sak-modal-header px-4 py-3 bg-gradient-to-r from-[#C96B36] to-[#DF8B2E] text-[#FFF8EC] flex items-center justify-between gap-2 shrink-0">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-wider text-[#FFF0C9] flex items-center gap-1">
               <Sparkles className="w-3 h-3" />
@@ -127,13 +127,13 @@ export function PasarKagetModal({ open, state, onClose }: PasarKagetModalProps) 
         </div>
 
         {/* Saldo strip */}
-        <div className="px-4 py-2 bg-[#EFE0C7] border-b border-[#6D4832]/15 flex items-center justify-between text-xs font-bold shrink-0">
+        <div className="sak-modal-subheader px-4 py-2 bg-[#EFE0C7] border-b border-[#6D4832]/15 flex items-center justify-between text-xs font-bold shrink-0">
           <span>Maks. 1× beli per item setiap Minggu</span>
           <span className="text-[#2F6842] tabular-nums">{formatRupiah(state.money)}</span>
         </div>
 
         {/* Items list */}
-        <div className="flex-1 overflow-y-auto cozy-scroll p-3 space-y-2.5">
+        <div className="sak-modal-body sak-modal-grid-2 flex-1 overflow-y-auto cozy-scroll p-3 space-y-2.5">
           {PASAR_KAGET_ITEMS.map((item) => {
             const ownedPermanent =
               item.permanent &&

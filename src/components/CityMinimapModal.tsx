@@ -155,7 +155,7 @@ export function CityMinimapContent({
   const pyPct = Math.max(6, Math.min(94, (pos.y / Math.max(1, currentLoc.height)) * 100));
 
   return (
-    <div className="space-y-3">
+    <div className="sak-minimap-grid space-y-3">
           {/* 1. Local Area Real-Time Minimap */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-[11px] font-bold text-[#5C3A22]">
@@ -168,7 +168,7 @@ export function CityMinimapContent({
               </span>
             </div>
 
-            <div className="relative w-full aspect-square rounded-2xl bg-[#EFE1C6] border-2 border-[#B99870] overflow-hidden shadow-inner">
+            <div className="sak-minimap-local-box relative w-full aspect-square rounded-2xl bg-[#EFE1C6] border-2 border-[#B99870] overflow-hidden shadow-inner">
               {/* Subtle lightweight isometric grid & diagonal avenue guide */}
               <svg
                 viewBox="0 0 100 100"
@@ -243,7 +243,7 @@ export function CityMinimapContent({
               <span>Jaringan Area Kota Nawasena</span>
             </div>
 
-            <div className="relative w-full h-[142px] rounded-2xl bg-[#F4E7CF] border-2 border-[#C7AA84] overflow-hidden">
+            <div className="sak-minimap-city-box relative w-full h-[142px] rounded-2xl bg-[#F4E7CF] border-2 border-[#C7AA84] overflow-hidden">
               {/* Road connections */}
               <svg
                 viewBox="0 0 100 100"
@@ -287,7 +287,7 @@ export function CityMinimapContent({
             </div>
 
             {/* Landmark Directory */}
-            <div className="grid grid-cols-1 gap-1 pt-0.5">
+            <div className="sak-minimap-dir grid grid-cols-1 gap-1 pt-0.5">
               {CITY_DISTRICTS.map((d) => {
                 const isHere = d.id === activeDistrict;
                 return (
@@ -323,13 +323,13 @@ export function CityMinimapModal({ open, onClose, currentLoc, getPlayerPosition 
         onClose();
       }}
       onPointerDown={(e) => e.stopPropagation()}
-      className="absolute inset-0 z-45 bg-[#160F0B]/72 backdrop-blur-[2px] flex items-center justify-center p-3.5 select-none"
+      className="sak-modal-backdrop absolute inset-0 z-45 bg-[#160F0B]/72 backdrop-blur-[2px] flex items-center justify-center p-3.5 select-none"
     >
       <div
         onClick={(e) => e.stopPropagation()}
         className="sak-minimap-card w-full max-w-[362px] max-h-[88dvh] flex flex-col rounded-[24px] bg-[#FAF2E4] border-[3px] border-[#6D4832] shadow-2xl overflow-hidden text-[#3E2414]"
       >
-        <div className="px-4 py-3 bg-[#4A2E1B] text-[#FFF7E8] flex items-center justify-between gap-2 shrink-0">
+        <div className="sak-modal-header px-4 py-3 bg-[#4A2E1B] text-[#FFF7E8] flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <Compass className="w-4 h-4 text-[#F8D38C] shrink-0" />
             <div className="min-w-0">
@@ -354,7 +354,7 @@ export function CityMinimapModal({ open, onClose, currentLoc, getPlayerPosition 
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto cozy-scroll p-3.5">
+        <div className="sak-modal-body flex-1 overflow-y-auto cozy-scroll p-3.5">
           <CityMinimapContent currentLoc={currentLoc} getPlayerPosition={getPlayerPosition} />
         </div>
       </div>

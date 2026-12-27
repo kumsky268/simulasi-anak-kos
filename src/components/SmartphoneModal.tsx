@@ -310,7 +310,7 @@ export function SmartphoneModal({
 
             {/* Realistic Top Phone Status Bar + Dynamic Island */}
             <div
-              className={`relative z-10 px-5 pt-2.5 pb-1.5 ${appHeaderStyle.bg} text-white flex items-center justify-between text-[10.5px] font-bold select-none shrink-0`}
+              className={`sak-phone-statusbar relative z-10 px-5 pt-2.5 pb-1.5 ${appHeaderStyle.bg} text-white flex items-center justify-between text-[10.5px] font-bold select-none shrink-0`}
             >
               {/* Left: Live In-Game Clock */}
               <span className="tabular-nums tracking-tight w-[64px] drop-shadow-xs">{phoneClock}</span>
@@ -360,7 +360,7 @@ export function SmartphoneModal({
             {/* Active App Navigation Header (only when inside an app) */}
             {tab !== 'home' && (
               <div
-                className={`relative z-10 px-3 pt-1 pb-2.5 ${appHeaderStyle.bg} text-[#FFF8EC] flex items-center justify-between gap-2 shrink-0 shadow-sm`}
+                className={`sak-phone-appbar relative z-10 px-3 pt-1 pb-2.5 ${appHeaderStyle.bg} text-[#FFF8EC] flex items-center justify-between gap-2 shrink-0 shadow-sm`}
               >
                 <div className="flex items-center gap-1.5 min-w-0">
                   <button

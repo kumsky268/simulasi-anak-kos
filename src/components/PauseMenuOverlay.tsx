@@ -69,10 +69,10 @@ export function PauseMenuOverlay({
     <div
       onPointerDown={stopProp}
       onClick={stopProp}
-      className="absolute inset-0 z-35 bg-[#160F0B]/70 backdrop-blur-[2px] flex items-center justify-center p-4 select-none"
+      className="sak-modal-backdrop absolute inset-0 z-35 bg-[#160F0B]/70 backdrop-blur-[2px] flex items-center justify-center p-4 select-none"
     >
-      <div className="w-full max-w-[336px] max-h-[90dvh] overflow-y-auto cozy-scroll rounded-[24px] bg-[#FBF4E7] border-[3px] border-[#6D4832] p-5 shadow-2xl">
-        <div className="text-center mb-4">
+      <div className="sak-pause-card w-full max-w-[336px] max-h-[90dvh] overflow-y-auto cozy-scroll rounded-[24px] bg-[#FBF4E7] border-[3px] border-[#6D4832] p-5 shadow-2xl">
+        <div className="sak-pause-header text-center mb-4">
           <h2 className="font-display font-bold text-[22px] text-[#4A2E1B] leading-tight">
             Jeda Permainan
           </h2>
@@ -81,14 +81,14 @@ export function PauseMenuOverlay({
           </p>
         </div>
 
-        <div className="flex flex-col gap-2.5">
+        <div className="sak-pause-grid flex flex-col gap-2.5">
           <button
             type="button"
             onClick={() => {
               soundFX.tap();
               onResume();
             }}
-            className="w-full h-[44px] rounded-xl bg-[#3F7A53] hover:bg-[#356947] active:scale-[0.98] border-2 border-[#2C563A] text-white font-display font-bold text-[15.5px] transition-transform cursor-pointer"
+            className="sak-pause-btn w-full h-[44px] rounded-xl bg-[#3F7A53] hover:bg-[#356947] active:scale-[0.98] border-2 border-[#2C563A] text-white font-display font-bold text-[15.5px] transition-transform cursor-pointer"
           >
             Lanjutkan
           </button>
@@ -100,7 +100,7 @@ export function PauseMenuOverlay({
               soundFX.coin();
               setToast(ok ? 'Game berhasil disimpan!' : 'Gagal menyimpan game.');
             }}
-            className="w-full h-[44px] rounded-xl bg-[#C96A2B] hover:bg-[#B55C22] active:scale-[0.98] border-2 border-[#8F4616] text-white font-display font-bold text-[15.5px] transition-transform cursor-pointer"
+            className="sak-pause-btn w-full h-[44px] rounded-xl bg-[#C96A2B] hover:bg-[#B55C22] active:scale-[0.98] border-2 border-[#8F4616] text-white font-display font-bold text-[15.5px] transition-transform cursor-pointer"
           >
             Simpan Game
           </button>
@@ -119,7 +119,7 @@ export function PauseMenuOverlay({
                   : 'Mode Joystick Mengambang aktif!'
               );
             }}
-            className="w-full h-[44px] rounded-xl bg-[#365775] hover:bg-[#2E4B65] active:scale-[0.98] border-2 border-[#253E54] text-white font-display font-bold text-[15px] transition-transform cursor-pointer"
+            className="sak-pause-btn w-full h-[44px] rounded-xl bg-[#365775] hover:bg-[#2E4B65] active:scale-[0.98] border-2 border-[#253E54] text-white font-display font-bold text-[15px] transition-transform cursor-pointer"
           >
             {controlMode === 'tap'
               ? 'Kontrol: Tap-to-Move'
@@ -135,7 +135,7 @@ export function PauseMenuOverlay({
               soundFX.tap();
               setToast(nextBgm ? 'Musik BGM dinyalakan!' : 'Musik BGM dimatikan.');
             }}
-            className={`w-full h-[44px] rounded-xl active:scale-[0.98] border-2 text-white font-display font-bold text-[15px] transition-transform cursor-pointer ${
+            className={`sak-pause-btn w-full h-[44px] rounded-xl active:scale-[0.98] border-2 text-white font-display font-bold text-[15px] transition-transform cursor-pointer ${
               bgmEnabled
                 ? 'bg-[#4E7A5B] hover:bg-[#41684C] border-[#355840]'
                 : 'bg-[#A39382] hover:bg-[#918272] border-[#7A6B5C]'
@@ -157,7 +157,7 @@ export function PauseMenuOverlay({
                   : 'Grafis Normal aktif!'
               );
             }}
-            className={`w-full h-[44px] rounded-xl active:scale-[0.98] border-2 font-display font-bold text-[15px] transition-transform cursor-pointer ${
+            className={`sak-pause-btn w-full h-[44px] rounded-xl active:scale-[0.98] border-2 font-display font-bold text-[15px] transition-transform cursor-pointer ${
               graphicsQuality === 'low'
                 ? 'bg-[#7A543E] hover:bg-[#694633] border-[#523424] text-[#FFF5E4]'
                 : 'bg-[#4E7A5B] hover:bg-[#41684C] border-[#355840] text-white'
@@ -184,7 +184,7 @@ export function PauseMenuOverlay({
                     : 'Orientasi layar: Mode Landscape aktif!'
               );
             }}
-            className="w-full h-[44px] rounded-xl bg-[#6D4832] hover:bg-[#5B3B28] active:scale-[0.98] border-2 border-[#4A2E1B] text-[#FFF7E8] font-display font-bold text-[15px] transition-transform cursor-pointer"
+            className="sak-pause-btn w-full h-[44px] rounded-xl bg-[#6D4832] hover:bg-[#5B3B28] active:scale-[0.98] border-2 border-[#4A2E1B] text-[#FFF7E8] font-display font-bold text-[15px] transition-transform cursor-pointer"
           >
             {orientationMode === 'auto'
               ? 'Layar: Otomatis (Auto)'
@@ -199,45 +199,47 @@ export function PauseMenuOverlay({
               soundFX.tap();
               onReturnToTitle();
             }}
-            className="w-full h-[44px] rounded-xl bg-[#EFE3D2] hover:bg-[#E4D3BC] active:scale-[0.98] border-2 border-[#BFA689] text-[#4A2E1B] font-display font-bold text-[15.5px] transition-transform cursor-pointer"
+            className="sak-pause-btn sak-pause-btn-wide w-full h-[44px] rounded-xl bg-[#EFE3D2] hover:bg-[#E4D3BC] active:scale-[0.98] border-2 border-[#BFA689] text-[#4A2E1B] font-display font-bold text-[15.5px] transition-transform cursor-pointer"
           >
             Kembali ke Menu
           </button>
         </div>
 
-        {/* Kartu Dukungan Trakteer (Web only) */}
-        {showTrakteer && (
-          <div className="mt-3.5 rounded-2xl bg-[#FFF4E2] border-2 border-[#DCA76F] p-3 text-center space-y-2">
-            <p className="text-[11px] leading-relaxed text-[#5C3A22]">
-              {SUPPORT_PITCH_TEXT}
-            </p>
+        <div className={showTrakteer ? 'sak-pause-bottom' : ''}>
+          {/* Kartu Dukungan Trakteer (Web only) */}
+          {showTrakteer && (
+            <div className="mt-3.5 rounded-2xl bg-[#FFF4E2] border-2 border-[#DCA76F] p-3 text-center space-y-2">
+              <p className="text-[11px] leading-relaxed text-[#5C3A22]">
+                {SUPPORT_PITCH_TEXT}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  soundFX.tap();
+                  openTrakteerSupport();
+                }}
+                className="w-full h-[36px] rounded-xl bg-[#C96A2B] hover:bg-[#B55C22] active:scale-[0.98] border-2 border-[#8F4616] text-white font-display font-bold text-[13.5px] transition-transform cursor-pointer"
+              >
+                ☕ Dukung di Trakteer
+              </button>
+            </div>
+          )}
+
+          <div className="mt-3.5 text-center space-y-1.5">
             <button
               type="button"
               onClick={() => {
                 soundFX.tap();
-                openTrakteerSupport();
+                onOpenCredits();
               }}
-              className="w-full h-[36px] rounded-xl bg-[#C96A2B] hover:bg-[#B55C22] active:scale-[0.98] border-2 border-[#8F4616] text-white font-display font-bold text-[13.5px] transition-transform cursor-pointer"
+              className="text-xs font-bold text-[#8E4E24] hover:underline cursor-pointer"
             >
-              ☕ Dukung di Trakteer
+              Credits &amp; Special Thanks
             </button>
+            <p className="text-[10px] leading-snug text-[#7A5942]">
+              {LOCAL_SAVE_NOTE_TEXT}
+            </p>
           </div>
-        )}
-
-        <div className="mt-3.5 text-center space-y-1.5">
-          <button
-            type="button"
-            onClick={() => {
-              soundFX.tap();
-              onOpenCredits();
-            }}
-            className="text-xs font-bold text-[#8E4E24] hover:underline cursor-pointer"
-          >
-            Credits &amp; Special Thanks
-          </button>
-          <p className="text-[10px] leading-snug text-[#7A5942]">
-            {LOCAL_SAVE_NOTE_TEXT}
-          </p>
         </div>
       </div>
 

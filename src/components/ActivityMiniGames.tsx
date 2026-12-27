@@ -672,7 +672,7 @@ export function ActivityMiniGames({ request, state, onComplete, onCancel }: Prop
     const tutId = `${prefix}_${modeSuffix}` as MiniGameTutorialId;
     return (
       <div className="absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-3">
-        <div className="w-full max-w-[420px] max-h-[95%] bg-[#FBF4E7] border-2 border-[#4A2E1B] rounded-2xl shadow-2xl overflow-hidden text-[#4A2E1B] flex flex-col">
+        <div className="sak-minigame-card w-full max-w-[420px] max-h-[95%] bg-[#FBF4E7] border-2 border-[#4A2E1B] rounded-2xl shadow-2xl overflow-y-auto cozy-scroll text-[#4A2E1B] flex flex-col">
           <MiniGameTutorialGate tutorialId={tutId} onCancel={onCancel}>
             <KuliahITMiniGame state={state} onFinish={onComplete} onCancel={onCancel} />
           </MiniGameTutorialGate>
@@ -684,7 +684,7 @@ export function ActivityMiniGames({ request, state, onComplete, onCancel }: Prop
   if (request.kind === 'work' && request.job.id === 'barista_parttime') {
     return (
       <div className="absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-2.5 sm:p-3">
-        <div className="w-full max-w-[420px] bg-[#FBF4E7] border-2 border-[#4A2E1B] rounded-2xl shadow-2xl overflow-hidden text-[#4A2E1B]">
+        <div className="sak-minigame-card w-full max-w-[420px] max-h-[95%] bg-[#FBF4E7] border-2 border-[#4A2E1B] rounded-2xl shadow-2xl overflow-y-auto cozy-scroll text-[#4A2E1B] flex flex-col">
           <MiniGameTutorialGate tutorialId="barista" onCancel={onCancel}>
             <BaristaMiniGame
               job={request.job}
@@ -701,7 +701,7 @@ export function ActivityMiniGames({ request, state, onComplete, onCancel }: Prop
   if (request.kind === 'work' && request.job.id === 'asisten_warkop') {
     return (
       <div className="absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-2.5 sm:p-3">
-        <div className="w-full max-w-[420px] bg-[#FBF4E7] border-2 border-[#4A2E1B] rounded-2xl shadow-2xl overflow-hidden text-[#4A2E1B]">
+        <div className="sak-minigame-card w-full max-w-[420px] max-h-[95%] bg-[#FBF4E7] border-2 border-[#4A2E1B] rounded-2xl shadow-2xl overflow-y-auto cozy-scroll text-[#4A2E1B] flex flex-col">
           <MiniGameTutorialGate tutorialId="warkop" onCancel={onCancel}>
             <WarkopMiniGame
               job={request.job}
@@ -752,7 +752,7 @@ export function ActivityMiniGames({ request, state, onComplete, onCancel }: Prop
 
   return (
     <div className="absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-3">
-      <div className="w-full max-w-[400px] bg-[#FBF4E7] border-2 border-[#6D4832] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]">
+      <div className="sak-minigame-card w-full max-w-[400px] max-h-[95%] bg-[#FBF4E7] border-2 border-[#6D4832] rounded-2xl shadow-2xl overflow-y-auto cozy-scroll text-[#4A3123] flex flex-col">
         <MiniGameTutorialGate tutorialId={genericTutorialId} onCancel={onCancel}>
           <div className={`flex items-center justify-between px-4 py-3 text-[#FFF8EC] ${header.bg}`}>
             <div className="flex items-center gap-2.5 min-w-0">

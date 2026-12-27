@@ -251,10 +251,10 @@ export function MiniGameTutorialGate({ tutorialId, onCancel, children }: GatePro
 
   if (showGuide && !startedOnce) {
     return (
-      <div className="p-4 sm:p-5 bg-[#FBF4E7] text-[#4A2E1B] flex flex-col gap-3.5">
-        <div className="flex items-start justify-between gap-2">
+      <div className="sak-mg-tut p-4 sm:p-5 bg-[#FBF4E7] text-[#4A2E1B] flex flex-col gap-3 max-h-[92dvh] overflow-hidden">
+        <div className="sak-mg-tut-header flex items-start justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-11 h-11 rounded-2xl bg-[#F4E2C4] border-2 border-[#C9A276] flex items-center justify-center text-2xl shrink-0">
+            <div className="sak-mg-tut-emoji w-11 h-11 rounded-2xl bg-[#F4E2C4] border-2 border-[#C9A276] flex items-center justify-center text-2xl shrink-0">
               {def.emoji}
             </div>
             <div className="min-w-0">
@@ -280,29 +280,31 @@ export function MiniGameTutorialGate({ tutorialId, onCancel, children }: GatePro
           )}
         </div>
 
-        <ol className="space-y-2">
-          {def.steps.map((step, i) => (
-            <li
-              key={i}
-              className="flex items-start gap-2.5 p-2.5 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/12 text-xs leading-snug"
-            >
-              <span className="w-5 h-5 rounded-full bg-[#C96A2B] text-white text-[11px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">
-                {i + 1}
-              </span>
-              <span className="text-[#4A2E1B] font-medium">{step}</span>
-            </li>
-          ))}
-        </ol>
+        <div className="flex-1 min-h-0 overflow-y-auto cozy-scroll space-y-2.5 pr-0.5">
+          <ol className="sak-mg-tut-steps space-y-2">
+            {def.steps.map((step, i) => (
+              <li
+                key={i}
+                className="flex items-start gap-2.5 p-2.5 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/12 text-xs leading-snug"
+              >
+                <span className="w-5 h-5 rounded-full bg-[#C96A2B] text-white text-[11px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">
+                  {i + 1}
+                </span>
+                <span className="text-[#4A2E1B] font-medium">{step}</span>
+              </li>
+            ))}
+          </ol>
 
-        <div className="px-3 py-2 rounded-xl bg-[#FFF4E2] border border-[#E5B87B] text-[11px] text-[#7A4416] flex items-start gap-1.5 leading-snug">
-          <Sparkles className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#C96A2B]" />
-          <span>{def.tip}</span>
+          <div className="px-3 py-2 rounded-xl bg-[#FFF4E2] border border-[#E5B87B] text-[11px] text-[#7A4416] flex items-start gap-1.5 leading-snug">
+            <Sparkles className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#C96A2B]" />
+            <span>{def.tip}</span>
+          </div>
         </div>
 
         <button
           type="button"
           onClick={handleDismiss}
-          className="w-full h-[46px] rounded-xl bg-[#C96A2B] hover:bg-[#B45C2B] active:scale-[0.98] text-white font-display font-bold text-base shadow-md flex items-center justify-center gap-2 transition-transform"
+          className="sak-mg-tut-cta shrink-0 w-full h-[46px] rounded-xl bg-[#C96A2B] hover:bg-[#B45C2B] active:scale-[0.98] text-white font-display font-bold text-base shadow-md flex items-center justify-center gap-2 transition-transform"
         >
           <Play className="w-4 h-4 fill-white" />
           <span>Mulai Main!</span>

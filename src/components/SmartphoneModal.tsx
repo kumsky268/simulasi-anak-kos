@@ -262,18 +262,18 @@ export function SmartphoneModal({
       }}
     >
       {/* Realistic Smartphone Hardware Frame */}
-      <div className="relative w-full max-w-[382px] h-[93%] max-h-[710px] rounded-[44px] bg-gradient-to-b from-[#4B4643] via-[#2B2725] to-[#1B1817] p-[3px] shadow-[0_24px_60px_rgba(0,0,0,0.65),0_0_0_1px_rgba(255,255,255,0.12)_inset] flex">
+      <div className="sak-phone-frame relative w-full max-w-[382px] h-[93%] max-h-[710px] rounded-[44px] bg-gradient-to-b from-[#4B4643] via-[#2B2725] to-[#1B1817] p-[3px] shadow-[0_24px_60px_rgba(0,0,0,0.65),0_0_0_1px_rgba(255,255,255,0.12)_inset] flex">
         {/* Left hardware buttons: Mute switch + Volume Up / Down */}
         <div
-          className="pointer-events-none absolute -left-[4px] top-[96px] w-[3px] h-[22px] rounded-l-sm bg-gradient-to-b from-[#66605C] to-[#3A3532]"
+          className="sak-phone-hw-btn pointer-events-none absolute -left-[4px] top-[96px] w-[3px] h-[22px] rounded-l-sm bg-gradient-to-b from-[#66605C] to-[#3A3532]"
           aria-hidden="true"
         />
         <div
-          className="pointer-events-none absolute -left-[4px] top-[134px] w-[3px] h-[44px] rounded-l-sm bg-gradient-to-b from-[#66605C] to-[#3A3532]"
+          className="sak-phone-hw-btn pointer-events-none absolute -left-[4px] top-[134px] w-[3px] h-[44px] rounded-l-sm bg-gradient-to-b from-[#66605C] to-[#3A3532]"
           aria-hidden="true"
         />
         <div
-          className="pointer-events-none absolute -left-[4px] top-[188px] w-[3px] h-[44px] rounded-l-sm bg-gradient-to-b from-[#66605C] to-[#3A3532]"
+          className="sak-phone-hw-btn pointer-events-none absolute -left-[4px] top-[188px] w-[3px] h-[44px] rounded-l-sm bg-gradient-to-b from-[#66605C] to-[#3A3532]"
           aria-hidden="true"
         />
 
@@ -286,13 +286,13 @@ export function SmartphoneModal({
           }}
           aria-label="Kunci layar HP"
           title="Tutup HP"
-          className="absolute -right-[5px] top-[148px] w-[4px] h-[64px] rounded-r-sm bg-gradient-to-b from-[#6E6762] to-[#3A3532] hover:brightness-125 transition-all"
+          className="sak-phone-hw-btn absolute -right-[5px] top-[148px] w-[4px] h-[64px] rounded-r-sm bg-gradient-to-b from-[#6E6762] to-[#3A3532] hover:brightness-125 transition-all"
         />
 
         {/* Inner Black Glass Bezel */}
-        <div className="flex-1 rounded-[41px] bg-[#0D0C0C] p-[8px] flex flex-col overflow-hidden">
+        <div className="sak-phone-bezel flex-1 rounded-[41px] bg-[#0D0C0C] p-[8px] flex flex-col overflow-hidden">
           {/* Active Phone Display Screen */}
-          <div className="relative flex-1 rounded-[33px] bg-[#FBF4E7] text-[#4A3123] flex flex-col overflow-hidden shadow-inner">
+          <div className="sak-phone-screen relative flex-1 rounded-[33px] bg-[#FBF4E7] text-[#4A3123] flex flex-col overflow-hidden shadow-inner">
             {/* Family Wallpaper Background (visible on Home Screen) */}
             {tab === 'home' && (
               <>
@@ -441,11 +441,11 @@ export function SmartphoneModal({
                 </div>
 
                 {/* Middle breathing space so the family photo stays clearly visible */}
-                <div className="flex-1 min-h-[120px]" aria-hidden="true" />
+                <div className="sak-phone-home-spacer flex-1 min-h-[120px]" aria-hidden="true" />
 
                 {/* App Icon Grid (4 columns x 2 rows) */}
-                <div className="pt-3 pb-1">
-                  <div className="grid grid-cols-4 gap-y-3 gap-x-2">
+                <div className="pt-3 pb-1 sak-phone-home-grid-wrap">
+                  <div className="sak-phone-home-grid grid grid-cols-4 gap-y-3 gap-x-2">
                     {(
                       [
                         {
@@ -2158,7 +2158,7 @@ export function SmartphoneModal({
 
           {/* Realistic Smartphone Bottom App Dock (Home Screen) + Home Indicator */}
           <div
-            className={`relative z-10 px-2 pt-2 pb-1.5 shrink-0 ${
+            className={`sak-phone-dock relative z-10 px-2 pt-2 pb-1.5 shrink-0 ${
               tab === 'home'
                 ? 'mx-2.5 mb-2 rounded-[26px] bg-white/20 backdrop-blur-[10px] border border-white/25 shadow-lg'
                 : 'bg-[#EFE3CE]/95 backdrop-blur-xs border-t border-[#4A3123]/12'

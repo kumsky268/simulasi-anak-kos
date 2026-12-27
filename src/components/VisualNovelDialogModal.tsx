@@ -646,18 +646,18 @@ export function VisualNovelDialogModal({
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
       style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 12px)' }}
-      className="absolute inset-0 z-40 bg-[#1B120D]/55 backdrop-blur-[2px] flex flex-col justify-end p-3 select-none"
+      className="sak-vn-overlay absolute inset-0 z-40 bg-[#1B120D]/55 backdrop-blur-[2px] flex flex-col justify-end p-3 select-none"
     >
-      <div className="sak-vn-card w-full max-w-[440px] mx-auto space-y-2">
+      <div className="sak-vn-card w-full max-w-[440px] mx-auto space-y-2 max-h-[96%] flex flex-col justify-end">
         {/* Thumb-friendly Branching Choices above the dialogue box (extra bottom clearance for floating portrait) */}
         {isWaitingForChoice && (
-          <div className={`space-y-2 ${portraitNpcId ? 'pb-[72px]' : 'pb-1.5'}`}>
+          <div className={`sak-vn-choices space-y-2 overflow-y-auto cozy-scroll ${portraitNpcId ? 'pb-[72px] sak-vn-choices-portrait' : 'pb-1.5'}`}>
             {visibleChoices.map((choice, idx) => (
               <button
                 key={idx}
                 type="button"
                 onClick={() => handleSelectChoice(choice)}
-                className="w-full min-h-[46px] px-4 py-2.5 rounded-2xl bg-[#FAF3E6] hover:bg-[#FFF8EC] active:scale-[0.98] border-2 border-[#4A2E1B] text-[#3B2314] text-xs sm:text-[13px] font-bold text-left shadow-lg flex items-center justify-between gap-2 transition-all"
+                className="sak-vn-choice-btn w-full min-h-[46px] px-4 py-2.5 rounded-2xl bg-[#FAF3E6] hover:bg-[#FFF8EC] active:scale-[0.98] border-2 border-[#4A2E1B] text-[#3B2314] text-xs sm:text-[13px] font-bold text-left shadow-lg flex items-center justify-between gap-2 transition-all"
               >
                 <span className="leading-snug">
                   {formatTextForMajor(
@@ -745,7 +745,7 @@ export function VisualNovelDialogModal({
           {portraitNpcId && (
             <div
               key={`portrait_frame_${portraitNpcId}`}
-              className="absolute -top-16 left-3.5 w-[86px] sm:w-[96px] aspect-[3/4] z-10 animate-vn-portrait-enter"
+              className="sak-vn-portrait absolute -top-16 left-3.5 w-[86px] sm:w-[96px] aspect-[3/4] z-10 animate-vn-portrait-enter"
             >
               {/* Floating Emote Pop-up Badge */}
               {floatingEmote && (

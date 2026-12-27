@@ -3294,6 +3294,8 @@ export class IsoWorldScene extends Phaser.Scene {
       campus_hallway: '🎓 Kampus',
       campus_classroom: '📘 R. Teori',
       campus_lab: '💻 Lab Kom',
+      campus_tata_boga: '🍳 Tata Boga',
+      campus_seni: '🎨 Studio Seni',
       campus_dosen_door: '📋 R. Dosen',
       ruko_fotokopi: '🖨️ Fotokopi',
       klinik: '🏥 Klinik',

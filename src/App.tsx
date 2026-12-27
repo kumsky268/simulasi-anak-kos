@@ -69,6 +69,8 @@ import type { ActiveInteraction, CgCutsceneGroup } from './game/types';
 import {
   getClassroomBlackboardContent,
   getDimasLabContent,
+  getTataBogaPopupContent,
+  getSeniStudioPopupContent,
   getDosenDoorContent,
   getHallwayFotokopiContent,
   getHallwayMadingContent,
@@ -1339,6 +1341,8 @@ export default function App() {
         campus_hallway: 'Masuk Kampus',
         campus_classroom: 'Masuk R. Teori',
         campus_lab: 'Masuk Lab',
+        campus_tata_boga: 'Tata Boga',
+        campus_seni: 'Studio Seni',
         campus_dosen_door: 'R. Dosen',
         ruko_fotokopi: 'Fotokopi',
         klinik: 'Masuk Klinik',

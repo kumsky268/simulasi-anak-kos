@@ -227,6 +227,28 @@ export const INTERIOR_PROP_SHEETS: PropSheetDef[] = [
     ],
   },
   {
+    url: '/assets/bg/prop_tata_boga.jpg',
+    cols: 2,
+    rows: 2,
+    cells: [
+      { key: 'prop_boga_island', col: 0, row: 0, maxSize: 340, keepUpperWhite: true },
+      { key: 'prop_boga_baking', col: 1, row: 0, maxSize: 320, keepUpperWhite: true },
+      { key: 'prop_boga_table', col: 0, row: 1, maxSize: 320, keepUpperWhite: true },
+      { key: 'prop_boga_stool', col: 1, row: 1, maxSize: 240 },
+    ],
+  },
+  {
+    url: '/assets/bg/prop_seni.jpg',
+    cols: 2,
+    rows: 2,
+    cells: [
+      { key: 'prop_seni_easel', col: 0, row: 0, maxSize: 300, keepUpperWhite: true },
+      { key: 'prop_seni_table', col: 1, row: 0, maxSize: 320, keepUpperWhite: true },
+      { key: 'prop_seni_sculpt', col: 0, row: 1, maxSize: 280 },
+      { key: 'prop_seni_stool', col: 1, row: 1, maxSize: 240 },
+    ],
+  },
+  {
     url: '/assets/interiors/kos1_furniture_sheet1.jpg',
     cols: 2,
     rows: 2,
@@ -664,6 +686,8 @@ export const INTERIOR_BG_DEFS: MapAssetDef[] = [
   { key: 'window_view_campus_classroom', url: '/assets/interiors/campus_classroom_window_view.png', maxSize: 512 },
   { key: 'bg_art_campus_lab', url: '/assets/bg/campus_lab.jpg', maxSize: 960 },
   { key: 'window_view_campus_lab', url: '/assets/interiors/campus_lab_window_view.png', maxSize: 512 },
+  { key: 'bg_art_campus_tata_boga', url: '/assets/bg/campus_tata_boga.jpg', maxSize: 960 },
+  { key: 'bg_art_campus_seni', url: '/assets/bg/campus_seni.jpg', maxSize: 960 },
   { key: 'bg_art_klinik', url: '/assets/bg/klinik_empty.jpg', maxSize: 960 },
   { key: 'window_view_klinik', url: '/assets/interiors/klinik_window_view.png', maxSize: 384 },
 ];

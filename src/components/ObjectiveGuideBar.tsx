@@ -125,9 +125,13 @@ const LOCATION_GRAPH: Record<LocationId, { to: LocationId; hint: string }[]> = {
     { to: 'area_kampus', hint: 'Keluar Gedung ke Area Kampus' },
     { to: 'campus_classroom', hint: 'Masuk pintu Ruang Kelas' },
     { to: 'campus_lab', hint: 'Masuk pintu Lab Komputer' },
+    { to: 'campus_tata_boga', hint: 'Masuk pintu Kelas Tata Boga' },
+    { to: 'campus_seni', hint: 'Masuk pintu Studio Seni' },
   ],
   campus_classroom: [{ to: 'campus_hallway', hint: 'Keluar Ruang Kelas ke Koridor' }],
   campus_lab: [{ to: 'campus_hallway', hint: 'Keluar Lab ke Koridor' }],
+  campus_tata_boga: [{ to: 'campus_hallway', hint: 'Keluar Kelas Tata Boga ke Koridor' }],
+  campus_seni: [{ to: 'campus_hallway', hint: 'Keluar Studio Seni ke Koridor' }],
   area_kafe: [
     { to: 'gang_kos', hint: 'Ikuti jalan ↖ menuju Gang Kosan' },
     { to: 'kafe', hint: 'Masuk Kafe Kopi Senja' },

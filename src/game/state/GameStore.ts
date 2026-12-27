@@ -497,10 +497,12 @@ function buildCampusLocationFromConfig(roomId: CampusRoomId): LocationConfig {
 }
 
 export const LOCATIONS: Record<LocationId, LocationConfig> = {
-  ...(interiorsRaw.locations as Record<LocationId, LocationConfig>),
+  ...(interiorsRaw.locations as unknown as Record<LocationId, LocationConfig>),
   campus_hallway: buildCampusLocationFromConfig('campus_hallway'),
   campus_classroom: buildCampusLocationFromConfig('campus_classroom'),
   campus_lab: buildCampusLocationFromConfig('campus_lab'),
+  campus_tata_boga: buildCampusLocationFromConfig('campus_tata_boga'),
+  campus_seni: buildCampusLocationFromConfig('campus_seni'),
 };
 export const NPCS = npcsRaw.npcs as NpcConfig[];
 export const DIALOGUE_CONFIG = dialoguesRaw as {
@@ -689,6 +691,8 @@ export function isInsideCampusBuilding(locId: LocationId): boolean {
     locId === 'campus_hallway' ||
     locId === 'campus_classroom' ||
     locId === 'campus_lab' ||
+    locId === 'campus_tata_boga' ||
+    locId === 'campus_seni' ||
     locId === 'kampus'
   );
 }

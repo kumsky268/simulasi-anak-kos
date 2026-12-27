@@ -1363,11 +1363,22 @@ export default function App() {
           );
           setPhoneOpen(true);
         }
+      } else if (e.key === 'm' || e.key === 'M') {
+        if (activeModal || phoneTutorialActive) return;
+        e.preventDefault();
+        setWardrobeOpen(false);
+        if (phoneOpen && phoneInitial.tab === 'peta') {
+          setPhoneOpen(false);
+          gameStore.onPhoneClosed();
+        } else {
+          setPhoneInitial({ tab: 'peta' });
+          setPhoneOpen(true);
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [screenMode, isPaused, activeCutscene, storyBusy, phoneTutorialActive, state.started, phoneOpen, wardrobeOpen, activeModal, miniGame, handleActionPress]);
+  }, [screenMode, isPaused, activeCutscene, storyBusy, phoneTutorialActive, state.started, phoneOpen, phoneInitial.tab, wardrobeOpen, activeModal, miniGame, handleActionPress]);
 
   const toggleMute = () => {
     soundFX.muted = !muted;
@@ -1880,7 +1891,7 @@ export default function App() {
 
                 {/* Strip 3: Area / Location Name + Compact Kuota & Token Indicators */}
                 <div className="flex items-center justify-between gap-1.5 px-0.5">
-                  <div className="px-2 py-0.5 rounded-lg bg-[#4A3123]/78 border border-[#C9A77F]/40 text-[#FFF8EC] text-[10.5px] font-semibold max-w-[46%] truncate shadow-sm">
+                  <div className="px-2 py-0.5 rounded-lg bg-[#4A3123]/78 border border-[#C9A77F]/40 text-[#FFF8EC] text-[10.5px] font-semibold whitespace-nowrap shadow-sm shrink-0">
                     {currentLoc.name}
                   </div>
 
@@ -2301,25 +2312,6 @@ export default function App() {
                       onOpenPendingEvent={() => setDismissedEventId(null)}
                     />
 
-                    {/* Tombol Peta Kota (Minimap Ringan) */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        soundFX.tap();
-                        setMinimapOpen(true);
-                      }}
-                      title="Buka Peta Kota Nawasena"
-                      aria-label="Peta Kota"
-                      className={`h-10 px-2.5 rounded-xl border text-[11px] font-bold flex items-center gap-1 shadow-lg active:scale-95 transition-all cursor-pointer ${
-                        minimapOpen
-                          ? 'bg-[#D97736] border-[#FCE4B3] text-white'
-                          : 'bg-[#5B3D2A]/90 hover:bg-[#4E3424] border-[#D8B994]/65 text-[#FFF8EC]'
-                      }`}
-                    >
-                      <MapIcon className="w-4 h-4 text-[#F8D38C] shrink-0" />
-                      {!currentLoc.isEditable && <span>Peta</span>}
-                    </button>
-
                     {/* Toggle Cepat Dual-Control (Tap-to-Move <-> Joystick) */}
                     <button
                       type="button"
@@ -2524,6 +2516,8 @@ export default function App() {
               <SmartphoneModal
                 open={phoneOpen}
                 state={state}
+                currentLoc={currentLoc}
+                getPlayerPosition={() => bridgeRef.current?.getPlayerPosition() ?? null}
                 initialTab={phoneInitial.tab}
                 initialShopFilter={phoneInitial.shopFilter}
                 initialChatNpc={phoneInitial.chatNpc}
@@ -2564,7 +2558,7 @@ export default function App() {
                     onClose={() => setWardrobeOpen(false)}
                     onOpenShop={() => {
                       setWardrobeOpen(false);
-                      setPhoneInitial({ tab: 'toko', shopFilter: 'outfit' });
+                      setPhoneInitial({ tab: 'toko_online' });
                       setPhoneOpen(true);
                     }}
                   />

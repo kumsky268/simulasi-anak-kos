@@ -26,6 +26,7 @@ import {
   OFFICE_START_HOUR,
   PROGRESSION,
   RECIPES,
+  getMaduraUtilityPrice,
   UTILITY_TOPUP_ITEMS,
 } from '../game/state/GameStore';
 import type { CampusPopupContent } from '../game/data/campusInterior';
@@ -132,7 +133,7 @@ export function InteractionModals({
   onStartLabStudy,
   onTakeFullShower,
 }: Props) {
-  const [tokoTab, setTokoTab] = useState<'hadiah' | 'bahan' | 'outfit' | 'utilitas'>('utilitas');
+  const [tokoTab, setTokoTab] = useState<'utilitas' | 'bahan'>('utilitas');
   const [studyHours, setStudyHours] = useState<number>(2);
   const [activeCookRecipe, setActiveCookRecipe] = useState<RecipeConfig | null>(null);
 
@@ -774,9 +775,7 @@ export function InteractionModals({
   }
 
   if (modal.type === 'toko_serba_ada') {
-    const giftAndSnack = PROGRESSION.shopItems.filter((i) => i.category === 'hadiah');
     const bahanMasak = PROGRESSION.shopItems.filter((i) => i.category === 'bahan');
-    const premiumOutfits = PROGRESSION.shopItems.filter((i) => i.category === 'outfit');
     const elecIncluded = hasIncludedElectricity(state.kosTier);
     return (
       <div
@@ -792,7 +791,7 @@ export function InteractionModals({
                 Warung Madura
               </h2>
               <p className="text-[11px] text-[#DCEBF8]">
-                Kuota, Token Listrik, Hadiah &amp; Outfit • Saldo {formatRupiah(state.money)}
+                Buka 24 Jam • Kuota &amp; Bahan Masak Darurat • Saldo {formatRupiah(state.money)}
               </p>
             </div>
             <button onClick={onClose} className="w-8 h-8 rounded-full bg-black/20 flex items-center justify-center">
@@ -800,54 +799,30 @@ export function InteractionModals({
             </button>
           </div>
 
-          <div className="grid grid-cols-4 gap-1 px-4 pt-3 pb-1 shrink-0">
+          <div className="grid grid-cols-2 gap-1.5 px-4 pt-3 pb-1 shrink-0">
             <button
               type="button"
               onClick={() => setTokoTab('utilitas')}
-              className={`py-2 rounded-xl text-[10px] font-bold flex items-center justify-center gap-0.5 transition-colors ${
+              className={`py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition-colors ${
                 tokoTab === 'utilitas'
                   ? 'bg-[#2E6E54] text-white'
                   : 'bg-[#EFE0C7] text-[#6D4832] hover:bg-[#E5D1B1]'
               }`}
             >
-              <Zap className="w-3 h-3" />
+              <Zap className="w-3.5 h-3.5" />
               Kuota
             </button>
             <button
               type="button"
               onClick={() => setTokoTab('bahan')}
-              className={`py-2 rounded-xl text-[10px] font-bold flex items-center justify-center gap-0.5 transition-colors ${
+              className={`py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition-colors ${
                 tokoTab === 'bahan'
                   ? 'bg-[#B4532A] text-white'
                   : 'bg-[#EFE0C7] text-[#6D4832] hover:bg-[#E5D1B1]'
               }`}
             >
-              <Utensils className="w-3 h-3" />
+              <Utensils className="w-3.5 h-3.5" />
               Bahan
-            </button>
-            <button
-              type="button"
-              onClick={() => setTokoTab('hadiah')}
-              className={`py-2 rounded-xl text-[10px] font-bold flex items-center justify-center gap-0.5 transition-colors ${
-                tokoTab === 'hadiah'
-                  ? 'bg-[#4B749F] text-white'
-                  : 'bg-[#EFE0C7] text-[#6D4832] hover:bg-[#E5D1B1]'
-              }`}
-            >
-              <Gift className="w-3 h-3" />
-              Hadiah
-            </button>
-            <button
-              type="button"
-              onClick={() => setTokoTab('outfit')}
-              className={`py-2 rounded-xl text-[10px] font-bold flex items-center justify-center gap-0.5 transition-colors ${
-                tokoTab === 'outfit'
-                  ? 'bg-[#C96B36] text-white'
-                  : 'bg-[#EFE0C7] text-[#6D4832] hover:bg-[#E5D1B1]'
-              }`}
-            >
-              <Shirt className="w-3 h-3" />
-              Outfit
             </button>
           </div>
 
@@ -865,10 +840,11 @@ export function InteractionModals({
                   </span>
                 </div>
                 <p className="text-[10.5px] text-[#7A543E]">
-                  Bebas biaya admin! Beli langsung di konter Warung Madura.
+                  Buka 24 jam! Harga sedikit lebih mahal (+20%) sebagai penyelamat darurat tengah malam.
                 </p>
                 {UTILITY_TOPUP_ITEMS.map((item) => {
                   const disabled = item.kind === 'electricity' && elecIncluded;
+                  const maduraPrice = getMaduraUtilityPrice(item.price);
                   return (
                     <div
                       key={item.id}
@@ -899,126 +875,42 @@ export function InteractionModals({
                               : 'bg-[#C96B36] hover:bg-[#B45C2B] text-white'
                         }`}
                       >
-                        {disabled ? 'Included' : formatRupiah(item.price)}
+                        {disabled ? 'Included' : formatRupiah(maduraPrice)}
                       </button>
                     </div>
                   );
                 })}
               </div>
-            ) : tokoTab === 'bahan'
-              ? bahanMasak.map((item) => {
-                  const price = gameStore.getItemPrice(item);
-                  const counts = gameStore.getIngredientCount(item.id);
-                  return (
-                    <div
-                      key={item.id}
-                      className="p-2.5 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/12 flex items-center justify-between gap-2.5"
-                    >
-                      <FoodThumb id={item.id} alt={item.name} size="md" />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-bold truncate">
-                          {item.name} {counts.total > 0 ? `(Punya: ${counts.total})` : ''}
-                        </p>
-                        <p className="text-[11px] text-[#7A543E] leading-snug">{item.description}</p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const res = gameStore.buyShopItem(item.id);
-                          if (!res.ok) gameStore.notify(res.message, 'warning');
-                        }}
-                        className="px-3 py-1.5 rounded-lg bg-[#B4532A] hover:bg-[#994522] text-white text-xs font-bold tabular-nums shrink-0 whitespace-nowrap"
-                      >
-                        {formatRupiah(price)}
-                      </button>
+            ) : (
+              bahanMasak.map((item) => {
+                const price = gameStore.getItemPrice(item);
+                const counts = gameStore.getIngredientCount(item.id);
+                return (
+                  <div
+                    key={item.id}
+                    className="p-2.5 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/12 flex items-center justify-between gap-2.5"
+                  >
+                    <FoodThumb id={item.id} alt={item.name} size="md" />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold truncate">
+                        {item.name} {counts.total > 0 ? `(Punya: ${counts.total})` : ''}
+                      </p>
+                      <p className="text-[11px] text-[#7A543E] leading-snug">{item.description}</p>
                     </div>
-                  );
-                })
-              : tokoTab === 'hadiah'
-              ? giftAndSnack.map((item) => {
-                  const price = gameStore.getItemPrice(item);
-                  const ownedCount = state.inventory[item.id] || 0;
-                  return (
-                    <div
-                      key={item.id}
-                      className="p-3 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/12 flex items-center justify-between gap-2"
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const res = gameStore.buyShopItem(item.id);
+                        if (!res.ok) gameStore.notify(res.message, 'warning');
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-[#B4532A] hover:bg-[#994522] text-white text-xs font-bold tabular-nums shrink-0 whitespace-nowrap"
                     >
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold truncate">
-                          {item.name} {ownedCount > 0 ? `(Tas: ${ownedCount})` : ''}
-                        </p>
-                        <p className="text-[11px] text-[#7A543E]">{item.description}</p>
-                      </div>
-                      <button
-                        onClick={() => {
-                          const res = gameStore.buyShopItem(item.id);
-                          if (!res.ok) gameStore.notify(res.message, 'warning');
-                        }}
-                        className="px-3 py-1.5 rounded-lg bg-[#C96B36] hover:bg-[#B45C2B] text-white text-xs font-bold tabular-nums shrink-0 whitespace-nowrap"
-                      >
-                        {formatRupiah(price)}
-                      </button>
-                    </div>
-                  );
-                })
-              : premiumOutfits.map((item) => {
-                  const price = gameStore.getItemPrice(item);
-                  const owned = Boolean(item.outfitId && state.ownedOutfits.includes(item.outfitId));
-                  const outfitDef = item.outfitId
-                    ? getPaperDollOutfitDef(item.outfitId, state.appearance.gender)
-                    : null;
-                  return (
-                    <div
-                      key={item.id}
-                      className={`p-2.5 rounded-xl border flex items-center justify-between gap-2.5 ${
-                        owned
-                          ? 'bg-[#E9F4EC] border-[#4E7A5B]/50'
-                          : 'bg-[#FFFDF8] border-[#4A3123]/12'
-                      }`}
-                    >
-                      {outfitDef && (
-                        <div className="relative w-12 h-12 rounded-xl bg-[#F3E5CE] border border-[#4A3123]/15 overflow-hidden shrink-0">
-                          <img
-                            src={outfitDef.url}
-                            alt={outfitDef.label}
-                            className="absolute -left-[20%] -top-[46%] w-[560%] h-[420%] max-w-none pointer-events-none select-none"
-                          />
-                        </div>
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5">
-                          <p className="text-xs font-bold truncate">{item.name}</p>
-                          {outfitDef && (
-                            <span className="text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-[#EFE0C7] text-[#6D4832] shrink-0">
-                              {outfitDef.gender === 'unisex'
-                                ? 'Unisex'
-                                : outfitDef.gender === 'cewek'
-                                  ? 'Cewek'
-                                  : 'Cowok'}
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-[11px] text-[#7A543E] leading-snug mt-0.5">
-                          {item.description}
-                        </p>
-                      </div>
-                      <button
-                        disabled={owned}
-                        onClick={() => {
-                          const res = gameStore.buyShopItem(item.id);
-                          if (!res.ok) gameStore.notify(res.message, 'warning');
-                        }}
-                        className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold tabular-nums shrink-0 whitespace-nowrap ${
-                          owned
-                            ? 'bg-[#D6CFC5] text-[#6D5F52]'
-                            : 'bg-[#4E7A5B] hover:bg-[#3F654B] text-white'
-                        }`}
-                      >
-                        {owned ? 'Dimiliki' : formatRupiah(price)}
-                      </button>
-                    </div>
-                  );
-                })}
+                      {formatRupiah(price)}
+                    </button>
+                  </div>
+                );
+              })
+            )}
           </div>
         </div>
       </div>
@@ -1963,42 +1855,34 @@ export function InteractionModals({
       outfitId: import('../game/types').OutfitId;
     }> = [
       {
-        id: 'outfit_flannel_merah',
-        name: 'Flannel Merah Kasual',
-        desc: 'Masuk Lemari Kamar Kos • Outfit kasual hangat',
-        price: 45000,
-        imageUrl: '/assets/items/pasar/outfit_cowok_flannel_merah.png',
-        outfitId: 'flannel_merah',
-      },
-      {
         id: 'outfit_tunik_sage',
         name: 'Tunik Sage Adem',
         desc: 'Masuk Lemari Kamar Kos • Hijab-friendly & santai',
-        price: 48000,
+        price: 115000,
         imageUrl: '/assets/items/pasar/outfit_cewek_hijab_tunik_sage.png',
         outfitId: 'tunik_sage',
       },
       {
-        id: 'outfit_varsity_olive',
-        name: 'Jaket Varsity Olive',
-        desc: 'Masuk Lemari Kamar Kos • Sporty & unisex',
-        price: 75000,
-        imageUrl: '/assets/items/pasar/outfit_varsity_olive.png',
-        outfitId: 'varsity_olive',
-      },
-      {
         id: 'outfit_sweater_mustard',
         name: 'Sweater Mustard Hangat',
-        desc: 'Masuk Lemari Kamar Kos • Nyaman buat musim hujan',
-        price: 55000,
+        desc: 'Masuk Lemari Kamar Kos • Hijab-friendly & nyaman',
+        price: 130000,
         imageUrl: '/assets/items/pasar/outfit_cewek_hijab_sweater_mustard.png',
         outfitId: 'sweater_mustard',
+      },
+      {
+        id: 'outfit_flannel_merah',
+        name: 'Flannel Merah Kasual',
+        desc: 'Masuk Lemari Kamar Kos • Outfit kasual hangat cowok',
+        price: 140000,
+        imageUrl: '/assets/items/pasar/outfit_cowok_flannel_merah.png',
+        outfitId: 'flannel_merah',
       },
       {
         id: 'outfit_kemeja_kuning_navy',
         name: 'Kemeja Kuning & Navy',
         desc: 'Masuk Lemari Kamar Kos • Smart-casual kuliah & magang',
-        price: 60000,
+        price: 145000,
         imageUrl: '/assets/items/pasar/outfit_cewek_kemeja_kuning_navy.png',
         outfitId: 'kemeja_kuning_navy',
       },
@@ -2006,7 +1890,7 @@ export function InteractionModals({
         id: 'outfit_rajut_lavender_kulot',
         name: 'Rajut Lavender & Kulot',
         desc: 'Masuk Lemari Kamar Kos • Paduan rajut pastel trendi',
-        price: 68000,
+        price: 175000,
         imageUrl: '/assets/items/pasar/outfit_cewek_rajut_lavender_kulot.png',
         outfitId: 'rajut_lavender_kulot',
       },
@@ -2014,81 +1898,9 @@ export function InteractionModals({
         id: 'outfit_gamis_pink',
         name: 'Gamis Dusty Pink',
         desc: 'Masuk Lemari Kamar Kos • Lembut, anggun & hijab-friendly',
-        price: 82000,
+        price: 210000,
         imageUrl: '/assets/items/pasar/outfit_cewek_hijab_gamis_pink.png',
         outfitId: 'gamis_pink',
-      },
-      {
-        id: 'outfit_hoodie_biru_cargo',
-        name: 'Hoodie Biru & Cargo Khaki',
-        desc: 'Masuk Lemari Kamar Kos • Cowok kasual & sporty',
-        price: 65000,
-        imageUrl: '/assets/items/pasar/outfit_cowok_hoodie_biru_cargo.png',
-        outfitId: 'hoodie_biru_cargo',
-      },
-      {
-        id: 'outfit_kaos_garis_overall_denim',
-        name: 'Kaus Garis & Overall Denim',
-        desc: 'Masuk Lemari Kamar Kos • Cowok santai & ceria',
-        price: 68000,
-        imageUrl: '/assets/items/pasar/outfit_cowok_kaos_garis_overall_denim.png',
-        outfitId: 'kaos_garis_overall_denim',
-      },
-      {
-        id: 'outfit_vest_rajut_sage_chino',
-        name: 'Vest Rajut Sage & Chino',
-        desc: 'Masuk Lemari Kamar Kos • Smart-casual kuliah cowok',
-        price: 74000,
-        imageUrl: '/assets/items/pasar/outfit_cowok_vest_rajut_sage_chino.png',
-        outfitId: 'vest_rajut_sage_chino',
-      },
-      {
-        id: 'outfit_hoodie_pink_jogger',
-        name: 'Set Hoodie Pink & Jogger',
-        desc: 'Masuk Lemari Kamar Kos • Santai buat nongkrong',
-        price: 58000,
-        imageUrl: '/assets/items/pasar/outfit_cewek_hoodie_pink_jogger.png',
-        outfitId: 'hoodie_pink_jogger',
-      },
-      {
-        id: 'outfit_blus_kuning_overall_denim',
-        name: 'Blus Kuning & Overall Denim',
-        desc: 'Masuk Lemari Kamar Kos • Ceria & imut buat ngampus',
-        price: 65000,
-        imageUrl: '/assets/items/pasar/outfit_cewek_blus_kuning_overall_denim.png',
-        outfitId: 'blus_kuning_overall_denim',
-      },
-      {
-        id: 'outfit_kardigan_sage_rok_krem',
-        name: 'Kardigan Sage & Rok Krem',
-        desc: 'Masuk Lemari Kamar Kos • Adem & kalem buat kuliah',
-        price: 68000,
-        imageUrl: '/assets/items/pasar/outfit_cewek_kardigan_sage_rok_krem.png',
-        outfitId: 'kardigan_sage_rok_krem',
-      },
-      {
-        id: 'outfit_kardigan_kelinci_lilac',
-        name: 'Kardigan Kelinci Lilac',
-        desc: 'Masuk Lemari Kamar Kos • Motif kelinci pastel manis',
-        price: 78000,
-        imageUrl: '/assets/items/pasar/outfit_cewek_kardigan_kelinci_lilac.png',
-        outfitId: 'kardigan_kelinci_lilac',
-      },
-      {
-        id: 'outfit_pinafore_beruang_coklat',
-        name: 'Dress Pinafore Beruang',
-        desc: 'Masuk Lemari Kamar Kos • Lengkap dengan tas beruang mungil',
-        price: 80000,
-        imageUrl: '/assets/items/pasar/outfit_cewek_pinafore_beruang_coklat.png',
-        outfitId: 'pinafore_beruang_coklat',
-      },
-      {
-        id: 'outfit_sailor_stroberi_pink',
-        name: 'Set Sailor Stroberi Pink',
-        desc: 'Masuk Lemari Kamar Kos • Kerah sailor & tas stroberi gemas',
-        price: 85000,
-        imageUrl: '/assets/items/pasar/outfit_cewek_sailor_stroberi_pink.png',
-        outfitId: 'sailor_stroberi_pink',
       },
     ];
     const unownedBajuItems = BAJU_CATALOG.filter(

@@ -354,6 +354,16 @@ export interface NpcConfig {
   };
 }
 
+export interface PendingOnlineOrder {
+  id: string;
+  outfitId: OutfitId;
+  name: string;
+  price: number;
+  shippingFee: number;
+  orderedDay: number;
+  arrivalDay: number;
+}
+
 export interface ShopItem {
   id: string;
   name: string;
@@ -361,6 +371,7 @@ export interface ShopItem {
   price: number;
   description: string;
   vendor?: 'warteg' | 'warkop' | 'kafe' | 'toko' | 'kantin';
+  source?: 'pasar' | 'online';
   effects?: {
     energy?: number;
     hunger?: number;
@@ -614,6 +625,7 @@ export interface GameState {
   fridgeInventory?: Record<string, number>; // shared kos fridge storage
   unlockedRecipes?: string[]; // cooking recipes unlocked from NPC chats
   ownedOutfits: OutfitId[];
+  pendingOnlineOrders?: PendingOnlineOrder[];
   ownedFurnitureTypes: string[];
   bedLevel: UpgradeLevel;
   laptopLevel: LaptopLevel;

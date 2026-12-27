@@ -73,7 +73,7 @@ export function CharacterCreator({
   const [tab, setTab] = useState<'dasar' | 'rambut' | 'baju'>(
     mode === 'wardrobe' ? 'rambut' : 'dasar'
   );
-  const [lockedHint, setLockedHint] = useState<{ label: string; price: number } | null>(null);
+  const [lockedHint, setLockedHint] = useState<{ label: string; price: number; source?: 'starter' | 'pasar' | 'online' } | null>(null);
 
   // Preload all paper-doll PNG sprite sheets in background so wardrobe switching never flickers
   useEffect(() => {
@@ -527,12 +527,12 @@ export function CharacterCreator({
                     {lockedHint.label} terkunci ({formatRupiah(lockedHint.price)})
                   </p>
                   <p className="text-[10px] text-[#7A543E]">
-                    {mode === 'create'
-                      ? 'Bisa dibeli di Warung Madura atau HP setelah mulai bermain.'
-                      : 'Beli di Warung Madura atau lewat HP → Toko → Outfit.'}
+                    {lockedHint.source === 'pasar'
+                      ? 'Beli di Pasar Teh Nining (buka 06:00–17:00). Langsung masuk lemari!'
+                      : 'Beli di HP → Toko Online (+ongkir Rp12.000, tiba besok pagi).'}
                   </p>
                 </div>
-                {mode === 'wardrobe' && onOpenShop && (
+                {mode === 'wardrobe' && onOpenShop && lockedHint.source !== 'pasar' && (
                   <button
                     type="button"
                     onClick={() => {
@@ -541,7 +541,7 @@ export function CharacterCreator({
                     }}
                     className="px-2.5 py-1.5 rounded-lg bg-[#C96B36] hover:bg-[#B45C2B] text-white text-[10px] font-bold shrink-0 whitespace-nowrap"
                   >
-                    Buka Toko
+                    Toko Online
                   </button>
                 )}
               </div>
@@ -551,6 +551,8 @@ export function CharacterCreator({
               {visibleOutfits.map((o) => {
                 const unlocked = isOutfitUnlocked(o.id);
                 const selected = appearance.outfit === o.id;
+                const sourceLabel =
+                  o.source === 'pasar' ? 'Beli di Pasar' : 'Beli di Toko Online';
                 return (
                   <button
                     key={o.id}
@@ -558,7 +560,11 @@ export function CharacterCreator({
                     onClick={() => {
                       soundFX.tap();
                       if (!unlocked) {
-                        setLockedHint({ label: o.label, price: o.price ?? 95000 });
+                        setLockedHint({
+                          label: o.label,
+                          price: o.price ?? 115000,
+                          source: o.source,
+                        });
                         return;
                       }
                       setLockedHint(null);
@@ -589,8 +595,8 @@ export function CharacterCreator({
                     {!unlocked && (
                       <span className="text-[10px] font-bold text-[#A66A3E] tabular-nums">
                         {mode === 'create'
-                          ? 'Buka di Toko'
-                          : formatRupiah(o.price ?? 95000)}
+                          ? sourceLabel
+                          : `${sourceLabel} • ${formatRupiah(o.price ?? 115000)}`}
                       </span>
                     )}
                   </button>

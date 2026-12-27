@@ -189,6 +189,13 @@ export const UTILITY_TOPUP_ITEMS: UtilityTopupItem[] = [
   },
 ];
 
+export const ONLINE_SHOP_SHIPPING_FEE = 12000;
+export const MADURA_UTILITY_MARKUP = 1.2;
+
+export function getMaduraUtilityPrice(basePrice: number): number {
+  return Math.round((basePrice * MADURA_UTILITY_MARKUP) / 500) * 500;
+}
+
 export function hasFreeWifi(locationId: LocationId, _kosTier: KosTier): boolean {
   return (
     locationId === 'kafe' ||
@@ -223,7 +230,7 @@ export const SHOP_OPENING_HOURS: Record<string, ShopHoursConfig> = {
   warteg: { name: 'Warteg Pak Joko', openHour: 6, closeHour: 21, label: '06:00–21:00' },
   warkop: { name: 'Warkop Bang Den', openHour: 14, closeHour: 5, label: '14:00–05:00' },
   kafe: { name: 'Kafe Kopi Senja', openHour: 8, closeHour: 22, label: '08:00–22:00' },
-  toko_serba_ada: { name: 'Warung Madura', openHour: 7, closeHour: 22, label: '07:00–22:00' },
+  toko_serba_ada: { name: 'Warung Madura', openHour: 0, closeHour: 24, label: 'Buka 24 Jam' },
   kantin_kantor: { name: 'Kantin Kantor', openHour: 8, closeHour: 17, label: '08:00–17:00' },
   ruko_fotokopi: { name: 'Ruko Fotokopi & Print', openHour: 8, closeHour: 20, label: '08:00–20:00' },
 };
@@ -1052,6 +1059,7 @@ export function createInitialGameState(
     fridgeInventory: {},
     unlockedRecipes: [],
     ownedOutfits: [...STARTER_PAPER_DOLL_OUTFIT_IDS],
+    pendingOnlineOrders: [],
     ownedFurnitureTypes: [],
     bedLevel: 1,
     laptopLevel: 0,
@@ -1250,6 +1258,16 @@ class GameStore {
         parsed.appearance.outfit,
       ]);
       parsed.ownedOutfits = Array.from(mergedOutfits);
+      parsed.pendingOnlineOrders = Array.isArray(parsed.pendingOnlineOrders)
+        ? parsed.pendingOnlineOrders.filter(
+            (o) =>
+              o &&
+              typeof o.outfitId === 'string' &&
+              typeof o.arrivalDay === 'number' &&
+              PROGRESSION.shopItems.some((s) => s.outfitId === o.outfitId) &&
+              !parsed.ownedOutfits.includes(o.outfitId)
+          )
+        : [];
 
       // Migrate daily checklist & kos life events cleanly for existing saves
       const migratedMajorId: MajorId = parsed.majorId === 'manajemen' ? 'manajemen' : 'it';
@@ -2453,6 +2471,26 @@ class GameStore {
           '🎪 Pasar Kaget Minggu Pagi buka di Gang Kos (06:00–11:30)!',
           'info'
         );
+      }
+
+      // Toko Online HP: Paket yang dipesan kemarin tiba pagi ini!
+      const pendingOrders = nextState.pendingOnlineOrders || [];
+      if (pendingOrders.length > 0) {
+        const arrived = pendingOrders.filter((o) => o.arrivalDay <= totalDaysPlayed);
+        if (arrived.length > 0) {
+          const remaining = pendingOrders.filter((o) => o.arrivalDay > totalDaysPlayed);
+          const mergedOwned = new Set<OutfitId>([
+            ...nextState.ownedOutfits,
+            ...arrived.map((o) => o.outfitId),
+          ]);
+          nextState.ownedOutfits = Array.from(mergedOwned);
+          nextState.pendingOnlineOrders = remaining;
+          const names = arrived.map((o) => o.name).join(', ');
+          this.notify(
+            `📦 Paket Toko Online sampai! ${names} sudah masuk Lemari Kamar Kos.`,
+            'success'
+          );
+        }
       }
       if ((nextState.catBond || 0) >= 3) {
         nextState.mood = this.clampStat(nextState.mood + 5);
@@ -5113,6 +5151,42 @@ class GameStore {
       if (this.state.ownedOutfits.includes(item.outfitId)) {
         return { ok: false, message: 'Outfit ini sudah kamu miliki di lemari!' };
       }
+      const isOnlineOrder = Boolean(options?.online || item.source === 'online');
+      if (isOnlineOrder) {
+        const pending = this.state.pendingOnlineOrders || [];
+        if (pending.some((o) => o.outfitId === item.outfitId)) {
+          return { ok: false, message: 'Outfit ini sedang dalam pengiriman!' };
+        }
+        const totalCost = price + ONLINE_SHOP_SHIPPING_FEE;
+        if (this.state.money < totalCost) {
+          return {
+            ok: false,
+            message: `Uang tidak cukup (butuh ${formatRupiah(totalCost)} termasuk ongkir ${formatRupiah(ONLINE_SHOP_SHIPPING_FEE)}).`,
+          };
+        }
+        const nextOrder = {
+          id: `order_${item.outfitId}_${Date.now()}`,
+          outfitId: item.outfitId as OutfitId,
+          name: item.name,
+          price,
+          shippingFee: ONLINE_SHOP_SHIPPING_FEE,
+          orderedDay: this.state.totalDaysPlayed,
+          arrivalDay: this.state.totalDaysPlayed + 1,
+        };
+        this.state = {
+          ...this.state,
+          money: this.state.money - totalCost,
+          pendingOnlineOrders: [...pending, nextOrder],
+        };
+        consumeOnlineQuota();
+        soundFX.coin();
+        this.notify(
+          `📦 "${item.name}" sedang dikirim! (Ongkir ${formatRupiah(ONLINE_SHOP_SHIPPING_FEE)}) • Tiba besok pagi.`,
+          'success'
+        );
+        this.emit();
+        return { ok: true, message: `${item.name} sedang dikirim, tiba besok pagi!` };
+      }
       this.state = {
         ...this.state,
         money: this.state.money - price,
@@ -5209,7 +5283,9 @@ class GameStore {
       return { ok: false, message: 'Listrik sudah termasuk (Included) di Cave!' };
     }
 
-    const totalCost = item.price + (viaSmartphone ? SMARTPHONE_UTILITY_ADMIN_FEE : 0);
+    const totalCost = viaSmartphone
+      ? item.price + SMARTPHONE_UTILITY_ADMIN_FEE
+      : getMaduraUtilityPrice(item.price);
     if (this.state.money < totalCost) {
       return { ok: false, message: `Uang tidak cukup (butuh ${formatRupiah(totalCost)}).` };
     }

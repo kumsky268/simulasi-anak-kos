@@ -44,6 +44,7 @@ export interface PaperDollOutfitDef {
   gender: ItemGenderScope;
   tag?: string;
   starter?: boolean;
+  source?: 'starter' | 'pasar' | 'online';
   price?: number;
 }
 
@@ -87,13 +88,24 @@ export const PAPER_DOLL_BASE_SPRITES: Record<Gender, string> = {
 };
 
 export const PAPER_DOLL_OUTFITS: PaperDollOutfitDef[] = [
-  // Cowok & Unisex
+  // === A. Baju Bawaan / Gratis di Awal (5 Outfit) ===
+  {
+    id: 'jaket_denim',
+    label: 'Jaket Denim',
+    url: '/sprites/outfit_unisex_jaket_denim.png',
+    gender: 'unisex',
+    tag: 'Unisex',
+    starter: true,
+    source: 'starter',
+    price: 0,
+  },
   {
     id: 'hoodie_biru',
     label: 'Hoodie Biru',
     url: '/sprites/outfit_cowok_hoodie_biru.png',
     gender: 'cowok',
     starter: true,
+    source: 'starter',
     price: 0,
   },
   {
@@ -102,41 +114,16 @@ export const PAPER_DOLL_OUTFITS: PaperDollOutfitDef[] = [
     url: '/sprites/outfit_cowok_kaos_navy.png',
     gender: 'cowok',
     starter: true,
+    source: 'starter',
     price: 0,
   },
-  {
-    id: 'jaket_denim',
-    label: 'Jaket Denim',
-    url: '/sprites/outfit_unisex_jaket_denim.png',
-    gender: 'unisex',
-    tag: 'Unisex',
-    starter: true,
-    price: 0,
-  },
-  {
-    id: 'flannel_merah',
-    label: 'Flannel Merah',
-    url: '/sprites/outfit_cowok_flannel_merah.png',
-    gender: 'cowok',
-    starter: false,
-    price: 95000,
-  },
-  {
-    id: 'varsity_olive',
-    label: 'Varsity Olive',
-    url: '/sprites/outfit_varsity_olive.png',
-    gender: 'unisex',
-    tag: 'Unisex',
-    starter: false,
-    price: 165000,
-  },
-  // Cewek (Hijab-Friendly & Kasual Kampus)
   {
     id: 'cardigan_rok',
     label: 'Cardigan & Rok',
     url: '/sprites/outfit_cewek_hijab_cardigan_rok.png',
     gender: 'cewek',
     starter: true,
+    source: 'starter',
     price: 0,
   },
   {
@@ -145,23 +132,37 @@ export const PAPER_DOLL_OUTFITS: PaperDollOutfitDef[] = [
     url: '/sprites/outfit_cewek_kaos_peach_jeans.png',
     gender: 'cewek',
     starter: true,
+    source: 'starter',
     price: 0,
   },
+
+  // === B. Pasar — Penjual Baju & Daster Teh Nining (6 Outfit, 06:00–17:00) ===
   {
     id: 'tunik_sage',
-    label: 'Tunik Sage',
+    label: 'Tunik Sage Adem',
     url: '/sprites/outfit_cewek_hijab_tunik_sage.png',
     gender: 'cewek',
     starter: false,
+    source: 'pasar',
     price: 115000,
   },
   {
     id: 'sweater_mustard',
-    label: 'Sweater Mustard',
+    label: 'Sweater Mustard Hangat',
     url: '/sprites/outfit_cewek_hijab_sweater_mustard.png',
     gender: 'cewek',
     starter: false,
-    price: 125000,
+    source: 'pasar',
+    price: 130000,
+  },
+  {
+    id: 'flannel_merah',
+    label: 'Flannel Merah Kasual',
+    url: '/sprites/outfit_cowok_flannel_merah.png',
+    gender: 'cowok',
+    starter: false,
+    source: 'pasar',
+    price: 140000,
   },
   {
     id: 'kemeja_kuning_navy',
@@ -169,7 +170,8 @@ export const PAPER_DOLL_OUTFITS: PaperDollOutfitDef[] = [
     url: '/sprites/outfit_cewek_kemeja_kuning_navy.png',
     gender: 'cewek',
     starter: false,
-    price: 135000,
+    source: 'pasar',
+    price: 145000,
   },
   {
     id: 'rajut_lavender_kulot',
@@ -177,7 +179,8 @@ export const PAPER_DOLL_OUTFITS: PaperDollOutfitDef[] = [
     url: '/sprites/outfit_cewek_rajut_lavender_kulot.png',
     gender: 'cewek',
     starter: false,
-    price: 155000,
+    source: 'pasar',
+    price: 175000,
   },
   {
     id: 'gamis_pink',
@@ -185,24 +188,65 @@ export const PAPER_DOLL_OUTFITS: PaperDollOutfitDef[] = [
     url: '/sprites/outfit_cewek_hijab_gamis_pink.png',
     gender: 'cewek',
     starter: false,
-    price: 185000,
+    source: 'pasar',
+    price: 210000,
   },
-  // Tambahan Eksklusif Toko Baju (starter: false)
+
+  // === C. Toko Online di HP (10 Outfit, +Ongkir Rp12.000, tiba besok pagi) ===
+  {
+    id: 'varsity_olive',
+    label: 'Jaket Varsity Olive',
+    url: '/sprites/outfit_varsity_olive.png',
+    gender: 'unisex',
+    tag: 'Unisex',
+    starter: false,
+    source: 'online',
+    price: 245000,
+  },
   {
     id: 'hoodie_biru_cargo',
-    label: 'Hoodie Biru & Cargo',
+    label: 'Hoodie Street & Cargo',
     url: '/sprites/outfit_cowok_hoodie_biru_cargo.png',
     gender: 'cowok',
     starter: false,
-    price: 145000,
+    source: 'online',
+    price: 260000,
+  },
+  {
+    id: 'hoodie_pink_jogger',
+    label: 'Cropped Hoodie Pink & Jogger',
+    url: '/sprites/outfit_cewek_hoodie_pink_jogger.png',
+    gender: 'cewek',
+    starter: false,
+    source: 'online',
+    price: 265000,
   },
   {
     id: 'kaos_garis_overall_denim',
-    label: 'Kaus Garis & Overall',
+    label: 'Kaos Garis & Overall Denim',
     url: '/sprites/outfit_cowok_kaos_garis_overall_denim.png',
     gender: 'cowok',
     starter: false,
-    price: 150000,
+    source: 'online',
+    price: 275000,
+  },
+  {
+    id: 'blus_kuning_overall_denim',
+    label: 'Blus Gingham & Overall Denim',
+    url: '/sprites/outfit_cewek_blus_kuning_overall_denim.png',
+    gender: 'cewek',
+    starter: false,
+    source: 'online',
+    price: 285000,
+  },
+  {
+    id: 'kardigan_sage_rok_krem',
+    label: 'Kardigan Sage & Rok Lipit',
+    url: '/sprites/outfit_cewek_kardigan_sage_rok_krem.png',
+    gender: 'cewek',
+    starter: false,
+    source: 'online',
+    price: 295000,
   },
   {
     id: 'vest_rajut_sage_chino',
@@ -210,39 +254,8 @@ export const PAPER_DOLL_OUTFITS: PaperDollOutfitDef[] = [
     url: '/sprites/outfit_cowok_vest_rajut_sage_chino.png',
     gender: 'cowok',
     starter: false,
-    price: 165000,
-  },
-  {
-    id: 'hoodie_pink_jogger',
-    label: 'Hoodie Pink & Jogger',
-    url: '/sprites/outfit_cewek_hoodie_pink_jogger.png',
-    gender: 'cewek',
-    starter: false,
-    price: 135000,
-  },
-  {
-    id: 'blus_kuning_overall_denim',
-    label: 'Blus Kuning & Overall',
-    url: '/sprites/outfit_cewek_blus_kuning_overall_denim.png',
-    gender: 'cewek',
-    starter: false,
-    price: 145000,
-  },
-  {
-    id: 'kardigan_sage_rok_krem',
-    label: 'Kardigan Sage & Rok',
-    url: '/sprites/outfit_cewek_kardigan_sage_rok_krem.png',
-    gender: 'cewek',
-    starter: false,
-    price: 155000,
-  },
-  {
-    id: 'kardigan_kelinci_lilac',
-    label: 'Kardigan Kelinci Lilac',
-    url: '/sprites/outfit_cewek_kardigan_kelinci_lilac.png',
-    gender: 'cewek',
-    starter: false,
-    price: 175000,
+    source: 'online',
+    price: 310000,
   },
   {
     id: 'pinafore_beruang_coklat',
@@ -250,7 +263,8 @@ export const PAPER_DOLL_OUTFITS: PaperDollOutfitDef[] = [
     url: '/sprites/outfit_cewek_pinafore_beruang_coklat.png',
     gender: 'cewek',
     starter: false,
-    price: 180000,
+    source: 'online',
+    price: 360000,
   },
   {
     id: 'sailor_stroberi_pink',
@@ -258,7 +272,17 @@ export const PAPER_DOLL_OUTFITS: PaperDollOutfitDef[] = [
     url: '/sprites/outfit_cewek_sailor_stroberi_pink.png',
     gender: 'cewek',
     starter: false,
-    price: 190000,
+    source: 'online',
+    price: 385000,
+  },
+  {
+    id: 'kardigan_kelinci_lilac',
+    label: 'Kardigan Kelinci Lilac',
+    url: '/sprites/outfit_cewek_kardigan_kelinci_lilac.png',
+    gender: 'cewek',
+    starter: false,
+    source: 'online',
+    price: 410000,
   },
 ];
 

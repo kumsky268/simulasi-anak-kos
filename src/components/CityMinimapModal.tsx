@@ -131,20 +131,23 @@ function shortPortalPin(target: string, fallback: string): { icon: string; name:
  * Lightweight SVG/DOM city & local area minimap modal.
  * Zero render cost while closed; polls player coordinates at 4 Hz only while open.
  */
-export function CityMinimapModal({ open, onClose, currentLoc, getPlayerPosition }: Props) {
+export function CityMinimapContent({
+  currentLoc,
+  getPlayerPosition,
+}: {
+  currentLoc: LocationConfig;
+  getPlayerPosition: () => { x: number; y: number } | null;
+}) {
   const [playerPos, setPlayerPos] = useState<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
-    if (!open) return;
     const sync = () => {
       setPlayerPos(getPlayerPosition() || currentLoc.spawn);
     };
     sync();
     const timer = window.setInterval(sync, 250);
     return () => window.clearInterval(timer);
-  }, [open, currentLoc, getPlayerPosition]);
-
-  if (!open) return null;
+  }, [currentLoc, getPlayerPosition]);
 
   const activeDistrict = LOCATION_TO_DISTRICT[currentLoc.id] || 'gang_kos';
   const pos = playerPos || currentLoc.spawn;
@@ -152,46 +155,7 @@ export function CityMinimapModal({ open, onClose, currentLoc, getPlayerPosition 
   const pyPct = Math.max(6, Math.min(94, (pos.y / Math.max(1, currentLoc.height)) * 100));
 
   return (
-    <div
-      onClick={() => {
-        soundFX.tap();
-        onClose();
-      }}
-      onPointerDown={(e) => e.stopPropagation()}
-      className="absolute inset-0 z-45 bg-[#160F0B]/72 backdrop-blur-[2px] flex items-center justify-center p-3.5 select-none"
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="sak-minimap-card w-full max-w-[362px] max-h-[88dvh] flex flex-col rounded-[24px] bg-[#FAF2E4] border-[3px] border-[#6D4832] shadow-2xl overflow-hidden text-[#3E2414]"
-      >
-        {/* Header */}
-        <div className="px-4 py-3 bg-[#4A2E1B] text-[#FFF7E8] flex items-center justify-between gap-2 shrink-0">
-          <div className="flex items-center gap-2 min-w-0">
-            <Compass className="w-4 h-4 text-[#F8D38C] shrink-0" />
-            <div className="min-w-0">
-              <h2 className="font-display font-bold text-sm leading-tight truncate">
-                Peta Kota Nawasena
-              </h2>
-              <p className="text-[10px] text-[#E9D4B5] truncate">
-                Posisi saat ini: {currentLoc.name}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              soundFX.tap();
-              onClose();
-            }}
-            aria-label="Tutup Peta"
-            className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 flex items-center justify-center shrink-0 cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Scrollable Body */}
-        <div className="flex-1 overflow-y-auto cozy-scroll p-3.5 space-y-3">
+    <div className="space-y-3">
           {/* 1. Local Area Real-Time Minimap */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-[11px] font-bold text-[#5C3A22]">
@@ -345,6 +309,53 @@ export function CityMinimapModal({ open, onClose, currentLoc, getPlayerPosition 
               })}
             </div>
           </div>
+    </div>
+  );
+}
+
+export function CityMinimapModal({ open, onClose, currentLoc, getPlayerPosition }: Props) {
+  if (!open) return null;
+
+  return (
+    <div
+      onClick={() => {
+        soundFX.tap();
+        onClose();
+      }}
+      onPointerDown={(e) => e.stopPropagation()}
+      className="absolute inset-0 z-45 bg-[#160F0B]/72 backdrop-blur-[2px] flex items-center justify-center p-3.5 select-none"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="sak-minimap-card w-full max-w-[362px] max-h-[88dvh] flex flex-col rounded-[24px] bg-[#FAF2E4] border-[3px] border-[#6D4832] shadow-2xl overflow-hidden text-[#3E2414]"
+      >
+        <div className="px-4 py-3 bg-[#4A2E1B] text-[#FFF7E8] flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <Compass className="w-4 h-4 text-[#F8D38C] shrink-0" />
+            <div className="min-w-0">
+              <h2 className="font-display font-bold text-sm leading-tight truncate">
+                Peta Kota Nawasena
+              </h2>
+              <p className="text-[10px] text-[#E9D4B5] truncate">
+                Posisi saat ini: {currentLoc.name}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              soundFX.tap();
+              onClose();
+            }}
+            aria-label="Tutup Peta"
+            className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 flex items-center justify-center shrink-0 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto cozy-scroll p-3.5">
+          <CityMinimapContent currentLoc={currentLoc} getPlayerPosition={getPlayerPosition} />
         </div>
       </div>
     </div>

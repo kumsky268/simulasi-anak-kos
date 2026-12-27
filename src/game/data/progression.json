@@ -315,7 +315,7 @@
       "name": "Mie Instan Mentah",
       "category": "bahan",
       "vendor": "toko",
-      "price": 4000,
+      "price": 5000,
       "description": "Bahan dasar untuk memasak Mie Instan & Indomie Telur Kornet."
     },
     {
@@ -323,7 +323,7 @@
       "name": "Telur Ayam",
       "category": "bahan",
       "vendor": "toko",
-      "price": 3500,
+      "price": 4200,
       "description": "Bahan masak serbaguna untuk Nasi Telor Ceplok, Omelet & Kornet."
     },
     {
@@ -331,7 +331,7 @@
       "name": "Beras Pulen (1 Porsi)",
       "category": "bahan",
       "vendor": "toko",
-      "price": 5000,
+      "price": 6000,
       "description": "Bahan masak Nasi Telor Ceplok & Nasi Goreng Spesial."
     },
     {
@@ -339,7 +339,7 @@
       "name": "Kornet Sapi Mini",
       "category": "bahan",
       "vendor": "toko",
-      "price": 12000,
+      "price": 14500,
       "description": "Topping gurih andalan untuk resep Indomie Telur Kornet."
     },
     {
@@ -347,7 +347,7 @@
       "name": "Sayur Segar Campur",
       "category": "bahan",
       "vendor": "toko",
-      "price": 6000,
+      "price": 7000,
       "description": "Bahan sehat untuk memasak Omelet Sayur & Sup Hangat Jahe."
     },
     {
@@ -355,7 +355,7 @@
       "name": "Bumbu Dapur Lengkap",
       "category": "bahan",
       "vendor": "toko",
-      "price": 4500,
+      "price": 5500,
       "description": "Racikan bumbu & jahe untuk Nasi Goreng Spesial & Sup Hangat."
     },
     {
@@ -431,30 +431,13 @@
       "description": "Favorit Gustavo, Arfi & Pak Bambang."
     },
     {
-      "id": "outfit_flannel_merah",
-      "name": "Flannel Merah Kasual",
-      "category": "outfit",
-      "vendor": "toko",
-      "price": 95000,
-      "description": "Kemeja flanel kotak merah hangat untuk cowok.",
-      "outfitId": "flannel_merah"
-    },
-    {
-      "id": "outfit_varsity_olive",
-      "name": "Jaket Varsity Olive (Unisex)",
-      "category": "outfit",
-      "vendor": "toko",
-      "price": 165000,
-      "description": "Jaket varsity kampus bergaya sporty, cocok untuk cowok & cewek.",
-      "outfitId": "varsity_olive"
-    },
-    {
       "id": "outfit_tunik_sage",
-      "name": "Tunik Sage Hijab-Friendly",
+      "name": "Tunik Sage Adem",
       "category": "outfit",
       "vendor": "toko",
+      "source": "pasar",
       "price": 115000,
-      "description": "Tunik hijau sage adem & rapi untuk kuliah maupun nongkrong.",
+      "description": "Tunik hijau sage adem & hijab-friendly dari Pasar Teh Nining.",
       "outfitId": "tunik_sage"
     },
     {
@@ -462,16 +445,28 @@
       "name": "Sweater Mustard Hangat",
       "category": "outfit",
       "vendor": "toko",
-      "price": 125000,
-      "description": "Sweater rajut warna mustard cerah, nyaman buat musim hujan.",
+      "source": "pasar",
+      "price": 130000,
+      "description": "Sweater rajut warna mustard hangat & hijab-friendly.",
       "outfitId": "sweater_mustard"
+    },
+    {
+      "id": "outfit_flannel_merah",
+      "name": "Flannel Merah Kasual",
+      "category": "outfit",
+      "vendor": "toko",
+      "source": "pasar",
+      "price": 140000,
+      "description": "Kemeja flanel kotak merah hangat untuk cowok.",
+      "outfitId": "flannel_merah"
     },
     {
       "id": "outfit_kemeja_kuning_navy",
       "name": "Kemeja Kuning & Navy",
       "category": "outfit",
       "vendor": "toko",
-      "price": 135000,
+      "source": "pasar",
+      "price": 145000,
       "description": "Gaya smart-casual kampus untuk presentasi & magang.",
       "outfitId": "kemeja_kuning_navy"
     },
@@ -480,99 +475,120 @@
       "name": "Rajut Lavender & Kulot",
       "category": "outfit",
       "vendor": "toko",
-      "price": 155000,
+      "source": "pasar",
+      "price": 175000,
       "description": "Paduan atasan rajut pastel & celana kulot trendi rekomendasi Jessyln.",
       "outfitId": "rajut_lavender_kulot"
     },
     {
       "id": "outfit_gamis_pink",
-      "name": "Gamis Dusty Pink Elegan",
+      "name": "Gamis Dusty Pink",
       "category": "outfit",
       "vendor": "toko",
-      "price": 185000,
+      "source": "pasar",
+      "price": 210000,
       "description": "Gamis lembut warna dusty pink yang anggun & hijab-friendly.",
       "outfitId": "gamis_pink"
     },
     {
-      "id": "outfit_hoodie_biru_cargo",
-      "name": "Hoodie Biru & Cargo Khaki",
+      "id": "outfit_varsity_olive",
+      "name": "Jaket Varsity Olive",
       "category": "outfit",
       "vendor": "toko",
-      "price": 145000,
+      "source": "online",
+      "price": 245000,
+      "description": "Jaket varsity kampus bergaya sporty, cocok untuk cowok & cewek (Unisex).",
+      "outfitId": "varsity_olive"
+    },
+    {
+      "id": "outfit_hoodie_biru_cargo",
+      "name": "Hoodie Street & Cargo",
+      "category": "outfit",
+      "vendor": "toko",
+      "source": "online",
+      "price": 260000,
       "description": "Hoodie biru tua dipadu celana cargo khaki keren buat kuliah.",
       "outfitId": "hoodie_biru_cargo"
     },
     {
-      "id": "outfit_kaos_garis_overall_denim",
-      "name": "Kaus Garis & Overall Denim",
+      "id": "outfit_hoodie_pink_jogger",
+      "name": "Cropped Hoodie Pink & Jogger",
       "category": "outfit",
       "vendor": "toko",
-      "price": 150000,
-      "description": "Kaus garis kuning-putih dengan overall denim kasual.",
+      "source": "online",
+      "price": 265000,
+      "description": "Setelan cropped hoodie pink & celana jogger santai buat nongkrong.",
+      "outfitId": "hoodie_pink_jogger"
+    },
+    {
+      "id": "outfit_kaos_garis_overall_denim",
+      "name": "Kaos Garis & Overall Denim",
+      "category": "outfit",
+      "vendor": "toko",
+      "source": "online",
+      "price": 275000,
+      "description": "Kaos garis kuning-putih dengan overall denim kasual.",
       "outfitId": "kaos_garis_overall_denim"
+    },
+    {
+      "id": "outfit_blus_kuning_overall_denim",
+      "name": "Blus Gingham & Overall Denim",
+      "category": "outfit",
+      "vendor": "toko",
+      "source": "online",
+      "price": 285000,
+      "description": "Blus gingham kuning pastel dipadu overall denim imut.",
+      "outfitId": "blus_kuning_overall_denim"
+    },
+    {
+      "id": "outfit_kardigan_sage_rok_krem",
+      "name": "Kardigan Sage & Rok Lipit",
+      "category": "outfit",
+      "vendor": "toko",
+      "source": "online",
+      "price": 295000,
+      "description": "Paduan kardigan rajut sage dan rok lipit krem yang adem.",
+      "outfitId": "kardigan_sage_rok_krem"
     },
     {
       "id": "outfit_vest_rajut_sage_chino",
       "name": "Vest Rajut Sage & Chino",
       "category": "outfit",
       "vendor": "toko",
-      "price": 165000,
+      "source": "online",
+      "price": 310000,
       "description": "Gaya smart-casual vest rajut sage, kemeja putih & celana chino.",
       "outfitId": "vest_rajut_sage_chino"
     },
     {
-      "id": "outfit_hoodie_pink_jogger",
-      "name": "Set Hoodie Pink & Jogger",
+      "id": "outfit_pinafore_beruang_coklat",
+      "name": "Pinafore Beruang Coklat",
       "category": "outfit",
       "vendor": "toko",
-      "price": 135000,
-      "description": "Setelan hoodie pink & celana jogger santai buat nongkrong.",
-      "outfitId": "hoodie_pink_jogger"
+      "source": "online",
+      "price": 360000,
+      "description": "Dress pinafore cokelat lengkap dengan tas beruang mungil.",
+      "outfitId": "pinafore_beruang_coklat"
     },
     {
-      "id": "outfit_blus_kuning_overall_denim",
-      "name": "Blus Kuning & Overall Denim",
+      "id": "outfit_sailor_stroberi_pink",
+      "name": "Sailor Stroberi Pink",
       "category": "outfit",
       "vendor": "toko",
-      "price": 145000,
-      "description": "Blus kotak kuning pastel dipadu overall denim imut.",
-      "outfitId": "blus_kuning_overall_denim"
-    },
-    {
-      "id": "outfit_kardigan_sage_rok_krem",
-      "name": "Kardigan Sage & Rok Krem",
-      "category": "outfit",
-      "vendor": "toko",
-      "price": 155000,
-      "description": "Paduan kardigan rajut sage dan rok plisket krem yang adem.",
-      "outfitId": "kardigan_sage_rok_krem"
+      "source": "online",
+      "price": 385000,
+      "description": "Outfit kerah sailor pink renda dengan tas stroberi gemas.",
+      "outfitId": "sailor_stroberi_pink"
     },
     {
       "id": "outfit_kardigan_kelinci_lilac",
       "name": "Kardigan Kelinci Lilac",
       "category": "outfit",
       "vendor": "toko",
-      "price": 175000,
+      "source": "online",
+      "price": 410000,
       "description": "Kardigan lilac motif kelinci dengan rok kotak-kotak manis.",
       "outfitId": "kardigan_kelinci_lilac"
-    },
-    {
-      "id": "outfit_pinafore_beruang_coklat",
-      "name": "Dress Pinafore Beruang",
-      "category": "outfit",
-      "vendor": "toko",
-      "price": 180000,
-      "description": "Dress pinafore cokelat lengkap dengan tas beruang mungil.",
-      "outfitId": "pinafore_beruang_coklat"
-    },
-    {
-      "id": "outfit_sailor_stroberi_pink",
-      "name": "Set Sailor Stroberi Pink",
-      "category": "outfit",
-      "vendor": "toko",
-      "price": 190000,
-      "description": "Outfit kerah sailor pink renda dengan tas stroberi gemas.",
-      "outfitId": "sailor_stroberi_pink"
     },
     {
       "id": "furn_plant_monstera",

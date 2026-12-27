@@ -12,14 +12,17 @@ import {
   GraduationCap,
   Heart,
   Laptop,
+  Map as MapIcon,
   MapPin,
   MessageSquare,
+  Package,
   Receipt,
   ShoppingBag,
   Signal,
   Sparkles,
   Sun,
   TrendingUp,
+  Truck,
   Users,
   Wallet,
   Wifi,
@@ -47,6 +50,7 @@ import {
   LOCATIONS,
   MEETINGS_PER_SEMESTER,
   NPCS,
+  ONLINE_SHOP_SHIPPING_FEE,
   PHONE_TUTORIAL_CONFIG,
   PLAYER_MAJOR,
   PROGRESSION,
@@ -55,12 +59,14 @@ import {
   TOTAL_SEMESTERS,
   UTILITY_TOPUP_ITEMS,
 } from '../game/state/GameStore';
-import type { GameState, KosTier, LocationId } from '../game/types';
+import type { GameState, KosTier, LocationConfig, LocationId } from '../game/types';
 import { soundFX } from '../game/audio/SoundFX';
 import { ChibiPreviewCanvas } from './ChibiPreviewCanvas';
+import { CityMinimapContent } from './CityMinimapModal';
 
 export type PhoneTab =
   | 'home'
+  | 'peta'
   | 'wasap'
   | 'kontak'
   | 'sanajek'
@@ -69,7 +75,8 @@ export type PhoneTab =
   | 'dompet'
   | 'kuota'
   | 'karier'
-  | 'toko';
+  | 'toko'
+  | 'toko_online';
 export type PhoneShopFilter = 'upgrade' | 'hadiah' | 'outfit' | 'kuota';
 
 const WEEKDAY_NAMES = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
@@ -77,6 +84,8 @@ const WEEKDAY_NAMES = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Mi
 interface Props {
   open: boolean;
   state: GameState;
+  currentLoc?: LocationConfig;
+  getPlayerPosition?: () => { x: number; y: number } | null;
   initialTab?: PhoneTab;
   initialShopFilter?: PhoneShopFilter;
   initialChatNpc?: string | null;
@@ -87,6 +96,8 @@ interface Props {
 export function SmartphoneModal({
   open,
   state,
+  currentLoc,
+  getPlayerPosition,
   initialTab,
   initialShopFilter,
   initialChatNpc,
@@ -126,30 +137,35 @@ export function SmartphoneModal({
   const uktDue = state.uktDueAmount || 0;
   const utilityLow = !hasInternetAccess || (!elecIncluded && state.electricityToken <= 20);
 
+  const pendingOnlineOrders = state.pendingOnlineOrders || [];
   const appHeaderStyle =
-    tab === 'wasap'
-      ? { bg: 'bg-[#1F6B50]', sub: 'text-[#CBEFE1]', title: 'Wasap' }
-      : tab === 'kontak'
-        ? {
-            bg: 'bg-[#365775]',
-            sub: 'text-[#D4E6F7]',
-            title: `Kontak (${knownContacts.length} Kenalan)`,
-          }
-        : tab === 'sanajek'
-          ? { bg: 'bg-[#1F8A4C]', sub: 'text-[#DCF7E6]', title: 'Sanajek — Ojek Online' }
-          : tab === 'kampus'
-            ? { bg: 'bg-[#284E73]', sub: 'text-[#CFE3F7]', title: 'SIAKAD Kampus' }
-            : tab === 'ukt'
-              ? { bg: 'bg-[#A65A1A]', sub: 'text-[#FDE4C8]', title: 'Pembayaran UKT' }
-              : tab === 'dompet'
-                ? { bg: 'bg-[#1E6B5D]', sub: 'text-[#CCF0E8]', title: 'Dompet & Keuangan' }
-                : tab === 'kuota'
-                  ? { bg: 'bg-[#946414]', sub: 'text-[#FBE8BF]', title: 'Kuota & Token PLN' }
-                  : tab === 'karier'
-                    ? { bg: 'bg-[#5D3F2E]', sub: 'text-[#EED9BD]', title: 'Profil, Karier & Kos' }
-                    : tab === 'toko'
-                      ? { bg: 'bg-[#B8592A]', sub: 'text-[#FDE2D1]', title: 'KosMart Online' }
-                      : { bg: 'bg-transparent', sub: 'text-white/85', title: '' };
+    tab === 'peta'
+      ? { bg: 'bg-[#4A2E1B]', sub: 'text-[#E9D4B5]', title: 'Peta Kota Nawasena' }
+      : tab === 'toko_online'
+        ? { bg: 'bg-[#B24B5E]', sub: 'text-[#FDE3E8]', title: 'Toko Online Fashion' }
+        : tab === 'wasap'
+          ? { bg: 'bg-[#1F6B50]', sub: 'text-[#CBEFE1]', title: 'Wasap' }
+          : tab === 'kontak'
+            ? {
+                bg: 'bg-[#365775]',
+                sub: 'text-[#D4E6F7]',
+                title: `Kontak (${knownContacts.length} Kenalan)`,
+              }
+            : tab === 'sanajek'
+              ? { bg: 'bg-[#1F8A4C]', sub: 'text-[#DCF7E6]', title: 'Sanajek — Ojek Online' }
+              : tab === 'kampus'
+                ? { bg: 'bg-[#284E73]', sub: 'text-[#CFE3F7]', title: 'SIAKAD Kampus' }
+                : tab === 'ukt'
+                  ? { bg: 'bg-[#A65A1A]', sub: 'text-[#FDE4C8]', title: 'Pembayaran UKT' }
+                  : tab === 'dompet'
+                    ? { bg: 'bg-[#1E6B5D]', sub: 'text-[#CCF0E8]', title: 'Dompet & Keuangan' }
+                    : tab === 'kuota'
+                      ? { bg: 'bg-[#946414]', sub: 'text-[#FBE8BF]', title: 'Kuota & Token PLN' }
+                      : tab === 'karier'
+                        ? { bg: 'bg-[#5D3F2E]', sub: 'text-[#EED9BD]', title: 'Profil, Karier & Kos' }
+                        : tab === 'toko'
+                          ? { bg: 'bg-[#B8592A]', sub: 'text-[#FDE2D1]', title: 'KosMart Online' }
+                          : { bg: 'bg-transparent', sub: 'text-white/85', title: '' };
 
   // Group Wasap threads by NPC (non-map family contacts ayah & ibu + met NPCs)
   const threadNpcIds = Array.from(new Set(state.messages.map((m) => m.npcId)));
@@ -433,6 +449,20 @@ export function SmartphoneModal({
                     {(
                       [
                         {
+                          id: 'peta',
+                          label: 'Peta',
+                          icon: MapIcon,
+                          iconBg: 'from-[#3F8B6B] to-[#215740]',
+                          badge: null,
+                        },
+                        {
+                          id: 'toko_online',
+                          label: 'Toko Online',
+                          icon: ShoppingBag,
+                          iconBg: 'from-[#D96077] to-[#A6334B]',
+                          badge: pendingOnlineOrders.length > 0 ? String(pendingOnlineOrders.length) : null,
+                        },
+                        {
                           id: 'kampus',
                           label: 'Kampus',
                           icon: GraduationCap,
@@ -465,20 +495,6 @@ export function SmartphoneModal({
                           label: 'Profil',
                           icon: Briefcase,
                           iconBg: 'from-[#8F6143] to-[#563826]',
-                          badge: null,
-                        },
-                        {
-                          id: 'toko',
-                          label: 'KosMart',
-                          icon: ShoppingBag,
-                          iconBg: 'from-[#E2713C] to-[#AD431A]',
-                          badge: null,
-                        },
-                        {
-                          id: 'sanajek',
-                          label: 'Sanajek',
-                          icon: Bike,
-                          iconBg: 'from-[#28AE5F] to-[#146E3A]',
                           badge: null,
                         },
                         {
@@ -1699,6 +1715,161 @@ export function SmartphoneModal({
               </div>
             )}
 
+            {/* APP: PETA KOTA NAWASENA */}
+            {tab === 'peta' && (
+              <div className="space-y-2">
+                {currentLoc && getPlayerPosition ? (
+                  <CityMinimapContent
+                    currentLoc={currentLoc}
+                    getPlayerPosition={getPlayerPosition}
+                  />
+                ) : (
+                  <div className="p-4 rounded-2xl bg-[#FFFDF8] border border-[#4A3123]/15 text-center text-xs text-[#7A543E]">
+                    Peta belum tersedia di lokasi ini.
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* APP: TOKO ONLINE FASHION (10 OUTFIT, ONGKIR Rp12.000, TIBA BESOK PAGI) */}
+            {tab === 'toko_online' && (
+              <div className="space-y-3">
+                {!hasInternetAccess ? (
+                  <div className="space-y-3">
+                    <div className="p-3.5 rounded-2xl bg-[#FFFDF8] border-2 border-[#D95C4C]/40 text-center space-y-1.5">
+                      <div className="w-9 h-9 mx-auto rounded-full bg-[#FCE2DD] text-[#B84A39] flex items-center justify-center">
+                        <WifiOff className="w-4 h-4" />
+                      </div>
+                      <h3 className="font-display font-bold text-xs text-[#4A3123]">
+                        Toko Online Butuh Internet
+                      </h3>
+                      <p className="text-[11px] text-[#7A543E] leading-relaxed">
+                        Kuota habis! Beli paket data dulu atau numpang WiFi gratis di Kafe Kopi Senja.
+                      </p>
+                    </div>
+                    {renderQuickUtilityTopupCard(true)}
+                  </div>
+                ) : (
+                  <>
+                    {/* Shipping Info Banner */}
+                    <div className="p-2.5 rounded-xl bg-[#FDF1F3] border border-[#D96077]/35 flex items-start gap-2 text-[10.5px] text-[#6E2736]">
+                      <Truck className="w-4 h-4 text-[#B24B5E] shrink-0 mt-0.5" />
+                      <div className="leading-snug">
+                        <p className="font-bold">Buka 24 Jam • Ongkir {formatRupiah(ONLINE_SHOP_SHIPPING_FEE)}</p>
+                        <p className="opacity-85">
+                          Pesanan dikirim &amp; <strong>tiba besok pagi</strong> otomatis masuk Lemari Kamar Kos.
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Active Shipments Tracker */}
+                    {pendingOnlineOrders.length > 0 && (
+                      <div className="p-2.5 rounded-xl bg-[#FFF7E3] border border-[#D99B3B]/45 space-y-1.5">
+                        <p className="text-[10.5px] font-extrabold text-[#7A4F10] flex items-center gap-1.5">
+                          <Package className="w-3.5 h-3.5" />
+                          Sedang Dikirim ({pendingOnlineOrders.length} paket)
+                        </p>
+                        {pendingOnlineOrders.map((ord) => (
+                          <div
+                            key={ord.id}
+                            className="flex items-center justify-between gap-2 text-[10.5px] text-[#5C3D12] bg-white/75 rounded-lg px-2 py-1 border border-[#E5C992]/60"
+                          >
+                            <span className="font-bold truncate">{ord.name}</span>
+                            <span className="text-[9.5px] font-bold text-[#9A6314] shrink-0 whitespace-nowrap">
+                              Tiba Hari {ord.arrivalDay}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* 10 Online Outfits Catalog */}
+                    <div className="space-y-2">
+                      {PROGRESSION.shopItems
+                        .filter((i) => i.category === 'outfit' && i.source === 'online')
+                        .map((item) => {
+                          const price = gameStore.getItemPrice(item);
+                          const totalWithShip = price + ONLINE_SHOP_SHIPPING_FEE;
+                          const alreadyOwned =
+                            Boolean(item.outfitId && state.ownedOutfits.includes(item.outfitId));
+                          const isShipping = Boolean(
+                            item.outfitId &&
+                              pendingOnlineOrders.some((o) => o.outfitId === item.outfitId)
+                          );
+                          const outfitDef = item.outfitId
+                            ? getPaperDollOutfitDef(item.outfitId, state.appearance.gender)
+                            : null;
+                          return (
+                            <div
+                              key={item.id}
+                              className={`p-2.5 rounded-xl border flex items-center justify-between gap-2.5 ${
+                                alreadyOwned
+                                  ? 'bg-[#E9F4EC] border-[#4E7A5B]/50'
+                                  : isShipping
+                                    ? 'bg-[#FFF7E3] border-[#D99B3B]/55'
+                                    : 'bg-[#FFFDF8] border-[#4A3123]/12'
+                              }`}
+                            >
+                              {outfitDef && (
+                                <div className="relative w-12 h-12 rounded-xl bg-[#F3E5CE] border border-[#4A3123]/15 overflow-hidden shrink-0">
+                                  <img
+                                    src={outfitDef.url}
+                                    alt={outfitDef.label}
+                                    className="absolute -left-[20%] -top-[46%] w-[560%] h-[420%] max-w-none pointer-events-none select-none"
+                                  />
+                                </div>
+                              )}
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-1.5">
+                                  <p className="text-xs font-bold truncate">{item.name}</p>
+                                  {outfitDef && (
+                                    <span className="text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-[#EFE0C7] text-[#6D4832] shrink-0">
+                                      {outfitDef.gender === 'unisex'
+                                        ? 'Unisex'
+                                        : outfitDef.gender === 'cewek'
+                                          ? 'Cewek'
+                                          : 'Cowok'}
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-[10.5px] text-[#7A543E] leading-snug mt-0.5">
+                                  {item.description}
+                                </p>
+                                {!alreadyOwned && !isShipping && (
+                                  <p className="text-[9.5px] font-semibold text-[#9A5362] mt-0.5">
+                                    Harga {formatRupiah(price)} + Ongkir {formatRupiah(ONLINE_SHOP_SHIPPING_FEE)}
+                                  </p>
+                                )}
+                              </div>
+                              <button
+                                disabled={alreadyOwned || isShipping}
+                                onClick={() => {
+                                  const res = gameStore.buyShopItem(item.id, { online: true });
+                                  if (!res.ok) gameStore.notify(res.message, 'warning');
+                                }}
+                                className={`px-2.5 py-1.5 rounded-lg text-[10.5px] font-bold tabular-nums shrink-0 whitespace-nowrap ${
+                                  alreadyOwned
+                                    ? 'bg-[#D6CFC5] text-[#6D5F52]'
+                                    : isShipping
+                                      ? 'bg-[#E5A94C] text-white'
+                                      : 'bg-[#B24B5E] hover:bg-[#993E4F] text-white'
+                                }`}
+                              >
+                                {alreadyOwned
+                                  ? 'Dimiliki'
+                                  : isShipping
+                                    ? 'Dikirim 📦'
+                                    : formatRupiah(totalWithShip)}
+                              </button>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+
             {/* TAB 4: TOKO ONLINE (UPGRADE KASUR & LAPTOP, HADIAH, OUTFIT, KUOTA/TOKEN) */}
             {tab === 'toko' && (
               <div className="space-y-3">
@@ -1891,13 +2062,24 @@ export function SmartphoneModal({
                 ) : (
                   <div className="space-y-2">
                     {PROGRESSION.shopItems
-                      .filter((i) => i.category === shopFilter)
+                      .filter(
+                        (i) =>
+                          i.category === shopFilter &&
+                          (i.category !== 'outfit' || i.source === 'online')
+                      )
                       .map((item) => {
                         const price = gameStore.getItemPrice(item);
+                        const isOnlineOutfit = item.category === 'outfit';
+                        const totalWithShip = isOnlineOutfit ? price + ONLINE_SHOP_SHIPPING_FEE : price;
                         const alreadyOwnedOutfit =
                           item.category === 'outfit' &&
                           item.outfitId &&
                           state.ownedOutfits.includes(item.outfitId);
+                        const isShipping = Boolean(
+                          isOnlineOutfit &&
+                            item.outfitId &&
+                            pendingOnlineOrders.some((o) => o.outfitId === item.outfitId)
+                        );
                         const outfitDef =
                           item.category === 'outfit' && item.outfitId
                             ? getPaperDollOutfitDef(item.outfitId, state.appearance.gender)
@@ -1909,7 +2091,9 @@ export function SmartphoneModal({
                             className={`p-2.5 rounded-xl border flex items-center justify-between gap-2.5 ${
                               alreadyOwnedOutfit
                                 ? 'bg-[#E9F4EC] border-[#4E7A5B]/50'
-                                : 'bg-[#FFFDF8] border-[#4A3123]/12'
+                                : isShipping
+                                  ? 'bg-[#FFF7E3] border-[#D99B3B]/55'
+                                  : 'bg-[#FFFDF8] border-[#4A3123]/12'
                             }`}
                           >
                             {outfitDef && (
@@ -1937,9 +2121,14 @@ export function SmartphoneModal({
                               <p className="text-[11px] text-[#7A543E] leading-snug mt-0.5">
                                 {item.description}
                               </p>
+                              {isOnlineOutfit && !alreadyOwnedOutfit && !isShipping && (
+                                <p className="text-[9.5px] font-semibold text-[#9A5362] mt-0.5">
+                                  +Ongkir {formatRupiah(ONLINE_SHOP_SHIPPING_FEE)} • Tiba besok pagi
+                                </p>
+                              )}
                             </div>
                             <button
-                              disabled={Boolean(alreadyOwnedOutfit)}
+                              disabled={Boolean(alreadyOwnedOutfit) || isShipping}
                               onClick={() => {
                                 const res = gameStore.buyShopItem(item.id, { online: true });
                                 if (!res.ok) gameStore.notify(res.message, 'warning');
@@ -1947,12 +2136,16 @@ export function SmartphoneModal({
                               className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold tabular-nums shrink-0 whitespace-nowrap ${
                                 alreadyOwnedOutfit
                                   ? 'bg-[#D6CFC5] text-[#6D5F52]'
-                                  : 'bg-[#4E7A5B] hover:bg-[#3F654B] text-white'
+                                  : isShipping
+                                    ? 'bg-[#E5A94C] text-white'
+                                    : 'bg-[#4E7A5B] hover:bg-[#3F654B] text-white'
                               }`}
                             >
                               {alreadyOwnedOutfit
                                 ? 'Dimiliki'
-                                : `${formatRupiah(price)}${discounted ? ' ★' : ''}`}
+                                : isShipping
+                                  ? 'Dikirim 📦'
+                                  : `${formatRupiah(totalWithShip)}${discounted ? ' ★' : ''}`}
                             </button>
                           </div>
                         );

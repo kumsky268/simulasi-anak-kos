@@ -50,8 +50,11 @@ import { KosEventModal } from './components/KosEventModal';
 import { PhaserGameCanvas, type PhaserBridge } from './components/PhaserGameCanvas';
 import {
   SmartphoneModal,
+  type DompetSubTab,
+  type KampusSubTab,
   type PhoneShopFilter,
   type PhoneTab,
+  type WasapSubTab,
 } from './components/SmartphoneModal';
 import { FloatingJoystick } from './components/FloatingJoystick';
 import {
@@ -96,6 +99,9 @@ export default function App() {
   const [phoneInitial, setPhoneInitial] = useState<{
     tab?: PhoneTab;
     shopFilter?: PhoneShopFilter;
+    wasapSubTab?: WasapSubTab;
+    dompetSubTab?: DompetSubTab;
+    kampusSubTab?: KampusSubTab;
     chatNpc?: string | null;
   }>({});
   const [wardrobeOpen, setWardrobeOpen] = useState(false);
@@ -1421,8 +1427,13 @@ export default function App() {
   }, [screenMode, isPaused, activeCutscene, storyBusy, phoneTutorialActive, state.started, phoneOpen, phoneInitial.tab, wardrobeOpen, activeModal, miniGame, handleActionPress]);
 
   const toggleMute = () => {
-    soundFX.muted = !muted;
-    setMuted(!muted);
+    const nextMuted = !muted;
+    soundFX.muted = nextMuted;
+    setMuted(nextMuted);
+    if (!nextMuted) {
+      soundFX.unlockAudio();
+      soundFX.tap();
+    }
   };
 
   const MiniStat = ({
@@ -1967,7 +1978,7 @@ export default function App() {
                           type="button"
                           onClick={() => {
                             soundFX.tap();
-                            setPhoneInitial({ tab: 'toko', shopFilter: 'kuota' });
+                            setPhoneInitial({ tab: 'dompet', dompetSubTab: 'kuota' });
                             setPhoneOpen(true);
                           }}
                           title={
@@ -2004,7 +2015,7 @@ export default function App() {
                           type="button"
                           onClick={() => {
                             soundFX.tap();
-                            setPhoneInitial({ tab: 'toko', shopFilter: 'kuota' });
+                            setPhoneInitial({ tab: 'dompet', dompetSubTab: 'kuota' });
                             setPhoneOpen(true);
                           }}
                           title={
@@ -2582,6 +2593,9 @@ export default function App() {
                 getPlayerPosition={() => bridgeRef.current?.getPlayerPosition() ?? null}
                 initialTab={phoneInitial.tab}
                 initialShopFilter={phoneInitial.shopFilter}
+                initialWasapSubTab={phoneInitial.wasapSubTab}
+                initialDompetSubTab={phoneInitial.dompetSubTab}
+                initialKampusSubTab={phoneInitial.kampusSubTab}
                 initialChatNpc={phoneInitial.chatNpc}
                 onClose={() => {
                   setPhoneOpen(false);
@@ -2620,7 +2634,7 @@ export default function App() {
                     onClose={() => setWardrobeOpen(false)}
                     onOpenShop={() => {
                       setWardrobeOpen(false);
-                      setPhoneInitial({ tab: 'toko_online' });
+                      setPhoneInitial({ tab: 'toko', shopFilter: 'outfit' });
                       setPhoneOpen(true);
                     }}
                   />

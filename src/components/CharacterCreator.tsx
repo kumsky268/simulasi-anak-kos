@@ -515,7 +515,7 @@ export function CharacterCreator({
                   className="text-[11px] font-bold text-[#C96B36] hover:underline flex items-center gap-1"
                 >
                   <ShoppingBag className="w-3 h-3" />
-                  Toko Outfit
+                  Beli di KosMart
                 </button>
               )}
             </div>
@@ -529,7 +529,7 @@ export function CharacterCreator({
                   <p className="text-[10px] text-[#7A543E]">
                     {lockedHint.source === 'pasar'
                       ? 'Beli di Pasar Teh Nining (buka 06:00–17:00). Langsung masuk lemari!'
-                      : 'Beli di HP → Toko Online (+ongkir Rp12.000, tiba besok pagi).'}
+                      : 'Beli di HP → KosMart (+ongkir Rp12.000, tiba besok pagi).'}
                   </p>
                 </div>
                 {mode === 'wardrobe' && onOpenShop && lockedHint.source !== 'pasar' && (
@@ -541,7 +541,7 @@ export function CharacterCreator({
                     }}
                     className="px-2.5 py-1.5 rounded-lg bg-[#C96B36] hover:bg-[#B45C2B] text-white text-[10px] font-bold shrink-0 whitespace-nowrap"
                   >
-                    Toko Online
+                    Beli di KosMart
                   </button>
                 )}
               </div>
@@ -552,7 +552,7 @@ export function CharacterCreator({
                 const unlocked = isOutfitUnlocked(o.id);
                 const selected = appearance.outfit === o.id;
                 const sourceLabel =
-                  o.source === 'pasar' ? 'Beli di Pasar' : 'Beli di Toko Online';
+                  o.source === 'pasar' ? 'Beli di Pasar' : 'Beli di KosMart';
                 return (
                   <button
                     key={o.id}

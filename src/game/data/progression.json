@@ -380,7 +380,7 @@
       "category": "hadiah",
       "vendor": "toko",
       "price": 32000,
-      "description": "Favorit Dinda, Rendi & Pak Bambang."
+      "description": "Favorit Dinda, Rendi, Pak Bambang & dr. Karin."
     },
     {
       "id": "kopi_arabika",
@@ -388,7 +388,7 @@
       "category": "hadiah",
       "vendor": "toko",
       "price": 55000,
-      "description": "Favorit Arfi, Gustavo, Jessyln, Lia, Dinda & Pak Bambang."
+      "description": "Favorit Arfi, Gustavo, Jessyln, Lia, Dinda, Pak Bambang, dr. Karin & Tania."
     },
     {
       "id": "snack_sehat",
@@ -404,7 +404,7 @@
       "category": "hadiah",
       "vendor": "toko",
       "price": 60000,
-      "description": "Favorit Lia, Ferry & Kang Epat."
+      "description": "Favorit Lia, Ferry, Kang Epat & dr. Karin."
     },
     {
       "id": "kue_artisan",
@@ -412,7 +412,7 @@
       "category": "hadiah",
       "vendor": "toko",
       "price": 48000,
-      "description": "Favorit Jessyln, Gustavo, Dinda, Bu Retno & Pak Haji Dede."
+      "description": "Favorit Jessyln, Gustavo, Dinda, Bu Retno, Pak Haji Dede & Tania."
     },
     {
       "id": "tanaman_hias",
@@ -428,7 +428,7 @@
       "category": "hadiah",
       "vendor": "toko",
       "price": 65000,
-      "description": "Favorit Gustavo, Arfi & Pak Bambang."
+      "description": "Favorit Gustavo, Arfi, Pak Bambang & Tania."
     },
     {
       "id": "outfit_tunik_sage",

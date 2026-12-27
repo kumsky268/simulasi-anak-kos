@@ -337,8 +337,26 @@ class CozySoundFX {
     this._muted = val;
     if (val) {
       this.stopRainNodes();
-    } else if (this.rainWanted) {
-      this.syncRainAmbience();
+      this.stopSynthTimer();
+      this.stopVinylCrackle();
+      if (this.bgmAudioEl) {
+        try {
+          this.bgmAudioEl.pause();
+        } catch {
+          // Ignore pause errors
+        }
+      }
+      if (this.ctx && this.bgmMasterGain) {
+        try {
+          const now = this.ctx.currentTime;
+          this.bgmMasterGain.gain.cancelScheduledValues(now);
+          this.bgmMasterGain.gain.setValueAtTime(0.0001, now);
+        } catch {
+          // Ignore gain errors
+        }
+      }
+    } else {
+      this.unlockAudio();
     }
   }
 
@@ -360,6 +378,87 @@ class CozySoundFX {
     }
   }
 
+  private isContextInactive(ctx: AudioContext): boolean {
+    const state = ctx.state as string;
+    return state === 'suspended' || state === 'interrupted';
+  }
+
+  private playSilentUnlockTick(ctx: AudioContext) {
+    try {
+      const buffer = ctx.createBuffer(1, 1, ctx.sampleRate || 44100);
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(ctx.destination);
+      source.start(0);
+    } catch {
+      // Ignore if AudioContext is not ready yet
+    }
+  }
+
+  private resumeContextSafely(ctx: AudioContext, withSilentTick = false) {
+    try {
+      if (this.isContextInactive(ctx)) {
+        const res = ctx.resume();
+        if (res && typeof res.then === 'function') {
+          res
+            .then(() => {
+              if (withSilentTick && ctx.state === 'running') {
+                this.playSilentUnlockTick(ctx);
+              }
+              if (
+                this.bgmEnabled &&
+                !this._muted &&
+                typeof document !== 'undefined' &&
+                !document.hidden
+              ) {
+                this.syncVinylCrackle();
+              }
+            })
+            .catch(() => {});
+        }
+      } else if (withSilentTick && ctx.state === 'running') {
+        this.playSilentUnlockTick(ctx);
+      }
+    } catch {
+      // Never throw on restricted mobile audio policies
+    }
+  }
+
+  private safePlayExternalBgm() {
+    if (!this.bgmAudioEl) return;
+    try {
+      const p = this.bgmAudioEl.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {});
+      }
+    } catch {
+      // Ignore autoplay rejection
+    }
+  }
+
+  /**
+   * Safely unlocks/resumes Web Audio & BGM on iOS/iPadOS Safari user gesture or unmute.
+   * Never throws or leaves an unhandled promise rejection.
+   */
+  public unlockAudio() {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    if (document.hidden || this._muted) return;
+
+    const ctx = this.ensureAudioContext(false);
+    if (ctx) {
+      this.resumeContextSafely(ctx, true);
+    }
+
+    if (this.bgmEnabled) {
+      this.startBgmLoop();
+      this.safePlayExternalBgm();
+    }
+
+    if (this.rainWanted) {
+      this.syncRainAmbience();
+    }
+  }
+
   private bindLifecycleListeners() {
     if (this.listenersBound || typeof window === 'undefined' || typeof document === 'undefined') {
       return;
@@ -367,33 +466,43 @@ class CozySoundFX {
     this.listenersBound = true;
 
     const unlockAndStart = () => {
-      if (this.ctx && this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(() => {});
-      }
-      if (this.bgmEnabled && !document.hidden) {
-        this.startBgmLoop();
-      }
-      if (this.rainWanted && !this._muted && !document.hidden) {
-        this.syncRainAmbience();
-      }
+      this.unlockAudio();
     };
     window.addEventListener('pointerdown', unlockAndStart, { passive: true });
+    window.addEventListener('touchstart', unlockAndStart, { passive: true });
     window.addEventListener('touchend', unlockAndStart, { passive: true });
     window.addEventListener('click', unlockAndStart, { passive: true });
     window.addEventListener('keydown', unlockAndStart, { passive: true });
+
+    const resumeWhenVisible = () => {
+      if (document.hidden || this._muted) return;
+      if (this.ctx) {
+        this.resumeContextSafely(this.ctx, false);
+      }
+      if (this.bgmEnabled) {
+        this.startBgmLoop();
+        this.safePlayExternalBgm();
+      }
+      if (this.rainWanted) {
+        this.syncRainAmbience();
+      }
+    };
 
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         this.pauseBgmForBackground();
         this.stopRainNodes();
       } else {
-        if (this.bgmEnabled) {
-          this.startBgmLoop();
-        }
-        if (this.rainWanted && !this._muted) {
-          this.syncRainAmbience();
-        }
+        resumeWhenVisible();
       }
+    });
+
+    window.addEventListener('pageshow', () => {
+      resumeWhenVisible();
+    });
+
+    window.addEventListener('focus', () => {
+      resumeWhenVisible();
     });
   }
 
@@ -405,11 +514,27 @@ class CozySoundFX {
         window.AudioContext ||
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (AudioCtx) {
-        this.ctx = new AudioCtx();
+        try {
+          this.ctx = new AudioCtx();
+          this.ctx.onstatechange = () => {
+            if (
+              this.ctx &&
+              this.ctx.state === 'running' &&
+              this.bgmEnabled &&
+              !this._muted &&
+              typeof document !== 'undefined' &&
+              !document.hidden
+            ) {
+              this.startBgmLoop();
+            }
+          };
+        } catch {
+          return null;
+        }
       }
     }
-    if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {});
+    if (this.ctx && this.isContextInactive(this.ctx)) {
+      this.resumeContextSafely(this.ctx, false);
     }
     return this.ctx;
   }
@@ -577,8 +702,8 @@ class CozySoundFX {
         // Ignore storage errors
       }
     }
-    if (enabled) {
-      this.startBgmLoop();
+    if (enabled && !this._muted) {
+      this.unlockAudio();
     } else {
       this.stopBgmLoop();
     }
@@ -932,7 +1057,7 @@ class CozySoundFX {
   }
 
   public startBgmLoop() {
-    if (!this.bgmEnabled) return;
+    if (!this.bgmEnabled || this._muted) return;
     if (typeof document !== 'undefined' && document.hidden) return;
 
     // External MP3 path if configured
@@ -942,35 +1067,46 @@ class CozySoundFX {
         this.bgmAudioEl.loop = true;
         this.bgmAudioEl.volume = 0.25 * this.getDuckTarget(this.bgmDuckMode);
       }
-      this.bgmAudioEl.play().catch(() => {});
+      this.safePlayExternalBgm();
       return;
     }
 
-    if (this.bgmSchedulerTimer !== null) return;
-    const ctx = this.ensureAudioContext(true);
+    const ctx = this.ensureAudioContext(false);
     if (!ctx) return;
+    if (this.isContextInactive(ctx)) {
+      this.resumeContextSafely(ctx, false);
+    }
     const bus = this.ensureBgmBus(ctx);
     if (!bus) return;
 
     if (this.bgmMasterGain) {
-      const now = ctx.currentTime;
-      this.bgmMasterGain.gain.cancelScheduledValues(now);
-      this.bgmMasterGain.gain.setValueAtTime(Math.max(0.0001, this.bgmMasterGain.gain.value), now);
-      this.bgmMasterGain.gain.linearRampToValueAtTime(1.0, now + 0.35);
+      try {
+        const now = ctx.currentTime;
+        this.bgmMasterGain.gain.cancelScheduledValues(now);
+        this.bgmMasterGain.gain.setValueAtTime(
+          Math.max(0.0001, this.bgmMasterGain.gain.value),
+          now
+        );
+        this.bgmMasterGain.gain.linearRampToValueAtTime(1.0, now + 0.35);
+      } catch {
+        // Ignore gain scheduling errors
+      }
     }
     this.syncVinylCrackle();
+
+    if (this.bgmSchedulerTimer !== null) return;
     this.bgmNextNoteTime = ctx.currentTime + 0.06;
 
     // Lookahead scheduler: runs every 70ms, schedules 150ms ahead for rock-solid mobile timing
     const lookaheadSec = 0.15;
     this.bgmSchedulerTimer = window.setInterval(() => {
-      if (!this.bgmEnabled || (typeof document !== 'undefined' && document.hidden)) {
+      if (!this.bgmEnabled || this._muted || (typeof document !== 'undefined' && document.hidden)) {
         this.stopSynthTimer();
         this.stopVinylCrackle();
         return;
       }
       if (this.bgmTransitioning) return;
-      const audioCtx = this.ensureAudioContext(true);
+      const audioCtx = this.ensureAudioContext(false);
       if (!audioCtx || audioCtx.state !== 'running') return;
       const dest = this.ensureBgmBus(audioCtx);
       if (!dest) return;

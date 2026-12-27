@@ -1061,6 +1061,7 @@ export function createInitialGameState(
     ownedOutfits: [...STARTER_PAPER_DOLL_OUTFIT_IDS],
     pendingOnlineOrders: [],
     ownedFurnitureTypes: [],
+    redeemedCodes: [],
     bedLevel: 1,
     laptopLevel: 0,
     weeklyAssignmentTitle: getWeeklyAssignmentTitleForSemester(1, majorId),
@@ -1267,6 +1268,30 @@ class GameStore {
               PROGRESSION.shopItems.some((s) => s.outfitId === o.outfitId) &&
               !parsed.ownedOutfits.includes(o.outfitId)
           )
+        : [];
+      const collectedBoughtFurnTypes: string[] = [];
+      (['kos_tier1', 'kos_tier2', 'kos_tier3'] as const).forEach((roomKey) => {
+        (parsed.roomFurniture[roomKey] || []).forEach((f) => {
+          if (f.uid.startsWith('bought_') && typeof f.type === 'string') {
+            collectedBoughtFurnTypes.push(f.type);
+          }
+        });
+      });
+      (parsed.storedFurniture || []).forEach((f) => {
+        if (f.uid.startsWith('bought_') && typeof f.type === 'string') {
+          collectedBoughtFurnTypes.push(f.type);
+        }
+      });
+      parsed.ownedFurnitureTypes = Array.from(
+        new Set([
+          ...(Array.isArray(parsed.ownedFurnitureTypes)
+            ? parsed.ownedFurnitureTypes.filter((t) => typeof t === 'string')
+            : []),
+          ...collectedBoughtFurnTypes,
+        ])
+      );
+      parsed.redeemedCodes = Array.isArray(parsed.redeemedCodes)
+        ? parsed.redeemedCodes.filter((c) => typeof c === 'string')
         : [];
 
       // Migrate daily checklist & kos life events cleanly for existing saves
@@ -2473,7 +2498,7 @@ class GameStore {
         );
       }
 
-      // Toko Online HP: Paket yang dipesan kemarin tiba pagi ini!
+      // KosMart Online: Paket Outfit yang dipesan kemarin tiba pagi ini!
       const pendingOrders = nextState.pendingOnlineOrders || [];
       if (pendingOrders.length > 0) {
         const arrived = pendingOrders.filter((o) => o.arrivalDay <= totalDaysPlayed);
@@ -2487,7 +2512,7 @@ class GameStore {
           nextState.pendingOnlineOrders = remaining;
           const names = arrived.map((o) => o.name).join(', ');
           this.notify(
-            `📦 Paket Toko Online sampai! ${names} sudah masuk Lemari Kamar Kos.`,
+            `📦 Paket KosMart sampai! ${names} sudah masuk Lemari Kamar Kos.`,
             'success'
           );
         }
@@ -5271,6 +5296,69 @@ class GameStore {
     }
 
     return { ok: false, message: 'Tidak dapat membeli item.' };
+  }
+
+  public redeemSupporterCode(rawCode: string): { ok: boolean; message: string } {
+    const code = rawCode.trim().toUpperCase().replace(/\s+/g, '');
+    if (!code) {
+      return { ok: false, message: 'Masukkan kode redeem terlebih dahulu.' };
+    }
+    const redeemed = this.state.redeemedCodes || [];
+    if (redeemed.includes(code)) {
+      return { ok: false, message: `Kode "${code}" sudah pernah ditukarkan di save ini.` };
+    }
+
+    const catalog: Record<
+      string,
+      { money: number; mood?: number; itemId?: string; itemQty?: number; label: string }
+    > = {
+      NAWASENA: {
+        money: 100000,
+        itemId: 'kopi_arabika',
+        itemQty: 1,
+        label: '+Rp100.000 & 1× Biji Kopi Arabika Nusantara',
+      },
+      ANAKKOS: {
+        money: 50000,
+        itemId: 'cemilan_gorengan',
+        itemQty: 2,
+        label: '+Rp50.000 & 2× Sekotak Gorengan Hangat',
+      },
+      KOPIHANGAT: {
+        money: 75000,
+        itemId: 'kue_artisan',
+        itemQty: 1,
+        label: '+Rp75.000 & 1× Kue Artisan Kotak',
+      },
+      SUPPORTER: {
+        money: 150000,
+        mood: 20,
+        label: '+Rp150.000 & +20 Mood',
+      },
+    };
+
+    const reward = catalog[code];
+    if (!reward) {
+      return { ok: false, message: 'Kode tidak valid. Cek lagi ejaan kode Supporter-mu ya!' };
+    }
+
+    const nextInv = { ...this.state.inventory };
+    if (reward.itemId && reward.itemQty) {
+      nextInv[reward.itemId] = (nextInv[reward.itemId] || 0) + reward.itemQty;
+    }
+
+    this.state = {
+      ...this.state,
+      money: this.state.money + reward.money,
+      mood: reward.mood ? this.clampStat(this.state.mood + reward.mood) : this.state.mood,
+      inventory: nextInv,
+      redeemedCodes: [...redeemed, code],
+    };
+    soundFX.coin();
+    this.notify(`🎁 Kode ${code} berhasil ditukar! (${reward.label})`, 'success');
+    this.emit();
+    this.saveToStorage();
+    return { ok: true, message: `Berhasil! Hadiah diterima: ${reward.label}.` };
   }
 
   public buyUtilityTopup(

@@ -670,6 +670,7 @@ export interface GameState {
   retnoLastCareDay?: number;
   // Smartphone
   messages: WasapMessage[];
+  redeemedCodes?: string[];
   // UI stats
   totalDaysPlayed: number;
 }

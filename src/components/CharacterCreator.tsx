@@ -164,13 +164,13 @@ export function CharacterCreator({
       {/* Header */}
       <div
         style={{ paddingTop: 'max(env(safe-area-inset-top, 0px), 12px)' }}
-        className="flex items-center justify-between px-4 pb-3 bg-[#6D4832] text-[#FFF8EC] shrink-0"
+        className="sak-creator-header flex items-center justify-between px-4 pb-3 bg-[#6D4832] text-[#FFF8EC] shrink-0"
       >
-        <div>
-          <h1 className="font-display text-lg font-bold leading-tight">
+        <div className="sak-creator-title-group flex flex-col">
+          <h1 className="sak-creator-title font-display text-lg font-bold leading-tight">
             {mode === 'create' ? 'Simulasi Anak Kos' : 'Lemari Pakaian'}
           </h1>
-          <p className="text-[11px] text-[#EED9BD]">
+          <p className="sak-creator-subtitle text-[11px] text-[#EED9BD]">
             {mode === 'create'
               ? 'Mahasiswa Kelas Reguler • Buat Karaktermu'
               : 'Ganti gaya rambut, hijab & outfit'}
@@ -183,7 +183,7 @@ export function CharacterCreator({
               soundFX.tap();
               onBackToTitle();
             }}
-            className="px-3 py-1.5 rounded-xl bg-[#573826] hover:bg-[#492E1F] text-xs font-bold flex items-center gap-1 active:scale-95 transition-transform"
+            className="sak-creator-close-btn px-3 py-1.5 rounded-xl bg-[#573826] hover:bg-[#492E1F] text-xs font-bold flex items-center gap-1 active:scale-95 transition-transform"
             aria-label="Kembali ke Menu"
           >
             <X className="w-4 h-4" />
@@ -193,7 +193,7 @@ export function CharacterCreator({
         {mode === 'wardrobe' && onClose && (
           <button
             onClick={onClose}
-            className="w-9 h-9 rounded-full bg-[#573826] flex items-center justify-center hover:bg-[#492E1F] active:scale-95 transition-transform"
+            className="sak-creator-close-btn w-9 h-9 rounded-full bg-[#573826] flex items-center justify-center hover:bg-[#492E1F] active:scale-95 transition-transform"
             aria-label="Tutup"
           >
             <X className="w-5 h-5" />
@@ -205,11 +205,11 @@ export function CharacterCreator({
       <div className="sak-creator-body flex-1 min-h-0 flex flex-col overflow-hidden">
       {/* Live 4-Direction 3-Layer Paper Doll Stage */}
       <div className="sak-creator-preview relative flex flex-col items-center justify-center py-3 bg-gradient-to-b from-[#EFE0C7] to-[#FBF4E7] border-b border-[#4A3123]/12 shrink-0">
-        <div className="flex items-center gap-4">
+        <div className="sak-creator-stage-row flex items-center gap-4">
           <button
             type="button"
             onClick={() => rotate(-1)}
-            className="w-10 h-10 rounded-full bg-[#FFF9EF] border-2 border-[#4A3123]/25 flex items-center justify-center text-[#4A3123] hover:bg-[#F5E6CC] active:scale-95 transition-transform"
+            className="sak-creator-rotate-btn w-10 h-10 rounded-full bg-[#FFF9EF] border-2 border-[#4A3123]/25 flex items-center justify-center text-[#4A3123] hover:bg-[#F5E6CC] active:scale-95 transition-transform shrink-0"
             aria-label="Putar Kiri"
           >
             <RotateCcw className="w-4 h-4" />
@@ -247,18 +247,27 @@ export function CharacterCreator({
           <button
             type="button"
             onClick={() => rotate(1)}
-            className="w-10 h-10 rounded-full bg-[#FFF9EF] border-2 border-[#4A3123]/25 flex items-center justify-center text-[#4A3123] hover:bg-[#F5E6CC] active:scale-95 transition-transform"
+            className="sak-creator-rotate-btn w-10 h-10 rounded-full bg-[#FFF9EF] border-2 border-[#4A3123]/25 flex items-center justify-center text-[#4A3123] hover:bg-[#F5E6CC] active:scale-95 transition-transform shrink-0"
             aria-label="Putar Kanan"
           >
             <RotateCw className="w-4 h-4" />
           </button>
         </div>
+
+        {mode === 'create' && (() => {
+          const chosen = getMajorDef(majorId);
+          return (
+            <div className="sak-creator-major-chip-left hidden mt-2 px-2.5 py-1 rounded-lg bg-[#FFFDF8] border border-[#4A3123]/15 text-[10px] font-bold text-[#4A2E1B] max-w-[92%] truncate">
+              {chosen.emoji} {chosen.name}
+            </div>
+          );
+        })()}
       </div>
 
       {/* Right Column in Landscape: Tabs + Form + CTA */}
       <div className="sak-creator-panel flex-1 min-h-0 flex flex-col overflow-hidden">
       {/* Category Tabs */}
-      <div className="flex gap-1.5 px-4 pt-3 pb-2 shrink-0">
+      <div className="sak-creator-tabs flex gap-1.5 px-4 pt-3 pb-2 shrink-0">
         {(mode === 'create'
           ? ([
               { id: 'dasar', label: 'Identitas' },
@@ -289,7 +298,7 @@ export function CharacterCreator({
       </div>
 
       {/* Customization Controls */}
-      <div className="flex-1 min-h-0 overflow-y-auto cozy-scroll px-4 py-2 space-y-4">
+      <div className="sak-creator-scroll flex-1 min-h-0 overflow-y-auto cozy-scroll px-4 py-2 space-y-4">
         {mode === 'create' && tab === 'dasar' && (
           <>
             {mode === 'create' && (
@@ -595,12 +604,12 @@ export function CharacterCreator({
       {/* Footer CTA */}
       <div
         style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 12px)' }}
-        className="px-4 pt-3 bg-[#F5E8D3] border-t border-[#4A3123]/15 space-y-2 shrink-0"
+        className="sak-creator-footer px-4 pt-3 bg-[#F5E8D3] border-t border-[#4A3123]/15 space-y-2 shrink-0"
       >
         {mode === 'create' && (() => {
           const chosen = getMajorDef(majorId);
           return (
-            <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/15 text-[11px]">
+            <div className="sak-creator-major-chip-footer flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/15 text-[11px]">
               <span className="text-[#7A543E] font-semibold">Jurusan dipilih:</span>
               <span className="font-display font-bold text-[#4A2E1B] truncate">
                 {chosen.emoji} {chosen.name}
@@ -608,30 +617,32 @@ export function CharacterCreator({
             </div>
           );
         })()}
-        <button
-          type="button"
-          onClick={() =>
-            onConfirm(
-              name.trim() || (appearance.gender === 'cewek' ? 'Nadia' : 'Raka'),
-              normalizePlayerAppearance(appearance),
-              majorId
-            )
-          }
-          className="w-full py-3 rounded-xl bg-[#C96B36] hover:bg-[#B45C2B] active:scale-[0.98] text-[#FFFDF8] font-display font-bold text-base shadow-md flex items-center justify-center gap-2 transition-all"
-        >
-          <Sparkles className="w-4 h-4" />
-          {mode === 'create' ? 'Mulai Hari Pertama di Kos' : 'Simpan Tampilan'}
-        </button>
-
-        {mode === 'create' && hasSavedGame && onContinueSaved && (
+        <div className="sak-creator-cta-row flex flex-col gap-2">
           <button
             type="button"
-            onClick={onContinueSaved}
-            className="w-full py-2.5 rounded-xl bg-[#FFF9EF] hover:bg-[#EFE0C7] border border-[#4A3123]/25 text-[#4A3123] text-xs font-bold transition-colors"
+            onClick={() =>
+              onConfirm(
+                name.trim() || (appearance.gender === 'cewek' ? 'Nadia' : 'Raka'),
+                normalizePlayerAppearance(appearance),
+                majorId
+              )
+            }
+            className="sak-creator-cta-primary w-full py-3 rounded-xl bg-[#C96B36] hover:bg-[#B45C2B] active:scale-[0.98] text-[#FFFDF8] font-display font-bold text-base shadow-md flex items-center justify-center gap-2 transition-all"
           >
-            Lanjutkan Permainan Tersimpan
+            <Sparkles className="w-4 h-4" />
+            {mode === 'create' ? 'Mulai Hari Pertama di Kos' : 'Simpan Tampilan'}
           </button>
-        )}
+
+          {mode === 'create' && hasSavedGame && onContinueSaved && (
+            <button
+              type="button"
+              onClick={onContinueSaved}
+              className="sak-creator-cta-secondary w-full py-2.5 rounded-xl bg-[#FFF9EF] hover:bg-[#EFE0C7] border border-[#4A3123]/25 text-[#4A3123] text-xs font-bold transition-colors whitespace-nowrap"
+            >
+              Lanjutkan Permainan Tersimpan
+            </button>
+          )}
+        </div>
       </div>
       </div>
       </div>

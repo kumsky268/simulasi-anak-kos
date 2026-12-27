@@ -1484,6 +1484,10 @@ class GameStore {
         parsed.mentorAffinity && typeof parsed.mentorAffinity === 'object'
           ? parsed.mentorAffinity
           : {};
+      parsed.lastWorkVariantByMajor =
+        parsed.lastWorkVariantByMajor && typeof parsed.lastWorkVariantByMajor === 'object'
+          ? parsed.lastWorkVariantByMajor
+          : {};
       parsed.storyFlags =
         parsed.storyFlags && typeof parsed.storyFlags === 'object' ? parsed.storyFlags : {};
       parsed.partnerNpcId =

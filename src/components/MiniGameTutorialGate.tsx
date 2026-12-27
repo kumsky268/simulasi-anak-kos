@@ -22,7 +22,15 @@ export type MiniGameTutorialId =
   | 'boga_kuliah'
   | 'boga_kerja'
   | 'seni_kuliah'
-  | 'seni_kerja';
+  | 'seni_kerja'
+  | 'boga_kontrol_api'
+  | 'boga_plating_resep'
+  | 'boga_potong_bahan'
+  | 'boga_racik_bumbu'
+  | 'seni_racik_pigmen'
+  | 'seni_jiplak_sketsa'
+  | 'seni_komposisi_grid'
+  | 'seni_harmoni_warna';
 
 interface TutorialDef {
   badge: string;
@@ -252,6 +260,94 @@ export const MINIGAME_TUTORIALS: Record<MiniGameTutorialId, TutorialDef> = {
       'Akurasi rata-rata tinggi memberi bonus klien!',
     ],
     tip: 'Upgrade Laptop & Setup di kamar kos menambah bonus bayaran komisi remote.',
+  },
+  boga_kontrol_api: {
+    badge: 'Lab Dapur · Kontrol Api',
+    emoji: '🔥',
+    title: 'Cara Main: Kontrol Api Kompor',
+    steps: [
+      'Tahan tombol "Panaskan" agar jarum suhu tetap di zona hijau.',
+      'Lepas sebentar jika suhu mendekati zona merah (gosong).',
+      'Selesaikan 3 hidangan sebelum nilai terpotong!',
+    ],
+    tip: 'Makin tinggi semester/jabatan, zona hijau makin sempit & api lebih cepat naik.',
+  },
+  boga_plating_resep: {
+    badge: 'Lab Dapur · Plating Resep',
+    emoji: '🍽️',
+    title: 'Cara Main: Plating & Resep Juri',
+    steps: [
+      'Perhatikan urutan bahan pada kartu pesanan di atas.',
+      'Ketuk bahan tepat sesuai urutan agar masuk ke piring SVG.',
+      'Hindari bahan pengecoh dan selesaikan sebelum timer habis!',
+    ],
+    tip: 'Semester lanjut menambah jumlah bahan & 1–2 pengecoh.',
+  },
+  boga_potong_bahan: {
+    badge: 'Lab Dapur · Potong Bahan',
+    emoji: '🔪',
+    title: 'Cara Main: Prep & Potong Bahan',
+    steps: [
+      'Amati garis pisau yang bergerak bolak-balik di atas talenan.',
+      'Tap tombol "POTONG SEKARANG!" tepat saat berada di zona hijau.',
+      'Selesaikan semua potongan di 3 bahan masakan!',
+    ],
+    tip: 'Tidak perlu drag — cukup tap ritme agar nyaman di layar sentuh.',
+  },
+  boga_racik_bumbu: {
+    badge: 'Lab Dapur · Racik Bumbu',
+    emoji: '🥣',
+    title: 'Cara Main: Racik Bumbu & Rasa',
+    steps: [
+      'Baca brief rasa hidangan (Gurih Pedas, Asam Segar, Manis Legit).',
+      'Geser slider bumbu mendekati keseimbangan target rasa.',
+      'Tekan "Cicipi & Kunci" untuk menyimpan skor tiap ronde!',
+    ],
+    tip: 'Tier 2+ mengaktifkan 4 bumbu sekaligus dengan toleransi lebih ketat.',
+  },
+  seni_racik_pigmen: {
+    badge: 'Studio Seni · Racik Pigmen',
+    emoji: '🎨',
+    title: 'Cara Main: Lab Racik Pigmen',
+    steps: [
+      'Bandingkan swatch "Warna Target" dan "Kanvas Campuran".',
+      'Geser 4 slider cat (Merah, Kuning, Biru, Putih) sampai mendekati target.',
+      'Tekan "Pulaskan" untuk mengunci skor 3 palet warna!',
+    ],
+    tip: 'Semester lanjut memakai warna tersier/muted dengan akurasi lebih ketat.',
+  },
+  seni_jiplak_sketsa: {
+    badge: 'Studio Seni · Jiplak Sketsa',
+    emoji: '✏️',
+    title: 'Cara Main: Jiplak Sketsa Kanvas',
+    steps: [
+      'Sentuh dan tarik jari/mouse di atas kanvas.',
+      'Lewati titik bernomor 1 sampai akhir secara berurutan.',
+      'Selesaikan semua sketsa untuk dinilai Pak Gunawan!',
+    ],
+    tip: 'Kanvas sudah aman dari scroll otomatis di layar sentuh iOS/Android.',
+  },
+  seni_komposisi_grid: {
+    badge: 'Studio Seni · Komposisi Grid',
+    emoji: '📐',
+    title: 'Cara Main: Komposisi & Grid 3×3',
+    steps: [
+      'Baca brief tata letak (Subjek Utama, Judul, Cahaya, Aksen).',
+      'Pilih elemen lalu ketuk slot grid 3×3 paling sesuai.',
+      'Kunci komposisi sebelum waktu habis!',
+    ],
+    tip: 'Makin tinggi tier, makin banyak elemen & aturan komposisi.',
+  },
+  seni_harmoni_warna: {
+    badge: 'Studio Seni · Harmoni Warna',
+    emoji: '👁️',
+    title: 'Cara Main: Uji Harmoni & Kontras',
+    steps: [
+      'Amati seluruh petak warna pada grid.',
+      'Temukan 1 petak yang sedikit lebih terang dari lainnya.',
+      'Selesaikan 4 ronde cepat untuk menguji kepekaan mata!',
+    ],
+    tip: 'Tier tinggi memperbesar grid (hingga 4×4) dengan beda nada makin halus.',
   },
 };
 

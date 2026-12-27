@@ -473,7 +473,12 @@ export function VisualNovelDialogModal({
       setLineIdx((i) => i + 1);
       return;
     }
-    transitionToNode(activeNode.nextNodeId, activeNode, activeNode.triggerCutsceneId);
+    const nextNodeId =
+      activeNode.nextNodeId === 'bu_retno_room_remind_class' &&
+      (state.majorId === 'tata_boga' || state.majorId === 'seni_desain')
+        ? `bu_retno_room_remind_class_${state.majorId}`
+        : activeNode.nextNodeId;
+    transitionToNode(nextNodeId, activeNode, activeNode.triggerCutsceneId);
   }, [
     hiddenForCutscene,
     isTyping,

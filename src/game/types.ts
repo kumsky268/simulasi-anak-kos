@@ -641,6 +641,7 @@ export interface GameState {
   // Social & inventory
   affinity: Record<string, number>;
   mentorAffinity?: Record<string, number>;
+  lastWorkVariantByMajor?: Record<string, string>;
   // Optional Romance / 1 Steady Partner System
   partnerNpcId?: string | null;
   datingDays?: number;

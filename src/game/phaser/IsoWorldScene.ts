@@ -2578,10 +2578,13 @@ export class IsoWorldScene extends Phaser.Scene {
             buddy.char.setDirection('up_left');
             this.player?.setDirection('down_right');
             this.setActivityBusy(false);
-            this.openStoryDialogue(
-              buddyId === 'lia' ? 'lia_kos_exit_intro' : 'rendi_kos_exit_intro',
-              buddyId
-            );
+            const baseBuddyNode =
+              buddyId === 'lia' ? 'lia_kos_exit_intro' : 'rendi_kos_exit_intro';
+            const majorSuffix =
+              state.majorId === 'tata_boga' || state.majorId === 'seni_desain'
+                ? `_${state.majorId}`
+                : '';
+            this.openStoryDialogue(`${baseBuddyNode}${majorSuffix}`, buddyId);
           },
           buddy
         );
@@ -2589,17 +2592,29 @@ export class IsoWorldScene extends Phaser.Scene {
       return;
     }
 
-    // First-time entering Ruang Kelas Teori -> Pak Bambang explains class rules & weekly assignments
-    if (
-      this.currentLoc.id === 'campus_classroom' &&
-      !state.graduated &&
-      !state.storyFlags?.seen_classroom_orientation
-    ) {
-      this.time.delayedCall(380, () => {
-        if (!this.sys?.isActive() || this.currentLoc?.id !== 'campus_classroom') return;
-        this.openStoryDialogue('pak_bambang_classroom_orientation', 'pak_bambang');
-      });
-      return;
+    // First-time entering Ruang Kelas / Lab Dapur / Studio Seni -> lecturer orientation
+    if (!state.graduated && !state.storyFlags?.seen_classroom_orientation) {
+      if (this.currentLoc.id === 'campus_classroom' && state.majorId !== 'tata_boga' && state.majorId !== 'seni_desain') {
+        this.time.delayedCall(380, () => {
+          if (!this.sys?.isActive() || this.currentLoc?.id !== 'campus_classroom') return;
+          this.openStoryDialogue('pak_bambang_classroom_orientation', 'pak_bambang');
+        });
+        return;
+      }
+      if (this.currentLoc.id === 'campus_tata_boga' && state.majorId === 'tata_boga') {
+        this.time.delayedCall(380, () => {
+          if (!this.sys?.isActive() || this.currentLoc?.id !== 'campus_tata_boga') return;
+          this.openStoryDialogue('endang_lab_orientation', 'endang');
+        });
+        return;
+      }
+      if (this.currentLoc.id === 'campus_seni' && state.majorId === 'seni_desain') {
+        this.time.delayedCall(380, () => {
+          if (!this.sys?.isActive() || this.currentLoc?.id !== 'campus_seni') return;
+          this.openStoryDialogue('gunawan_studio_orientation', 'gunawan');
+        });
+        return;
+      }
     }
 
     // Moment 4: Arrived at Nawasena University gate escorted by Rendi/Lia

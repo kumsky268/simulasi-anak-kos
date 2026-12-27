@@ -136,7 +136,7 @@ export const MAJOR_REGISTRY: Record<MajorId, MajorDefinition> = {
     badgeBg: 'bg-[#B5573A]/15',
     badgeText: 'text-[#8A3F27]',
     summary: 'Cocok buat kamu yang suka masak, kue, dan penataan hidangan. Praktik di Lab Dapur Kampus bareng Bu Endang.',
-    strengths: 'Mini-game: kontrol api & plating untuk juri. Karier dapur: Prep Cook sampai Head Chef/Katering.',
+    strengths: '4 praktik: Kontrol Api, Plating Resep, Potong Bahan, & Racik Bumbu. Karier: Prep Cook → Head Chef/Katering.',
     challenge: 'Butuh tangan tenang menjaga suhu api & urutan plating yang tepat waktu.',
     classroomTopicsByYear: [
       'Dasar Teknik Dapur & Sanitasi',
@@ -173,7 +173,7 @@ export const MAJOR_REGISTRY: Record<MajorId, MajorDefinition> = {
     badgeBg: 'bg-[#7C8F66]/20',
     badgeText: 'text-[#52633F]',
     summary: 'Cocok buat kamu yang peka warna dan suka berkarya. Berlatih di Studio Seni & Desain bareng Pak Gunawan.',
-    strengths: 'Mini-game: racik pigmen & komposisi warna. Karier kreatif: Ilustrator, Desainer, sampai Art Director.',
+    strengths: '4 praktik: Racik Pigmen, Jiplak Sketsa, Komposisi Grid 3×3, & Uji Harmoni Warna. Karier: Ilustrator → Art Director.',
     challenge: 'Butuh mata peka mencocokkan warna target dengan takaran pigmen yang pas.',
     classroomTopicsByYear: [
       'Dasar Rupa, Warna & Komposisi',

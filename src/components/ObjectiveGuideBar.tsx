@@ -314,15 +314,33 @@ export function computeSmartGuidance(
     nowMins >= 7 * 60 + 20 &&
     nowMins <= CLASS_ON_TIME_MINUTES;
 
+  const targetRoom: LocationId =
+    state.majorId === 'tata_boga'
+      ? 'campus_tata_boga'
+      : state.majorId === 'seni_desain'
+        ? 'campus_seni'
+        : 'campus_classroom';
+  const roomLabel =
+    state.majorId === 'tata_boga'
+      ? 'Lab Dapur Kampus'
+      : state.majorId === 'seni_desain'
+        ? 'Studio Seni & Desain'
+        : 'Ruang Kelas';
+  const actionHint =
+    state.majorId === 'tata_boga'
+      ? 'Ketuk Meja Kompor / Bu Endang untuk mulai praktik'
+      : state.majorId === 'seni_desain'
+        ? 'Ketuk Easel / Pak Gunawan untuk mulai studio'
+        : 'Ketuk Papan Tulis / Podium untuk mulai kelas';
+
   if (inClassWindow) {
-    if (state.location === 'campus_classroom') {
+    if (state.location === targetRoom) {
       return {
         urgency: 'primary',
-        shortLabel: 'Ketuk Papan Tulis / Podium untuk mulai kelas',
-        detailTitle: 'Sudah di Ruang Kelas!',
-        detailBody:
-          'Dekati Papan Tulis atau Podium dosen di bagian depan kelas, lalu tekan tombol aksi oranye di kanan bawah untuk mengikuti perkuliahan.',
-        targetLocation: 'campus_classroom',
+        shortLabel: actionHint,
+        detailTitle: `Sudah di ${roomLabel}!`,
+        detailBody: `Dekati meja praktik atau dosen di ${roomLabel}, lalu tekan tombol aksi oranye di kanan bawah untuk mengikuti perkuliahan.`,
+        targetLocation: targetRoom,
       };
     }
     const minsToStart = Math.max(0, 8 * 60 - nowMins);
@@ -331,12 +349,11 @@ export function computeSmartGuidance(
       urgency: nowMins >= 8 * 60 ? 'urgent' : 'primary',
       shortLabel:
         nowMins < 8 * 60
-          ? `Kelas 08:00 (${minsToStart}m lagi) · Ke Ruang Kelas`
+          ? `Kelas 08:00 (${minsToStart}m lagi) · Ke ${roomLabel}`
           : `Kelas dimulai! Sisa toleransi ${minsToGrace}m (≤ 08:15)`,
       detailTitle: 'Waktunya Masuk Kuliah!',
-      detailBody:
-        'Jadwal kuliah Senin–Kamis mulai jam 08:00 dengan toleransi keterlambatan sampai 08:15. Masuk ke Gedung Kampus → Ruang Kelas.',
-      targetLocation: 'campus_classroom',
+      detailBody: `Jadwal kuliah Senin–Kamis mulai jam 08:00 dengan toleransi keterlambatan sampai 08:15. Masuk ke Gedung Kampus → ${roomLabel}.`,
+      targetLocation: targetRoom,
       quickAction: 'open_sanajek',
       quickActionLabel: 'Ke Kampus (Sanajek)',
     };
@@ -370,17 +387,16 @@ export function computeSmartGuidance(
           : state.location === 'gang_kos'
             ? 'Ke Kampus (ikuti jalan Area Kampus ↙)'
             : state.location === 'area_kampus'
-              ? 'Masuk Gedung Kampus → Ruang Kelas'
-              : state.location === 'campus_classroom'
-                ? 'Ketuk Papan Tulis / Podium untuk mulai kelas'
-                : 'Berangkat kuliah ke Ruang Kelas Kampus';
+              ? `Masuk Gedung Kampus → ${roomLabel}`
+              : state.location === targetRoom
+                ? actionHint
+                : `Berangkat kuliah ke ${roomLabel}`;
       return {
         urgency: 'primary',
         shortLabel,
         detailTitle: 'Hari Pertama Kuliah!',
-        detailBody:
-          'Keluar dari kamar kos menuju Gang Kosan, ikuti jalan ke Area Kampus, lalu masuk ke Gedung Kampus dan temukan Ruang Kelas.',
-        targetLocation: 'campus_classroom',
+        detailBody: `Keluar dari kamar kos menuju Gang Kosan, ikuti jalan ke Area Kampus, lalu masuk ke Gedung Kampus dan temukan ${roomLabel}.`,
+        targetLocation: targetRoom,
         quickAction: 'open_peta',
         quickActionLabel: 'Lihat Peta Kota',
       };
@@ -399,17 +415,16 @@ export function computeSmartGuidance(
   // 7. Classroom first-time nudge if already inside classroom
   if (
     !state.graduated &&
-    state.location === 'campus_classroom' &&
+    state.location === targetRoom &&
     !state.attendedClassToday &&
     isClassDay
   ) {
     return {
       urgency: 'primary',
-      shortLabel: 'Ketuk Papan Tulis / Podium untuk mulai kelas',
+      shortLabel: actionHint,
       detailTitle: 'Ikuti Kelas Hari Ini',
-      detailBody:
-        'Dekati bagian depan kelas dan ketuk tombol aksi untuk memulai sesi perkuliahan.',
-      targetLocation: 'campus_classroom',
+      detailBody: `Dekati area praktik di ${roomLabel} dan ketuk tombol aksi untuk memulai sesi perkuliahan.`,
+      targetLocation: targetRoom,
     };
   }
 
@@ -433,9 +448,8 @@ export function computeSmartGuidance(
       urgency: 'info',
       shortLabel: 'Pagi ini ada kuliah 08:00 · Siap-siap ke Kampus',
       detailTitle: 'Jadwal Kuliah Pagi Ini',
-      detailBody:
-        'Kamu bisa mandi, beresin kamar, atau sarapan dulu sebelum berangkat ke Ruang Kelas pukul 08:00.',
-      targetLocation: 'campus_classroom',
+      detailBody: `Kamu bisa mandi, beresin kamar, atau sarapan dulu sebelum berangkat ke ${roomLabel} pukul 08:00.`,
+      targetLocation: targetRoom,
       quickAction: 'open_peta',
       quickActionLabel: 'Buka Peta Kota',
     };

@@ -13,6 +13,12 @@ import {
 import { soundFX } from '../game/audio/SoundFX';
 import type { MiniGamePerformance } from '../game/state/GameStore';
 import type { GameState, JobConfig } from '../game/types';
+import {
+  pickDailyVariant,
+  pickWorkVariant,
+  SENI_VARIANTS,
+  TATA_BOGA_VARIANTS,
+} from '../game/data/majorMiniGameDifficulty';
 import { BaristaMiniGame } from './BaristaMiniGame';
 import { KuliahITMiniGame } from './KuliahITMiniGame';
 import { MiniGameTutorialGate, type MiniGameTutorialId } from './MiniGameTutorialGate';
@@ -673,12 +679,17 @@ export function ActivityMiniGames({ request, state, onComplete, onCancel }: Prop
 
   if (request.kind === 'class') {
     if (state.majorId === 'tata_boga') {
+      const variant = pickDailyVariant(TATA_BOGA_VARIANTS, state.classesAttended);
       return (
         <div className="sak-mg-overlay absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-3">
           <div className="sak-minigame-card w-full max-w-[460px] max-h-[95%] bg-[#FBEFE2] border-2 border-[#5A2A1B] rounded-2xl shadow-2xl overflow-y-auto cozy-scroll text-[#5A2A1B] flex flex-col">
-            <MiniGameTutorialGate tutorialId="boga_kuliah" onCancel={onCancel}>
+            <MiniGameTutorialGate
+              tutorialId={`boga_${variant}` as MiniGameTutorialId}
+              onCancel={onCancel}
+            >
               <TataBogaMiniGame
                 mode="kuliah"
+                variant={variant}
                 state={state}
                 onFinish={onComplete}
                 onCancel={onCancel}
@@ -689,12 +700,17 @@ export function ActivityMiniGames({ request, state, onComplete, onCancel }: Prop
       );
     }
     if (state.majorId === 'seni_desain') {
+      const variant = pickDailyVariant(SENI_VARIANTS, state.classesAttended);
       return (
         <div className="sak-mg-overlay absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-3">
           <div className="sak-minigame-card w-full max-w-[460px] max-h-[95%] bg-[#EEF1E4] border-2 border-[#3E3426] rounded-2xl shadow-2xl overflow-y-auto cozy-scroll text-[#3E3426] flex flex-col">
-            <MiniGameTutorialGate tutorialId="seni_kuliah" onCancel={onCancel}>
+            <MiniGameTutorialGate
+              tutorialId={`seni_${variant}` as MiniGameTutorialId}
+              onCancel={onCancel}
+            >
               <SeniMiniGame
                 mode="kuliah"
+                variant={variant}
                 state={state}
                 onFinish={onComplete}
                 onCancel={onCancel}
@@ -731,15 +747,33 @@ export function ActivityMiniGames({ request, state, onComplete, onCancel }: Prop
       request.job.id === 'boga_line_cook' ||
       request.job.id === 'boga_head_chef')
   ) {
+    const jobSeed =
+      state.totalDaysPlayed +
+      (request.job.id === 'boga_line_cook' ? 1 : request.job.id === 'boga_head_chef' ? 2 : 0);
+    const variant = pickWorkVariant(
+      TATA_BOGA_VARIANTS,
+      state.lastWorkVariantByMajor?.tata_boga,
+      jobSeed
+    );
     return (
       <div className="sak-mg-overlay absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-3">
         <div className="sak-minigame-card w-full max-w-[460px] max-h-[95%] bg-[#FBEFE2] border-2 border-[#5A2A1B] rounded-2xl shadow-2xl overflow-y-auto cozy-scroll text-[#5A2A1B] flex flex-col">
-          <MiniGameTutorialGate tutorialId="boga_kerja" onCancel={onCancel}>
+          <MiniGameTutorialGate
+            tutorialId={`boga_${variant}` as MiniGameTutorialId}
+            onCancel={onCancel}
+          >
             <TataBogaMiniGame
               mode="kerja"
+              variant={variant}
               state={state}
               job={request.job}
-              onFinish={onComplete}
+              onFinish={(perf) => {
+                state.lastWorkVariantByMajor = {
+                  ...(state.lastWorkVariantByMajor || {}),
+                  tata_boga: variant,
+                };
+                onComplete(perf);
+              }}
               onCancel={onCancel}
             />
           </MiniGameTutorialGate>
@@ -754,15 +788,33 @@ export function ActivityMiniGames({ request, state, onComplete, onCancel }: Prop
       request.job.id === 'seni_desainer' ||
       request.job.id === 'seni_art_director')
   ) {
+    const jobSeed =
+      state.totalDaysPlayed +
+      (request.job.id === 'seni_desainer' ? 1 : request.job.id === 'seni_art_director' ? 2 : 0);
+    const variant = pickWorkVariant(
+      SENI_VARIANTS,
+      state.lastWorkVariantByMajor?.seni_desain,
+      jobSeed
+    );
     return (
       <div className="sak-mg-overlay absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-3">
         <div className="sak-minigame-card w-full max-w-[460px] max-h-[95%] bg-[#EEF1E4] border-2 border-[#3E3426] rounded-2xl shadow-2xl overflow-y-auto cozy-scroll text-[#3E3426] flex flex-col">
-          <MiniGameTutorialGate tutorialId="seni_kerja" onCancel={onCancel}>
+          <MiniGameTutorialGate
+            tutorialId={`seni_${variant}` as MiniGameTutorialId}
+            onCancel={onCancel}
+          >
             <SeniMiniGame
               mode="kerja"
+              variant={variant}
               state={state}
               job={request.job}
-              onFinish={onComplete}
+              onFinish={(perf) => {
+                state.lastWorkVariantByMajor = {
+                  ...(state.lastWorkVariantByMajor || {}),
+                  seni_desain: variant,
+                };
+                onComplete(perf);
+              }}
               onCancel={onCancel}
             />
           </MiniGameTutorialGate>

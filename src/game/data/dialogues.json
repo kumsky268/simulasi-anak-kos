@@ -4283,6 +4283,128 @@
         "Selamat datang di Studio Seni & Desain. Saya Gunawan, pembimbing studio ini.",
         "Tarik napas dulu, nggak usah buru-buru. Warna itu jujur—kalau yang meracik tegang, hasilnya ikut kelihatan kaku."
       ]
+    },
+    "bu_retno_room_remind_class_tata_boga": {
+      "id": "bu_retno_room_remind_class_tata_boga",
+      "speaker": "Bu Retno",
+      "npcId": "bu_retno",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Oh iya! Hari ini hari Senin kan? Sebentar lagi jam 08:00 ada jadwal pertamamu di Nawasena University!",
+        "Wah, hari pertama langsung praktikum di Lab Dapur Kampus ya? Hati-hati main kompor, nanti ketemu Bu Endang—beliau sabar tapi telaten banget."
+      ],
+      "effects": {
+        "setFlags": [
+          "intro_retno_done",
+          "intro_room_briefing_done"
+        ],
+        "setObjective": "Keluar kosan dan berangkat kuliah ke Kampus"
+      },
+      "triggerAction": "bu_retno_leave_room"
+    },
+    "bu_retno_room_remind_class_seni_desain": {
+      "id": "bu_retno_room_remind_class_seni_desain",
+      "speaker": "Bu Retno",
+      "npcId": "bu_retno",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Oh iya! Hari ini hari Senin kan? Sebentar lagi jam 08:00 ada jadwal pertamamu di Nawasena University!",
+        "Hari pertama udah siap ke Studio Seni & Desain? Jangan lupa bawa baju ganti atau celemek ya, nanti dibimbing Pak Gunawan."
+      ],
+      "effects": {
+        "setFlags": [
+          "intro_retno_done",
+          "intro_room_briefing_done"
+        ],
+        "setObjective": "Keluar kosan dan berangkat kuliah ke Kampus"
+      },
+      "triggerAction": "bu_retno_leave_room"
+    },
+    "lia_kos_exit_intro_tata_boga": {
+      "id": "lia_kos_exit_intro_tata_boga",
+      "speaker": "Mahasiswi",
+      "npcId": "lia",
+      "mood": "happy",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        "Hai! Kamu penghuni baru di Kos Bu Retno ya? Wah, pas banget kita ketemu di depan pintu!",
+        "Seru banget kamu ambil Tata Boga! Arah Lab Dapur Kampus di situ ya—siap-siap ketemu Bu Endang, kalau udah jago masak bagi-bagi dong!"
+      ],
+      "nextNodeId": "lia_kos_exit_2"
+    },
+    "lia_kos_exit_intro_seni_desain": {
+      "id": "lia_kos_exit_intro_seni_desain",
+      "speaker": "Mahasiswi",
+      "npcId": "lia",
+      "mood": "happy",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        "Hai! Kamu penghuni baru di Kos Bu Retno ya? Wah, pas banget kita ketemu di depan pintu!",
+        "Wih, anak Seni! Studio Seni & Desain tuh adem banget suasananya. Salam buat Pak Gunawan, nanti aku mampir lihat hasil lukisanmu."
+      ],
+      "nextNodeId": "lia_kos_exit_2"
+    },
+    "rendi_kos_exit_intro_tata_boga": {
+      "id": "rendi_kos_exit_intro_tata_boga",
+      "speaker": "Mahasiswa",
+      "npcId": "rendi",
+      "mood": "happy",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        "Eh! Penghuni kamar baru di Kos Bu Retno ya? Pas banget baru keluar kamar!",
+        "Hari pertama udah langsung masuk dapur nih? Jangan sampai gosong ya di kelas Bu Endang, entar habis praktikum aku nebeng nyicip."
+      ],
+      "nextNodeId": "rendi_kos_exit_2"
+    },
+    "rendi_kos_exit_intro_seni_desain": {
+      "id": "rendi_kos_exit_intro_seni_desain",
+      "speaker": "Mahasiswa",
+      "npcId": "rendi",
+      "mood": "happy",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        "Eh! Penghuni kamar baru di Kos Bu Retno ya? Pas banget baru keluar kamar!",
+        "Asyik nih masuk Studio Seni & Desain. Tenang aja, Pak Gunawan santai kok—yang penting jangan lupa minum kopi biar fokus ngaduk warna."
+      ],
+      "nextNodeId": "rendi_kos_exit_2"
+    },
+    "endang_lab_orientation": {
+      "id": "endang_lab_orientation",
+      "speaker": "Bu Endang",
+      "npcId": "endang",
+      "mood": "happy",
+      "pauseClock": true,
+      "revealName": true,
+      "lines": [
+        "Selamat datang di Lab Dapur Kampus, Nak! Ibu Endang, kepala lab sekaligus dosen pembimbing S1 Tata Boga di sini.",
+        "Ayo, apronnya dirapikan dulu, Nak. Ingat, api besar bukan bikin cepat matang—malah bikin kerjaanmu gosong.",
+        "Kelas reguler jalan Senin–Kamis pukul 08:00–13:00. Setiap hari praktik kita bergiliran: Kontrol Api, Plating Resep, Potong Bahan, dan Racik Bumbu. Kalau sudah siap, ketuk meja kompor praktik ya!"
+      ],
+      "effects": {
+        "setFlag": "seen_classroom_orientation"
+      }
+    },
+    "gunawan_studio_orientation": {
+      "id": "gunawan_studio_orientation",
+      "speaker": "Pak Gunawan",
+      "npcId": "gunawan",
+      "mood": "happy",
+      "pauseClock": true,
+      "revealName": true,
+      "lines": [
+        "Selamat datang di Studio Seni & Desain. Saya Pak Gunawan, pembimbing studio sekaligus dosen S1 Seni Rupa & Desain.",
+        "Tarik napas dulu, nggak usah buru-buru. Warna itu jujur—kalau yang meracik tegang, hasilnya ikut kelihatan kaku.",
+        "Kelas reguler jalan Senin–Kamis pukul 08:00–13:00. Setiap hari kita latihan bergantian: Racik Pigmen, Jiplak Sketsa, Komposisi Grid, dan Uji Harmoni Warna. Kalau sudah siap, ketuk easel atau meja studio ya!"
+      ],
+      "effects": {
+        "setFlag": "seen_classroom_orientation"
+      }
     }
   }
 }

@@ -51,16 +51,16 @@ export function TitleMenuOverlay({
     <div
       onPointerDown={stopProp}
       onClick={stopProp}
-      className="absolute inset-0 z-30 flex flex-col justify-end pointer-events-none select-none px-6"
+      className="sak-title-overlay absolute inset-0 z-30 flex flex-col justify-end pointer-events-none select-none px-6"
       style={{
         paddingTop: 'max(env(safe-area-inset-top, 0px), 12px)',
         paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 14px)',
       }}
     >
-      {/* Main Menu Block — leaves upper ~42% open for Phaser animated floating logo */}
-      <div className="w-full max-w-[300px] mx-auto flex flex-col items-center pointer-events-auto mb-4 sm:mb-6">
+      {/* Main Menu Block — leaves upper ~42% open for Phaser animated floating logo (or left half in landscape) */}
+      <div className="sak-title-menu w-full max-w-[300px] mx-auto flex flex-col items-center pointer-events-auto mb-4 sm:mb-6">
         <p
-          className="text-[13px] font-bold text-[#FFE7BD] tracking-wide text-center mb-4"
+          className="sak-title-tagline text-[13px] font-bold text-[#FFE7BD] tracking-wide text-center mb-4"
           style={{
             textShadow:
               '0 1px 3px rgba(34,18,10,0.95), 0 0 8px rgba(34,18,10,0.75)',
@@ -69,7 +69,7 @@ export function TitleMenuOverlay({
           Hidup Mandiri di Kota Nawasena
         </p>
 
-        <div className="w-full flex flex-col gap-3">
+        <div className="sak-title-btn-list w-full flex flex-col gap-3">
           {/* Lanjutkan */}
           <button
             type="button"
@@ -79,7 +79,7 @@ export function TitleMenuOverlay({
               soundFX.tap();
               onContinue();
             }}
-            className={`w-full h-[50px] rounded-2xl font-display font-bold text-[18px] border-[3px] shadow-[0_4px_0_rgba(22,14,10,0.35)] transition-transform ${
+            className={`sak-title-btn w-full h-[50px] rounded-2xl font-display font-bold text-[18px] border-[3px] shadow-[0_4px_0_rgba(22,14,10,0.35)] transition-transform ${
               hasSave
                 ? 'bg-[#3F7A53] hover:bg-[#366B48] active:scale-[0.97] border-[#2C563A] text-white cursor-pointer'
                 : 'bg-[#5C534C]/80 border-[#3F3934]/75 text-[#B7ACA3] cursor-not-allowed'
@@ -99,7 +99,7 @@ export function TitleMenuOverlay({
                 onStartNew();
               }
             }}
-            className="w-full h-[50px] rounded-2xl font-display font-bold text-[18px] bg-[#C96A2B] hover:bg-[#B85E22] active:scale-[0.97] border-[3px] border-[#8F4616] text-white shadow-[0_4px_0_rgba(22,14,10,0.35)] transition-transform cursor-pointer"
+            className="sak-title-btn w-full h-[50px] rounded-2xl font-display font-bold text-[18px] bg-[#C96A2B] hover:bg-[#B85E22] active:scale-[0.97] border-[3px] border-[#8F4616] text-white shadow-[0_4px_0_rgba(22,14,10,0.35)] transition-transform cursor-pointer"
           >
             Mulai Baru
           </button>
@@ -115,14 +115,14 @@ export function TitleMenuOverlay({
               setGraphicsQuality(SaveManager.getGraphicsQuality());
               setSubModal('settings');
             }}
-            className="w-full h-[50px] rounded-2xl font-display font-bold text-[18px] bg-[#F6EAD5] hover:bg-[#EFE0C5] active:scale-[0.97] border-[3px] border-[#B99D79] text-[#4A2E1B] shadow-[0_4px_0_rgba(22,14,10,0.35)] transition-transform cursor-pointer"
+            className="sak-title-btn w-full h-[50px] rounded-2xl font-display font-bold text-[18px] bg-[#F6EAD5] hover:bg-[#EFE0C5] active:scale-[0.97] border-[3px] border-[#B99D79] text-[#4A2E1B] shadow-[0_4px_0_rgba(22,14,10,0.35)] transition-transform cursor-pointer"
           >
             Pengaturan
           </button>
         </div>
 
         {/* Secondary compact pill row: ☕ Dukung Dev (Web only) + Credits */}
-        <div className="w-full mt-3.5 flex items-center justify-center gap-2.5">
+        <div className="sak-title-pills w-full mt-3.5 flex items-center justify-center gap-2.5">
           {showTrakteer && (
             <button
               type="button"
@@ -152,7 +152,7 @@ export function TitleMenuOverlay({
       </div>
 
       {/* Footer note */}
-      <div className="w-full max-w-[340px] mx-auto text-center space-y-1 pointer-events-none">
+      <div className="sak-title-footer w-full max-w-[340px] mx-auto text-center space-y-1 pointer-events-none">
         <p
           className="text-[10.5px] leading-snug text-[#F2E2CC]/90"
           style={{ textShadow: '0 1px 2px rgba(20,12,8,0.9)' }}

@@ -61,17 +61,48 @@ export class TitleScene extends Phaser.Scene {
 
     // Soft dark warm overlay for crisp logo & button readability
     const darkOverlay = this.add.rectangle(w / 2, h / 2, w, h, 0x1b120d, 0.5).setOrigin(0.5);
-    // Subtle vignette strip along bottom
-    const bottomVignette = this.add.rectangle(w / 2, h - 75, w, 150, 0x160e0a, 0.34).setOrigin(0.5);
+    // Subtle vignette strip along bottom (portrait only so it never cuts across landscape logo)
+    const bottomVignette = this.add
+      .rectangle(w / 2, h - 75, w, 150, 0x160e0a, 0.34)
+      .setOrigin(0.5);
 
-    // 2. Animated Logo in upper-center: Pop-in (Back.easeOut 600ms) -> Idle float (Sine.easeInOut yoyo)
-    const isLandscape = w > h;
-    const logoY = isLandscape ? h * 0.24 : h * 0.255;
+    const getLogoLayout = (vw: number, vh: number) => {
+      const land = vw > vh;
+      return {
+        x: land ? vw * 0.28 : vw / 2,
+        y: land ? vh * 0.48 : vh * 0.255,
+        maxW: land ? Math.min(vw * 0.38, 300, vh * 0.72) : Math.min(vw * 0.8, 330),
+        land,
+      };
+    };
+
+    const initLayout = getLogoLayout(w, h);
+    bottomVignette.setVisible(!initLayout.land);
+
+    // 2. Animated Logo: Pop-in (Back.easeOut 600ms) -> Idle float (Sine.easeInOut yoyo)
     let logoImg: Phaser.GameObjects.Image | null = null;
+    let logoFloatTween: Phaser.Tweens.Tween | null = null;
+
+    const startLogoFloat = (target: Phaser.GameObjects.Image, baseY: number) => {
+      if (logoFloatTween) {
+        logoFloatTween.stop();
+        logoFloatTween = null;
+      }
+      if (!target.active || !this.sys?.isActive()) return;
+      target.y = baseY;
+      logoFloatTween = this.tweens.add({
+        targets: target,
+        y: baseY - 7,
+        duration: 1850,
+        ease: 'Sine.easeInOut',
+        yoyo: true,
+        repeat: -1,
+      });
+    };
+
     if (this.textures.exists('ui_logo_sak')) {
-      logoImg = this.add.image(w / 2, logoY, 'ui_logo_sak').setOrigin(0.5);
-      const maxLogoW = isLandscape ? Math.min(w * 0.36, 260) : Math.min(w * 0.8, 330);
-      const targetScale = maxLogoW / logoImg.width;
+      logoImg = this.add.image(initLayout.x, initLayout.y, 'ui_logo_sak').setOrigin(0.5);
+      const targetScale = initLayout.maxW / logoImg.width;
       logoImg.setScale(0);
 
       this.tweens.add({
@@ -80,15 +111,10 @@ export class TitleScene extends Phaser.Scene {
         duration: 600,
         ease: 'Back.easeOut',
         onComplete: () => {
-          if (!logoImg?.active || !this.sys?.isActive()) return;
-          this.tweens.add({
-            targets: logoImg,
-            y: logoImg.y - 8,
-            duration: 1850,
-            ease: 'Sine.easeInOut',
-            yoyo: true,
-            repeat: -1,
-          });
+          if (logoImg) {
+            const cur = getLogoLayout(this.scale.width, this.scale.height);
+            startLogoFloat(logoImg, cur.y);
+          }
         },
       });
     }
@@ -97,7 +123,7 @@ export class TitleScene extends Phaser.Scene {
       if (!this.sys?.isActive()) return;
       const nw = gameSize.width;
       const nh = gameSize.height;
-      const land = nw > nh;
+      const lay = getLogoLayout(nw, nh);
       if (bgImg?.active) {
         bgImg.setPosition(nw / 2, nh / 2);
         bgImg.setScale(Math.max(nw / bgImg.width, nh / bgImg.height));
@@ -108,11 +134,11 @@ export class TitleScene extends Phaser.Scene {
         fallbackGfx.fillRect(0, 0, nw, nh);
       }
       darkOverlay.setPosition(nw / 2, nh / 2).setSize(nw, nh);
-      bottomVignette.setPosition(nw / 2, nh - 75).setSize(nw, 150);
+      bottomVignette.setPosition(nw / 2, nh - 75).setSize(nw, 150).setVisible(!lay.land);
       if (logoImg?.active) {
-        const nextMaxW = land ? Math.min(nw * 0.36, 260) : Math.min(nw * 0.8, 330);
-        logoImg.setPosition(nw / 2, land ? nh * 0.24 : nh * 0.255);
-        logoImg.setScale(nextMaxW / logoImg.width);
+        logoImg.setPosition(lay.x, lay.y);
+        logoImg.setScale(lay.maxW / logoImg.width);
+        startLogoFloat(logoImg, lay.y);
       }
     };
     this.scale.on(Phaser.Scale.Events.RESIZE, onResize);

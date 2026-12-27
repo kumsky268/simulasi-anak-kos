@@ -334,6 +334,47 @@
   .sak-creator-panel {
     width: 66% !important;
   }
+
+  .sak-title-overlay {
+    justify-content: center !important;
+    align-items: flex-end !important;
+    padding-left: max(env(safe-area-inset-left, 0px), 24px) !important;
+    padding-right: max(env(safe-area-inset-right, 0px), 28px) !important;
+    padding-top: max(env(safe-area-inset-top, 0px), 10px) !important;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), 10px) !important;
+  }
+
+  .sak-title-menu {
+    margin-left: auto !important;
+    margin-right: 2% !important;
+    margin-bottom: 6px !important;
+    max-width: 280px !important;
+  }
+
+  .sak-title-tagline {
+    margin-bottom: 8px !important;
+    font-size: 12px !important;
+  }
+
+  .sak-title-btn-list {
+    gap: 8px !important;
+  }
+
+  .sak-title-btn {
+    height: 42px !important;
+    font-size: 16px !important;
+    border-radius: 14px !important;
+  }
+
+  .sak-title-pills {
+    margin-top: 8px !important;
+  }
+
+  .sak-title-footer {
+    margin-left: auto !important;
+    margin-right: 2% !important;
+    max-width: 280px !important;
+  }
 }
 
 /* Explicit Landscape Lock mode on desktop/tablet/mobile */
@@ -394,6 +435,34 @@
 
 .sak-game-shell[data-orientation-mode="landscape"] .sak-creator-panel {
   width: 64% !important;
+}
+
+.sak-game-shell[data-orientation-mode="landscape"] .sak-title-overlay {
+  justify-content: center !important;
+  align-items: flex-end !important;
+  padding-right: 36px !important;
+}
+
+.sak-game-shell[data-orientation-mode="landscape"] .sak-title-menu {
+  margin-left: auto !important;
+  margin-right: 0 !important;
+  margin-bottom: 10px !important;
+  max-width: 290px !important;
+}
+
+.sak-game-shell[data-orientation-mode="landscape"] .sak-title-btn-list {
+  gap: 10px !important;
+}
+
+.sak-game-shell[data-orientation-mode="landscape"] .sak-title-btn {
+  height: 44px !important;
+  font-size: 16.5px !important;
+}
+
+.sak-game-shell[data-orientation-mode="landscape"] .sak-title-footer {
+  margin-left: auto !important;
+  margin-right: 0 !important;
+  max-width: 290px !important;
 }
 
 .sak-game-shell[data-orientation-mode="landscape"] .sak-bottom-bar {

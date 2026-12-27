@@ -16,6 +16,8 @@ import type { GameState, JobConfig } from '../game/types';
 import { BaristaMiniGame } from './BaristaMiniGame';
 import { KuliahITMiniGame } from './KuliahITMiniGame';
 import { MiniGameTutorialGate, type MiniGameTutorialId } from './MiniGameTutorialGate';
+import { SeniMiniGame } from './SeniMiniGame';
+import { TataBogaMiniGame } from './TataBogaMiniGame';
 import { WarkopMiniGame } from './WarkopMiniGame';
 
 export type MiniGameRequest =
@@ -670,6 +672,38 @@ export function ActivityMiniGames({ request, state, onComplete, onCancel }: Prop
   if (!request) return null;
 
   if (request.kind === 'class') {
+    if (state.majorId === 'tata_boga') {
+      return (
+        <div className="sak-mg-overlay absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-3">
+          <div className="sak-minigame-card w-full max-w-[460px] max-h-[95%] bg-[#FBEFE2] border-2 border-[#5A2A1B] rounded-2xl shadow-2xl overflow-y-auto cozy-scroll text-[#5A2A1B] flex flex-col">
+            <MiniGameTutorialGate tutorialId="boga_kuliah" onCancel={onCancel}>
+              <TataBogaMiniGame
+                mode="kuliah"
+                state={state}
+                onFinish={onComplete}
+                onCancel={onCancel}
+              />
+            </MiniGameTutorialGate>
+          </div>
+        </div>
+      );
+    }
+    if (state.majorId === 'seni_desain') {
+      return (
+        <div className="sak-mg-overlay absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-3">
+          <div className="sak-minigame-card w-full max-w-[460px] max-h-[95%] bg-[#EEF1E4] border-2 border-[#3E3426] rounded-2xl shadow-2xl overflow-y-auto cozy-scroll text-[#3E3426] flex flex-col">
+            <MiniGameTutorialGate tutorialId="seni_kuliah" onCancel={onCancel}>
+              <SeniMiniGame
+                mode="kuliah"
+                state={state}
+                onFinish={onComplete}
+                onCancel={onCancel}
+              />
+            </MiniGameTutorialGate>
+          </div>
+        </div>
+      );
+    }
     const prefix =
       state.majorId === 'manajemen'
         ? 'kuliah_mnj'
@@ -685,6 +719,52 @@ export function ActivityMiniGames({ request, state, onComplete, onCancel }: Prop
         <div className="sak-minigame-card w-full max-w-[420px] max-h-[95%] bg-[#FBF4E7] border-2 border-[#4A2E1B] rounded-2xl shadow-2xl overflow-y-auto cozy-scroll text-[#4A2E1B] flex flex-col">
           <MiniGameTutorialGate tutorialId={tutId} onCancel={onCancel}>
             <KuliahITMiniGame state={state} onFinish={onComplete} onCancel={onCancel} />
+          </MiniGameTutorialGate>
+        </div>
+      </div>
+    );
+  }
+
+  if (
+    request.kind === 'work' &&
+    (request.job.id === 'boga_prep_cook' ||
+      request.job.id === 'boga_line_cook' ||
+      request.job.id === 'boga_head_chef')
+  ) {
+    return (
+      <div className="sak-mg-overlay absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-3">
+        <div className="sak-minigame-card w-full max-w-[460px] max-h-[95%] bg-[#FBEFE2] border-2 border-[#5A2A1B] rounded-2xl shadow-2xl overflow-y-auto cozy-scroll text-[#5A2A1B] flex flex-col">
+          <MiniGameTutorialGate tutorialId="boga_kerja" onCancel={onCancel}>
+            <TataBogaMiniGame
+              mode="kerja"
+              state={state}
+              job={request.job}
+              onFinish={onComplete}
+              onCancel={onCancel}
+            />
+          </MiniGameTutorialGate>
+        </div>
+      </div>
+    );
+  }
+
+  if (
+    request.kind === 'work' &&
+    (request.job.id === 'seni_ilustrator' ||
+      request.job.id === 'seni_desainer' ||
+      request.job.id === 'seni_art_director')
+  ) {
+    return (
+      <div className="sak-mg-overlay absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-3">
+        <div className="sak-minigame-card w-full max-w-[460px] max-h-[95%] bg-[#EEF1E4] border-2 border-[#3E3426] rounded-2xl shadow-2xl overflow-y-auto cozy-scroll text-[#3E3426] flex flex-col">
+          <MiniGameTutorialGate tutorialId="seni_kerja" onCancel={onCancel}>
+            <SeniMiniGame
+              mode="kerja"
+              state={state}
+              job={request.job}
+              onFinish={onComplete}
+              onCancel={onCancel}
+            />
           </MiniGameTutorialGate>
         </div>
       </div>

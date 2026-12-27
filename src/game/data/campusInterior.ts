@@ -308,14 +308,14 @@ export function getTataBogaPopupContent(kind: 'board' | 'pantry' | 'cook'): Camp
   if (kind === 'board') {
     return {
       title: 'Papan Resep Tata Boga',
-      subtitle: 'Kelas Tata Boga • Nawasena University',
+      subtitle: 'Lab Dapur Kampus • Nawasena University',
       body: 'Catatan praktik minggu ini: Teknik dasar tumisan Nusantara, adonan pastry klasik, dan manajemen suhu kompor yang stabil.',
     };
   }
   if (kind === 'pantry') {
     return {
       title: 'Wastafel & Kulkas Bahan',
-      subtitle: 'Kelas Tata Boga • Nawasena University',
+      subtitle: 'Lab Dapur Kampus • Nawasena University',
       body: 'Semua peralatan cuci bersih dan bahan praktik kulkas tertata rapi sesuai standar kebersihan dapur.',
     };
   }
@@ -330,14 +330,14 @@ export function getSeniStudioPopupContent(kind: 'gallery' | 'sink' | 'paint'): C
   if (kind === 'gallery') {
     return {
       title: 'Galeri Karya & Patung',
-      subtitle: 'Studio Seni • Nawasena University',
+      subtitle: 'Studio Seni & Desain • Nawasena University',
       body: 'Deretan lukisan pemandangan, sketsa arang, dan keramik tanah liat karya mahasiswa dipajang rapi di sudut studio.',
     };
   }
   if (kind === 'sink') {
     return {
       title: 'Wastafel Cuci Kuas',
-      subtitle: 'Studio Seni • Nawasena University',
+      subtitle: 'Studio Seni & Desain • Nawasena University',
       body: 'Kuas cat air dan palet warna dibersihkan di sini setelah sesi melukis selesai.',
     };
   }

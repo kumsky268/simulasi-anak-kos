@@ -100,7 +100,7 @@ export const CAMPUS_INTERIOR_CONFIG: Record<CampusRoomId, CampusRoomDioramaConfi
   campus_hallway: {
     id: 'campus_hallway',
     name: 'Lorong Kelas',
-    subtitle: 'Nawasena University • R. Teori, Lab Komputer, Tata Boga & Studio Seni',
+    subtitle: 'Nawasena University • R. Teori, Lab Komputer, Lab Dapur & Studio Seni',
     bgTextureKey: 'bg_art_campus_hallway',
     bgAssetPath: 'assets/bg/campus_hallway.jpg',
     worldWidth: 580,
@@ -154,8 +154,8 @@ export const CAMPUS_INTERIOR_CONFIG: Record<CampusRoomId, CampusRoomDioramaConfi
         relX: 242,
         relY: 422,
         radius: 52,
-        label: 'Masuk Kelas Tata Boga',
-        signLabel: 'TATA BOGA',
+        label: 'Masuk Lab Dapur Kampus',
+        signLabel: 'LAB DAPUR',
         orientation: 'left',
         recommendedPx: { w: 48, h: 112 },
         target: 'campus_tata_boga',
@@ -180,7 +180,7 @@ export const CAMPUS_INTERIOR_CONFIG: Record<CampusRoomId, CampusRoomDioramaConfi
         relX: 492,
         relY: 522,
         radius: 54,
-        label: 'Masuk Studio Seni',
+        label: 'Masuk Studio Seni & Desain',
         signLabel: 'STUDIO SENI',
         orientation: 'right',
         recommendedPx: { w: 48, h: 112 },
@@ -446,7 +446,7 @@ export const CAMPUS_INTERIOR_CONFIG: Record<CampusRoomId, CampusRoomDioramaConfi
 
   campus_tata_boga: {
     id: 'campus_tata_boga',
-    name: 'Kelas Tata Boga',
+    name: 'Lab Dapur Kampus',
     subtitle: 'Nawasena University • Praktik Kuliner, Resep & Pastry',
     bgTextureKey: 'bg_art_campus_tata_boga',
     bgAssetPath: 'assets/bg/campus_tata_boga.jpg',
@@ -571,12 +571,14 @@ export const CAMPUS_INTERIOR_CONFIG: Record<CampusRoomId, CampusRoomDioramaConfi
       },
     ],
     staticObstaclesRel: [],
-    npcAnchorsRel: {},
+    npcAnchorsRel: {
+      endang: { relX: 292, relY: 508, dir: 'down_left' },
+    },
   },
 
   campus_seni: {
     id: 'campus_seni',
-    name: 'Studio Seni',
+    name: 'Studio Seni & Desain',
     subtitle: 'Nawasena University • Melukis, Sketsa & Patung',
     bgTextureKey: 'bg_art_campus_seni',
     bgAssetPath: 'assets/bg/campus_seni.jpg',
@@ -701,7 +703,9 @@ export const CAMPUS_INTERIOR_CONFIG: Record<CampusRoomId, CampusRoomDioramaConfi
       },
     ],
     staticObstaclesRel: [],
-    npcAnchorsRel: {},
+    npcAnchorsRel: {
+      gunawan: { relX: 300, relY: 516, dir: 'down_left' },
+    },
   },
 };
 

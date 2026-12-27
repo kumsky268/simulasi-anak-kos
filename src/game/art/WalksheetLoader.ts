@@ -86,6 +86,20 @@ export const NPC_SPRITESHEET_DEFS: Record<string, NpcSpritesheetDef> = {
     frameWidth: NPC_SPRITESHEET_FRAME_W,
     frameHeight: NPC_SPRITESHEET_FRAME_H,
   },
+  endang: {
+    id: 'endang',
+    textureKey: 'npc_sheet_endang',
+    url: '/assets/characters/npcs/endang_walk.png',
+    frameWidth: NPC_SPRITESHEET_FRAME_W,
+    frameHeight: NPC_SPRITESHEET_FRAME_H,
+  },
+  gunawan: {
+    id: 'gunawan',
+    textureKey: 'npc_sheet_gunawan',
+    url: '/assets/characters/npcs/gunawan_walk.png',
+    frameWidth: NPC_SPRITESHEET_FRAME_W,
+    frameHeight: NPC_SPRITESHEET_FRAME_H,
+  },
   pak_haji_dede: {
     id: 'pak_haji_dede',
     textureKey: 'npc_sheet_pak_haji_dede',
@@ -313,6 +327,20 @@ export const CUSTOM_WALKSHEETS: Record<string, WalksheetDef> = {
   pak_bambang: {
     id: 'pak_bambang',
     url: '/assets/characters/npcs/pak_bambang_walk.png',
+    cols: 4,
+    rows: 3,
+    uniformGrid: true,
+  },
+  endang: {
+    id: 'endang',
+    url: '/assets/characters/npcs/endang_walk.png',
+    cols: 4,
+    rows: 3,
+    uniformGrid: true,
+  },
+  gunawan: {
+    id: 'gunawan',
+    url: '/assets/characters/npcs/gunawan_walk.png',
     cols: 4,
     rows: 3,
     uniformGrid: true,

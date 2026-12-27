@@ -17,6 +17,14 @@ export interface MajorDefinition {
   challenge: string;
   classroomTopicsByYear: [string, string, string, string];
   weeklyAssignmentFallback: string;
+  /** Judul tugas mingguan per semester (opsional; fallback ke daftar IT). */
+  weeklyTitlesBySemester?: string[];
+  /** Dosen penilai utama jurusan (tampil di layar hasil nilai). */
+  lecturerName: string;
+  lecturerRole: string;
+  lecturerNpcId: string;
+  /** Ruangan kuliah khusus jurusan (jika ada). */
+  roomId?: 'campus_tata_boga' | 'campus_seni';
 }
 
 export interface UpcomingMajorTeaser {
@@ -35,6 +43,9 @@ export interface UpcomingMajorTeaser {
 export const MAJOR_REGISTRY: Record<MajorId, MajorDefinition> = {
   it: {
     id: 'it',
+    lecturerName: 'Pak Bambang',
+    lecturerRole: 'Dosen Wali',
+    lecturerNpcId: 'pak_bambang',
     name: 'S1 Teknik Informatika (IT)',
     shortLabel: 'S1 TI',
     degreeTitle: 'Sarjana Teknik Informatika',
@@ -58,6 +69,9 @@ export const MAJOR_REGISTRY: Record<MajorId, MajorDefinition> = {
   },
   manajemen: {
     id: 'manajemen',
+    lecturerName: 'Pak Bambang',
+    lecturerRole: 'Dosen Wali',
+    lecturerNpcId: 'pak_bambang',
     name: 'S1 Manajemen & Bisnis Digital',
     shortLabel: 'S1 Manajemen',
     degreeTitle: 'Sarjana Manajemen & Bisnis Digital',
@@ -81,6 +95,9 @@ export const MAJOR_REGISTRY: Record<MajorId, MajorDefinition> = {
   },
   komunikasi: {
     id: 'komunikasi',
+    lecturerName: 'Pak Bambang',
+    lecturerRole: 'Dosen Wali',
+    lecturerNpcId: 'pak_bambang',
     name: 'S1 Ilmu Komunikasi & Media',
     shortLabel: 'S1 Komunikasi',
     degreeTitle: 'Sarjana Ilmu Komunikasi & Media',
@@ -102,25 +119,102 @@ export const MAJOR_REGISTRY: Record<MajorId, MajorDefinition> = {
     ],
     weeklyAssignmentFallback: 'Tugas Mingguan Ilmu Komunikasi',
   },
+  tata_boga: {
+    id: 'tata_boga',
+    lecturerName: 'Bu Endang',
+    lecturerRole: 'Kepala Lab Dapur',
+    lecturerNpcId: 'endang',
+    roomId: 'campus_tata_boga',
+    name: 'S1 Tata Boga',
+    shortLabel: 'S1 Tata Boga',
+    degreeTitle: 'Sarjana Tata Boga',
+    emoji: '🍳',
+    difficultyLabel: 'Seru · Presisi',
+    accentBg: 'bg-[#FBEFE2]',
+    accentBorder: 'border-[#B5573A]',
+    accentText: 'text-[#5A2A1B]',
+    badgeBg: 'bg-[#B5573A]/15',
+    badgeText: 'text-[#8A3F27]',
+    summary: 'Cocok buat kamu yang suka masak, kue, dan penataan hidangan. Praktik di Lab Dapur Kampus bareng Bu Endang.',
+    strengths: 'Mini-game: kontrol api & plating untuk juri. Karier dapur: Prep Cook sampai Head Chef/Katering.',
+    challenge: 'Butuh tangan tenang menjaga suhu api & urutan plating yang tepat waktu.',
+    classroomTopicsByYear: [
+      'Dasar Teknik Dapur & Sanitasi',
+      'Pastry, Bakery & Menu Nusantara',
+      'Manajemen Dapur & Kuliner Katering',
+      'Riset Menu & Tugas Akhir Kuliner',
+    ],
+    weeklyAssignmentFallback: 'Tugas Mingguan Tata Boga',
+    weeklyTitlesBySemester: [
+      'Laporan Sanitasi & Teknik Potong',
+      'Resep Dasar Saus & Kaldu',
+      'Eksperimen Adonan & Pastry',
+      'Menu Nusantara Modern',
+      'Costing & Harga Pokok Menu',
+      'Manajemen Dapur & Katering',
+      'Riset Inovasi Menu',
+      'Proposal Tugas Akhir Kuliner',
+    ],
+  },
+  seni_desain: {
+    id: 'seni_desain',
+    lecturerName: 'Pak Gunawan',
+    lecturerRole: 'Pembimbing Studio',
+    lecturerNpcId: 'gunawan',
+    roomId: 'campus_seni',
+    name: 'S1 Seni Rupa & Desain',
+    shortLabel: 'S1 Seni & Desain',
+    degreeTitle: 'Sarjana Seni Rupa & Desain',
+    emoji: '🎨',
+    difficultyLabel: 'Santai · Kreatif',
+    accentBg: 'bg-[#EEF1E4]',
+    accentBorder: 'border-[#7C8F66]',
+    accentText: 'text-[#3E3426]',
+    badgeBg: 'bg-[#7C8F66]/20',
+    badgeText: 'text-[#52633F]',
+    summary: 'Cocok buat kamu yang peka warna dan suka berkarya. Berlatih di Studio Seni & Desain bareng Pak Gunawan.',
+    strengths: 'Mini-game: racik pigmen & komposisi warna. Karier kreatif: Ilustrator, Desainer, sampai Art Director.',
+    challenge: 'Butuh mata peka mencocokkan warna target dengan takaran pigmen yang pas.',
+    classroomTopicsByYear: [
+      'Dasar Rupa, Warna & Komposisi',
+      'Ilustrasi & Desain Grafis',
+      'Desain Komunikasi Visual & Branding',
+      'Riset Seni & Tugas Akhir Karya',
+    ],
+    weeklyAssignmentFallback: 'Tugas Mingguan Seni Rupa & Desain',
+    weeklyTitlesBySemester: [
+      'Sketsa Bentuk & Gelap-Terang',
+      'Teori Warna & Palet',
+      'Komposisi & Tata Letak',
+      'Ilustrasi Karakter',
+      'Desain Grafis & Tipografi',
+      'Branding & Identitas Visual',
+      'Pameran & Portofolio',
+      'Proposal Karya Tugas Akhir',
+    ],
+  },
 };
 
 export const PLAYABLE_MAJORS: MajorDefinition[] = [
   MAJOR_REGISTRY.it,
   MAJOR_REGISTRY.manajemen,
   MAJOR_REGISTRY.komunikasi,
+  MAJOR_REGISTRY.tata_boga,
+  MAJOR_REGISTRY.seni_desain,
 ];
 
 /**
  * Planned majors for future updates (displayed as a compact roadmap teaser in New Game).
  */
 export const UPCOMING_MAJOR_TEASERS: UpcomingMajorTeaser[] = [
-  { id: 'dkv', name: 'DKV', emoji: '🎨', note: 'Segera Hadir' },
   { id: 'psikologi', name: 'Psikologi', emoji: '🧠', note: 'Segera Hadir' },
 ];
 
 export function normalizeMajorId(raw?: string | null): MajorId {
   if (raw === 'manajemen') return 'manajemen';
   if (raw === 'komunikasi') return 'komunikasi';
+  if (raw === 'tata_boga') return 'tata_boga';
+  if (raw === 'seni_desain') return 'seni_desain';
   return 'it';
 }
 

@@ -18,7 +18,11 @@ export type MiniGameTutorialId =
   | 'barista'
   | 'warkop'
   | 'study'
-  | 'project_work';
+  | 'project_work'
+  | 'boga_kuliah'
+  | 'boga_kerja'
+  | 'seni_kuliah'
+  | 'seni_kerja';
 
 interface TutorialDef {
   badge: string;
@@ -204,6 +208,50 @@ export const MINIGAME_TUTORIALS: Record<MiniGameTutorialId, TutorialDef> = {
       'Tuntaskan semua brief untuk KPI tinggi & bonus gaji!',
     ],
     tip: 'Di Fase 3, nilai KPI tinggi mempercepat kenaikan jabatan & gaji Jumat.',
+  },
+  boga_kuliah: {
+    badge: 'Lab Dapur · S1 Tata Boga',
+    emoji: '🍳',
+    title: 'Cara Main: Kontrol Api & Plating',
+    steps: [
+      'Tahap A: Tahan tombol "Panaskan" agar jarum suhu bertahan di zona hijau sampai penuh.',
+      'Tahap B: Ketuk 4 elemen hidangan (Karbo, Protein, Saus, Garnish) sesuai urutan kartu pesanan.',
+      'Selesaikan 3 hidangan untuk dinilai Bu Endang!',
+    ],
+    tip: 'Hindari zona merah (gosong) atau terlalu dingin. Akrab dengan Bu Endang memberi waktu plating ekstra.',
+  },
+  boga_kerja: {
+    badge: 'Shift Dapur · Karier Tata Boga',
+    emoji: '👨‍🍳',
+    title: 'Cara Main: Shift Dapur & Katering',
+    steps: [
+      'Jaga api di zona hijau lebih presisi untuk hidangan pesanan pelanggan.',
+      'Susun 4 elemen plating tepat urutan sebelum waktu habis.',
+      'Skor tinggi di 3 pesanan memberi bonus tip besar!',
+    ],
+    tip: 'Rekomendasi Bu Endang (Akrab) menambah bonus bayaran setiap shift dapur.',
+  },
+  seni_kuliah: {
+    badge: 'Studio Seni · S1 Seni & Desain',
+    emoji: '🎨',
+    title: 'Cara Main: Lab Racik Pigmen',
+    steps: [
+      'Bandingkan swatch "Warna Target" dan "Kanvas Campuran".',
+      'Geser 4 slider (Merah, Kuning, Biru, Putih) sampai akurasi setinggi mungkin.',
+      'Tekan "Pulaskan" untuk mengunci skor di 3 palet warna!',
+    ],
+    tip: 'Merah+Kuning = oranye, Kuning+Biru = hijau, Merah+Biru = ungu, Putih mencerahkan.',
+  },
+  seni_kerja: {
+    badge: 'Komisi Desain · Karier Seni',
+    emoji: '🖌️',
+    title: 'Cara Main: Komisi Warna Klien',
+    steps: [
+      'Toleransi warna klien lebih ketat dibanding tugas kampus.',
+      'Atur campuran pigmen dengan tenang hingga mendekati target.',
+      'Akurasi rata-rata tinggi memberi bonus klien!',
+    ],
+    tip: 'Upgrade Laptop & Setup di kamar kos menambah bonus bayaran komisi remote.',
   },
 };
 

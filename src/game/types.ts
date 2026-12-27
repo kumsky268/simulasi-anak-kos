@@ -112,7 +112,7 @@ export type LifePhase = 1 | 2 | 3;
 export type KosTier = 1 | 2 | 3;
 export type UpgradeLevel = 1 | 2 | 3;
 export type LaptopLevel = 0 | 1 | 2 | 3;
-export type MajorId = 'it' | 'manajemen' | 'komunikasi';
+export type MajorId = 'it' | 'manajemen' | 'komunikasi' | 'tata_boga' | 'seni_desain';
 export type ThesisStage =
   | 'locked'
   | 'proposal'
@@ -428,6 +428,8 @@ export interface JobConfig {
   minPhase: LifePhase;
   requiredNpcId?: string;
   requiredAffinity?: number;
+  /** Jika diisi, pekerjaan hanya tampil untuk jurusan ini (rute karier jurusan). */
+  majorId?: MajorId;
   pay: number;
   durationHours: number;
   energyCost: number;
@@ -638,6 +640,7 @@ export interface GameState {
   seenKosEventIds: string[];
   // Social & inventory
   affinity: Record<string, number>;
+  mentorAffinity?: Record<string, number>;
   // Optional Romance / 1 Steady Partner System
   partnerNpcId?: string | null;
   datingDays?: number;

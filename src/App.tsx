@@ -1216,6 +1216,30 @@ export default function App() {
           setActiveModal({ type: 'campus_popup', content: getDimasLabContent(state) });
           break;
         }
+        case 'campus_boga_board': {
+          setActiveModal({ type: 'campus_popup', content: getTataBogaPopupContent('board') });
+          break;
+        }
+        case 'campus_boga_pantry': {
+          setActiveModal({ type: 'campus_popup', content: getTataBogaPopupContent('pantry') });
+          break;
+        }
+        case 'campus_boga_cook': {
+          setActiveModal({ type: 'campus_popup', content: getTataBogaPopupContent('cook') });
+          break;
+        }
+        case 'campus_seni_gallery': {
+          setActiveModal({ type: 'campus_popup', content: getSeniStudioPopupContent('gallery') });
+          break;
+        }
+        case 'campus_seni_sink': {
+          setActiveModal({ type: 'campus_popup', content: getSeniStudioPopupContent('sink') });
+          break;
+        }
+        case 'campus_seni_paint': {
+          setActiveModal({ type: 'campus_popup', content: getSeniStudioPopupContent('paint') });
+          break;
+        }
         case 'warteg_order':
           setActiveModal({ type: 'vendor', vendor: 'warteg' });
           break;
@@ -1341,8 +1365,8 @@ export default function App() {
         campus_hallway: 'Masuk Kampus',
         campus_classroom: 'Masuk R. Teori',
         campus_lab: 'Masuk Lab',
-        campus_tata_boga: 'Tata Boga',
-        campus_seni: 'Studio Seni',
+        campus_tata_boga: 'Lab Dapur',
+        campus_seni: 'Studio Seni & Desain',
         campus_dosen_door: 'R. Dosen',
         ruko_fotokopi: 'Fotokopi',
         klinik: 'Masuk Klinik',

@@ -348,13 +348,13 @@ export function InteractionModals({
     const giftItems = allVendorItems.filter((i) => i.category === 'hadiah');
     const bagUsed = gameStore.getBagUsedCount();
     const bagCap = gameStore.getBagCapacity();
-    const jobs = PROGRESSION.jobs.filter((j) =>
-      modal.vendor === 'kafe'
-        ? j.location === 'kafe'
-        : modal.vendor === 'warkop'
-          ? j.location === 'warkop'
-          : false
-    );
+    const jobs = PROGRESSION.jobs.filter((j) => {
+      if (j.majorId && j.majorId !== state.majorId) return false;
+      if (modal.vendor === 'kafe') return j.location === 'kafe';
+      if (modal.vendor === 'warkop') return j.location === 'warkop';
+      if (modal.vendor === 'warteg') return j.location === 'warteg';
+      return false;
+    });
 
     const titles = {
       warteg: { title: 'Warteg Pak Joko', sub: 'Lauk rumahan hemat untuk anak kos' },
@@ -1139,11 +1139,14 @@ export function InteractionModals({
   if (modal.type === 'office_work') {
     const officeJobs = PROGRESSION.jobs.filter(
       (j) =>
-        j.location === 'kantor' ||
-        j.location === 'kantor_workspace' ||
-        j.id === 'magang_desain' ||
-        j.type === 'full_time' ||
-        j.type === 'business'
+        (!j.majorId || j.majorId === state.majorId) &&
+        j.majorId !== 'tata_boga' &&
+        (j.location === 'kantor' ||
+          j.location === 'kantor_workspace' ||
+          j.id === 'magang_desain' ||
+          j.id === 'seni_desainer' ||
+          j.type === 'full_time' ||
+          j.type === 'business')
     );
     const isCoworking = modal.source === 'coworking';
     return (

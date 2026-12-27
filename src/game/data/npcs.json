@@ -1523,6 +1523,156 @@
       }
     },
     {
+      "id": "endang",
+      "name": "Bu Endang",
+      "role": "Kepala Lab Dapur Kampus • Tata Boga",
+      "roleLabel": "Dosen Tata Boga",
+      "introNodeId": "endang_intro",
+      "group": "publik",
+      "bio": "Dra. Endang Suryani, M.Pd. (60). Sabar, keibuan, tegas soal kebersihan dapur dan ketepatan api. Memanggil mahasiswa \"Nak\".",
+      "favoriteGifts": [
+        "kopi_arabika",
+        "snack_sehat",
+        "buku_catatan"
+      ],
+      "perkTitle": "Keakraban Mentor",
+      "perkDescription": "Akrab: Tips api & plating sebelum praktik Tata Boga, plus bonus bayaran kerja dapur.",
+      "appearance": {
+        "gender": "cewek",
+        "skinTone": "sawo_matang",
+        "hairStyle": "hijab",
+        "hairColor": "#B9B2A8",
+        "outfit": "kemeja_kuliah",
+        "outfitColor": "#C77D5B",
+        "pantsColor": "#5A4636",
+        "accessory": "none"
+      },
+      "schedule": [
+        {
+          "startHour": 7,
+          "endHour": 16,
+          "days": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "location": "campus_tata_boga",
+          "x": 0,
+          "y": 0,
+          "dir": "down_right",
+          "activity": "Mengawasi praktik di Lab Dapur Kampus"
+        }
+      ],
+      "dialogues": {
+        "kenalan": [
+          {
+            "text": "Ayo, apronnya dirapikan dulu, Nak. Ingat, api besar bukan bikin cepat matang—malah bikin kerjaanmu gosong.",
+            "expression": "neutral"
+          },
+          {
+            "text": "Dapur itu soal sabar dan bersih. Cuci tangan dulu ya, Nak.",
+            "expression": "neutral"
+          }
+        ],
+        "teman": [
+          {
+            "text": "Kemajuanmu bagus, Nak. Matanya sudah mulai peka lihat warna masakan.",
+            "expression": "happy"
+          },
+          {
+            "text": "Kalau mau kerja di dapur, jangan lupa rasa dan kebersihan itu nomor satu.",
+            "expression": "neutral"
+          }
+        ],
+        "akrab": [
+          {
+            "text": "Nah, begini baru mantap! Ibu sampai pengen nambah sepiring nih.",
+            "expression": "happy"
+          },
+          {
+            "text": "Kalau kamu buka katering nanti, Ibu mau jadi pelanggan pertama ya, Nak.",
+            "expression": "happy"
+          }
+        ]
+      }
+    },
+    {
+      "id": "gunawan",
+      "name": "Pak Gunawan",
+      "role": "Pembimbing Studio Seni & Desain",
+      "roleLabel": "Dosen Seni & Desain",
+      "introNodeId": "gunawan_intro",
+      "group": "publik",
+      "bio": "Drs. Gunawan Prasetyo, M.Sn. (62). Tenang, bijak, percaya warna itu jujur mencerminkan perasaan perajinnya.",
+      "favoriteGifts": [
+        "kopi_arabika",
+        "teh_tarik_botol",
+        "buku_catatan"
+      ],
+      "perkTitle": "Keakraban Mentor",
+      "perkDescription": "Akrab: Tips pigmen sebelum praktik Seni & Desain, plus bonus bayaran komisi.",
+      "appearance": {
+        "gender": "cowok",
+        "skinTone": "sawo_matang",
+        "hairStyle": "belah_tengah",
+        "hairColor": "#D8D4CC",
+        "outfit": "batik_dosen",
+        "outfitColor": "#5E7A5B",
+        "pantsColor": "#3A3A3F",
+        "accessory": "glasses"
+      },
+      "schedule": [
+        {
+          "startHour": 7,
+          "endHour": 16,
+          "days": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "location": "campus_seni",
+          "x": 0,
+          "y": 0,
+          "dir": "down_right",
+          "activity": "Membimbing mahasiswa di Studio Seni & Desain"
+        }
+      ],
+      "dialogues": {
+        "kenalan": [
+          {
+            "text": "Tarik napas dulu, nggak usah buru-buru. Warna itu jujur—kalau yang meracik tegang, hasilnya ikut kelihatan kaku.",
+            "expression": "neutral"
+          },
+          {
+            "text": "Silakan lihat-lihat dulu karya di studio ini.",
+            "expression": "neutral"
+          }
+        ],
+        "teman": [
+          {
+            "text": "Matamu mulai peka. Teruskan, nanti tangan akan mengikuti.",
+            "expression": "happy"
+          },
+          {
+            "text": "Kerja komisi itu bagus, asal jangan lupa tidur ya.",
+            "expression": "neutral"
+          }
+        ],
+        "akrab": [
+          {
+            "text": "Bagus sekali, transisi warnanya hidup dan terasa hangat.",
+            "expression": "happy"
+          },
+          {
+            "text": "Kalau nanti punya studio sendiri, kabari Bapak ya.",
+            "expression": "happy"
+          }
+        ]
+      }
+    },
+    {
       "id": "pak_haji_dede",
       "name": "Pak Haji Dede",
       "role": "Tokoh Lingkungan • Masjid",

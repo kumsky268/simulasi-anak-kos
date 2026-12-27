@@ -4257,6 +4257,32 @@
       "effects": {
         "moodDelta": 15
       }
+    },
+    "endang_intro": {
+      "id": "endang_intro",
+      "speaker": "Bu Endang",
+      "npcId": "endang",
+      "mood": "normal",
+      "isIntro": true,
+      "revealName": true,
+      "pauseClock": true,
+      "lines": [
+        "Selamat datang di Lab Dapur Kampus. Ibu Endang, kepala lab di sini.",
+        "Ayo, apronnya dirapikan dulu, Nak. Ingat, api besar bukan bikin cepat matang—malah bikin kerjaanmu gosong."
+      ]
+    },
+    "gunawan_intro": {
+      "id": "gunawan_intro",
+      "speaker": "Pak Gunawan",
+      "npcId": "gunawan",
+      "mood": "normal",
+      "isIntro": true,
+      "revealName": true,
+      "pauseClock": true,
+      "lines": [
+        "Selamat datang di Studio Seni & Desain. Saya Gunawan, pembimbing studio ini.",
+        "Tarik napas dulu, nggak usah buru-buru. Warna itu jujur—kalau yang meracik tegang, hasilnya ikut kelihatan kaku."
+      ]
     }
   }
 }

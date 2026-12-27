@@ -30,7 +30,6 @@ import {
   getAcademicProgress,
   getGraduationPredicate,
   MEETINGS_PER_SEMESTER,
-  PLAYER_MAJOR,
   TOTAL_SEMESTERS,
   type MiniGamePerformance,
 } from '../game/state/GameStore';
@@ -1794,7 +1793,7 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
                 Hasil {acad.shortLabel}{isUas ? ' (UAS 2×)' : ''}
               </h2>
               <p className="text-[10px] text-[#EBD6BC] truncate">
-                {PLAYER_MAJOR} &middot; Semester {acad.currentSemester}/{TOTAL_SEMESTERS}
+                {majorDef.name} &middot; Semester {acad.currentSemester}/{TOTAL_SEMESTERS}
               </p>
             </div>
           </div>
@@ -1812,7 +1811,7 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
                 />
               </div>
               <div className="flex-1 min-w-0 bg-[#FFFDF8] border border-[#4A2E1B]/20 rounded-xl p-2">
-                <p className="text-[10px] font-bold text-[#7A543E]">Pak Bambang (Dosen Wali)</p>
+                <p className="text-[10px] font-bold text-[#7A543E]">{majorDef.lecturerName} ({majorDef.lecturerRole})</p>
                 <p className="text-[11.5px] text-[#4A2E1B] leading-snug mt-0.5">&ldquo;{res.reaction}&rdquo;</p>
               </div>
             </div>

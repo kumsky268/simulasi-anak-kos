@@ -559,6 +559,45 @@ export function getMajorLabel(majorId?: MajorId): string {
 export function formatTextForMajor(text: string, majorId?: MajorId): string {
   if (!text || !majorId || majorId === 'it') return text;
 
+  if (majorId === 'tata_boga' || majorId === 'seni_desain') {
+    const isBoga = majorId === 'tata_boga';
+    const full = isBoga ? 'S1 Tata Boga' : 'S1 Seni Rupa & Desain';
+    const plain = isBoga ? 'Tata Boga' : 'Seni Rupa & Desain';
+    return text
+      .replace(/Prodi S1 Teknik Informatika/gi, `Prodi ${full}`)
+      .replace(/S1 Teknik Informatika \(IT\)/gi, full)
+      .replace(/S1 Teknik Informatika/gi, full)
+      .replace(/Sarjana Teknik Informatika/gi, `Sarjana ${plain}`)
+      .replace(/Teknik Informatika/gi, plain)
+      .replace(/\bS1 TI\b/g, isBoga ? 'S1 Tata Boga' : 'S1 Seni & Desain')
+      .replace(/Kuliah IT/g, `Kuliah ${plain}`)
+      .replace(/kuliah IT/g, `kuliah ${plain}`)
+      .replace(/jurusan IT/gi, `jurusan ${plain}`)
+      .replace(/Dosen Praktikum IT/g, isBoga ? 'Dosen Praktikum Kuliner' : 'Dosen Praktikum Studio')
+      .replace(/praktikum IT/gi, `praktikum ${plain}`)
+      .replace(/Senior IT/gi, isBoga ? 'Senior Kuliner' : 'Senior Desain')
+      .replace(/kerja di kantor IT/gi, isBoga ? 'kerja di dapur profesional' : 'kerja di agensi kreatif')
+      .replace(/kantor IT/gi, isBoga ? 'dapur profesional' : 'agensi kreatif')
+      .replace(/tim IT/gi, isBoga ? 'tim dapur' : 'tim kreatif')
+      .replace(/Karier IT/gi, isBoga ? 'Karier Kuliner' : 'Karier Kreatif')
+      .replace(/magang IT/gi, isBoga ? 'magang dapur' : 'magang desain')
+      .replace(/Angkatan Pejuang Kode/gi, isBoga ? 'Angkatan Dapur Nawasena' : 'Angkatan Kreator Nawasena')
+      .replace(/perang sama bug/gi, isBoga ? 'perang sama api kompor' : 'perang sama revisi klien')
+      .replace(/Progres coding/gi, isBoga ? 'Progres praktik dapur' : 'Progres karya')
+      .replace(/latihan coding/gi, isBoga ? 'latihan masak' : 'latihan menggambar')
+      .replace(/ngoding/gi, isBoga ? 'masak' : 'berkarya')
+      .replace(/coding/gi, isBoga ? 'praktik dapur' : 'berkarya')
+      .replace(/commit rutin/gi, isBoga ? 'catat resep rutin' : 'simpan sketsa rutin')
+      .replace(/kodenya error/gi, isBoga ? 'masakannya gagal' : 'warnanya meleset')
+      .replace(/kode error/gi, isBoga ? 'masakan gagal' : 'warna meleset')
+      .replace(/Cek Repo/g, isBoga ? 'Cek Resep' : 'Cek Karya')
+      .replace(/cek repo tugas akhirmu/gi, isBoga ? 'cek draf menu tugas akhirmu' : 'cek draf karya tugas akhirmu')
+      .replace(/Pendamping Repo/gi, 'Pendamping Tugas Akhir')
+      .replace(/jago debugging/gi, isBoga ? 'jago olah dapur' : 'jago olah warna')
+      .replace(/debugging/gi, isBoga ? 'koreksi resep' : 'koreksi karya')
+      .replace(/anak IT/gi, isBoga ? 'anak Tata Boga' : 'anak Seni');
+  }
+
   if (majorId === 'komunikasi') {
     return text
       .replace(/Prodi S1 Teknik Informatika/gi, 'Prodi S1 Ilmu Komunikasi & Media')
@@ -667,8 +706,11 @@ export function getWeeklyAssignmentTitleForSemester(
   const wa = ACADEMIC_CONFIG.weeklyAssignments as typeof ACADEMIC_CONFIG.weeklyAssignments & {
     titlesBySemesterKomunikasi?: string[];
   };
+  const registryTitles = getMajorDef(majorId).weeklyTitlesBySemester;
   const titles =
-    majorId === 'manajemen'
+    registryTitles && registryTitles.length > 0
+      ? registryTitles
+      : majorId === 'manajemen'
       ? wa.titlesBySemesterManajemen
       : majorId === 'komunikasi' && wa.titlesBySemesterKomunikasi
         ? wa.titlesBySemesterKomunikasi
@@ -911,6 +953,27 @@ export function getNpcsInLocation(
       const isArfiNight = hour >= 19 || hour <= 1;
       if (!isArfiNight) return null;
     }
+    // Mentor senior (non-romanceable): hanya di ruang jurusannya, Senin–Kamis 07:00–16:00
+    const mentorRoom = MENTOR_ROOMS[npc.id];
+    if (mentorRoom) {
+      if (location !== mentorRoom || dayOfWeek < 1 || dayOfWeek > 4 || hour < 7 || hour > 16) return null;
+      const cfg = CAMPUS_INTERIOR_CONFIG[mentorRoom];
+      const anchor = cfg.npcAnchorsRel[npc.id];
+      const pt = resolveCampusWorldPoint(cfg, anchor.relX, anchor.relY);
+      return {
+        npc,
+        slot: {
+          startHour: 7,
+          endHour: 16,
+          days: [1, 2, 3, 4],
+          location: mentorRoom as LocationId,
+          x: pt.x,
+          y: pt.y,
+          dir: anchor.dir,
+          activity: npc.schedule[0]?.activity || 'Membimbing mahasiswa',
+        },
+      };
+    }
     const slot = getNpcActiveSlot(npc, hour, dayOfWeek, state?.phase ?? 1);
     if (location === 'campus_classroom') {
       // Pak Bambang only appears in campus_classroom during campus days (Senin–Kamis, 07:00–16:00)
@@ -953,6 +1016,11 @@ export function getNpcsInLocation(
 
   return result;
 }
+
+const MENTOR_ROOMS: Record<string, 'campus_tata_boga' | 'campus_seni'> = {
+  endang: 'campus_tata_boga',
+  gunawan: 'campus_seni',
+};
 
 export function createInitialGameState(
   playerName = 'Budi',
@@ -1321,7 +1389,7 @@ class GameStore {
         : [];
 
       // Migrate daily checklist & kos life events cleanly for existing saves
-      const migratedMajorId: MajorId = parsed.majorId === 'manajemen' ? 'manajemen' : 'it';
+      const migratedMajorId: MajorId = normalizeMajorId(parsed.majorId);
       if (!Array.isArray(parsed.dailyGoals) || parsed.dailyGoals.length === 0) {
         parsed.dailyGoals = generateDailyGoals(
           parsed.totalDaysPlayed || 1,
@@ -1411,6 +1479,10 @@ class GameStore {
       parsed.affinityGainsToday =
         parsed.affinityGainsToday && typeof parsed.affinityGainsToday === 'object'
           ? parsed.affinityGainsToday
+          : {};
+      parsed.mentorAffinity =
+        parsed.mentorAffinity && typeof parsed.mentorAffinity === 'object'
+          ? parsed.mentorAffinity
           : {};
       parsed.storyFlags =
         parsed.storyFlags && typeof parsed.storyFlags === 'object' ? parsed.storyFlags : {};
@@ -3685,6 +3757,17 @@ class GameStore {
     isFridayPayroll?: boolean;
     rankTitle?: string;
   } {
+    if (job.id === 'seni_ilustrator' || job.id === 'seni_art_director') {
+      const laptopCfg = this.getActiveLaptopUpgrade();
+      const laptopBonus = laptopCfg.studyBonusPay || 0;
+      if (laptopBonus > 0) {
+        return {
+          pay: job.pay + laptopBonus,
+          bonusPct: Math.round((laptopBonus / job.pay) * 100),
+          bonusLabel: `Bonus ${laptopCfg.name}`,
+        };
+      }
+    }
     if (job.id === 'karir_profesional') {
       const rank = getCareerRank(this.state.careerLevel);
       const basePay = rank.dailyBasePay;
@@ -4592,8 +4675,8 @@ class GameStore {
 
   public confessToNpc(npcId: string): { ok: boolean; message: string } {
     const npc = getNpcById(npcId);
-    if (!npc || !npc.romanceable) {
-      return { ok: false, message: 'NPC ini tidak dapat diajak pacaran.' };
+    if (!npc || !npc.romanceable || npcId === 'endang' || npcId === 'gunawan') {
+      return { ok: false, message: 'Dosen/mentor senior ini tidak dapat diajak pacaran.' };
     }
     if (this.state.partnerNpcId) {
       const current = getNpcById(this.state.partnerNpcId)?.name || 'pasanganmu';

@@ -583,7 +583,7 @@ function InteractiveBaristaCup({
 
   return (
     <div
-      className={`relative w-[156px] h-[156px] sm:w-[168px] sm:h-[168px] flex items-center justify-center select-none ${
+      className={`sak-mg-cup-box relative w-[156px] h-[156px] sm:w-[168px] sm:h-[168px] flex items-center justify-center select-none ${
         shaking ? 'animate-barista-shake' : ''
       }`}
     >
@@ -1098,11 +1098,11 @@ export function BaristaMiniGame({ job, onFinish, onSkip, onCancel }: BaristaMini
             : 'bg-[#8E6D55] text-white';
 
     return (
-      <div className="flex flex-col">
+      <div className="sak-mg-root flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 bg-[#4A2E1B] text-[#FFF7E8]">
+        <div className="sak-mg-header flex items-center justify-between px-4 py-3 bg-[#4A2E1B] text-[#FFF7E8]">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-[#F5A623]/20 border border-[#F5A623]/40 flex items-center justify-center shrink-0">
+            <div className="sak-mg-header-icon w-8 h-8 rounded-xl bg-[#F5A623]/20 border border-[#F5A623]/40 flex items-center justify-center shrink-0">
               <Coffee className="w-4 h-4 text-[#FFD07A]" />
             </div>
             <h2 className="font-display font-bold text-sm truncate">Shift: {job.name}</h2>
@@ -1112,84 +1112,88 @@ export function BaristaMiniGame({ job, onFinish, onSkip, onCancel }: BaristaMini
           </span>
         </div>
 
-        <div className="p-4 sm:p-5 text-center space-y-3.5 bg-[#FBF4E7]">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[#FCE7C2] border-2 border-[#E58E26] shadow-sm">
-            <Award className="w-7 h-7 text-[#C96B36]" />
-          </div>
-
-          <div>
-            <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold shadow-xs ${badgeStyle}`}>
-              Nilai {result.rank} · {result.title}
-            </span>
-            <h3 className="font-display font-bold text-lg text-[#4A2E1B] mt-1.5">
-              {served} Gelas Tersaji!
-            </h3>
-            <p className="text-[11px] font-semibold text-[#7A543E]">
-              Jam sibuk {SHIFT_SECONDS} detik · Baki Acak & Penalti -2d
-            </p>
-          </div>
-
-          {/* Itemized Salary Evaluation Receipt */}
-          <div className="p-3 rounded-xl bg-[#FFFDF8] border-2 border-[#4A2E1B]/15 text-left space-y-1.5 text-xs">
-            <div className="flex items-center justify-between text-[#6D4832]">
-              <span>{served === 0 ? 'Gaji Shift Sepi (50%)' : 'Gaji Pokok Shift'}</span>
-              <span className="font-bold tabular-nums">{formatRpShort(result.basePay)}</span>
+        <div className="sak-mg-result-split p-4 sm:p-5 text-center space-y-3.5 bg-[#FBF4E7]">
+          <div className="sak-mg-result-col space-y-3 items-center">
+            <div className="sak-mg-result-icon inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[#FCE7C2] border-2 border-[#E58E26] shadow-sm">
+              <Award className="w-7 h-7 text-[#C96B36]" />
             </div>
-            <div className="flex items-center justify-between text-[#3E7A50]">
-              <span>
-                Bonus Tip ({served} × {formatRpShort(result.tipPerCup)})
+
+            <div>
+              <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold shadow-xs ${badgeStyle}`}>
+                Nilai {result.rank} · {result.title}
               </span>
-              <span className="font-bold tabular-nums">+{formatRpShort(result.bonusPay)}</span>
-            </div>
-            <div className="pt-1.5 border-t border-dashed border-[#4A2E1B]/20 flex items-center justify-between text-[#4A2E1B] font-display font-bold text-sm">
-              <span>Total Gaji Diterima</span>
-              <span className="text-[#C96B36] tabular-nums">{formatRpShort(result.totalPay)}</span>
-            </div>
-            {result.moodBonus > 0 && (
-              <p className="text-[11px] font-semibold text-[#4E7A5B] pt-0.5">
-                Bonus Mood Pelanggan Puas: +{result.moodBonus} Mood
+              <h3 className="font-display font-bold text-lg text-[#4A2E1B] mt-1.5">
+                {served} Gelas Tersaji!
+              </h3>
+              <p className="text-[11px] font-semibold text-[#7A543E]">
+                Jam sibuk {SHIFT_SECONDS} detik · Baki Acak & Penalti -2d
               </p>
-            )}
+            </div>
+
+            {/* Performance Tier Guide */}
+            <div className="w-full grid grid-cols-4 gap-1 text-[9.5px] font-bold">
+              {[
+                { r: 'C', range: '1–2', active: result.rank === 'C' },
+                { r: 'B', range: '3–5', active: result.rank === 'B' },
+                { r: 'A', range: '6–8', active: result.rank === 'A' },
+                { r: 'S', range: '9+', active: result.rank === 'S' },
+              ].map((t) => (
+                <div
+                  key={t.r}
+                  className={`py-1 px-1 rounded-lg border text-center ${
+                    t.active
+                      ? 'bg-[#FCE3B4] border-[#E58E26] text-[#4A2E1B]'
+                      : 'bg-[#F3E8D5] border-[#4A2E1B]/10 text-[#8B654E]'
+                  }`}
+                >
+                  <div>Nilai {t.r}</div>
+                  <div className="text-[9px] opacity-85">{t.range} gelas</div>
+                </div>
+              ))}
+            </div>
           </div>
 
-          {/* Performance Tier Guide */}
-          <div className="grid grid-cols-4 gap-1 text-[9.5px] font-bold">
-            {[
-              { r: 'C', range: '1–2', active: result.rank === 'C' },
-              { r: 'B', range: '3–5', active: result.rank === 'B' },
-              { r: 'A', range: '6–8', active: result.rank === 'A' },
-              { r: 'S', range: '9+', active: result.rank === 'S' },
-            ].map((t) => (
-              <div
-                key={t.r}
-                className={`py-1 px-1 rounded-lg border text-center ${
-                  t.active
-                    ? 'bg-[#FCE3B4] border-[#E58E26] text-[#4A2E1B]'
-                    : 'bg-[#F3E8D5] border-[#4A2E1B]/10 text-[#8B654E]'
-                }`}
-              >
-                <div>Nilai {t.r}</div>
-                <div className="text-[9px] opacity-85">{t.range} gelas</div>
+          <div className="sak-mg-result-col space-y-3">
+            {/* Itemized Salary Evaluation Receipt */}
+            <div className="p-3 rounded-xl bg-[#FFFDF8] border-2 border-[#4A2E1B]/15 text-left space-y-1.5 text-xs">
+              <div className="flex items-center justify-between text-[#6D4832]">
+                <span>{served === 0 ? 'Gaji Shift Sepi (50%)' : 'Gaji Pokok Shift'}</span>
+                <span className="font-bold tabular-nums">{formatRpShort(result.basePay)}</span>
               </div>
-            ))}
-          </div>
+              <div className="flex items-center justify-between text-[#3E7A50]">
+                <span>
+                  Bonus Tip ({served} × {formatRpShort(result.tipPerCup)})
+                </span>
+                <span className="font-bold tabular-nums">+{formatRpShort(result.bonusPay)}</span>
+              </div>
+              <div className="pt-1.5 border-t border-dashed border-[#4A2E1B]/20 flex items-center justify-between text-[#4A2E1B] font-display font-bold text-sm">
+                <span>Total Gaji Diterima</span>
+                <span className="text-[#C96B36] tabular-nums">{formatRpShort(result.totalPay)}</span>
+              </div>
+              {result.moodBonus > 0 && (
+                <p className="text-[11px] font-semibold text-[#4E7A5B] pt-0.5">
+                  Bonus Mood Pelanggan Puas: +{result.moodBonus} Mood
+                </p>
+              )}
+            </div>
 
-          <button
-            type="button"
-            onClick={() =>
-              onFinish({
-                grade: result.storeGrade,
-                scoreLabel: `${served} gelas (Nilai ${result.rank})`,
-                customTotalPay: result.totalPay,
-                customBonusPay: result.bonusPay,
-                customMoodBonus: result.moodBonus,
-              })
-            }
-            className="w-full py-3 rounded-xl bg-gradient-to-r from-[#F5A623] to-[#DF7618] hover:brightness-105 active:scale-[0.98] text-white font-display font-bold text-sm shadow-md flex items-center justify-center gap-1.5 transition-all"
-          >
-            <Sparkles className="w-4 h-4" />
-            Ambil {formatRpShort(result.totalPay)} & Lanjutkan
-          </button>
+            <button
+              type="button"
+              onClick={() =>
+                onFinish({
+                  grade: result.storeGrade,
+                  scoreLabel: `${served} gelas (Nilai ${result.rank})`,
+                  customTotalPay: result.totalPay,
+                  customBonusPay: result.bonusPay,
+                  customMoodBonus: result.moodBonus,
+                })
+              }
+              className="sak-mg-cta-btn w-full py-3 rounded-xl bg-gradient-to-r from-[#F5A623] to-[#DF7618] hover:brightness-105 active:scale-[0.98] text-white font-display font-bold text-sm shadow-md flex items-center justify-center gap-1.5 transition-all"
+            >
+              <Sparkles className="w-4 h-4" />
+              Ambil {formatRpShort(result.totalPay)} & Lanjutkan
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -1198,14 +1202,14 @@ export function BaristaMiniGame({ job, onFinish, onSkip, onCancel }: BaristaMini
   const timePct = Math.max(0, Math.min(100, (timeLeft / SHIFT_SECONDS) * 100));
 
   return (
-    <div className="flex flex-col max-h-[94dvh] bg-[#FBF4E7] text-[#4A2E1B] select-none">
+    <div className="sak-mg-root flex flex-col max-h-[94dvh] bg-[#FBF4E7] text-[#4A2E1B] select-none">
       {/* ====================================================================
           1. AREA ATAS: HEADER COKELAT TUA + COUNTER GELAS + TIMER PILL ORANYE + BATAL
          ==================================================================== */}
       <div className="bg-[#4A2E1B] text-[#FFF7E8] border-b-2 border-[#351E10] shrink-0">
-        <div className="flex items-center justify-between gap-1.5 px-3 py-2.5">
+        <div className="sak-mg-header flex items-center justify-between gap-1.5 px-3 py-2.5">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-[#F5A623]/20 border border-[#F5A623]/45 flex items-center justify-center shrink-0">
+            <div className="sak-mg-header-icon w-8 h-8 rounded-xl bg-[#F5A623]/20 border border-[#F5A623]/45 flex items-center justify-center shrink-0">
               <Coffee className="w-4 h-4 text-[#FFD07A]" />
             </div>
             <div className="min-w-0">
@@ -1253,184 +1257,186 @@ export function BaristaMiniGame({ job, onFinish, onSkip, onCancel }: BaristaMini
       </div>
 
       {/* Scrollable interior only if screen is extraordinarily short, normally fits 100% */}
-      <div className="flex-1 overflow-y-auto cozy-scroll">
-        {/* ====================================================================
-            ADEGAN MEJA KAFE: PELANGGAN CHIBI + BALON PESANAN 3 LANGKAH
-           ==================================================================== */}
-        <div className="relative px-3 pt-2.5 pb-1.5 bg-gradient-to-b from-[#F9ECDA] via-[#F5E2C4] to-[#EED4AC] border-b-2 border-[#B9824D]/40 overflow-hidden">
-          {/* Subtle cozy café wall decor: warm hanging lamp glow + shelf strip */}
-          <div className="pointer-events-none absolute -top-6 right-8 w-28 h-28 rounded-full bg-[#FFD27D]/25 blur-xl" />
-          <div className="pointer-events-none absolute top-0 left-0 right-0 h-2 bg-[#4A2E1B]/5" />
+      <div className="sak-mg-split-body flex-1 overflow-y-auto cozy-scroll">
+        <div className="sak-mg-split-left">
+          {/* ====================================================================
+              ADEGAN MEJA KAFE: PELANGGAN CHIBI + BALON PESANAN 3 LANGKAH
+             ==================================================================== */}
+          <div className="sak-mg-scene-top relative px-3 pt-2.5 pb-1.5 bg-gradient-to-b from-[#F9ECDA] via-[#F5E2C4] to-[#EED4AC] border-b-2 border-[#B9824D]/40 overflow-hidden">
+            {/* Subtle cozy café wall decor: warm hanging lamp glow + shelf strip */}
+            <div className="pointer-events-none absolute -top-6 right-8 w-28 h-28 rounded-full bg-[#FFD27D]/25 blur-xl" />
+            <div className="pointer-events-none absolute top-0 left-0 right-0 h-2 bg-[#4A2E1B]/5" />
 
-          <div className="relative flex items-end gap-2">
-            {/* Chibi Customer */}
-            <div className="flex flex-col items-center shrink-0">
-              <ChibiCustomerAvatar
-                archetype={currentOrder.archetype}
-                mood={customerMood}
-              />
-              <span className="-mt-1 px-2 py-0.5 rounded-full bg-[#4A2E1B] text-[#FFF7E8] text-[9.5px] font-bold tracking-wide shadow-sm">
-                {currentOrder.customerLabel}
-              </span>
-            </div>
+            <div className="relative flex items-end gap-2">
+              {/* Chibi Customer */}
+              <div className="sak-mg-avatar-wrap flex flex-col items-center shrink-0">
+                <ChibiCustomerAvatar
+                  archetype={currentOrder.archetype}
+                  mood={customerMood}
+                />
+                <span className="-mt-1 px-2 py-0.5 rounded-full bg-[#4A2E1B] text-[#FFF7E8] text-[9.5px] font-bold tracking-wide shadow-sm">
+                  {currentOrder.customerLabel}
+                </span>
+              </div>
 
-            {/* Order Speech Bubble */}
-            <div className="relative flex-1 min-w-0 mb-1.5 bg-[#FFFDF8] border-2 border-[#4A2E1B] rounded-2xl p-2.5 shadow-sm">
-              {/* Speech bubble tail pointing left to customer */}
-              <div
-                className="absolute -left-[8px] bottom-5 w-3.5 h-3.5 bg-[#FFFDF8] border-l-2 border-b-2 border-[#4A2E1B] rotate-45"
-                aria-hidden="true"
-              />
+              {/* Order Speech Bubble */}
+              <div className="sak-mg-order-bubble relative flex-1 min-w-0 mb-1.5 bg-[#FFFDF8] border-2 border-[#4A2E1B] rounded-2xl p-2.5 shadow-sm">
+                {/* Speech bubble tail pointing left to customer */}
+                <div
+                  className="absolute -left-[8px] bottom-5 w-3.5 h-3.5 bg-[#FFFDF8] border-l-2 border-b-2 border-[#4A2E1B] rotate-45"
+                  aria-hidden="true"
+                />
 
-              {/* Order title + endless order badge (#1, #2...) + combo streak */}
-              <div className="flex items-center justify-between gap-1.5 mb-2">
-                <p className="font-display font-bold text-[13px] sm:text-sm text-[#4A2E1B] leading-tight truncate">
-                  {currentOrder.name}
-                </p>
-                <div className="flex items-center gap-1 shrink-0">
-                  {streak >= 2 && (
-                    <span className="px-1.5 py-0.5 rounded-full bg-[#4E7A5B] text-white text-[9.5px] font-extrabold tabular-nums">
-                      x{streak}
+                {/* Order title + endless order badge (#1, #2...) + combo streak */}
+                <div className="flex items-center justify-between gap-1.5 mb-2">
+                  <p className="font-display font-bold text-[13px] sm:text-sm text-[#4A2E1B] leading-tight truncate">
+                    {currentOrder.name}
+                  </p>
+                  <div className="flex items-center gap-1 shrink-0">
+                    {streak >= 2 && (
+                      <span className="px-1.5 py-0.5 rounded-full bg-[#4E7A5B] text-white text-[9.5px] font-extrabold tabular-nums">
+                        x{streak}
+                      </span>
+                    )}
+                    <span className="px-2 py-0.5 rounded-full bg-[#FCE3B4] border border-[#E58E26]/60 text-[10px] font-extrabold text-[#7D4310] tabular-nums">
+                      #{orderNumber}
                     </span>
-                  )}
-                  <span className="px-2 py-0.5 rounded-full bg-[#FCE3B4] border border-[#E58E26]/60 text-[10px] font-extrabold text-[#7D4310] tabular-nums">
-                    #{orderNumber}
-                  </span>
+                  </div>
+                </div>
+
+                {/* 3 Recipe Steps with Ingredient PNG thumbnails + Green Checkmark */}
+                <div className="grid grid-cols-3 gap-1.5">
+                  {currentOrder.steps.map((stepIng, i) => {
+                    const meta = INGREDIENT_MAP[stepIng];
+                    const isDoneStep = i < matchedPrefixCount;
+                    const isActiveStep = !hasMistake && i === matchedPrefixCount;
+                    const isWrongAtStep = hasMistake && i === matchedPrefixCount;
+
+                    return (
+                      <div
+                        key={`${stepIng}_${i}`}
+                        className={`relative flex flex-col items-center justify-center rounded-xl py-1 px-1 border transition-all ${
+                          isDoneStep
+                            ? 'bg-[#E5F4E8] border-[#4E7A5B] shadow-xs'
+                            : isWrongAtStep
+                              ? 'bg-[#FCE4E1] border-[#D95C4C]'
+                              : isActiveStep
+                                ? 'bg-[#FFF3D1] border-[#F5A623] ring-2 ring-[#F5A623]/35'
+                                : 'bg-[#F8EFE0] border-[#4A2E1B]/15 opacity-75'
+                        }`}
+                      >
+                        {/* Step number / green checkmark badge */}
+                        {isDoneStep ? (
+                          <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#3D8B55] text-white flex items-center justify-center shadow-xs">
+                            <Check className="w-2.5 h-2.5 stroke-[3]" />
+                          </span>
+                        ) : (
+                          <span
+                            className={`absolute -top-1.5 -left-1 w-4 h-4 rounded-full text-[9px] font-extrabold flex items-center justify-center ${
+                              isActiveStep
+                                ? 'bg-[#F5A623] text-[#3B2110]'
+                                : 'bg-[#DFCCB3] text-[#6D4832]'
+                            }`}
+                          >
+                            {i + 1}
+                          </span>
+                        )}
+
+                        <img
+                          src={meta.image}
+                          alt={meta.label}
+                          className="sak-mg-step-img w-7 h-7 object-contain drop-shadow-xs"
+                          draggable={false}
+                        />
+                        <span className="text-[9.5px] font-bold text-[#4A2E1B] leading-tight text-center mt-0.5 whitespace-nowrap">
+                          {meta.label}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
+            </div>
+          </div>
 
-              {/* 3 Recipe Steps with Ingredient PNG thumbnails + Green Checkmark */}
-              <div className="grid grid-cols-3 gap-1.5">
-                {currentOrder.steps.map((stepIng, i) => {
-                  const meta = INGREDIENT_MAP[stepIng];
-                  const isDoneStep = i < matchedPrefixCount;
-                  const isActiveStep = !hasMistake && i === matchedPrefixCount;
-                  const isWrongAtStep = hasMistake && i === matchedPrefixCount;
+          {/* ====================================================================
+              2. AREA TENGAH: MEJA KAYU & GELAS MERACIK INTERAKTIF + BUANG/ULANGI
+             ==================================================================== */}
+          <div className="sak-mg-scene-counter relative px-3.5 pt-2 pb-2.5 bg-gradient-to-b from-[#C78F59] via-[#B47944] to-[#965E2E] border-b-[3px] border-[#4A2E1B]">
+            {/* Subtle wood-grain horizontal lines */}
+            <div className="pointer-events-none absolute inset-x-0 top-3 h-[1px] bg-[#6E401C]/20" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-4 h-[1px] bg-[#5E3517]/25" />
 
-                  return (
-                    <div
-                      key={`${stepIng}_${i}`}
-                      className={`relative flex flex-col items-center justify-center rounded-xl py-1 px-1 border transition-all ${
-                        isDoneStep
-                          ? 'bg-[#E5F4E8] border-[#4E7A5B] shadow-xs'
-                          : isWrongAtStep
-                            ? 'bg-[#FCE4E1] border-[#D95C4C]'
-                            : isActiveStep
-                              ? 'bg-[#FFF3D1] border-[#F5A623] ring-2 ring-[#F5A623]/35'
-                              : 'bg-[#F8EFE0] border-[#4A2E1B]/15 opacity-75'
-                      }`}
-                    >
-                      {/* Step number / green checkmark badge */}
-                      {isDoneStep ? (
-                        <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#3D8B55] text-white flex items-center justify-center shadow-xs">
-                          <Check className="w-2.5 h-2.5 stroke-[3]" />
-                        </span>
-                      ) : (
-                        <span
-                          className={`absolute -top-1.5 -left-1 w-4 h-4 rounded-full text-[9px] font-extrabold flex items-center justify-center ${
-                            isActiveStep
-                              ? 'bg-[#F5A623] text-[#3B2110]'
-                              : 'bg-[#DFCCB3] text-[#6D4832]'
-                          }`}
-                        >
-                          {i + 1}
-                        </span>
-                      )}
+            {/* Status feedback pill floating softly above counter */}
+            <div className="h-5 flex items-center justify-center mb-0.5">
+              {statusNote ? (
+                <span
+                  className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold shadow-xs ${
+                    hasMistake
+                      ? 'bg-[#FCE4E1] text-[#B3392B] border border-[#D95C4C]'
+                      : 'bg-[#E5F4E8] text-[#2F6A42] border border-[#4E7A5B]'
+                  }`}
+                >
+                  {statusNote}
+                </span>
+              ) : (
+                <span className="text-[10.5px] font-semibold text-[#FFF7E8]/95 drop-shadow-xs">
+                  {shuffleOnEveryTap
+                    ? 'Jam Sibuk: posisi bahan berputar tiap klik · salah -2d!'
+                    : cupLayers.length === 0
+                      ? 'Tap bahan sesuai urutan resep (salah -2d)!'
+                      : `Bahan di gelas: ${cupLayers.length}/3`}
+                </span>
+              )}
+            </div>
 
-                      <img
-                        src={meta.image}
-                        alt={meta.label}
-                        className="w-7 h-7 object-contain drop-shadow-xs"
-                        draggable={false}
-                      />
-                      <span className="text-[9.5px] font-bold text-[#4A2E1B] leading-tight text-center mt-0.5 whitespace-nowrap">
-                        {meta.label}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
+            <div className="relative flex items-center justify-center">
+              {/* Center Mixing Cup */}
+              <InteractiveBaristaCup
+                layers={cupLayers}
+                pouringId={pouringId}
+                pourKey={pourKey}
+                shaking={shaking}
+                servedCelebrate={servingAnim}
+                sparkleBurstKey={sparkleKey}
+                floatingTipText={floatingTipText}
+              />
+
+              {/* Compact "Buang / Ulangi" button positioned cleanly to the right of the cup */}
+              <button
+                type="button"
+                onClick={handleResetCup}
+                disabled={cupLayers.length === 0 || servingAnim}
+                className={`absolute right-0 bottom-2 flex flex-col items-center justify-center gap-0.5 px-2.5 py-2 rounded-xl border-2 text-[10px] font-bold transition-all active:scale-95 ${
+                  cupLayers.length === 0 || servingAnim
+                    ? 'bg-[#7A4B28]/45 border-[#4A2E1B]/30 text-[#F5E2C4]/50 cursor-not-allowed'
+                    : hasMistake
+                      ? 'bg-[#D95C4C] hover:bg-[#C44B3B] border-[#FFF7E8] text-white shadow-md animate-pulse'
+                      : 'bg-[#FFF7E8] hover:bg-[#FCE8C8] border-[#4A2E1B] text-[#4A2E1B] shadow-sm'
+                }`}
+                title="Buang racikan & ulangi dari awal"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span className="leading-none">Buang /</span>
+                <span className="leading-none">Ulangi</span>
+              </button>
             </div>
           </div>
         </div>
 
         {/* ====================================================================
-            2. AREA TENGAH: MEJA KAYU & GELAS MERACIK INTERAKTIF + BUANG/ULANGI
+            3. AREA BAWAH (KANAN SAAT LANDSCAPE): NAMPAN KAYU 3x2 + TOMBOL SAJIKAN + LEWATI CEPAT
            ==================================================================== */}
-        <div className="relative px-3.5 pt-2 pb-2.5 bg-gradient-to-b from-[#C78F59] via-[#B47944] to-[#965E2E] border-b-[3px] border-[#4A2E1B]">
-          {/* Subtle wood-grain horizontal lines */}
-          <div className="pointer-events-none absolute inset-x-0 top-3 h-[1px] bg-[#6E401C]/20" />
-          <div className="pointer-events-none absolute inset-x-0 bottom-4 h-[1px] bg-[#5E3517]/25" />
-
-          {/* Status feedback pill floating softly above counter */}
-          <div className="h-5 flex items-center justify-center mb-0.5">
-            {statusNote ? (
-              <span
-                className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold shadow-xs ${
-                  hasMistake
-                    ? 'bg-[#FCE4E1] text-[#B3392B] border border-[#D95C4C]'
-                    : 'bg-[#E5F4E8] text-[#2F6A42] border border-[#4E7A5B]'
-                }`}
-              >
-                {statusNote}
-              </span>
-            ) : (
-              <span className="text-[10.5px] font-semibold text-[#FFF7E8]/95 drop-shadow-xs">
-                {shuffleOnEveryTap
-                  ? 'Jam Sibuk: posisi bahan berputar tiap klik · salah -2d!'
-                  : cupLayers.length === 0
-                    ? 'Tap bahan sesuai urutan resep (salah -2d)!'
-                    : `Bahan di gelas: ${cupLayers.length}/3`}
-              </span>
-            )}
-          </div>
-
-          <div className="relative flex items-center justify-center">
-            {/* Center Mixing Cup */}
-            <InteractiveBaristaCup
-              layers={cupLayers}
-              pouringId={pouringId}
-              pourKey={pourKey}
-              shaking={shaking}
-              servedCelebrate={servingAnim}
-              sparkleBurstKey={sparkleKey}
-              floatingTipText={floatingTipText}
-            />
-
-            {/* Compact "Buang / Ulangi" button positioned cleanly to the right of the cup */}
-            <button
-              type="button"
-              onClick={handleResetCup}
-              disabled={cupLayers.length === 0 || servingAnim}
-              className={`absolute right-0 bottom-2 flex flex-col items-center justify-center gap-0.5 px-2.5 py-2 rounded-xl border-2 text-[10px] font-bold transition-all active:scale-95 ${
-                cupLayers.length === 0 || servingAnim
-                  ? 'bg-[#7A4B28]/45 border-[#4A2E1B]/30 text-[#F5E2C4]/50 cursor-not-allowed'
-                  : hasMistake
-                    ? 'bg-[#D95C4C] hover:bg-[#C44B3B] border-[#FFF7E8] text-white shadow-md animate-pulse'
-                    : 'bg-[#FFF7E8] hover:bg-[#FCE8C8] border-[#4A2E1B] text-[#4A2E1B] shadow-sm'
-              }`}
-              title="Buang racikan & ulangi dari awal"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span className="leading-none">Buang /</span>
-              <span className="leading-none">Ulangi</span>
-            </button>
-          </div>
-        </div>
-
-        {/* ====================================================================
-            3. AREA BAWAH: NAMPAN KAYU 3x2 + TOMBOL SAJIKAN + LEWATI CEPAT
-           ==================================================================== */}
-        <div className="p-3 space-y-2.5 bg-[#FBF4E7]">
+        <div className="sak-mg-split-right p-3 space-y-2.5 bg-[#FBF4E7]">
           {/* Wooden Ingredient Tray (Grid 3x2 with rotating/shuffling positions!) */}
           <div
-            className={`p-2 rounded-2xl bg-gradient-to-b from-[#7B4C2A] to-[#583319] border-2 shadow-inner transition-all duration-200 ${
+            className={`sak-mg-tray-box p-2 rounded-2xl bg-gradient-to-b from-[#7B4C2A] to-[#583319] border-2 shadow-inner transition-all duration-200 ${
               traySpinPulse
                 ? 'border-[#F5A623] ring-2 ring-[#F5A623]/35'
                 : 'border-[#3E2210]'
             }`}
           >
-            <div className="grid grid-cols-3 gap-2">
+            <div className="sak-mg-tray-grid grid grid-cols-3 gap-2">
               {trayItems.map((ing) => {
                 const isTapped = activeTileId === ing.id;
                 const isDisabled = cupLayers.length >= 3 || servingAnim;
@@ -1440,7 +1446,7 @@ export function BaristaMiniGame({ job, onFinish, onSkip, onCancel }: BaristaMini
                     type="button"
                     disabled={isDisabled}
                     onClick={() => handleTapIngredient(ing.id)}
-                    className={`group relative flex flex-col items-center justify-center rounded-xl py-2 px-1.5 border-2 transition-all duration-150 ${
+                    className={`sak-mg-tray-btn group relative flex flex-col items-center justify-center rounded-xl py-2 px-1.5 border-2 transition-all duration-150 ${
                       isTapped
                         ? 'scale-105 bg-[#FFF4D6] border-[#F5A623] ring-2 ring-[#F5A623]/60 shadow-md'
                         : isDisabled
@@ -1451,10 +1457,10 @@ export function BaristaMiniGame({ job, onFinish, onSkip, onCancel }: BaristaMini
                     <img
                       src={ing.image}
                       alt={ing.label}
-                      className="w-11 h-11 sm:w-12 sm:h-12 object-contain drop-shadow-xs transition-transform duration-150 group-hover:-translate-y-0.5"
+                      className="sak-mg-tray-img w-11 h-11 sm:w-12 sm:h-12 object-contain drop-shadow-xs transition-transform duration-150 group-hover:-translate-y-0.5"
                       draggable={false}
                     />
-                    <span className="mt-1 text-[11px] font-bold text-[#4A2E1B] leading-tight whitespace-nowrap">
+                    <span className="mt-1 text-[10.5px] font-bold text-[#4A2E1B] leading-tight whitespace-nowrap">
                       {ing.label}
                     </span>
                   </button>
@@ -1468,7 +1474,7 @@ export function BaristaMiniGame({ job, onFinish, onSkip, onCancel }: BaristaMini
             type="button"
             disabled={!isOrderComplete || servingAnim}
             onClick={handleServe}
-            className={`relative w-full py-2.5 rounded-xl font-display font-bold text-sm flex items-center justify-center gap-1.5 overflow-hidden border-2 transition-all active:scale-[0.98] ${
+            className={`sak-mg-cta-btn relative w-full py-2.5 rounded-xl font-display font-bold text-sm flex items-center justify-center gap-1.5 overflow-hidden border-2 transition-all active:scale-[0.98] ${
               isExactRecipe && !servingAnim
                 ? 'bg-gradient-to-r from-[#F6A928] via-[#EE881E] to-[#DF6E15] border-[#4A2E1B] text-white shadow-lg shadow-[#E58E26]/35'
                 : isOrderComplete && hasMistake
@@ -1498,7 +1504,7 @@ export function BaristaMiniGame({ job, onFinish, onSkip, onCancel }: BaristaMini
           <button
             type="button"
             onClick={onSkip}
-            className="w-full py-1 text-[11px] font-semibold text-[#8B654E] hover:text-[#4A2E1B] flex items-center justify-center gap-1 transition-colors"
+            className="sak-mg-skip-btn w-full py-1 text-[11px] font-semibold text-[#8B654E] hover:text-[#4A2E1B] flex items-center justify-center gap-1 transition-colors"
           >
             <FastForward className="w-3.5 h-3.5" />
             Lewati Cepat (Gaji Pokok {formatRpShort(job.pay)})

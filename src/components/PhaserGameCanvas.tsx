@@ -149,24 +149,41 @@ export function PhaserGameCanvas({
     });
     container.dataset.effectiveDpr = String(cappedDpr);
 
-    // Sync Phaser canvas smoothly whenever viewport rotates or resizes (Portrait <-> Landscape)
+    // Sync Phaser canvas smoothly whenever viewport rotates or resizes (Portrait <-> Landscape).
+    // IMPORTANT: In Phaser.Scale.RESIZE mode, calling `game.scale.resize(w, h)` does NOT update
+    // `parentSize` before `updateScale()` runs, which immediately reverts `canvas.width` back to
+    // the stale portrait width and then updates `parentSize` afterward so Phaser's step loop never
+    // retries. `setParentSize(w, h)` updates `parentSize` first and refreshes cleanly.
     let resizeRaf: number | null = null;
     const syncScaleToContainer = () => {
       if (resizeRaf !== null) window.cancelAnimationFrame(resizeRaf);
       resizeRaf = window.requestAnimationFrame(() => {
         resizeRaf = null;
-        if (!container || !game.scale) return;
+        if (!container || !game.scale || !game.isBooted) return;
         const nextW = Math.max(320, Math.round(container.clientWidth));
         const nextH = Math.max(320, Math.round(container.clientHeight));
-        if (Math.abs(game.scale.width - nextW) > 1 || Math.abs(game.scale.height - nextH) > 1) {
-          game.scale.resize(nextW, nextH);
+        const canvas = game.canvas;
+        const scaleOutOfSync =
+          Math.abs(game.scale.width - nextW) > 1 ||
+          Math.abs(game.scale.height - nextH) > 1 ||
+          Math.abs(game.scale.parentSize.width - nextW) > 1 ||
+          Math.abs(game.scale.parentSize.height - nextH) > 1 ||
+          Boolean(canvas && (Math.abs(canvas.width - nextW) > 1 || Math.abs(canvas.height - nextH) > 1));
+        if (scaleOutOfSync) {
+          if (canvas) {
+            canvas.style.width = '';
+            canvas.style.height = '';
+          }
+          game.scale.setParentSize(nextW, nextH);
         }
       });
     };
     const resizeObserver =
       typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncScaleToContainer) : null;
     resizeObserver?.observe(container);
+    window.addEventListener('resize', syncScaleToContainer);
     window.addEventListener('orientationchange', syncScaleToContainer);
+    game.events.once(Phaser.Core.Events.READY, syncScaleToContainer);
 
     const isSceneStartingOrLoading = (key: string) => {
       const sc = game.scene.getScene(key);
@@ -326,11 +343,13 @@ export function PhaserGameCanvas({
     return () => {
       unsubGraphics();
       resizeObserver?.disconnect();
+      window.removeEventListener('resize', syncScaleToContainer);
       window.removeEventListener('orientationchange', syncScaleToContainer);
       if (resizeRaf !== null) {
         window.cancelAnimationFrame(resizeRaf);
         resizeRaf = null;
       }
+      game.events.off(Phaser.Core.Events.READY, syncScaleToContainer);
       game.events.off(Phaser.Core.Events.READY, attachCanvasListeners);
       if (contextLostTimer !== null) {
         window.clearTimeout(contextLostTimer);

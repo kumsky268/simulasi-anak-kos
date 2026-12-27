@@ -303,11 +303,11 @@ export function OjolMiniGame({ order, onFinish, onCancel }: OjolMiniGameProps) {
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
       onContextMenu={(e) => e.preventDefault()}
-      className="absolute inset-0 z-[65] bg-[#140F0B]/88 backdrop-blur-xs flex items-center justify-center p-3 select-none touch-none"
+      className="sak-mg-overlay absolute inset-0 z-[65] bg-[#140F0B]/88 backdrop-blur-xs flex items-center justify-center p-3 select-none touch-none"
     >
-      <div className="w-full max-w-[380px] rounded-3xl border-[3px] border-[#1F6E43] bg-[#FBF4E7] text-[#3B2618] shadow-2xl overflow-hidden flex flex-col">
+      <div className="sak-minigame-card sak-mg-ojol-card w-full max-w-[380px] rounded-3xl border-[3px] border-[#1F6E43] bg-[#FBF4E7] text-[#3B2618] shadow-2xl overflow-hidden flex flex-col">
         {/* Green Sanajek Header */}
-        <div className="px-3.5 py-2.5 bg-[#1F8A4C] text-white flex items-center justify-between gap-2">
+        <div className="sak-mg-header px-3.5 py-2.5 bg-[#1F8A4C] text-white flex items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <span className="font-display font-bold text-sm leading-tight truncate">
@@ -340,8 +340,8 @@ export function OjolMiniGame({ order, onFinish, onCancel }: OjolMiniGameProps) {
         </div>
 
         {/* Status Bar: Distance, Rating Stars, Coins */}
-        <div className="px-3.5 py-2 bg-[#EEF8F1] border-b border-[#1F8A4C]/20 space-y-1">
-          <div className="flex items-center justify-between text-[11px] font-bold">
+        <div className="sak-mg-ojol-status px-3.5 py-2 bg-[#EEF8F1] border-b border-[#1F8A4C]/20 space-y-1">
+          <div className="flex items-center justify-between gap-2 text-[11px] font-bold shrink-0">
             <div className="flex items-center gap-0.5">
               {[1, 2, 3, 4, 5].map((n) => (
                 <Star
@@ -358,7 +358,7 @@ export function OjolMiniGame({ order, onFinish, onCancel }: OjolMiniGameProps) {
               🪙 {coins} Tip · {timeLeft.toFixed(1)}d
             </span>
           </div>
-          <div className="w-full h-2 rounded-full bg-[#D1E8D8] overflow-hidden">
+          <div className="w-full flex-1 h-2 rounded-full bg-[#D1E8D8] overflow-hidden">
             <div
               className="h-full rounded-full bg-[#1F8A4C] transition-all duration-100"
               style={{ width: `${progress}%` }}
@@ -366,17 +366,19 @@ export function OjolMiniGame({ order, onFinish, onCancel }: OjolMiniGameProps) {
           </div>
         </div>
 
-        {/* 3-Lane Asphalt Road Arena */}
-        <div
-          onPointerDown={(e) => {
-            if (finishedRef.current) return;
-            const rect = e.currentTarget.getBoundingClientRect();
-            const relX = (e.clientX - rect.left) / rect.width;
-            if (relX < 0.48) moveLane(-1);
-            else if (relX > 0.52) moveLane(1);
-          }}
-          className="relative w-full h-[350px] sm:h-[385px] bg-[#3E3A37] overflow-hidden"
-        >
+        {/* Road + Controls Stage (portrait: road on top, 2 buttons below; landscape: KIRI | road | KANAN) */}
+        <div className="sak-mg-ojol-stage">
+          {/* 3-Lane Asphalt Road Arena */}
+          <div
+            onPointerDown={(e) => {
+              if (finishedRef.current) return;
+              const rect = e.currentTarget.getBoundingClientRect();
+              const relX = (e.clientX - rect.left) / rect.width;
+              if (relX < 0.48) moveLane(-1);
+              else if (relX > 0.52) moveLane(1);
+            }}
+            className="sak-mg-ojol-road relative w-full h-[350px] sm:h-[385px] bg-[#3E3A37] overflow-hidden"
+          >
           {/* Side Curbs */}
           <div className="absolute inset-y-0 left-0 w-3 bg-[#7D9B76] border-r-2 border-[#C7C1BA]" />
           <div className="absolute inset-y-0 right-0 w-3 bg-[#7D9B76] border-l-2 border-[#C7C1BA]" />
@@ -488,7 +490,7 @@ export function OjolMiniGame({ order, onFinish, onCancel }: OjolMiniGameProps) {
               onClick={() => flushFinish(doneResult)}
               className="absolute inset-0 bg-[#0F1B14]/82 flex items-center justify-center p-4 cursor-pointer"
             >
-              <div className="w-full max-w-[290px] rounded-2xl bg-[#FBF4E7] border-[3px] border-[#1F8A4C] p-4 text-center text-[#3B2618] shadow-2xl space-y-2">
+              <div className="sak-mg-ojol-result w-full max-w-[290px] rounded-2xl bg-[#FBF4E7] border-[3px] border-[#1F8A4C] p-4 text-center text-[#3B2618] shadow-2xl space-y-2">
                 <p className="font-display font-bold text-lg text-[#1F6E43]">
                   Order Selesai! 🎉
                 </p>
@@ -538,36 +540,41 @@ export function OjolMiniGame({ order, onFinish, onCancel }: OjolMiniGameProps) {
               </div>
             </button>
           )}
-        </div>
+          </div>
 
-        {/* Big Mobile Thumb Controls */}
-        <div className="p-3 bg-[#EFE3D2] border-t border-[#4A2E1B]/15 grid grid-cols-2 gap-3">
-          <button
-            type="button"
-            disabled={Boolean(doneResult)}
-            onPointerDown={(e) => {
-              e.preventDefault();
-              moveLane(-1);
-            }}
-            onContextMenu={(e) => e.preventDefault()}
-            className="h-[52px] rounded-2xl bg-[#1F8A4C] hover:bg-[#19743F] active:scale-[0.96] text-white font-display font-bold text-base shadow-md flex items-center justify-center gap-1 touch-none select-none disabled:opacity-50"
-          >
-            <ChevronLeft className="w-5 h-5" />
-            <span>KIRI</span>
-          </button>
-          <button
-            type="button"
-            disabled={Boolean(doneResult)}
-            onPointerDown={(e) => {
-              e.preventDefault();
-              moveLane(1);
-            }}
-            onContextMenu={(e) => e.preventDefault()}
-            className="h-[52px] rounded-2xl bg-[#1F8A4C] hover:bg-[#19743F] active:scale-[0.96] text-white font-display font-bold text-base shadow-md flex items-center justify-center gap-1 touch-none select-none disabled:opacity-50"
-          >
-            <span>KANAN</span>
-            <ChevronRight className="w-5 h-5" />
-          </button>
+          {/* Left Thumb Control */}
+          <div className="sak-mg-ojol-left">
+            <button
+              type="button"
+              disabled={Boolean(doneResult)}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                moveLane(-1);
+              }}
+              onContextMenu={(e) => e.preventDefault()}
+              className="sak-mg-ojol-btn w-full h-[52px] rounded-2xl bg-[#1F8A4C] hover:bg-[#19743F] active:scale-[0.96] text-white font-display font-bold text-base shadow-md flex items-center justify-center gap-1 touch-none select-none disabled:opacity-50"
+            >
+              <ChevronLeft className="w-5 h-5" />
+              <span>KIRI</span>
+            </button>
+          </div>
+
+          {/* Right Thumb Control */}
+          <div className="sak-mg-ojol-right">
+            <button
+              type="button"
+              disabled={Boolean(doneResult)}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                moveLane(1);
+              }}
+              onContextMenu={(e) => e.preventDefault()}
+              className="sak-mg-ojol-btn w-full h-[52px] rounded-2xl bg-[#1F8A4C] hover:bg-[#19743F] active:scale-[0.96] text-white font-display font-bold text-base shadow-md flex items-center justify-center gap-1 touch-none select-none disabled:opacity-50"
+            >
+              <span>KANAN</span>
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          </div>
         </div>
       </div>
     </div>

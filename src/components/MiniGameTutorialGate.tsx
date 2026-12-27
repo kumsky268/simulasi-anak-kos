@@ -295,7 +295,7 @@ export function MiniGameTutorialGate({ tutorialId, onCancel, children }: GatePro
             ))}
           </ol>
 
-          <div className="px-3 py-2 rounded-xl bg-[#FFF4E2] border border-[#E5B87B] text-[11px] text-[#7A4416] flex items-start gap-1.5 leading-snug">
+          <div className="sak-mg-tut-tip px-3 py-2 rounded-xl bg-[#FFF4E2] border border-[#E5B87B] text-[11px] text-[#7A4416] flex items-start gap-1.5 leading-snug">
             <Sparkles className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#C96A2B]" />
             <span>{def.tip}</span>
           </div>
@@ -314,7 +314,7 @@ export function MiniGameTutorialGate({ tutorialId, onCancel, children }: GatePro
   }
 
   return (
-    <div className="relative w-full">
+    <div className="relative w-full h-full flex flex-col min-h-0">
       {children}
 
       {/* Reopen guide anytime via tiny unobtrusive "?" pill */}
@@ -326,7 +326,7 @@ export function MiniGameTutorialGate({ tutorialId, onCancel, children }: GatePro
         }}
         title="Cara Main"
         aria-label="Buka panduan cara main"
-        className="absolute bottom-2 left-2 z-20 px-2 py-1 rounded-full bg-[#4A2E1B]/80 hover:bg-[#4A2E1B] text-[#FFF7E8] text-[10px] font-bold flex items-center gap-1 shadow-md border border-[#F5E1C0]/40 active:scale-95 transition-transform"
+        className="sak-mg-tips-btn absolute bottom-2 left-2 z-20 px-2 py-1 rounded-full bg-[#4A2E1B]/80 hover:bg-[#4A2E1B] text-[#FFF7E8] text-[10px] font-bold flex items-center gap-1 shadow-md border border-[#F5E1C0]/40 active:scale-95 transition-transform"
       >
         <HelpCircle className="w-3 h-3" />
         <span>Tips</span>
@@ -335,11 +335,11 @@ export function MiniGameTutorialGate({ tutorialId, onCancel, children }: GatePro
       {showGuide && (
         <div
           onClick={() => setShowGuide(false)}
-          className="absolute inset-0 z-30 bg-[#1B120C]/75 backdrop-blur-[2px] flex items-center justify-center p-4"
+          className="absolute inset-0 z-30 bg-[#1B120C]/75 backdrop-blur-[2px] flex items-center justify-center p-3"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[330px] rounded-2xl bg-[#FBF4E7] border-2 border-[#6D4832] p-4 shadow-2xl space-y-3 text-[#4A2E1B]"
+            className="sak-mg-tut-modal w-full max-w-[330px] rounded-2xl bg-[#FBF4E7] border-2 border-[#6D4832] p-4 shadow-2xl flex flex-col gap-3 text-[#4A2E1B]"
           >
             <div className="flex items-center gap-2">
               <span className="text-xl">{def.emoji}</span>
@@ -348,7 +348,7 @@ export function MiniGameTutorialGate({ tutorialId, onCancel, children }: GatePro
                 <h3 className="font-display font-bold text-sm leading-tight">{def.title}</h3>
               </div>
             </div>
-            <ol className="space-y-1.5 text-xs">
+            <ol className="sak-mg-tut-steps space-y-1.5 text-xs">
               {def.steps.map((step, i) => (
                 <li key={i} className="flex items-start gap-2 leading-snug">
                   <span className="w-4 h-4 rounded-full bg-[#C96A2B] text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
@@ -358,7 +358,7 @@ export function MiniGameTutorialGate({ tutorialId, onCancel, children }: GatePro
                 </li>
               ))}
             </ol>
-            <p className="text-[11px] bg-[#FFF4E2] border border-[#E5B87B] text-[#7A4416] rounded-lg px-2.5 py-1.5 leading-snug">
+            <p className="sak-mg-tut-tip text-[11px] bg-[#FFF4E2] border border-[#E5B87B] text-[#7A4416] rounded-lg px-2.5 py-1.5 leading-snug">
               💡 {def.tip}
             </p>
             <button
@@ -367,7 +367,7 @@ export function MiniGameTutorialGate({ tutorialId, onCancel, children }: GatePro
                 soundFX.tap();
                 setShowGuide(false);
               }}
-              className="w-full h-[38px] rounded-xl bg-[#C96A2B] hover:bg-[#B45C2B] text-white font-display font-bold text-sm"
+              className="sak-mg-tut-cta w-full h-[38px] rounded-xl bg-[#C96A2B] hover:bg-[#B45C2B] text-white font-display font-bold text-sm"
             >
               Mengerti
             </button>

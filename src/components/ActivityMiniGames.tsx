@@ -173,28 +173,32 @@ function ResultCard({
     grade === 'A' ? 'Sempurna!' : grade === 'B' ? 'Mantap!' : 'Selesai Standar';
 
   return (
-    <div className="p-5 text-center space-y-4">
-      <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-[#F8E2C2] border-2 border-[#C96B36] shadow-sm">
-        <Award className="w-8 h-8 text-[#C96B36]" />
+    <div className="sak-mg-result-split p-5 text-center space-y-4">
+      <div className="sak-mg-result-col space-y-3 items-center">
+        <div className="sak-mg-result-icon inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-[#F8E2C2] border-2 border-[#C96B36] shadow-sm">
+          <Award className="w-8 h-8 text-[#C96B36]" />
+        </div>
+        <div>
+          <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold ${badgeStyle}`}>
+            Nilai {grade} · {gradeName}
+          </span>
+          <h3 className="font-display font-bold text-lg text-[#4A3123] mt-2">{title}</h3>
+          <p className="text-xs font-semibold text-[#7A543E] mt-0.5">{scoreLabel}</p>
+        </div>
       </div>
-      <div>
-        <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold ${badgeStyle}`}>
-          Nilai {grade} · {gradeName}
-        </span>
-        <h3 className="font-display font-bold text-lg text-[#4A3123] mt-2">{title}</h3>
-        <p className="text-xs font-semibold text-[#7A543E] mt-0.5">{scoreLabel}</p>
+      <div className="sak-mg-result-col space-y-3">
+        <div className="p-3 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/15 text-xs font-semibold text-[#4E7A5B]">
+          {bonusHint}
+        </div>
+        <button
+          type="button"
+          onClick={onClaim}
+          className="sak-mg-cta-btn w-full py-3 rounded-xl bg-[#C96B36] hover:bg-[#B45C2B] active:scale-[0.98] text-white font-display font-bold text-sm shadow-md flex items-center justify-center gap-1.5 transition-all"
+        >
+          <Sparkles className="w-4 h-4" />
+          Ambil Hasil & Lanjutkan
+        </button>
       </div>
-      <div className="p-3 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/15 text-xs font-semibold text-[#4E7A5B]">
-        {bonusHint}
-      </div>
-      <button
-        type="button"
-        onClick={onClaim}
-        className="w-full py-3 rounded-xl bg-[#C96B36] hover:bg-[#B45C2B] active:scale-[0.98] text-white font-display font-bold text-sm shadow-md flex items-center justify-center gap-1.5 transition-all"
-      >
-        <Sparkles className="w-4 h-4" />
-        Ambil Hasil & Lanjutkan
-      </button>
     </div>
   );
 }
@@ -298,25 +302,36 @@ function StudyMiniGame({
   }
 
   return (
-    <div className={`p-4 space-y-3 ${penaltyFlash ? 'animate-barista-shake' : ''}`}>
-      <div className="flex items-center justify-between text-xs font-bold text-[#6D4832]">
-        <span>
-          Target: {hits}/{TARGET_GOAL} {combo >= 3 ? `· Kombo x${combo}` : ''}
-        </span>
-        <span
-          className={`flex items-center gap-1 tabular-nums ${
-            penaltyFlash || timeLeft <= 5 ? 'text-[#D95C4C]' : 'text-[#C96B36]'
-          }`}
-        >
-          <Clock className="w-3.5 h-3.5" />
-          {timeLeft}d {penaltyFlash ? '(-2d)' : ''}
-        </span>
-      </div>
+    <div className={`sak-mg-activity-split p-4 space-y-3 ${penaltyFlash ? 'animate-barista-shake' : ''}`}>
+      <div className="sak-mg-result-col space-y-2.5">
+        <div className="flex items-center justify-between text-xs font-bold text-[#6D4832]">
+          <span>
+            Target: {hits}/{TARGET_GOAL} {combo >= 3 ? `· Kombo x${combo}` : ''}
+          </span>
+          <span
+            className={`flex items-center gap-1 tabular-nums ${
+              penaltyFlash || timeLeft <= 5 ? 'text-[#D95C4C]' : 'text-[#C96B36]'
+            }`}
+          >
+            <Clock className="w-3.5 h-3.5" />
+            {timeLeft}d {penaltyFlash ? '(-2d)' : ''}
+          </span>
+        </div>
 
-      <p className="text-[11px] text-[#7A543E]">
-        Tap kartu <strong className="text-[#3E7A50]">tugas hijau</strong> cepat! Hindari 2 gangguan{' '}
-        <strong className="text-[#C44D3E]">merah</strong> (-2d &amp; -1 modul).
-      </p>
+        <p className="text-[11px] text-[#7A543E]">
+          Tap kartu <strong className="text-[#3E7A50]">tugas hijau</strong> cepat! Hindari 2 gangguan{' '}
+          <strong className="text-[#C44D3E]">merah</strong> (-2d &amp; -1 modul).
+        </p>
+
+        <button
+          type="button"
+          onClick={onSkip}
+          className="sak-mg-skip-btn w-full py-1.5 text-[11px] font-semibold text-[#8B654E] hover:text-[#4A3123] flex items-center justify-center gap-1"
+        >
+          <FastForward className="w-3.5 h-3.5" />
+          Lewati Cepat (Hasil Standar)
+        </button>
+      </div>
 
       <div className="grid grid-cols-3 gap-2">
         {Array.from({ length: 9 }).map((_, i) => {
@@ -328,7 +343,7 @@ function StudyMiniGame({
               key={i}
               type="button"
               onClick={() => tapCell(i)}
-              className={`h-16 rounded-xl border-2 font-bold text-xs flex flex-col items-center justify-center transition-all active:scale-95 ${
+              className={`sak-mg-study-tile h-16 rounded-xl border-2 font-bold text-xs flex flex-col items-center justify-center transition-all active:scale-95 ${
                 isGood
                   ? 'bg-[#4E7A5B] border-[#355A40] text-white shadow-md'
                   : isBad
@@ -353,15 +368,6 @@ function StudyMiniGame({
           );
         })}
       </div>
-
-      <button
-        type="button"
-        onClick={onSkip}
-        className="w-full py-1.5 text-[11px] font-semibold text-[#8B654E] hover:text-[#4A3123] flex items-center justify-center gap-1"
-      >
-        <FastForward className="w-3.5 h-3.5" />
-        Lewati Cepat (Hasil Standar)
-      </button>
     </div>
   );
 }
@@ -454,49 +460,60 @@ function ServingWorkMiniGame({
   }
 
   return (
-    <div className="p-4 space-y-3">
-      <div className="flex items-center justify-between text-xs font-bold text-[#6D4832]">
-        <span>
-          Pesanan {orderIdx + 1}/{orders.length} · {currentOrder.customer}
-        </span>
-        <span className="flex items-center gap-1 tabular-nums text-[#C96B36]">
-          <Clock className="w-3.5 h-3.5" />
-          {timeLeft}d
-        </span>
-      </div>
-
-      {/* Order ticket */}
-      <div
-        className={`p-3.5 rounded-xl border-2 transition-colors ${
-          wrongFlash
-            ? 'bg-[#FCE4E1] border-[#D95C4C]'
-            : 'bg-[#FFFDF8] border-[#C96B36]/45'
-        }`}
-      >
-        <p className="font-display font-bold text-base text-[#4A3123]">{currentOrder.name}</p>
-        <p className="text-[11px] text-[#7A543E] mt-0.5 mb-2.5">
-          Tap bahan sesuai urutan resep:
-        </p>
-        <div className="flex items-center gap-1.5">
-          {currentOrder.steps.map((step, i) => {
-            const completed = i < stepIdx;
-            const active = i === stepIdx;
-            return (
-              <div
-                key={`${step}_${i}`}
-                className={`flex-1 py-1.5 px-2 rounded-lg text-[11px] font-bold text-center border ${
-                  completed
-                    ? 'bg-[#4E7A5B] border-[#4E7A5B] text-white'
-                    : active
-                      ? 'bg-[#FCE277] border-[#C96B36] text-[#4A3123]'
-                      : 'bg-[#F4E7D1] border-[#4A3123]/15 text-[#8B654E]'
-                }`}
-              >
-                {i + 1}. {step}
-              </div>
-            );
-          })}
+    <div className="sak-mg-activity-split p-4 space-y-3">
+      <div className="sak-mg-result-col space-y-2.5">
+        <div className="flex items-center justify-between text-xs font-bold text-[#6D4832]">
+          <span>
+            Pesanan {orderIdx + 1}/{orders.length} · {currentOrder.customer}
+          </span>
+          <span className="flex items-center gap-1 tabular-nums text-[#C96B36]">
+            <Clock className="w-3.5 h-3.5" />
+            {timeLeft}d
+          </span>
         </div>
+
+        {/* Order ticket */}
+        <div
+          className={`p-3 rounded-xl border-2 transition-colors ${
+            wrongFlash
+              ? 'bg-[#FCE4E1] border-[#D95C4C]'
+              : 'bg-[#FFFDF8] border-[#C96B36]/45'
+          }`}
+        >
+          <p className="font-display font-bold text-base text-[#4A3123]">{currentOrder.name}</p>
+          <p className="text-[11px] text-[#7A543E] mt-0.5 mb-2">
+            Tap bahan sesuai urutan resep:
+          </p>
+          <div className="flex items-center gap-1.5">
+            {currentOrder.steps.map((step, i) => {
+              const completed = i < stepIdx;
+              const active = i === stepIdx;
+              return (
+                <div
+                  key={`${step}_${i}`}
+                  className={`flex-1 py-1.5 px-1.5 rounded-lg text-[10.5px] font-bold text-center border ${
+                    completed
+                      ? 'bg-[#4E7A5B] border-[#4E7A5B] text-white'
+                      : active
+                        ? 'bg-[#FCE277] border-[#C96B36] text-[#4A3123]'
+                        : 'bg-[#F4E7D1] border-[#4A3123]/15 text-[#8B654E]'
+                  }`}
+                >
+                  {i + 1}. {step}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={onSkip}
+          className="sak-mg-skip-btn w-full py-1.5 text-[11px] font-semibold text-[#8B654E] hover:text-[#4A3123] flex items-center justify-center gap-1"
+        >
+          <FastForward className="w-3.5 h-3.5" />
+          Lewati Cepat (Gaji Pokok)
+        </button>
       </div>
 
       {/* Ingredient tray */}
@@ -512,15 +529,6 @@ function ServingWorkMiniGame({
           </button>
         ))}
       </div>
-
-      <button
-        type="button"
-        onClick={onSkip}
-        className="w-full py-1.5 text-[11px] font-semibold text-[#8B654E] hover:text-[#4A3123] flex items-center justify-center gap-1"
-      >
-        <FastForward className="w-3.5 h-3.5" />
-        Lewati Cepat (Gaji Pokok)
-      </button>
     </div>
   );
 }
@@ -608,23 +616,38 @@ function ProjectWorkMiniGame({
   }
 
   return (
-    <div className={`p-4 space-y-3 ${wrongFlash ? 'animate-barista-shake' : ''}`}>
-      <div className="flex items-center justify-between text-xs font-bold text-[#6D4832]">
-        <span>
-          Brief {idx + 1}/{briefs.length} · {current.client}
-        </span>
-        <span
-          className={`flex items-center gap-1 tabular-nums ${
-            wrongFlash || timeLeft <= 6 ? 'text-[#D95C4C]' : 'text-[#C96B36]'
-          }`}
-        >
-          <Clock className="w-3.5 h-3.5" />
-          {timeLeft}d {wrongFlash ? '(-2d)' : ''}
-        </span>
-      </div>
+    <div className={`sak-mg-activity-split p-4 space-y-3 ${wrongFlash ? 'animate-barista-shake' : ''}`}>
+      <div className="sak-mg-result-col space-y-2.5">
+        <div className="flex items-center justify-between text-xs font-bold text-[#6D4832]">
+          <span>
+            Brief {idx + 1}/{briefs.length} · {current.client}
+          </span>
+          <span
+            className={`flex items-center gap-1 tabular-nums ${
+              wrongFlash || timeLeft <= 6 ? 'text-[#D95C4C]' : 'text-[#C96B36]'
+            }`}
+          >
+            <Clock className="w-3.5 h-3.5" />
+            {timeLeft}d {wrongFlash ? '(-2d)' : ''}
+          </span>
+        </div>
 
-      <div className="p-3.5 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/15 text-sm font-semibold text-[#4A3123] leading-relaxed">
-        &ldquo;{current.request}&rdquo;
+        <div className="p-3 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/15 text-xs sm:text-sm font-semibold text-[#4A3123] leading-relaxed">
+          &ldquo;{current.request}&rdquo;
+        </div>
+
+        <p className="text-[10.5px] font-semibold text-[#8B654E]">
+          Salah pilih solusi akan mengurangi waktu -2 detik!
+        </p>
+
+        <button
+          type="button"
+          onClick={onSkip}
+          className="sak-mg-skip-btn w-full py-1.5 text-[11px] font-semibold text-[#8B654E] hover:text-[#4A3123] flex items-center justify-center gap-1"
+        >
+          <FastForward className="w-3.5 h-3.5" />
+          Lewati Cepat (Bayaran Standar)
+        </button>
       </div>
 
       <div className="space-y-2">
@@ -633,25 +656,12 @@ function ProjectWorkMiniGame({
             key={opt}
             type="button"
             onClick={() => pickOption(i)}
-            className="w-full p-3 rounded-xl bg-[#EFE0C7] hover:bg-[#F8E2C2] active:scale-[0.98] border-2 border-[#4A3123]/20 text-left text-xs font-bold text-[#4A3123] transition-all"
+            className="w-full p-2.5 sm:p-3 rounded-xl bg-[#EFE0C7] hover:bg-[#F8E2C2] active:scale-[0.98] border-2 border-[#4A3123]/20 text-left text-xs font-bold text-[#4A3123] transition-all"
           >
             {opt}
           </button>
         ))}
       </div>
-
-      <p className="text-center text-[10.5px] font-semibold text-[#8B654E]">
-        Salah pilih solusi akan mengurangi waktu -2 detik!
-      </p>
-
-      <button
-        type="button"
-        onClick={onSkip}
-        className="w-full py-1.5 text-[11px] font-semibold text-[#8B654E] hover:text-[#4A3123] flex items-center justify-center gap-1"
-      >
-        <FastForward className="w-3.5 h-3.5" />
-        Lewati Cepat (Bayaran Standar)
-      </button>
     </div>
   );
 }
@@ -671,7 +681,7 @@ export function ActivityMiniGames({ request, state, onComplete, onCancel }: Prop
       day === 1 ? 'debug' : day === 2 ? 'flowchart' : day === 3 ? 'cable' : 'notes';
     const tutId = `${prefix}_${modeSuffix}` as MiniGameTutorialId;
     return (
-      <div className="absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-3">
+      <div className="sak-mg-overlay absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-3">
         <div className="sak-minigame-card w-full max-w-[420px] max-h-[95%] bg-[#FBF4E7] border-2 border-[#4A2E1B] rounded-2xl shadow-2xl overflow-y-auto cozy-scroll text-[#4A2E1B] flex flex-col">
           <MiniGameTutorialGate tutorialId={tutId} onCancel={onCancel}>
             <KuliahITMiniGame state={state} onFinish={onComplete} onCancel={onCancel} />
@@ -683,7 +693,7 @@ export function ActivityMiniGames({ request, state, onComplete, onCancel }: Prop
 
   if (request.kind === 'work' && request.job.id === 'barista_parttime') {
     return (
-      <div className="absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-2.5 sm:p-3">
+      <div className="sak-mg-overlay absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-2.5 sm:p-3">
         <div className="sak-minigame-card w-full max-w-[420px] max-h-[95%] bg-[#FBF4E7] border-2 border-[#4A2E1B] rounded-2xl shadow-2xl overflow-y-auto cozy-scroll text-[#4A2E1B] flex flex-col">
           <MiniGameTutorialGate tutorialId="barista" onCancel={onCancel}>
             <BaristaMiniGame
@@ -700,7 +710,7 @@ export function ActivityMiniGames({ request, state, onComplete, onCancel }: Prop
 
   if (request.kind === 'work' && request.job.id === 'asisten_warkop') {
     return (
-      <div className="absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-2.5 sm:p-3">
+      <div className="sak-mg-overlay absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-2.5 sm:p-3">
         <div className="sak-minigame-card w-full max-w-[420px] max-h-[95%] bg-[#FBF4E7] border-2 border-[#4A2E1B] rounded-2xl shadow-2xl overflow-y-auto cozy-scroll text-[#4A2E1B] flex flex-col">
           <MiniGameTutorialGate tutorialId="warkop" onCancel={onCancel}>
             <WarkopMiniGame
@@ -751,12 +761,12 @@ export function ActivityMiniGames({ request, state, onComplete, onCancel }: Prop
         : 'project_work';
 
   return (
-    <div className="absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-3">
+    <div className="sak-mg-overlay absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-3">
       <div className="sak-minigame-card w-full max-w-[400px] max-h-[95%] bg-[#FBF4E7] border-2 border-[#6D4832] rounded-2xl shadow-2xl overflow-y-auto cozy-scroll text-[#4A3123] flex flex-col">
         <MiniGameTutorialGate tutorialId={genericTutorialId} onCancel={onCancel}>
-          <div className={`flex items-center justify-between px-4 py-3 text-[#FFF8EC] ${header.bg}`}>
+          <div className={`sak-mg-header flex items-center justify-between px-4 py-3 text-[#FFF8EC] ${header.bg}`}>
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-black/20 flex items-center justify-center shrink-0">
+              <div className="sak-mg-header-icon w-9 h-9 rounded-xl bg-black/20 flex items-center justify-center shrink-0">
                 <Icon className="w-5 h-5" />
               </div>
               <div className="min-w-0">

@@ -334,11 +334,11 @@ export function MosquitoMiniGame({ targetCount = 3, onFinish }: MosquitoMiniGame
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
       onContextMenu={(e) => e.preventDefault()}
-      className="absolute inset-0 z-[65] bg-[#110C09]/88 backdrop-blur-xs flex items-center justify-center p-3 select-none touch-none"
+      className="sak-mg-overlay absolute inset-0 z-[65] bg-[#110C09]/88 backdrop-blur-xs flex items-center justify-center p-3 select-none touch-none"
     >
-      <div className="w-full max-w-[380px] rounded-3xl border-[3px] border-[#6D4832] bg-[#FBF4E7] text-[#4A2E1B] shadow-2xl overflow-hidden flex flex-col">
+      <div className="sak-minigame-card sak-mg-mosq-card w-full max-w-[380px] rounded-3xl border-[3px] border-[#6D4832] bg-[#FBF4E7] text-[#4A2E1B] shadow-2xl overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="px-4 py-3 bg-[#36241B] text-[#FFF8EC] flex items-center justify-between gap-2">
+        <div className="sak-mg-header px-4 py-3 bg-[#36241B] text-[#FFF8EC] flex items-center justify-between gap-2">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-wider text-[#F0B462] flex items-center gap-1.5">
               <span>Gangguan Malam Kos</span>
@@ -368,7 +368,7 @@ export function MosquitoMiniGame({ targetCount = 3, onFinish }: MosquitoMiniGame
         <div
           ref={arenaRef}
           onPointerDown={handleArenaMiss}
-          className="relative w-full h-[380px] sm:h-[420px] overflow-hidden cursor-crosshair"
+          className="sak-mg-mosq-arena relative w-full h-[380px] sm:h-[420px] overflow-hidden cursor-crosshair"
           style={{
             background:
               'radial-gradient(circle at 22% 18%, rgba(255, 200, 110, 0.24) 0%, rgba(45, 32, 26, 0.85) 38%, rgba(18, 13, 18, 0.98) 100%)',
@@ -497,12 +497,12 @@ export function MosquitoMiniGame({ targetCount = 3, onFinish }: MosquitoMiniGame
         </div>
 
         {/* Footer Skip Button */}
-        <div className="p-3 bg-[#F5E8D3] border-t border-[#4A2E1B]/15">
+        <div className="sak-mg-mosq-footer p-3 bg-[#F5E8D3] border-t border-[#4A2E1B]/15">
           <button
             type="button"
             disabled={Boolean(result)}
             onClick={() => endGame('skipped', true)}
-            className="w-full h-[40px] rounded-xl bg-[#EFE3D2] hover:bg-[#E2D1BA] active:scale-[0.98] border border-[#C4AE92] text-[#4A2E1B] text-xs font-bold transition-transform disabled:opacity-50"
+            className="sak-mg-mosq-skip w-full h-[40px] rounded-xl bg-[#EFE3D2] hover:bg-[#E2D1BA] active:scale-[0.98] border border-[#C4AE92] text-[#4A2E1B] text-xs font-bold transition-transform disabled:opacity-50"
           >
             Pasrah &amp; Langsung Tidur
           </button>

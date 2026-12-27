@@ -1783,10 +1783,10 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
             : 'bg-[#C95C4B] text-white';
 
     return (
-      <div className="flex flex-col max-h-[94dvh] bg-[#FBF4E7] text-[#4A2E1B] select-none">
-        <div className="flex items-center justify-between px-4 py-3 bg-[#4A2E1B] text-[#FFF7E8] border-b-2 border-[#351E10]">
+      <div className="sak-mg-root flex flex-col max-h-[94dvh] bg-[#FBF4E7] text-[#4A2E1B] select-none">
+        <div className="sak-mg-header flex items-center justify-between px-4 py-3 bg-[#4A2E1B] text-[#FFF7E8] border-b-2 border-[#351E10]">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-[#F5A623]/20 border border-[#F5A623]/45 flex items-center justify-center shrink-0">
+            <div className="sak-mg-header-icon w-8 h-8 rounded-xl bg-[#F5A623]/20 border border-[#F5A623]/45 flex items-center justify-center shrink-0">
               <GraduationCap className="w-4 h-4 text-[#FFD07A]" />
             </div>
             <div className="min-w-0">
@@ -1803,132 +1803,138 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
           </span>
         </div>
 
-        <div className="p-4 space-y-3 overflow-y-auto cozy-scroll">
-          <div className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-[#F4E6CE] border-2 border-[#4A2E1B]/20">
-            <PakBambangPortrait
-              mood={res.finalGrade >= 3.0 ? 'happy' : res.finalGrade >= 2.5 ? 'teaching' : 'stern'}
-            />
-            <div className="flex-1 min-w-0 bg-[#FFFDF8] border border-[#4A2E1B]/20 rounded-xl p-2.5">
-              <p className="text-[10px] font-bold text-[#7A543E]">Pak Bambang (Dosen Wali IT)</p>
-              <p className="text-xs text-[#4A2E1B] leading-snug mt-0.5">&ldquo;{res.reaction}&rdquo;</p>
-            </div>
-          </div>
-
-          <div className="p-3 rounded-xl bg-[#FFFDF8] border-2 border-[#4A2E1B]/15 space-y-1.5 text-xs">
-            <div className="flex items-center justify-between text-[#5C3D2B]">
-              <span>
-                Nilai Mini-Game (
-                {outcome === 'skipped'
-                  ? 'Hadir Standar'
-                  : outcome === 'timeout'
-                    ? 'Waktu Habis'
-                    : res.isPerfect
-                      ? 'Sempurna'
-                      : 'Standar'}
-                )
-              </span>
-              <span className="font-bold tabular-nums">
-                {res.baseGrade.toFixed(2)} (Grade {res.letterGrade})
-              </span>
+        <div className="sak-mg-result-split p-4 space-y-3 overflow-y-auto cozy-scroll">
+          <div className="sak-mg-result-col space-y-2.5">
+            <div className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-[#F4E6CE] border-2 border-[#4A2E1B]/20">
+              <div className="sak-mg-avatar-wrap">
+                <PakBambangPortrait
+                  mood={res.finalGrade >= 3.0 ? 'happy' : res.finalGrade >= 2.5 ? 'teaching' : 'stern'}
+                />
+              </div>
+              <div className="flex-1 min-w-0 bg-[#FFFDF8] border border-[#4A2E1B]/20 rounded-xl p-2">
+                <p className="text-[10px] font-bold text-[#7A543E]">Pak Bambang (Dosen Wali)</p>
+                <p className="text-[11.5px] text-[#4A2E1B] leading-snug mt-0.5">&ldquo;{res.reaction}&rdquo;</p>
+              </div>
             </div>
 
-            {lateMinutes > 0 && (
-              <div className="flex items-center justify-between text-[#C24535]">
-                <span>Penalti Telat ({lateMinutes} menit &gt; 08:15)</span>
-                <span className="font-bold tabular-nums">-{latePenalty.toFixed(2)}</span>
+            {isUas && !res.gradPred && (
+              <div className="p-2 rounded-xl bg-gradient-to-r from-[#FFF4D2] to-[#FCE3A6] border-2 border-[#D9822B] text-center space-y-0.5">
+                <p className="font-display font-bold text-xs text-[#4A2E1B]">
+                  UAS Semester {acad.currentSemester} Tuntas! IPS: {res.semIps.toFixed(2)}
+                </p>
+                <p className="text-[10.5px] font-semibold text-[#6D3E16]">
+                  {acad.currentSemester === 3
+                    ? 'Resmi naik ke Semester 4 (Fase 2)! Admin Kantor, Magang & Kos Ci Popon terbuka!'
+                    : `Lanjut ke Semester ${acad.currentSemester + 1} · Q1 di pertemuan berikutnya!`}
+                </p>
               </div>
             )}
 
-            {rendiAkrab && (
-              <div className="flex items-center justify-between text-[#3E7A50]">
-                <span>Bonus Akrab Rendi (Teman Sebangku)</span>
-                <span className="font-bold tabular-nums">+{rendiBonus.toFixed(2)}</span>
-              </div>
-            )}
-
-            <div className="pt-1.5 border-t border-dashed border-[#4A2E1B]/20 flex items-center justify-between font-display font-bold text-sm text-[#4A2E1B]">
-              <span className="flex items-center gap-1.5">
-                Nilai Akhir {isUas ? 'UAS' : 'Pertemuan'}
-                {isUas && (
-                  <span className="text-[9.5px] font-extrabold px-1.5 py-0.5 rounded bg-[#FCE2DD] text-[#A83223] border border-[#D95C4C]/40">
-                    Bobot 2×
+            {res.gradPred && (
+              <div className="p-2.5 rounded-xl bg-gradient-to-r from-[#FCE6B9] to-[#F7D38C] border-2 border-[#D9822B] text-center space-y-0.5">
+                <div className="inline-flex items-center gap-1.5 font-display font-bold text-xs text-[#4A2E1B]">
+                  <Award className="w-4 h-4 text-[#B85D19]" />
+                  <span>
+                    Wisuda {majorDef.shortLabel} (8 Semester) · {res.gradPred.title}!
                   </span>
-                )}
-              </span>
-              <span className="text-[#C96B36] tabular-nums">{res.finalGrade.toFixed(2)} / 4.00</span>
-            </div>
-
-            <div className="mt-1 p-2 rounded-lg bg-[#F7ECDA] flex items-center justify-between text-xs font-bold">
-              <span className="text-[#6D4832]">Perubahan IPK Kumulatif</span>
-              <span className="tabular-nums text-[#3D7A54]">
-                IPK: {prevIpk.toFixed(2)} &rarr; {res.nextIpk.toFixed(2)}
-              </span>
-            </div>
-
-            {(res.isPerfect || bambangAkrab) && (
-              <p className="text-[11px] font-semibold text-[#3E7A50] pt-0.5">
-                Bonus Mood: +{2 + (res.isPerfect ? 10 : 0) + (bambangAkrab ? 8 : 0)} Mood
-                {res.isPerfect ? ' (Sempurna +10)' : ''}
-                {bambangAkrab ? ' (Akrab Pak Bambang +8)' : ''}
-              </p>
+                </div>
+                <p className="text-[10.5px] font-semibold text-[#6D3E16]">
+                  {res.gradPred.parentGiftMoney > 0
+                    ? `Hadiah Orang Tua +Rp250.000 & Gaji Karier +${res.gradPred.salaryBonusPct}% (Gajian tiap Jumat)!`
+                    : res.gradPred.salaryBonusPct > 0
+                      ? `Gaji Karier otomatis naik +${res.gradPred.salaryBonusPct}% (Gajian tiap Jumat)!`
+                      : `Selamat resmi menyandang gelar ${majorDef.degreeTitle}!`}
+                </p>
+              </div>
             )}
+
+            <p className="text-center text-[10.5px] font-semibold text-[#7A543E]">
+              Kelas selesai &middot; Waktu otomatis berlanjut ke pukul <strong>13:00</strong>
+            </p>
           </div>
 
-          {isUas && !res.gradPred && (
-            <div className="p-2.5 rounded-xl bg-gradient-to-r from-[#FFF4D2] to-[#FCE3A6] border-2 border-[#D9822B] text-center space-y-0.5">
-              <p className="font-display font-bold text-xs text-[#4A2E1B]">
-                UAS Semester {acad.currentSemester} Tuntas! IPS: {res.semIps.toFixed(2)}
-              </p>
-              <p className="text-[11px] font-semibold text-[#6D3E16]">
-                {acad.currentSemester === 3
-                  ? 'Resmi naik ke Semester 4 (Fase 2)! Admin Kantor, Magang & Kos Ci Popon terbuka!'
-                  : `Lanjut ke Semester ${acad.currentSemester + 1} · Q1 di pertemuan berikutnya!`}
-              </p>
-            </div>
-          )}
-
-          {res.gradPred && (
-            <div className="p-3 rounded-xl bg-gradient-to-r from-[#FCE6B9] to-[#F7D38C] border-2 border-[#D9822B] text-center space-y-1">
-              <div className="inline-flex items-center gap-1.5 font-display font-bold text-sm text-[#4A2E1B]">
-                <Award className="w-4 h-4 text-[#B85D19]" />
+          <div className="sak-mg-result-col space-y-2.5">
+            <div className="p-2.5 rounded-xl bg-[#FFFDF8] border-2 border-[#4A2E1B]/15 space-y-1 text-xs">
+              <div className="flex items-center justify-between text-[#5C3D2B]">
                 <span>
-                  Wisuda {majorDef.shortLabel} (8 Semester) · {res.gradPred.title}!
+                  Nilai Mini-Game (
+                  {outcome === 'skipped'
+                    ? 'Hadir Standar'
+                    : outcome === 'timeout'
+                      ? 'Waktu Habis'
+                      : res.isPerfect
+                        ? 'Sempurna'
+                        : 'Standar'}
+                  )
+                </span>
+                <span className="font-bold tabular-nums">
+                  {res.baseGrade.toFixed(2)} (Grade {res.letterGrade})
                 </span>
               </div>
-              <p className="text-[11px] font-semibold text-[#6D3E16]">
-                {res.gradPred.parentGiftMoney > 0
-                  ? `Hadiah Orang Tua +Rp250.000 & Gaji Karier +${res.gradPred.salaryBonusPct}% (Gajian tiap Jumat)!`
-                  : res.gradPred.salaryBonusPct > 0
-                    ? `Gaji Karier otomatis naik +${res.gradPred.salaryBonusPct}% (Gajian tiap Jumat)!`
-                    : `Selamat resmi menyandang gelar ${majorDef.degreeTitle}!`}
-              </p>
+
+              {lateMinutes > 0 && (
+                <div className="flex items-center justify-between text-[#C24535]">
+                  <span>Penalti Telat ({lateMinutes} menit &gt; 08:15)</span>
+                  <span className="font-bold tabular-nums">-{latePenalty.toFixed(2)}</span>
+                </div>
+              )}
+
+              {rendiAkrab && (
+                <div className="flex items-center justify-between text-[#3E7A50]">
+                  <span>Bonus Akrab Rendi (Teman Sebangku)</span>
+                  <span className="font-bold tabular-nums">+{rendiBonus.toFixed(2)}</span>
+                </div>
+              )}
+
+              <div className="pt-1 border-t border-dashed border-[#4A2E1B]/20 flex items-center justify-between font-display font-bold text-sm text-[#4A2E1B]">
+                <span className="flex items-center gap-1.5">
+                  Nilai Akhir {isUas ? 'UAS' : 'Pertemuan'}
+                  {isUas && (
+                    <span className="text-[9.5px] font-extrabold px-1.5 py-0.5 rounded bg-[#FCE2DD] text-[#A83223] border border-[#D95C4C]/40">
+                      Bobot 2×
+                    </span>
+                  )}
+                </span>
+                <span className="text-[#C96B36] tabular-nums">{res.finalGrade.toFixed(2)} / 4.00</span>
+              </div>
+
+              <div className="mt-1 p-1.5 rounded-lg bg-[#F7ECDA] flex items-center justify-between text-xs font-bold">
+                <span className="text-[#6D4832]">Perubahan IPK Kumulatif</span>
+                <span className="tabular-nums text-[#3D7A54]">
+                  IPK: {prevIpk.toFixed(2)} &rarr; {res.nextIpk.toFixed(2)}
+                </span>
+              </div>
+
+              {(res.isPerfect || bambangAkrab) && (
+                <p className="text-[10.5px] font-semibold text-[#3E7A50] pt-0.5">
+                  Bonus Mood: +{2 + (res.isPerfect ? 10 : 0) + (bambangAkrab ? 8 : 0)} Mood
+                  {res.isPerfect ? ' (Sempurna +10)' : ''}
+                  {bambangAkrab ? ' (Akrab Pak Bambang +8)' : ''}
+                </p>
+              )}
             </div>
-          )}
 
-          <p className="text-center text-[11px] font-semibold text-[#7A543E]">
-            Kelas selesai &middot; Waktu otomatis berlanjut ke pukul <strong>13:00</strong>
-          </p>
-
-          <button
-            type="button"
-            onClick={() =>
-              onFinish({
-                grade: res.letterGrade,
-                scoreLabel: `Nilai ${res.finalGrade.toFixed(2)} (IPK ${res.nextIpk.toFixed(2)})`,
-                classBaseGrade: res.baseGrade,
-                classFinalGrade: res.finalGrade,
-                classLateMinutes: lateMinutes,
-                classLatePenalty: latePenalty,
-                classRendiBonus: rendiBonus,
-                classPerfectWin: res.isPerfect,
-                classSkipped: outcome === 'skipped',
-              })
-            }
-            className="w-full py-3 rounded-xl bg-gradient-to-r from-[#F5A623] to-[#DF6E15] hover:brightness-105 active:scale-[0.98] text-white font-display font-bold text-sm shadow-md border-2 border-[#4A2E1B] flex items-center justify-center gap-1.5 transition-all"
-          >
-            <Sparkles className="w-4 h-4" />
-            {res.gradPred ? 'Wisuda & Ambil Ijazah (13:00)' : 'Catat Nilai & Keluar Kelas (13:00)'}
-          </button>
+            <button
+              type="button"
+              onClick={() =>
+                onFinish({
+                  grade: res.letterGrade,
+                  scoreLabel: `Nilai ${res.finalGrade.toFixed(2)} (IPK ${res.nextIpk.toFixed(2)})`,
+                  classBaseGrade: res.baseGrade,
+                  classFinalGrade: res.finalGrade,
+                  classLateMinutes: lateMinutes,
+                  classLatePenalty: latePenalty,
+                  classRendiBonus: rendiBonus,
+                  classPerfectWin: res.isPerfect,
+                  classSkipped: outcome === 'skipped',
+                })
+              }
+              className="sak-mg-cta-btn w-full py-3 rounded-xl bg-gradient-to-r from-[#F5A623] to-[#DF6E15] hover:brightness-105 active:scale-[0.98] text-white font-display font-bold text-sm shadow-md border-2 border-[#4A2E1B] flex items-center justify-center gap-1.5 transition-all"
+            >
+              <Sparkles className="w-4 h-4" />
+              {res.gradPred ? 'Wisuda & Ambil Ijazah (13:00)' : 'Catat Nilai & Keluar Kelas (13:00)'}
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -1994,16 +2000,16 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
             : meta.promptHeadline;
 
   return (
-    <div className="flex flex-col max-h-[94dvh] bg-[#FBF4E7] text-[#4A2E1B] select-none">
+    <div className="sak-mg-root flex flex-col max-h-[94dvh] bg-[#FBF4E7] text-[#4A2E1B] select-none">
       {/* 1. HEADER */}
       <div
         className={`text-[#FFF7E8] border-b-2 shrink-0 ${
           isUas ? 'bg-[#5A241A] border-[#3B140D]' : 'bg-[#4A2E1B] border-[#351E10]'
         }`}
       >
-        <div className="flex items-center justify-between gap-1.5 px-3 py-2">
+        <div className="sak-mg-header flex items-center justify-between gap-1.5 px-3 py-2">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-[#F5A623]/20 border border-[#F5A623]/45 flex items-center justify-center shrink-0">
+            <div className="sak-mg-header-icon w-8 h-8 rounded-xl bg-[#F5A623]/20 border border-[#F5A623]/45 flex items-center justify-center shrink-0">
               {headerIcon}
             </div>
             <div className="min-w-0">
@@ -2066,10 +2072,10 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
         </div>
       </div>
 
-      {/* Scrollable interior */}
-      <div className="flex-1 overflow-y-auto cozy-scroll">
-        {/* 2. PANEL ATAS: KELAS + PAK BAMBANG + BALON DIALOG */}
-        <div className="relative px-3 pt-2 pb-1.5 bg-gradient-to-b from-[#F5E6CD] via-[#EFE0C5] to-[#E6CFA9] border-b-2 border-[#B9824D]/45 overflow-hidden">
+      {/* Main body: vertical flex stack in portrait, 2-column grid (banner+footer left, stage right) in landscape */}
+      <div className="sak-mg-kuliah-body flex-1 flex flex-col min-h-0 overflow-y-auto cozy-scroll">
+        {/* 2. PANEL ATAS (KIRI ATAS SAAT LANDSCAPE): KELAS + PAK BAMBANG + BALON DIALOG */}
+        <div className="sak-mg-kuliah-banner relative px-3 pt-2 pb-1.5 bg-gradient-to-b from-[#F5E6CD] via-[#EFE0C5] to-[#E6CFA9] border-b-2 border-[#B9824D]/45 overflow-hidden shrink-0">
           <svg
             viewBox="0 0 400 120"
             className="pointer-events-none absolute inset-0 w-full h-full opacity-40"
@@ -2084,9 +2090,11 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
           </svg>
 
           <div className="relative flex items-end gap-2">
-            <PakBambangPortrait mood={bambangMood} />
+            <div className="sak-mg-avatar-wrap">
+              <PakBambangPortrait mood={bambangMood} />
+            </div>
 
-            <div className="relative flex-1 min-w-0 mb-1 bg-[#FFFDF8] border-2 border-[#4A2E1B] rounded-2xl px-2.5 py-1.5 shadow-sm">
+            <div className="sak-mg-order-bubble relative flex-1 min-w-0 mb-1 bg-[#FFFDF8] border-2 border-[#4A2E1B] rounded-2xl px-2.5 py-1.5 shadow-sm">
               <div
                 className="absolute -left-[8px] bottom-4 w-3.5 h-3.5 bg-[#FFFDF8] border-l-2 border-b-2 border-[#4A2E1B] rotate-45"
                 aria-hidden="true"
@@ -2108,7 +2116,7 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
                 </div>
               </div>
 
-              <p className="font-display font-bold text-[12.5px] text-[#4A2E1B] leading-snug mt-0.5">
+              <p className="font-display font-bold text-[12px] text-[#4A2E1B] leading-snug mt-0.5">
                 {speechHeadline}
               </p>
 
@@ -2130,8 +2138,8 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
           </div>
         </div>
 
-        {/* 3. AREA MINI-GAME INTERAKTIF */}
-        <div className={`relative p-2.5 sm:p-3 bg-[#FBF4E7] ${shaking ? 'animate-barista-shake' : ''}`}>
+        {/* 3. AREA MINI-GAME INTERAKTIF (KANAN PENUH SAAT LANDSCAPE) */}
+        <div className={`sak-mg-kuliah-right relative flex-1 p-2.5 sm:p-3 bg-[#FBF4E7] ${shaking ? 'animate-barista-shake' : ''}`}>
           {floatingNotice && (
             <div
               key={floatingNotice.key}
@@ -2175,7 +2183,7 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
           {mode === 'debug' && (
             <div className="space-y-1.5">
               <div className="rounded-2xl bg-[#3D2B22] p-2 border-2 border-[#4A2E1B] shadow-md">
-                <div className="flex items-center justify-between px-2 pb-1.5 text-[10px] text-[#E6CFA9]">
+                <div className="flex items-center justify-between px-2 pb-1 text-[10px] text-[#E6CFA9]">
                   <div className="flex items-center gap-1.5">
                     <KuliahAssetIcon
                       src="/assets/mini-game/kuliah/senin/magnifying_glass.png"
@@ -2192,7 +2200,7 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
                   </span>
                 </div>
 
-                <div className="rounded-xl bg-[#251D1A] border border-[#5A4236] p-2 space-y-1.5">
+                <div className="sak-mg-debug-list rounded-xl bg-[#251D1A] border border-[#5A4236] p-2 space-y-1.5 flex flex-col">
                   {currentDebugRound.snippet.lines.map((lineDef, idx) => {
                     const hasBug = currentDebugRound.bugIndices.has(idx);
                     const isFixed = fixedBugLines.includes(idx);
@@ -2205,7 +2213,7 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
                         type="button"
                         disabled={allSolved || isFixed || debugTransitioning}
                         onClick={() => handleTapDebugLine(idx)}
-                        className={`w-full min-h-[40px] px-2.5 py-1.5 rounded-lg border text-left flex items-center justify-between gap-2 transition-all active:scale-[0.98] ${
+                        className={`sak-mg-debug-line w-full min-h-[40px] px-2.5 py-1.5 rounded-lg border text-left flex items-center justify-between gap-2 transition-all active:scale-[0.98] ${
                           isFixed
                             ? 'bg-[#214530] border-[#4E9A67] text-[#CFF5DC]'
                             : isWrong
@@ -2247,20 +2255,20 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
                   })}
                 </div>
               </div>
-              <div className="mx-auto w-2/3 h-1.5 rounded-b-xl bg-[#6B5041] border-x border-b border-[#4A2E1B]" />
+              <div className="sak-mg-flow-pill mx-auto w-2/3 h-1.5 rounded-b-xl bg-[#6B5041] border-x border-b border-[#4A2E1B]" />
             </div>
           )}
 
           {/* ---------- B. SELASA: SUSUN FLOWCHART (4 RONDE, 6 KARTU + SHUFFLE + -2D) ---------- */}
           {mode === 'flowchart' && (
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <div className="rounded-2xl bg-[#FFFDF8] border-2 border-[#B98B5A] p-2 shadow-sm space-y-1">
                 <p className="text-center text-[10px] font-bold text-[#6D4832]">
                   Pilih 3 langkah berurutan &amp; abaikan 3 kartu jebakan! (Salah -2d)
                 </p>
 
-                <div className="flex flex-col items-center gap-0.5">
-                  <div className="px-3.5 py-0.5 rounded-lg bg-[#DDF0DF] border border-[#4E7A5B] text-[#2F5B3C] text-[10.5px] font-bold">
+                <div className="sak-mg-flow-chain flex flex-col items-center gap-0.5">
+                  <div className="sak-mg-flow-pill px-3.5 py-0.5 rounded-lg bg-[#DDF0DF] border border-[#4E7A5B] text-[#2F5B3C] text-[10.5px] font-bold">
                     [ Mulai ]
                   </div>
 
@@ -2268,12 +2276,12 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
                     const filled = flowFilled[slotIdx];
                     const isActive = !allSolved && slotIdx === flowFilled.length;
                     return (
-                      <div key={slotIdx} className="w-full flex flex-col items-center">
-                        <span className="text-[10px] leading-none text-[#8B5E34] font-bold">
+                      <div key={slotIdx} className="sak-mg-flow-slot-wrap w-full flex flex-col items-center">
+                        <span className="sak-mg-flow-arrow text-[10px] leading-none text-[#8B5E34] font-bold">
                           &darr;
                         </span>
                         <div
-                          className={`relative w-full max-w-[290px] px-2.5 py-1 rounded-xl border-2 text-center text-[11px] font-bold transition-all ${
+                          className={`sak-mg-flow-slot relative w-full max-w-[290px] px-2.5 py-1 rounded-xl border-2 text-center text-[11px] font-bold transition-all ${
                             filled
                               ? 'bg-[#FBEAD2] border-[#D98B3A] text-[#4A2E1B]'
                               : isActive
@@ -2283,12 +2291,12 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
                         >
                           {filled ? (
                             <span>
-                              [ {slotIdx + 1}. {filled.label} ]
+                              {slotIdx + 1}. {filled.label}
                             </span>
                           ) : isActive ? (
-                            <span>[ {slotIdx + 1}. ? (Tap kartu yang tepat) ]</span>
+                            <span>{slotIdx + 1}. ? (Tap kartu)</span>
                           ) : (
-                            <span>[ {slotIdx + 1}. Menunggu... ]</span>
+                            <span>{slotIdx + 1}. Menunggu...</span>
                           )}
                           {filled && (
                             <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#3D8B55] text-white flex items-center justify-center shadow-xs">
@@ -2300,16 +2308,16 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
                     );
                   })}
 
-                  <span className="text-[10px] leading-none text-[#8B5E34] font-bold">&darr;</span>
-                  <div className="px-3.5 py-0.5 rounded-lg bg-[#DDF0DF] border border-[#4E7A5B] text-[#2F5B3C] text-[10.5px] font-bold">
+                  <span className="sak-mg-flow-pill text-[10px] leading-none text-[#8B5E34] font-bold">&darr;</span>
+                  <div className="sak-mg-flow-pill px-3.5 py-0.5 rounded-lg bg-[#DDF0DF] border border-[#4E7A5B] text-[#2F5B3C] text-[10.5px] font-bold">
                     [ Selesai ]
                   </div>
                 </div>
               </div>
 
               {/* 3x2 Wooden Tray with 3 Steps + 3 Distractors (re-shuffles on every right pick!) */}
-              <div className="p-2 rounded-2xl bg-gradient-to-b from-[#8A5A35] to-[#633C1F] border-2 border-[#4A2E1B] shadow-inner">
-                <div className="grid grid-cols-3 gap-1.5">
+              <div className="sak-mg-tray-box p-2 rounded-2xl bg-gradient-to-b from-[#8A5A35] to-[#633C1F] border-2 border-[#4A2E1B] shadow-inner">
+                <div className="sak-mg-tray-grid grid grid-cols-3 gap-1.5">
                   {flowTray.map((step) => {
                     const alreadyUsed = flowFilled.some((s) => s.id === step.id);
                     const isWrong = flowWrongId === step.id;
@@ -2319,7 +2327,7 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
                         type="button"
                         disabled={alreadyUsed || allSolved || flowTransitioning}
                         onClick={() => handleTapFlowCard(step)}
-                        className={`relative min-h-[60px] p-1.5 rounded-xl border-2 flex flex-col items-center justify-center gap-0.5 text-center transition-all active:scale-95 ${
+                        className={`sak-mg-flow-card relative min-h-[60px] p-1.5 rounded-xl border-2 flex flex-col items-center justify-center gap-0.5 text-center transition-all active:scale-95 ${
                           alreadyUsed
                             ? 'bg-[#E5F2E7] border-[#4E7A5B]/50 opacity-45 cursor-not-allowed'
                             : isWrong
@@ -2341,7 +2349,7 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
 
           {/* ---------- C. RABU: SAMBUNG KABEL JARINGAN 4×4 (3 LABIRIN + KORSLET) ---------- */}
           {mode === 'cable' && (
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <p className="text-center text-[10px] font-bold text-[#6D4832]">
                 Putar kabel 90&deg; dari Router &rarr; Laptop · Jangan tap kotak Korslet (-2d)!
               </p>
@@ -2364,7 +2372,7 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
 
                 {/* 4x4 Wooden Cable Board */}
                 <div className="p-1.5 rounded-2xl bg-gradient-to-b from-[#9A683F] to-[#6E4424] border-2 border-[#4A2E1B] shadow-md">
-                  <div className="grid grid-cols-4 gap-1 w-[224px] sm:w-[244px]">
+                  <div className="sak-mg-cable-grid grid grid-cols-4 gap-1 w-[224px] sm:w-[244px]">
                     {cableGrid.map((tile, idx) => {
                       const isPowered = cableEval.poweredIndices.has(idx);
                       const isHazard = tile.type === 'hazard';
@@ -2421,7 +2429,7 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
 
               <div className="flex justify-center">
                 <div
-                  className={`inline-flex items-center gap-2 px-3 py-1 rounded-lg border text-[11px] font-bold ${
+                  className={`inline-flex items-center gap-2 px-3 py-0.5 rounded-lg border text-[10.5px] font-bold ${
                     cableEval.connected
                       ? 'bg-[#285A3B] border-[#63C789] text-[#E6FFF0]'
                       : 'bg-[#4A2E1B] border-[#8B6244] text-[#F5E4CA]'
@@ -2463,7 +2471,7 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
                         type="button"
                         disabled={isPicked || allSolved || noteTransitioning}
                         onClick={() => handleTapNoteCard(card)}
-                        className={`relative min-h-[58px] p-1 rounded-xl border-2 flex flex-col items-center justify-center gap-0.5 text-center transition-all active:scale-95 ${
+                        className={`sak-mg-note-card relative min-h-[58px] p-1 rounded-xl border-2 flex flex-col items-center justify-center gap-0.5 text-center transition-all active:scale-95 ${
                           isPicked
                             ? 'bg-[#DCF5E2] border-[#44A865] text-[#1D5430] ring-2 ring-[#69D88D]/40'
                             : isWrong
@@ -2490,15 +2498,14 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
             </div>
           )}
         </div>
-        </div>
 
-        {/* 4. FOOTER AKURASI + CTA + LEWATI CEPAT (pinned outside scroll so always visible) */}
-        <div className="shrink-0 px-3 pb-2.5 pt-2 bg-gradient-to-b from-[#C7915B] to-[#A66F3D] border-t-2 border-[#4A2E1B] space-y-1.5">
-          <div className="flex items-center justify-center gap-1.5 text-[11px] font-bold text-[#FFF8EC]">
+        {/* 4. FOOTER AKURASI + CTA + LEWATI CEPAT (KIRI BAWAH SAAT LANDSCAPE, BAWAH SAAT PORTRAIT) */}
+        <div className="sak-mg-kuliah-footer shrink-0 px-3 pb-2.5 pt-2 bg-gradient-to-b from-[#C7915B] to-[#A66F3D] border-t-2 border-[#4A2E1B] space-y-1.5 flex flex-col">
+          <div className="flex items-center justify-center gap-1.5 text-[10.5px] font-bold text-[#FFF8EC]">
             <Star className="w-3.5 h-3.5 text-[#FFE082] fill-[#FFE082] shrink-0" />
-            <span className="tabular-nums">{projectedGradeText}</span>
+            <span className="tabular-nums truncate">{projectedGradeText}</span>
             {rendiAkrab && (
-              <span className="text-[#DCF5E2] text-[10px]">(+0.25 Rendi)</span>
+              <span className="text-[#DCF5E2] text-[10px] shrink-0">(+0.25 Rendi)</span>
             )}
           </div>
 
@@ -2509,7 +2516,7 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
               soundFX.fanfare();
               setOutcome('win');
             }}
-            className={`relative w-full py-2.5 rounded-xl font-display font-bold text-sm flex items-center justify-center gap-1.5 overflow-hidden border-2 transition-all active:scale-[0.98] ${
+            className={`sak-mg-cta-btn relative w-full py-2.5 rounded-xl font-display font-bold text-sm flex items-center justify-center gap-1.5 overflow-hidden border-2 transition-all active:scale-[0.98] ${
               allSolved
                 ? 'bg-gradient-to-r from-[#F6A928] via-[#EE881E] to-[#DF6E15] border-[#4A2E1B] text-white shadow-lg shadow-[#4A2E1B]/25'
                 : 'bg-[#E9DCC8]/80 border-[#4A2E1B]/25 text-[#7A5E49] cursor-not-allowed'
@@ -2522,12 +2529,12 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
               />
             )}
             <Sparkles className="w-4 h-4 shrink-0" />
-            <span>
+            <span className="truncate">
               {allSolved
                 ? isUas
                   ? `Selesaikan UAS Semester ${acad.currentSemester}!`
                   : meta.ctaLabel
-                : `${isUas ? 'Kumpulkan UAS' : meta.ctaLabel} (Selesaikan Tantangan)`}
+                : `${isUas ? 'Kumpulkan UAS' : meta.ctaLabel} (Selesaikan)`}
             </span>
           </button>
 
@@ -2537,12 +2544,13 @@ export function KuliahITMiniGame({ state, onFinish, onCancel }: KuliahITMiniGame
               soundFX.tap();
               setOutcome('skipped');
             }}
-            className="w-full py-1 text-[11px] font-semibold text-[#FFF4E2] hover:text-white flex items-center justify-center gap-1 transition-colors"
+            className="sak-mg-skip-btn w-full py-1 text-[11px] font-semibold text-[#FFF4E2] hover:text-white flex items-center justify-center gap-1 transition-colors"
           >
             <FastForward className="w-3.5 h-3.5" />
             Lewati Cepat (Hadir Standar · 2.50)
           </button>
         </div>
+      </div>
     </div>
   );
 }

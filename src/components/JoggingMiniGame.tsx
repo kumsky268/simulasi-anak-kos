@@ -290,11 +290,11 @@ export function JoggingMiniGame({
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
       onContextMenu={(e) => e.preventDefault()}
-      className="absolute inset-0 z-[65] bg-[#140F0B]/90 backdrop-blur-xs flex items-center justify-center p-2.5 select-none touch-none"
+      className="sak-mg-overlay absolute inset-0 z-[65] bg-[#140F0B]/90 backdrop-blur-xs flex items-center justify-center p-2.5 select-none touch-none"
     >
-      <div className="w-full max-w-[390px] rounded-3xl border-[3px] border-[#6D4832] bg-[#FBF4E7] text-[#4A2E1B] shadow-2xl overflow-hidden flex flex-col">
+      <div className="sak-minigame-card sak-mg-jog-card w-full max-w-[390px] rounded-3xl border-[3px] border-[#6D4832] bg-[#FBF4E7] text-[#4A2E1B] shadow-2xl overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="px-4 py-2.5 bg-gradient-to-r from-[#2E6E54] to-[#42926F] text-white flex items-center justify-between gap-2">
+        <div className="sak-mg-header px-4 py-2.5 bg-gradient-to-r from-[#2E6E54] to-[#42926F] text-white flex items-center justify-between gap-2">
           <div className="min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-wider text-[#D2F5E5]">
               {phase === 1 ? 'Fase 1 · Lari & Lompat' : 'Fase 2 · ADU SPRINT!'}
@@ -329,7 +329,7 @@ export function JoggingMiniGame({
 
         {/* Phase 2 Dual Sprint Progress Bar */}
         {phase === 2 && !result && (
-          <div className="px-3 py-1.5 bg-[#FFF2D9] border-b border-[#D9822B]/30 space-y-1 text-[10px] font-extrabold">
+          <div className="sak-mg-jog-sprintbar px-3 py-1.5 bg-[#FFF2D9] border-b border-[#D9822B]/30 space-y-1 text-[10px] font-extrabold">
             <div className="flex items-center gap-2">
               <span className="w-11 text-[#2E6E54]">Kamu</span>
               <div className="flex-1 h-2 rounded-full bg-[#E5D5BA] overflow-hidden">
@@ -356,18 +356,18 @@ export function JoggingMiniGame({
           onPointerDown={() => {
             if (!result) triggerActionTap();
           }}
-          className="relative w-full h-[290px] sm:h-[310px] overflow-hidden bg-gradient-to-b from-[#FDE2C4] via-[#F9C69B] to-[#575452] cursor-pointer"
+          className="sak-mg-jog-arena relative w-full h-[290px] sm:h-[310px] overflow-hidden bg-gradient-to-b from-[#FDE2C4] via-[#F9C69B] to-[#575452] cursor-pointer"
         >
           {/* Seamless Mirrored Looping Background */}
           {!bgFailed && (
             <div
               className="pointer-events-none absolute inset-y-0 left-0 flex h-full"
               style={{
-                width: `${tileWidth * 3}px`,
+                width: `${tileWidth * 4}px`,
                 transform: `translate3d(-${offset}px, 0, 0)`,
               }}
             >
-              {[0, 1, 2].map((idx) => (
+              {[0, 1, 2, 3].map((idx) => (
                 <img
                   key={idx}
                   src="/assets/backgrounds/jogging_morning_bg.png"
@@ -522,7 +522,7 @@ export function JoggingMiniGame({
 
         {/* Result Screen */}
         {result ? (
-          <div className="p-4 space-y-3 bg-[#FBF4E7]">
+          <div className="sak-mg-jog-result p-4 space-y-3 bg-[#FBF4E7]">
             <div className="flex items-center gap-3">
               <div className="w-14 h-14 rounded-2xl bg-[#E9D4B5] border-2 border-[#6D4832] overflow-hidden shrink-0 flex items-center justify-center font-display font-bold text-lg text-[#4A2E1B]">
                 {!portraitFailed ? (
@@ -568,7 +568,7 @@ export function JoggingMiniGame({
             <button
               type="button"
               onClick={() => onFinishRef.current(result)}
-              className="w-full py-2.5 rounded-2xl bg-[#2E6E54] hover:bg-[#235843] text-white font-display font-bold text-sm shadow-md"
+              className="w-full py-2.5 px-5 rounded-2xl bg-[#2E6E54] hover:bg-[#235843] text-white font-display font-bold text-sm shadow-md"
             >
               Selesai
             </button>
@@ -580,7 +580,7 @@ export function JoggingMiniGame({
               e.stopPropagation();
               triggerActionTap();
             }}
-            className={`w-full py-3.5 text-white font-display font-extrabold text-sm tracking-wide active:brightness-95 transition-all ${
+            className={`sak-mg-jog-cta w-full py-3.5 text-white font-display font-extrabold text-sm tracking-wide active:brightness-95 transition-all ${
               phase === 2 ? 'bg-[#C94A38]' : 'bg-[#2E6E54]'
             }`}
           >

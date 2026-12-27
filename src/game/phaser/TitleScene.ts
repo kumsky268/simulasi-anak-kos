@@ -123,6 +123,7 @@ export class TitleScene extends Phaser.Scene {
       if (!this.sys?.isActive()) return;
       const nw = gameSize.width;
       const nh = gameSize.height;
+      this.cameras?.main?.setViewport(0, 0, nw, nh);
       const lay = getLogoLayout(nw, nh);
       if (bgImg?.active) {
         bgImg.setPosition(nw / 2, nh / 2);

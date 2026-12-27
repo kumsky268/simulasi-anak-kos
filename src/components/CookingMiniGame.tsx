@@ -194,12 +194,12 @@ export function CookingMiniGame({
     <div
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
-      className="absolute inset-0 z-[55] bg-[#1B120C]/78 backdrop-blur-xs flex items-center justify-center p-4 select-none touch-none"
+      className="sak-mg-overlay absolute inset-0 z-[55] bg-[#1B120C]/78 backdrop-blur-xs flex items-center justify-center p-4 select-none touch-none"
       onContextMenu={(e) => e.preventDefault()}
     >
-      <div className="w-full max-w-[356px] bg-[#FBF4E7] text-[#4A3123] rounded-3xl border-[3px] border-[#6D4832] shadow-2xl overflow-hidden flex flex-col">
+      <div className="sak-minigame-card w-full max-w-[356px] bg-[#FBF4E7] text-[#4A3123] rounded-3xl border-[3px] border-[#6D4832] shadow-2xl overflow-hidden flex flex-col">
         {/* Top Header */}
-        <div className="px-4 py-3 bg-[#B4532A] text-[#FFF8EC] flex items-center justify-between gap-2">
+        <div className="sak-mg-header px-4 py-3 bg-[#B4532A] text-[#FFF8EC] flex items-center justify-between gap-2">
           <div className="min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-wider text-[#FFE2CE] flex items-center gap-1.5">
               <span>Tahan &amp; Lepas Api</span>
@@ -229,10 +229,10 @@ export function CookingMiniGame({
         </div>
 
         {/* Visual Pan & Flame Stage */}
-        <div className="relative px-4 pt-5 pb-4 flex flex-col items-center gap-4 bg-gradient-to-b from-[#FAF0DE] to-[#F3E4CA]">
+        <div className="sak-mg-cooking-split relative px-4 pt-5 pb-4 flex flex-col items-center gap-4 bg-gradient-to-b from-[#FAF0DE] to-[#F3E4CA]">
           {/* Pan + Dish Icon + Steam/Smoke */}
           <div
-            className={`relative w-44 h-36 flex flex-col items-center justify-center ${
+            className={`sak-mg-cooking-pan relative w-44 h-36 flex flex-col items-center justify-center ${
               isBurning ? 'animate-barista-shake' : ''
             }`}
           >
@@ -287,88 +287,90 @@ export function CookingMiniGame({
             </div>
           </div>
 
-          {/* Horizontal Heat Bar */}
-          <div className="w-full space-y-1.5">
-            <div className="flex items-center justify-between text-[11px] font-bold">
-              <span className="text-[#5C3D2B]">
-                Status:{' '}
-                <span
-                  className={
-                    isBurning
-                      ? 'text-[#B83227]'
-                      : inSweetZone
-                        ? 'text-[#2E7D47]'
-                        : 'text-[#3D6582]'
-                  }
-                >
-                  {isBurning ? 'Terlalu Panas!' : inSweetZone ? 'Suhu Pas ✨' : 'Masih Dingin'}
+          <div className="sak-mg-result-col w-full space-y-3">
+            {/* Horizontal Heat Bar */}
+            <div className="w-full space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] font-bold">
+                <span className="text-[#5C3D2B]">
+                  Status:{' '}
+                  <span
+                    className={
+                      isBurning
+                        ? 'text-[#B83227]'
+                        : inSweetZone
+                          ? 'text-[#2E7D47]'
+                          : 'text-[#3D6582]'
+                    }
+                  >
+                    {isBurning ? 'Terlalu Panas!' : inSweetZone ? 'Suhu Pas ✨' : 'Masih Dingin'}
+                  </span>
                 </span>
-              </span>
-              <span className="tabular-nums text-[#7A543E]">{Math.round(heat)}°</span>
+                <span className="tabular-nums text-[#7A543E]">{Math.round(heat)}°</span>
+              </div>
+
+              <div className="relative w-full h-5 rounded-full overflow-hidden border-2 border-[#4A2E1B] bg-[#DCE8F2] shadow-inner">
+                {/* Green/Gold Sweet Zone */}
+                <div
+                  className="absolute top-0 bottom-0 bg-gradient-to-r from-[#52B788] via-[#74C69D] to-[#E9C46A]"
+                  style={{
+                    left: `${zone.min}%`,
+                    width: `${zone.max - zone.min}%`,
+                  }}
+                />
+                {/* Red Burn Zone */}
+                <div
+                  className="absolute top-0 bottom-0 right-0 bg-gradient-to-r from-[#E76F51] to-[#C0392B]"
+                  style={{
+                    left: `${zone.max}%`,
+                  }}
+                />
+                {/* Real-time Needle Indicator */}
+                <div
+                  className="absolute top-[-2px] bottom-[-2px] w-2 rounded-full bg-[#2B1B13] border border-white shadow-md -translate-x-1/2"
+                  style={{ left: `${heat}%` }}
+                />
+              </div>
+
+              <div className="flex justify-between text-[9.5px] font-bold text-[#7A543E]">
+                <span>Dingin</span>
+                <span className="text-[#2E7D47]">
+                  Zona Pas ({zone.min}–{zone.max})
+                </span>
+                <span className="text-[#B83227]">Gosong</span>
+              </div>
             </div>
 
-            <div className="relative w-full h-5 rounded-full overflow-hidden border-2 border-[#4A2E1B] bg-[#DCE8F2] shadow-inner">
-              {/* Green/Gold Sweet Zone */}
-              <div
-                className="absolute top-0 bottom-0 bg-gradient-to-r from-[#52B788] via-[#74C69D] to-[#E9C46A]"
-                style={{
-                  left: `${zone.min}%`,
-                  width: `${zone.max - zone.min}%`,
+            {/* Big Thumb-Friendly Hold Button OR Result Banner */}
+            {result ? (
+              <button
+                type="button"
+                onClick={() => commitFinish(result)}
+                className={`w-full py-3.5 px-4 rounded-2xl border-2 text-white text-center shadow-lg ${resultCopy.cls}`}
+              >
+                <p className="font-display font-bold text-base">{resultCopy.label}</p>
+                <p className="text-[11px] opacity-95 mt-0.5">{resultCopy.sub}</p>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  setHoldingSafe(true);
                 }}
-              />
-              {/* Red Burn Zone */}
-              <div
-                className="absolute top-0 bottom-0 right-0 bg-gradient-to-r from-[#E76F51] to-[#C0392B]"
-                style={{
-                  left: `${zone.max}%`,
-                }}
-              />
-              {/* Real-time Needle Indicator */}
-              <div
-                className="absolute top-[-2px] bottom-[-2px] w-2 rounded-full bg-[#2B1B13] border border-white shadow-md -translate-x-1/2"
-                style={{ left: `${heat}%` }}
-              />
-            </div>
-
-            <div className="flex justify-between text-[9.5px] font-bold text-[#7A543E]">
-              <span>Dingin</span>
-              <span className="text-[#2E7D47]">
-                Zona Pas ({zone.min}–{zone.max})
-              </span>
-              <span className="text-[#B83227]">Gosong</span>
-            </div>
+                onPointerUp={() => setHoldingSafe(false)}
+                onPointerCancel={() => setHoldingSafe(false)}
+                onPointerLeave={() => setHoldingSafe(false)}
+                onContextMenu={(e) => e.preventDefault()}
+                className={`w-full h-[58px] rounded-2xl font-display font-bold text-lg tracking-wide border-[3px] shadow-md transition-transform select-none touch-none ${
+                  holding
+                    ? 'bg-[#E65100] border-[#FFF3D6] text-white scale-[0.97]'
+                    : 'bg-[#C96A2B] border-[#8F4616] text-white active:scale-[0.97]'
+                }`}
+              >
+                {holding ? 'API MENYALA 🔥' : 'TAHAN API 🔥'}
+              </button>
+            )}
           </div>
-
-          {/* Big Thumb-Friendly Hold Button OR Result Banner */}
-          {result ? (
-            <button
-              type="button"
-              onClick={() => commitFinish(result)}
-              className={`w-full py-3.5 px-4 rounded-2xl border-2 text-white text-center shadow-lg ${resultCopy.cls}`}
-            >
-              <p className="font-display font-bold text-base">{resultCopy.label}</p>
-              <p className="text-[11px] opacity-95 mt-0.5">{resultCopy.sub}</p>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onPointerDown={(e) => {
-                e.preventDefault();
-                setHoldingSafe(true);
-              }}
-              onPointerUp={() => setHoldingSafe(false)}
-              onPointerCancel={() => setHoldingSafe(false)}
-              onPointerLeave={() => setHoldingSafe(false)}
-              onContextMenu={(e) => e.preventDefault()}
-              className={`w-full h-[58px] rounded-2xl font-display font-bold text-lg tracking-wide border-[3px] shadow-md transition-transform select-none touch-none ${
-                holding
-                  ? 'bg-[#E65100] border-[#FFF3D6] text-white scale-[0.97]'
-                  : 'bg-[#C96A2B] border-[#8F4616] text-white active:scale-[0.97]'
-              }`}
-            >
-              {holding ? 'API MENYALA 🔥' : 'TAHAN API 🔥'}
-            </button>
-          )}
         </div>
       </div>
     </div>

@@ -1193,6 +1193,18 @@ export default function App() {
           break;
         }
         case 'attend_class': {
+          const activeClass = getActiveClassroomConfig(state.majorId);
+          const isCampusRoom =
+            state.location === 'campus_classroom' ||
+            state.location === 'campus_tata_boga' ||
+            state.location === 'campus_seni';
+          if (isCampusRoom && state.location !== activeClass.roomId) {
+            gameStore.notify(
+              `Kelas ${state.major} ada di ${activeClass.roomName} bersama ${activeClass.lecturerName}!`,
+              'warning'
+            );
+            break;
+          }
           startClassMiniGame();
           break;
         }

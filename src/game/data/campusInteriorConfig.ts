@@ -264,7 +264,7 @@ export const CAMPUS_INTERIOR_CONFIG: Record<CampusRoomId, CampusRoomDioramaConfi
       },
       {
         id: 'classroom_board',
-        label: 'Papan Tulis (Mulai Kuliah)',
+        label: 'Papan Tulis Ruang Teori',
         action: 'campus_classroom_board',
         relX: 162,
         relY: 496,

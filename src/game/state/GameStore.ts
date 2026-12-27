@@ -595,6 +595,7 @@ export function formatTextForMajor(text: string, majorId?: MajorId): string {
       .replace(/Pendamping Repo/gi, 'Pendamping Tugas Akhir')
       .replace(/jago debugging/gi, isBoga ? 'jago olah dapur' : 'jago olah warna')
       .replace(/debugging/gi, isBoga ? 'koreksi resep' : 'koreksi karya')
+      .replace(/Pak Bambang/gi, isBoga ? 'Bu Endang' : 'Pak Gunawan')
       .replace(/anak IT/gi, isBoga ? 'anak Tata Boga' : 'anak Seni');
   }
 
@@ -3736,6 +3737,17 @@ class GameStore {
   }
 
   public canAttendClass(): { ok: boolean; message: string } {
+    const activeClass = getActiveClassroomConfig(this.state.majorId);
+    const inAnyClassroom =
+      this.state.location === 'campus_classroom' ||
+      this.state.location === 'campus_tata_boga' ||
+      this.state.location === 'campus_seni';
+    if (inAnyClassroom && this.state.location !== activeClass.roomId) {
+      return {
+        ok: false,
+        message: `Kelas ${this.state.major} berlangsung di ${activeClass.roomName} bersama ${activeClass.lecturerName}. Silakan pindah ke sana dulu!`,
+      };
+    }
     const { dayOfWeek, hour, graduated, attendedClassToday, energy, majorId } = this.state;
     const majorLabel = getMajorLabel(majorId);
     const shortMajor = getMajorDef(majorId).shortLabel;

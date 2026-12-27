@@ -14,7 +14,16 @@ export type PaperDollOutfitId =
   | 'sweater_mustard'
   | 'kaos_peach_jeans'
   | 'rajut_lavender_kulot'
-  | 'kemeja_kuning_navy';
+  | 'kemeja_kuning_navy'
+  | 'hoodie_biru_cargo'
+  | 'kaos_garis_overall_denim'
+  | 'vest_rajut_sage_chino'
+  | 'blus_kuning_overall_denim'
+  | 'hoodie_pink_jogger'
+  | 'kardigan_kelinci_lilac'
+  | 'kardigan_sage_rok_krem'
+  | 'pinafore_beruang_coklat'
+  | 'sailor_stroberi_pink';
 
 export type PaperDollHairId =
   | 'kasual_acak'
@@ -177,6 +186,79 @@ export const PAPER_DOLL_OUTFITS: PaperDollOutfitDef[] = [
     gender: 'cewek',
     starter: false,
     price: 185000,
+  },
+  // Tambahan Eksklusif Toko Baju (starter: false)
+  {
+    id: 'hoodie_biru_cargo',
+    label: 'Hoodie Biru & Cargo',
+    url: '/sprites/outfit_cowok_hoodie_biru_cargo.png',
+    gender: 'cowok',
+    starter: false,
+    price: 145000,
+  },
+  {
+    id: 'kaos_garis_overall_denim',
+    label: 'Kaus Garis & Overall',
+    url: '/sprites/outfit_cowok_kaos_garis_overall_denim.png',
+    gender: 'cowok',
+    starter: false,
+    price: 150000,
+  },
+  {
+    id: 'vest_rajut_sage_chino',
+    label: 'Vest Rajut Sage & Chino',
+    url: '/sprites/outfit_cowok_vest_rajut_sage_chino.png',
+    gender: 'cowok',
+    starter: false,
+    price: 165000,
+  },
+  {
+    id: 'hoodie_pink_jogger',
+    label: 'Hoodie Pink & Jogger',
+    url: '/sprites/outfit_cewek_hoodie_pink_jogger.png',
+    gender: 'cewek',
+    starter: false,
+    price: 135000,
+  },
+  {
+    id: 'blus_kuning_overall_denim',
+    label: 'Blus Kuning & Overall',
+    url: '/sprites/outfit_cewek_blus_kuning_overall_denim.png',
+    gender: 'cewek',
+    starter: false,
+    price: 145000,
+  },
+  {
+    id: 'kardigan_sage_rok_krem',
+    label: 'Kardigan Sage & Rok',
+    url: '/sprites/outfit_cewek_kardigan_sage_rok_krem.png',
+    gender: 'cewek',
+    starter: false,
+    price: 155000,
+  },
+  {
+    id: 'kardigan_kelinci_lilac',
+    label: 'Kardigan Kelinci Lilac',
+    url: '/sprites/outfit_cewek_kardigan_kelinci_lilac.png',
+    gender: 'cewek',
+    starter: false,
+    price: 175000,
+  },
+  {
+    id: 'pinafore_beruang_coklat',
+    label: 'Pinafore Beruang Coklat',
+    url: '/sprites/outfit_cewek_pinafore_beruang_coklat.png',
+    gender: 'cewek',
+    starter: false,
+    price: 180000,
+  },
+  {
+    id: 'sailor_stroberi_pink',
+    label: 'Sailor Stroberi Pink',
+    url: '/sprites/outfit_cewek_sailor_stroberi_pink.png',
+    gender: 'cewek',
+    starter: false,
+    price: 190000,
   },
 ];
 

@@ -494,6 +494,87 @@
       "outfitId": "gamis_pink"
     },
     {
+      "id": "outfit_hoodie_biru_cargo",
+      "name": "Hoodie Biru & Cargo Khaki",
+      "category": "outfit",
+      "vendor": "toko",
+      "price": 145000,
+      "description": "Hoodie biru tua dipadu celana cargo khaki keren buat kuliah.",
+      "outfitId": "hoodie_biru_cargo"
+    },
+    {
+      "id": "outfit_kaos_garis_overall_denim",
+      "name": "Kaus Garis & Overall Denim",
+      "category": "outfit",
+      "vendor": "toko",
+      "price": 150000,
+      "description": "Kaus garis kuning-putih dengan overall denim kasual.",
+      "outfitId": "kaos_garis_overall_denim"
+    },
+    {
+      "id": "outfit_vest_rajut_sage_chino",
+      "name": "Vest Rajut Sage & Chino",
+      "category": "outfit",
+      "vendor": "toko",
+      "price": 165000,
+      "description": "Gaya smart-casual vest rajut sage, kemeja putih & celana chino.",
+      "outfitId": "vest_rajut_sage_chino"
+    },
+    {
+      "id": "outfit_hoodie_pink_jogger",
+      "name": "Set Hoodie Pink & Jogger",
+      "category": "outfit",
+      "vendor": "toko",
+      "price": 135000,
+      "description": "Setelan hoodie pink & celana jogger santai buat nongkrong.",
+      "outfitId": "hoodie_pink_jogger"
+    },
+    {
+      "id": "outfit_blus_kuning_overall_denim",
+      "name": "Blus Kuning & Overall Denim",
+      "category": "outfit",
+      "vendor": "toko",
+      "price": 145000,
+      "description": "Blus kotak kuning pastel dipadu overall denim imut.",
+      "outfitId": "blus_kuning_overall_denim"
+    },
+    {
+      "id": "outfit_kardigan_sage_rok_krem",
+      "name": "Kardigan Sage & Rok Krem",
+      "category": "outfit",
+      "vendor": "toko",
+      "price": 155000,
+      "description": "Paduan kardigan rajut sage dan rok plisket krem yang adem.",
+      "outfitId": "kardigan_sage_rok_krem"
+    },
+    {
+      "id": "outfit_kardigan_kelinci_lilac",
+      "name": "Kardigan Kelinci Lilac",
+      "category": "outfit",
+      "vendor": "toko",
+      "price": 175000,
+      "description": "Kardigan lilac motif kelinci dengan rok kotak-kotak manis.",
+      "outfitId": "kardigan_kelinci_lilac"
+    },
+    {
+      "id": "outfit_pinafore_beruang_coklat",
+      "name": "Dress Pinafore Beruang",
+      "category": "outfit",
+      "vendor": "toko",
+      "price": 180000,
+      "description": "Dress pinafore cokelat lengkap dengan tas beruang mungil.",
+      "outfitId": "pinafore_beruang_coklat"
+    },
+    {
+      "id": "outfit_sailor_stroberi_pink",
+      "name": "Set Sailor Stroberi Pink",
+      "category": "outfit",
+      "vendor": "toko",
+      "price": 190000,
+      "description": "Outfit kerah sailor pink renda dengan tas stroberi gemas.",
+      "outfitId": "sailor_stroberi_pink"
+    },
+    {
       "id": "furn_plant_monstera",
       "name": "Tanaman Monstera Pot Terakota",
       "category": "furnitur",

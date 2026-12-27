@@ -100,7 +100,7 @@ export const CAMPUS_INTERIOR_CONFIG: Record<CampusRoomId, CampusRoomDioramaConfi
   campus_hallway: {
     id: 'campus_hallway',
     name: 'Lorong Kelas',
-    subtitle: 'Nawasena University • R. Teori, Lab Komputer, Tata Boga, Seni & R. Dosen',
+    subtitle: 'Nawasena University • R. Teori, Lab Komputer, Tata Boga & Studio Seni',
     bgTextureKey: 'bg_art_campus_hallway',
     bgAssetPath: 'assets/bg/campus_hallway.jpg',
     worldWidth: 580,
@@ -161,17 +161,6 @@ export const CAMPUS_INTERIOR_CONFIG: Record<CampusRoomId, CampusRoomDioramaConfi
         target: 'campus_tata_boga',
         spawnX: 364,
         spawnY: 562,
-      },
-      {
-        id: 'door_campus_dosen',
-        relX: 290,
-        relY: 405,
-        radius: 44,
-        label: 'Ketuk R. Dosen / Bimbingan (Pak Bambang)',
-        signLabel: 'R. DOSEN',
-        orientation: 'top',
-        recommendedPx: { w: 68, h: 68 },
-        target: 'campus_dosen_door',
       },
       {
         id: 'door_campus_lab',

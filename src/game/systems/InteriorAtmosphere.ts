@@ -104,21 +104,6 @@ export const INTERIOR_WINDOW_PRESETS: Partial<Record<LocationId, WindowLayerPres
       },
     ],
   },
-  campus_hallway: {
-    textureKey: 'window_view_campus_hallway',
-    normX: 0.74028,
-    normY: 0.31042,
-    normW: 0.14722,
-    normH: 0.21875,
-    rainQuads: [
-      {
-        tl: [0.748, 0.32],
-        tr: [0.878, 0.38],
-        br: [0.878, 0.518],
-        bl: [0.748, 0.458],
-      },
-    ],
-  },
   campus_classroom: {
     textureKey: 'window_view_campus_classroom',
     normX: 0.54861,

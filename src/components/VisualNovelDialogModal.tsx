@@ -9,6 +9,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
+import { getActiveClassroomConfig } from '../game/data/majors';
 import { soundFX } from '../game/audio/SoundFX';
 import { playCutscene } from '../game/cutscene/CutsceneController';
 import { getPakBambangLateGreeting } from '../game/data/campusInterior';
@@ -1103,7 +1104,7 @@ export function VisualNovelDialogModal({
                     </button>
                   )}
 
-                {npc.id === 'pak_bambang' && !state.graduated && (() => {
+                {npc.id === getActiveClassroomConfig(state.majorId).lecturerNpcId && !state.graduated && (() => {
                   const acad = getAcademicProgress(state.classesAttended);
                   return (
                     <button

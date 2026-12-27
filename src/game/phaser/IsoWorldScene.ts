@@ -1,3 +1,4 @@
+import { getActiveClassroomConfig } from '../data/majors';
 import Phaser from 'phaser';
 import {
   ensureLocationInteriorBgs,
@@ -1630,7 +1631,11 @@ export class IsoWorldScene extends Phaser.Scene {
       } else if (reason === 'time') {
         this.rebuildNpcs();
         this.updateDayNightTint();
-        if (this.currentLoc?.id === 'campus_classroom') {
+        if (
+          this.currentLoc?.id === 'campus_classroom' ||
+          this.currentLoc?.id === 'campus_tata_boga' ||
+          this.currentLoc?.id === 'campus_seni'
+        ) {
           this.rebuildZoneSigns();
         }
       } else if (reason === 'furniture' || reason === 'decor_mode') {

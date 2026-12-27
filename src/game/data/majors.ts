@@ -221,3 +221,50 @@ export function normalizeMajorId(raw?: string | null): MajorId {
 export function getMajorDef(majorId?: MajorId | string | null): MajorDefinition {
   return MAJOR_REGISTRY[normalizeMajorId(majorId)];
 }
+
+export interface ActiveClassroomConfig {
+  roomId: 'campus_classroom' | 'campus_tata_boga' | 'campus_seni';
+  roomName: string;
+  lecturerNpcId: string;
+  lecturerName: string;
+  lecturerRole: string;
+  actionHint: string;
+}
+
+/**
+ * Centralized routing helper mapping a player's active major to the single
+ * classroom/studio/lab room, lecturer NPC, and interaction hint for daily classes.
+ */
+export function getActiveClassroomConfig(
+  majorId?: MajorId | string | null
+): ActiveClassroomConfig {
+  const def = getMajorDef(majorId);
+  if (def.id === 'tata_boga') {
+    return {
+      roomId: 'campus_tata_boga',
+      roomName: 'Lab Dapur Kampus',
+      lecturerNpcId: 'endang',
+      lecturerName: 'Bu Endang',
+      lecturerRole: 'Kepala Lab Dapur',
+      actionHint: 'Ketuk Meja Kompor / Bu Endang untuk mulai praktik',
+    };
+  }
+  if (def.id === 'seni_desain') {
+    return {
+      roomId: 'campus_seni',
+      roomName: 'Studio Seni & Desain',
+      lecturerNpcId: 'gunawan',
+      lecturerName: 'Pak Gunawan',
+      lecturerRole: 'Pembimbing Studio',
+      actionHint: 'Ketuk Easel / Pak Gunawan untuk mulai studio',
+    };
+  }
+  return {
+    roomId: 'campus_classroom',
+    roomName: 'Ruang Kelas',
+    lecturerNpcId: 'pak_bambang',
+    lecturerName: 'Pak Bambang',
+    lecturerRole: 'Dosen Wali',
+    actionHint: 'Ketuk Papan Tulis / Podium untuk mulai kelas',
+  };
+}

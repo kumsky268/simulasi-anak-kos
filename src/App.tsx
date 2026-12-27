@@ -1,3 +1,4 @@
+import { getActiveClassroomConfig } from './game/data/majors';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Backpack,
@@ -765,7 +766,7 @@ export default function App() {
     if (!PROGRESSION.classDays.includes(state.dayOfWeek)) return;
     const nowMinutes = state.hour * 60 + state.minute;
     if (nowMinutes < 7 * 60 + 30 || nowMinutes > CLASS_ON_TIME_MINUTES) return;
-    if (state.location === 'campus_classroom') return;
+    if (state.location === getActiveClassroomConfig(state.majorId).roomId) return;
     const dayKey = `${state.month}_${state.totalDaysPlayed}`;
     if (classReminderDayRef.current === dayKey) return;
     classReminderDayRef.current = dayKey;
@@ -1217,27 +1218,27 @@ export default function App() {
           break;
         }
         case 'campus_boga_board': {
-          setActiveModal({ type: 'campus_popup', content: getTataBogaPopupContent('board') });
+          setActiveModal({ type: 'campus_popup', content: getTataBogaPopupContent('board', state) });
           break;
         }
         case 'campus_boga_pantry': {
-          setActiveModal({ type: 'campus_popup', content: getTataBogaPopupContent('pantry') });
+          setActiveModal({ type: 'campus_popup', content: getTataBogaPopupContent('pantry', state) });
           break;
         }
         case 'campus_boga_cook': {
-          setActiveModal({ type: 'campus_popup', content: getTataBogaPopupContent('cook') });
+          setActiveModal({ type: 'campus_popup', content: getTataBogaPopupContent('cook', state) });
           break;
         }
         case 'campus_seni_gallery': {
-          setActiveModal({ type: 'campus_popup', content: getSeniStudioPopupContent('gallery') });
+          setActiveModal({ type: 'campus_popup', content: getSeniStudioPopupContent('gallery', state) });
           break;
         }
         case 'campus_seni_sink': {
-          setActiveModal({ type: 'campus_popup', content: getSeniStudioPopupContent('sink') });
+          setActiveModal({ type: 'campus_popup', content: getSeniStudioPopupContent('sink', state) });
           break;
         }
         case 'campus_seni_paint': {
-          setActiveModal({ type: 'campus_popup', content: getSeniStudioPopupContent('paint') });
+          setActiveModal({ type: 'campus_popup', content: getSeniStudioPopupContent('paint', state) });
           break;
         }
         case 'warteg_order':

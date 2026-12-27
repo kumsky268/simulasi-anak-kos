@@ -1,3 +1,4 @@
+import { getActiveClassroomConfig } from '../game/data/majors';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -314,24 +315,10 @@ export function computeSmartGuidance(
     nowMins >= 7 * 60 + 20 &&
     nowMins <= CLASS_ON_TIME_MINUTES;
 
-  const targetRoom: LocationId =
-    state.majorId === 'tata_boga'
-      ? 'campus_tata_boga'
-      : state.majorId === 'seni_desain'
-        ? 'campus_seni'
-        : 'campus_classroom';
-  const roomLabel =
-    state.majorId === 'tata_boga'
-      ? 'Lab Dapur Kampus'
-      : state.majorId === 'seni_desain'
-        ? 'Studio Seni & Desain'
-        : 'Ruang Kelas';
-  const actionHint =
-    state.majorId === 'tata_boga'
-      ? 'Ketuk Meja Kompor / Bu Endang untuk mulai praktik'
-      : state.majorId === 'seni_desain'
-        ? 'Ketuk Easel / Pak Gunawan untuk mulai studio'
-        : 'Ketuk Papan Tulis / Podium untuk mulai kelas';
+  const activeClass = getActiveClassroomConfig(state.majorId);
+  const targetRoom: LocationId = activeClass.roomId;
+  const roomLabel = activeClass.roomName;
+  const actionHint = activeClass.actionHint;
 
   if (inClassWindow) {
     if (state.location === targetRoom) {

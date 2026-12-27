@@ -705,6 +705,9 @@ export const CAMPUS_INTERIOR_CONFIG: Record<CampusRoomId, CampusRoomDioramaConfi
     staticObstaclesRel: [],
     npcAnchorsRel: {
       gunawan: { relX: 300, relY: 516, dir: 'down_left' },
+      rendi: { relX: 446, relY: 520, dir: 'down_left' },
+      lia: { relX: 118, relY: 540, dir: 'down_right' },
+      dinda: { relX: 288, relY: 622, dir: 'up_left' },
     },
   },
 };

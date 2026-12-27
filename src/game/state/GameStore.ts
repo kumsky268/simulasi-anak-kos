@@ -8,7 +8,7 @@ import {
   resolveCampusWorldPoint,
   type CampusRoomId,
 } from '../data/campusInteriorConfig';
-import { getMajorDef, normalizeMajorId } from '../data/majors';
+import { getActiveClassroomConfig, getMajorDef, normalizeMajorId } from '../data/majors';
 import npcsRaw from '../data/npcs.json';
 import progressionRaw from '../data/progression.json';
 import recipesRaw from '../data/recipes.json';
@@ -899,7 +899,10 @@ export function getNpcsInLocation(
   location: LocationId,
   hour: number,
   dayOfWeek: number,
-  state?: Pick<GameState, 'storyFlags' | 'appearance' | 'totalDaysPlayed' | 'phase' | 'metNpcs'>
+  state?: Pick<
+    GameState,
+    'storyFlags' | 'appearance' | 'totalDaysPlayed' | 'phase' | 'metNpcs' | 'majorId'
+  >
 ) {
   const day1BuddyInCampus =
     Boolean(state?.storyFlags?.intro_buddy_campus_done) &&
@@ -908,7 +911,9 @@ export function getNpcsInLocation(
     hour <= 15;
   const buddyId = state?.appearance?.gender === 'cewek' ? 'lia' : 'rendi';
 
-  const classroomCfg = CAMPUS_INTERIOR_CONFIG.campus_classroom;
+  const activeClass = getActiveClassroomConfig(state?.majorId);
+  const targetRoomId = activeClass.roomId;
+  const classroomCfg = CAMPUS_INTERIOR_CONFIG[targetRoomId];
   const fallbackClassroomSpots = [
     { relX: 312, relY: 432, dir: 'down_left' as const },
     { relX: 162, relY: 572, dir: 'up_right' as const },
@@ -928,9 +933,9 @@ export function getNpcsInLocation(
       return null;
     }
     if (day1BuddyInCampus && npc.id === buddyId) {
-      if (location === 'kampus' || location === 'campus_classroom') {
+      if (location === 'kampus' || location === targetRoomId) {
         const pos =
-          location === 'campus_classroom'
+          location === targetRoomId
             ? resolveClassroomNpcPos(npc.id)
             : { x: 148, y: 526, dir: 'up_right' as const };
         return {
@@ -942,7 +947,7 @@ export function getNpcsInLocation(
             x: pos.x,
             y: pos.y,
             dir: pos.dir,
-            activity: 'Menunggu kuliah dimulai di ruang kelas',
+            activity: `Menunggu kuliah dimulai di ${activeClass.roomName}`,
           },
         };
       }
@@ -975,32 +980,35 @@ export function getNpcsInLocation(
       };
     }
     const slot = getNpcActiveSlot(npc, hour, dayOfWeek, state?.phase ?? 1);
-    if (location === 'campus_classroom') {
-      // Pak Bambang only appears in campus_classroom during campus days (Senin–Kamis, 07:00–16:00)
-      if (npc.id === 'pak_bambang') {
-        if (dayOfWeek < 1 || dayOfWeek > 4 || hour < 7 || hour > 16) return null;
-        const pos = resolveClassroomNpcPos('pak_bambang');
-        return {
-          npc,
-          slot: {
-            startHour: 7,
-            endHour: 16,
-            days: [1, 2, 3, 4],
-            location: 'campus_classroom' as LocationId,
-            x: pos.x,
-            y: pos.y,
-            dir: pos.dir,
-            activity: slot?.activity || 'Menyiapkan materi kuliah & bimbingan',
-          },
-        };
-      }
+    // Pak Bambang stays in campus_classroom (Senin–Kamis, 07:00–16:00)
+    if (location === 'campus_classroom' && npc.id === 'pak_bambang') {
+      if (dayOfWeek < 1 || dayOfWeek > 4 || hour < 7 || hour > 16) return null;
+      const oldClassCfg = CAMPUS_INTERIOR_CONFIG.campus_classroom;
+      const anchor = oldClassCfg.npcAnchorsRel.pak_bambang;
+      const pt = resolveCampusWorldPoint(oldClassCfg, anchor.relX, anchor.relY);
+      return {
+        npc,
+        slot: {
+          startHour: 7,
+          endHour: 16,
+          days: [1, 2, 3, 4],
+          location: 'campus_classroom' as LocationId,
+          x: pt.x,
+          y: pt.y,
+          dir: anchor.dir,
+          activity: slot?.activity || 'Menyiapkan materi kuliah & bimbingan',
+        },
+      };
+    }
+    // Campus classmates (Rendi, Lia, Dinda, etc.) spawn ONLY in the player's active classroom room
+    if (location === targetRoomId && npc.id !== 'pak_bambang' && npc.id !== 'endang' && npc.id !== 'gunawan') {
       if (!slot || slot.location !== 'kampus') return null;
       const pos = resolveClassroomNpcPos(npc.id);
       return {
         npc,
         slot: {
           ...slot,
-          location: 'campus_classroom' as LocationId,
+          location: targetRoomId as LocationId,
           x: pos.x,
           y: pos.y,
           dir: pos.dir,
@@ -2436,7 +2444,11 @@ class GameStore {
 
     let nextObjective = this.state.activeObjective;
     if (
-      (dest === 'kampus' || dest === 'campus_hallway' || dest === 'campus_classroom') &&
+      (dest === 'kampus' ||
+        dest === 'campus_hallway' ||
+        dest === 'campus_classroom' ||
+        dest === 'campus_tata_boga' ||
+        dest === 'campus_seni') &&
       this.state.storyFlags?.intro_buddy_campus_done &&
       nextObjective &&
       nextObjective.toLowerCase().includes('kampus')

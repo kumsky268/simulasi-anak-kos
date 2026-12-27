@@ -1,5 +1,5 @@
 import { calculateLateness, formatTextForMajor, getAcademicProgress } from '../state/GameStore';
-import { getMajorDef } from './majors';
+import { getActiveClassroomConfig, getMajorDef } from './majors';
 import type { CharacterAppearance, GameState } from '../types';
 import { CAMPUS_INTERIOR_CONFIG, resolveCampusWorldPoint } from './campusInteriorConfig';
 
@@ -141,6 +141,15 @@ export function getClassroomBlackboardContent(state: GameState): CampusPopupCont
   const year = getCampusAcademicYear(state);
   const topics = getMajorDef(state.majorId).classroomTopicsByYear;
   const topic = topics[Math.max(0, Math.min(topics.length - 1, year - 1))];
+  const activeClass = getActiveClassroomConfig(state.majorId);
+
+  if (activeClass.roomId !== 'campus_classroom') {
+    return {
+      title: 'Ruang Kelas Teori',
+      subtitle: `Kelas Aktif Kamu: ${activeClass.roomName}`,
+      body: `Untuk jurusan ${state.major}, kelas dan praktik harian berlangsung di ${activeClass.roomName} bersama ${activeClass.lecturerName}.\n\nKeluar ke Lorong Kelas lalu masuk ke pintu ${activeClass.roomName} ya!`,
+    };
+  }
 
   const canStartClass = !state.graduated && !state.attendedClassToday;
   return {
@@ -304,12 +313,25 @@ export function getDimasLabContent(state: GameState): CampusPopupContent {
   };
 }
 
-export function getTataBogaPopupContent(kind: 'board' | 'pantry' | 'cook'): CampusPopupContent {
+export function getTataBogaPopupContent(
+  kind: 'board' | 'pantry' | 'cook',
+  state?: GameState
+): CampusPopupContent {
+  const canAttend =
+    Boolean(state) &&
+    state?.majorId === 'tata_boga' &&
+    !state.graduated &&
+    !state.attendedClassToday;
   if (kind === 'board') {
     return {
       title: 'Papan Resep Tata Boga',
       subtitle: 'Lab Dapur Kampus • Nawasena University',
-      body: 'Catatan praktik minggu ini: Teknik dasar tumisan Nusantara, adonan pastry klasik, dan manajemen suhu kompor yang stabil.',
+      body:
+        'Catatan praktik minggu ini: Kontrol api kompor, plating resep juri, potong bahan, dan racik bumbu Nusantara.' +
+        (canAttend ? '\n\nSiap mulai kelas praktik hari ini bersama Bu Endang?' : ''),
+      ...(canAttend
+        ? { actionKind: 'attend_class' as const, actionLabel: 'Mulai Praktik Tata Boga' }
+        : {}),
     };
   }
   if (kind === 'pantry') {
@@ -321,17 +343,35 @@ export function getTataBogaPopupContent(kind: 'board' | 'pantry' | 'cook'): Camp
   }
   return {
     title: 'Meja Kompor & Pastry Tata Boga',
-    subtitle: 'Praktik Kuliner Kampus',
-    body: 'Kompor induksi, wajan, dan mixer siap dipakai untuk kelas praktik kuliner mahasiswa.',
+    subtitle: 'Praktik Kuliner Kampus • Bu Endang',
+    body:
+      'Kompor induksi, wajan, dan mixer siap dipakai untuk kelas praktik kuliner mahasiswa.' +
+      (canAttend ? '\n\nKetuk tombol di bawah untuk langsung memulai praktik harian!' : ''),
+    ...(canAttend
+      ? { actionKind: 'attend_class' as const, actionLabel: 'Mulai Praktik Tata Boga' }
+      : {}),
   };
 }
 
-export function getSeniStudioPopupContent(kind: 'gallery' | 'sink' | 'paint'): CampusPopupContent {
+export function getSeniStudioPopupContent(
+  kind: 'gallery' | 'sink' | 'paint',
+  state?: GameState
+): CampusPopupContent {
+  const canAttend =
+    Boolean(state) &&
+    state?.majorId === 'seni_desain' &&
+    !state.graduated &&
+    !state.attendedClassToday;
   if (kind === 'gallery') {
     return {
       title: 'Galeri Karya & Patung',
       subtitle: 'Studio Seni & Desain • Nawasena University',
-      body: 'Deretan lukisan pemandangan, sketsa arang, dan keramik tanah liat karya mahasiswa dipajang rapi di sudut studio.',
+      body:
+        'Deretan lukisan pemandangan, sketsa arang, dan keramik tanah liat karya mahasiswa dipajang rapi di sudut studio.' +
+        (canAttend ? '\n\nSiap mulai kelas studio hari ini bersama Pak Gunawan?' : ''),
+      ...(canAttend
+        ? { actionKind: 'attend_class' as const, actionLabel: 'Mulai Studio Seni & Desain' }
+        : {}),
     };
   }
   if (kind === 'sink') {
@@ -343,7 +383,12 @@ export function getSeniStudioPopupContent(kind: 'gallery' | 'sink' | 'paint'): C
   }
   return {
     title: 'Kanvas & Meja Lukis Studio',
-    subtitle: 'Praktik Seni Rupa',
-    body: 'Easel kayu, cat akrilik, dan buku sketsa tersedia untuk sesi praktik menggambar dan melukis.',
+    subtitle: 'Praktik Seni Rupa • Pak Gunawan',
+    body:
+      'Easel kayu, cat akrilik, dan buku sketsa tersedia untuk sesi praktik menggambar dan melukis.' +
+      (canAttend ? '\n\nKetuk tombol di bawah untuk langsung memulai praktik studio!' : ''),
+    ...(canAttend
+      ? { actionKind: 'attend_class' as const, actionLabel: 'Mulai Studio Seni & Desain' }
+      : {}),
   };
 }

@@ -33,7 +33,12 @@ export type PaperDollHairId =
   | 'bob_pendek'
   | 'kuncir_kuda'
   | 'panjang_gelombang'
-  | 'hijab_pashmina';
+  | 'hijab_pashmina'
+  | 'wolfcut'
+  | 'belah_tengah'
+  | 'cepol_dua'
+  | 'kepang_samping'
+  | 'kuncir_dua';
 
 export type ItemGenderScope = 'cowok' | 'cewek' | 'unisex';
 
@@ -307,6 +312,18 @@ export const PAPER_DOLL_HAIRS: PaperDollHairDef[] = [
     gender: 'cowok',
   },
   {
+    id: 'wolfcut',
+    label: 'Wolfcut',
+    url: '/sprites/hair_wolfcut_cowok_tint.png',
+    gender: 'cowok',
+  },
+  {
+    id: 'belah_tengah',
+    label: 'Belah Tengah',
+    url: '/sprites/hair_belah_tengah_cowok_tint.png',
+    gender: 'cowok',
+  },
+  {
     id: 'bergelombang',
     label: 'Bergelombang',
     url: '/sprites/hair_bergelombang_hitam_tint.png',
@@ -323,6 +340,24 @@ export const PAPER_DOLL_HAIRS: PaperDollHairDef[] = [
     id: 'kuncir_kuda',
     label: 'Kuncir Kuda',
     url: '/sprites/hair_kuncir_kuda_cewek_tint.png',
+    gender: 'cewek',
+  },
+  {
+    id: 'kuncir_dua',
+    label: 'Kuncir Dua',
+    url: '/sprites/hair_kuncir_dua_cewek_tint.png',
+    gender: 'cewek',
+  },
+  {
+    id: 'cepol_dua',
+    label: 'Cepol Dua',
+    url: '/sprites/hair_cepol_dua_cewek_tint.png',
+    gender: 'cewek',
+  },
+  {
+    id: 'kepang_samping',
+    label: 'Kepang Samping',
+    url: '/sprites/hair_kepang_samping_cewek_tint.png',
     gender: 'cewek',
   },
   {
@@ -381,7 +416,6 @@ const LEGACY_OUTFIT_MAP: Record<string, PaperDollOutfitId> = {
 const LEGACY_HAIR_MAP: Record<string, PaperDollHairId> = {
   cepak: 'cepak_rapi',
   berantakan: 'kasual_acak',
-  belah_tengah: 'two_block',
   gondrong: 'bergelombang',
   bob: 'bob_pendek',
   panjang: 'panjang_gelombang',

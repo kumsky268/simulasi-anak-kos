@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   Armchair,
   Award,
+  Backpack,
   BedDouble,
   Bike,
   Briefcase,
@@ -75,6 +76,7 @@ import type { GameState, KosTier, LocationConfig, LocationId } from '../game/typ
 import { soundFX } from '../game/audio/SoundFX';
 import { ChibiPreviewCanvas } from './ChibiPreviewCanvas';
 import { CityMinimapContent } from './CityMinimapModal';
+import { resolveItemImageUrl } from './ItemThumb';
 
 export type PhoneTab =
   | 'home'
@@ -87,7 +89,7 @@ export type PhoneTab =
   | 'toko'
   | 'dukung';
 
-export type PhoneShopFilter = 'outfit' | 'hadiah' | 'upgrade' | 'furnitur';
+export type PhoneShopFilter = 'outfit' | 'upgrade' | 'furnitur';
 export type WasapSubTab = 'chat' | 'kontak';
 export type DompetSubTab = 'keuangan' | 'kuota';
 export type KampusSubTab = 'siakad' | 'ukt';
@@ -909,44 +911,101 @@ export function SmartphoneModal({
                             : slot
                               ? LOCATIONS[slot.location]?.name
                               : 'Istirahat di kamar';
+                          const discoveredIds = state.discoveredFavoriteGifts?.[npc.id] || [];
+                          const favSlots = npc.favoriteGifts || [];
+                          const discoveredCount = favSlots.filter((gid) =>
+                            discoveredIds.includes(gid)
+                          ).length;
                           return (
                             <div
                               key={npc.id}
-                              className="p-2.5 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/12 flex items-center gap-3"
+                              className="p-2.5 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/12 space-y-2"
                             >
-                              <div className="w-12 h-12 rounded-xl bg-[#F3E5CE] flex items-center justify-center overflow-hidden shrink-0">
-                                <ChibiPreviewCanvas
-                                  appearance={npc.appearance}
-                                  walksheetId={npc.id}
-                                  dir="down_right"
-                                  cardinalDir="down"
-                                  width={52}
-                                  height={64}
-                                />
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="font-bold text-xs truncate flex items-center gap-1.5">
-                                    <span className="truncate">{npc.name}</span>
-                                    {state.partnerNpcId === npc.id && (
-                                      <span className="px-1.5 py-0.5 rounded-full bg-[#FCE3EA] text-[#B83B5E] text-[9px] font-extrabold shrink-0">
-                                        Pasangan
-                                      </span>
-                                    )}
-                                  </span>
-                                  <span className="text-[11px] font-semibold text-[#C95C4B] flex items-center gap-1 shrink-0 tabular-nums">
-                                    <Heart className="w-3 h-3 fill-[#C95C4B]" />
-                                    {level} ({score})
-                                  </span>
+                              <div className="flex items-center gap-3">
+                                <div className="w-12 h-12 rounded-xl bg-[#F3E5CE] flex items-center justify-center overflow-hidden shrink-0">
+                                  <ChibiPreviewCanvas
+                                    appearance={npc.appearance}
+                                    walksheetId={npc.id}
+                                    dir="down_right"
+                                    cardinalDir="down"
+                                    width={52}
+                                    height={64}
+                                  />
                                 </div>
-                                <p className="text-[11px] text-[#7A543E] truncate">
-                                  {formatTextForMajor(npc.role, state.majorId)}
-                                </p>
-                                <p className="text-[10px] text-[#4E7A5B] font-semibold mt-0.5 flex items-center gap-1 truncate">
-                                  <MapPin className="w-3 h-3 shrink-0" />
-                                  Sekarang: {locName}
-                                </p>
+                                <div className="flex-1 min-w-0">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="font-bold text-xs truncate flex items-center gap-1.5">
+                                      <span className="truncate">{npc.name}</span>
+                                      {state.partnerNpcId === npc.id && (
+                                        <span className="px-1.5 py-0.5 rounded-full bg-[#FCE3EA] text-[#B83B5E] text-[9px] font-extrabold shrink-0">
+                                          Pasangan
+                                        </span>
+                                      )}
+                                    </span>
+                                    <span className="text-[11px] font-semibold text-[#C95C4B] flex items-center gap-1 shrink-0 tabular-nums">
+                                      <Heart className="w-3 h-3 fill-[#C95C4B]" />
+                                      {level} ({score})
+                                    </span>
+                                  </div>
+                                  <p className="text-[11px] text-[#7A543E] truncate">
+                                    {formatTextForMajor(npc.role, state.majorId)}
+                                  </p>
+                                  <p className="text-[10px] text-[#4E7A5B] font-semibold mt-0.5 flex items-center gap-1 truncate">
+                                    <MapPin className="w-3 h-3 shrink-0" />
+                                    Sekarang: {locName}
+                                  </p>
+                                </div>
                               </div>
+                              {favSlots.length > 0 && (
+                                <div className="pt-1.5 border-t border-[#4A3123]/10 space-y-1">
+                                  <div className="flex items-center justify-between text-[9.5px] font-bold text-[#7A543E]">
+                                    <span className="flex items-center gap-1">
+                                      <Gift className="w-3 h-3 text-[#C95C4B]" />
+                                      Hadiah Kesukaan
+                                    </span>
+                                    <span className="tabular-nums text-[#8B6347]">
+                                      {discoveredCount}/{favSlots.length} ditemukan
+                                    </span>
+                                  </div>
+                                  <div className="flex flex-wrap gap-1">
+                                    {favSlots.map((giftId, idx) => {
+                                      const revealed = discoveredIds.includes(giftId);
+                                      const giftObj = revealed
+                                        ? PROGRESSION.shopItems.find((s) => s.id === giftId)
+                                        : null;
+                                      const imgSrc = revealed
+                                        ? resolveItemImageUrl(giftId, giftObj?.imageUrl)
+                                        : null;
+                                      if (!revealed) {
+                                        return (
+                                          <span
+                                            key={`${npc.id}_fav_hidden_${idx}`}
+                                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#F1E6D6] border border-dashed border-[#CBB499] text-[10px] font-bold text-[#9A7E65]"
+                                            title="Berikan hadiah yang disukai untuk membuka catatan ini"
+                                          >
+                                            ???
+                                          </span>
+                                        );
+                                      }
+                                      return (
+                                        <span
+                                          key={`${npc.id}_fav_${giftId}`}
+                                          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg bg-[#FFF3F5] border border-[#E29BA9]/50 text-[10px] font-bold text-[#7A283A]"
+                                        >
+                                          {imgSrc && (
+                                            <img
+                                              src={imgSrc}
+                                              alt={giftObj?.name || giftId}
+                                              className="w-4 h-4 object-contain shrink-0"
+                                            />
+                                          )}
+                                          <span>{giftObj?.name || giftId}</span>
+                                        </span>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              )}
                             </div>
                           );
                         })
@@ -2141,11 +2200,11 @@ export function SmartphoneModal({
                 </div>
               )}
 
-              {/* APP 8 (DOCK): KOSMART ONLINE — 4 PURE SHOPPING TABS (OUTFIT, HADIAH, UPGRADE, FURNITUR) */}
+              {/* APP 8 (DOCK): KOSMART ONLINE — 3 PURE SHOPPING TABS (OUTFIT, UPGRADE, FURNITUR) */}
               {tab === 'toko' && (
                 <div className="space-y-3">
-                  {/* 4 Pure Shopping Tabs */}
-                  <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-[#EFE0C7]">
+                  {/* 3 Pure Shopping Tabs */}
+                  <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#EFE0C7]">
                     {(
                       [
                         {
@@ -2154,7 +2213,6 @@ export function SmartphoneModal({
                           icon: Shirt,
                           badge: pendingOnlineOrders.length,
                         },
-                        { id: 'hadiah', label: 'Hadiah', icon: Gift, badge: 0 },
                         { id: 'upgrade', label: 'Upgrade', icon: Laptop, badge: 0 },
                         { id: 'furnitur', label: 'Furnitur', icon: Armchair, badge: 0 },
                       ] as const
@@ -2338,68 +2396,80 @@ export function SmartphoneModal({
                           })}
                       </div>
                     </div>
-                  ) : shopFilter === 'hadiah' ? (
-                    /* KOSMART TAB 2: HADIAH (9 ITEM + NPC FAVORIT TERMASUK KARIN & TANIA) */
-                    <div className="space-y-2">
-                      {PROGRESSION.shopItems
-                        .filter((i) => i.category === 'hadiah')
-                        .map((item) => {
-                          const price = gameStore.getItemPrice(item);
-                          const bagCount = state.inventory[item.id] || 0;
-                          const favNpcs = NPCS.filter((n) => n.favoriteGifts.includes(item.id));
-                          return (
-                            <div
-                              key={item.id}
-                              className="p-2.5 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/12 flex items-start justify-between gap-2.5"
-                            >
-                              <div className="min-w-0 flex-1 space-y-1">
-                                <div className="flex items-center gap-1.5 flex-wrap">
-                                  <p className="text-xs font-bold text-[#4A2E1B]">{item.name}</p>
-                                  {bagCount > 0 && (
-                                    <span className="px-1.5 py-0.2 rounded bg-[#E9F4EC] text-[#2F5B3D] text-[9.5px] font-extrabold tabular-nums">
-                                      Di tas: {bagCount}
-                                    </span>
-                                  )}
-                                </div>
-                                <p className="text-[10.5px] text-[#7A543E] leading-snug">
-                                  {item.description}
-                                </p>
-                                {favNpcs.length > 0 && (
-                                  <div className="flex flex-wrap gap-1 pt-0.5">
-                                    {favNpcs.map((npc) => (
-                                      <span
-                                        key={npc.id}
-                                        className={`px-1.5 py-0.5 rounded-md text-[9px] font-bold border ${
-                                          npc.id === 'karin' || npc.id === 'tania'
-                                            ? 'bg-[#FFF1F3] border-[#D96077]/35 text-[#8E2B42]'
-                                            : 'bg-[#F6ECDC] border-[#4A3123]/12 text-[#6D4832]'
-                                        }`}
-                                      >
-                                        ♥ {npc.name}
-                                      </span>
-                                    ))}
-                                  </div>
-                                )}
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const res = gameStore.buyShopItem(item.id, { online: true });
-                                  if (!res.ok) gameStore.notify(res.message, 'warning');
-                                }}
-                                className="px-2.5 py-1.5 rounded-lg bg-[#4E7A5B] hover:bg-[#3F654B] text-white text-[11px] font-bold tabular-nums shrink-0 whitespace-nowrap"
-                              >
-                                {formatRupiah(price)}
-                              </button>
-                            </div>
-                          );
-                        })}
-                    </div>
                   ) : shopFilter === 'upgrade' ? (
-                    /* KOSMART TAB 3: UPGRADE KASUR & LAPTOP */
+                    /* KOSMART TAB 2: UPGRADE TAS, KASUR & LAPTOP */
                     <div className="space-y-4">
-                      {/* Upgrade Kasur */}
+                      {/* Upgrade Tas / Ransel */}
                       <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-xs font-bold text-[#6D4832] flex items-center gap-1.5">
+                            <Backpack className="w-3.5 h-3.5 text-[#4E7A5B]" />
+                            Upgrade Kapasitas Tas
+                          </p>
+                          <span className="text-[11px] text-[#7A543E] tabular-nums">
+                            Lv.{state.bagLevel || 1} · Maks {gameStore.getBagCapacity()} barang
+                          </span>
+                        </div>
+
+                        {PROGRESSION.bagUpgrades
+                          .filter((b) => b.level > 1)
+                          .map((bag) => {
+                            const currentLvl = state.bagLevel || 1;
+                            const owned = currentLvl >= bag.level;
+                            const isCurrent = currentLvl === bag.level;
+                            const price = gameStore.getUpgradePrice(bag);
+                            return (
+                              <div
+                                key={`bag_${bag.level}`}
+                                className={`p-2.5 rounded-xl border flex items-center gap-2.5 ${
+                                  isCurrent
+                                    ? 'bg-[#E9F4EC] border-[#4E7A5B]'
+                                    : 'bg-[#FFFDF8] border-[#4A3123]/12'
+                                }`}
+                              >
+                                <div className="w-12 h-12 rounded-xl bg-[#F2E9D8] border border-[#4A3123]/12 shrink-0 flex flex-col items-center justify-center text-[#4E7A5B]">
+                                  <Backpack className="w-5 h-5" />
+                                  <span className="text-[9px] font-extrabold tabular-nums">
+                                    {bag.capacity} slot
+                                  </span>
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <p className="text-xs font-bold truncate flex items-center gap-1">
+                                    Lv.{bag.level} {bag.name}
+                                    {isCurrent && (
+                                      <CheckCircle2 className="w-3.5 h-3.5 text-[#4E7A5B] shrink-0" />
+                                    )}
+                                  </p>
+                                  <p className="text-[10.5px] text-[#7A543E] leading-snug mt-0.5">
+                                    {bag.perks.join(' · ')}
+                                  </p>
+                                </div>
+                                <button
+                                  type="button"
+                                  disabled={owned}
+                                  onClick={() => {
+                                    const res = gameStore.upgradeBag(bag.level);
+                                    if (!res.ok) gameStore.notify(res.message, 'warning');
+                                  }}
+                                  className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold tabular-nums shrink-0 whitespace-nowrap ${
+                                    owned
+                                      ? 'bg-[#D6CFC5] text-[#6D5F52]'
+                                      : 'bg-[#4E7A5B] hover:bg-[#3F654B] text-white'
+                                  }`}
+                                >
+                                  {isCurrent
+                                    ? 'Dipakai'
+                                    : owned
+                                      ? 'Dimiliki'
+                                      : formatRupiah(price)}
+                                </button>
+                              </div>
+                            );
+                          })}
+                      </div>
+
+                      {/* Upgrade Kasur */}
+                      <div className="space-y-2 pt-2 border-t border-[#4A3123]/12">
                         <div className="flex items-center justify-between">
                           <p className="text-xs font-bold text-[#6D4832] flex items-center gap-1.5">
                             <BedDouble className="w-3.5 h-3.5 text-[#C96B36]" />

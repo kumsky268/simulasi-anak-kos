@@ -27,14 +27,6 @@ const CUSTOM_SPRITE_BASE_Y = 5;
 const TARGET_NPC_VISIBLE_H = 121;
 // Fine-tuned proportion multipliers for NPC sheets drawn with larger head-to-body ratios
 const NPC_PROPORTION_ADJUST: Record<string, number> = {
-  dimas: 0.88,
-  hendra: 0.93,
-  tania: 0.92,
-  jessyln: 0.93,
-  jesslyn: 0.93,
-  lia: 0.94,
-  dinda: 0.94,
-  karin: 0.94,
   // Pasar Nawasena vendors & shoppers matched to player height (~126-128px)
   pasar_bu_sari: 1.04,
   pasar_kang_asep: 1.06,

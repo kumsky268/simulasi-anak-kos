@@ -1037,11 +1037,11 @@
       "isIntro": true,
       "pauseClock": true,
       "lines": [
-        "Selamat datang di Nusantara Digital. Anda lulusan Nawasena University yang baru bergabung di tim IT kami?"
+        "Selamat datang di kawasan Nawa Corp. Kamu dari Nawasena University yang sedang mampir atau melihat suasana perkantoran di sini?"
       ],
       "choices": [
         {
-          "label": "Siap Pak! Saya siap belajar cepat dan kejar target KPI.",
+          "label": "Betul Pak! Saya ingin kenal dunia kerja sejak dini biar siap pas lulus nanti.",
           "nextNodeId": "hendra_intro_impressed",
           "effects": {
             "affinityDelta": 5,
@@ -1049,7 +1049,7 @@
           }
         },
         {
-          "label": "Betul Pak, mohon arahannya untuk alur kerja di sini.",
+          "label": "Salam kenal Pak, saya mampir melihat suasana kantor dan co-working di sini.",
           "nextNodeId": "hendra_intro_formal",
           "effects": {
             "affinityDelta": 3
@@ -1065,7 +1065,7 @@
       "isIntro": true,
       "revealName": true,
       "lines": [
-        "Inisiatif yang bagus! Saya Pak Hendra, manajer di kantor ini. Jaga kedisiplinan jam masuk 08:00 dan kualitas kerja—kalau performa bagus, evaluasi KPI dan karier Anda akan melesat."
+        "Inisiatif yang bagus! Saya Pak Hendra, manajer operasional di Nawa Corp. Jaga kedisiplinan dan terus asah kemampuanmu—kalau nanti bergabung di sini, performa dan kariermu bakal cepat melesat."
       ]
     },
     "hendra_intro_formal": {
@@ -1076,7 +1076,7 @@
       "isIntro": true,
       "revealName": true,
       "lines": [
-        "Saya Pak Hendra, manajer operasional. Jam kerja Senin–Jumat pukul 08:00–17:00 dan gaji cair tiap Jumat. Jangan ragu berdiskusi bila ada hambatan sprint."
+        "Saya Pak Hendra, manajer operasional di Nawa Corp. Jam kantor kami Senin–Jumat pukul 08:00–17:00. Kalau butuh diskusi soal dunia kerja atau mampir cari proyek di Co-Working, jangan sungkan menyapa."
       ]
     },
     "tania_intro": {
@@ -1087,7 +1087,7 @@
       "isIntro": true,
       "pauseClock": true,
       "lines": [
-        "Haii! Kamu rekan baru di Nusantara Digital kan? Welcome aboard! Meja kerjamu dekat pantry tuh, strategis buat refill kopi!"
+        "Haii! Kamu rekan baru di Nawa Corp kan? Welcome aboard! Meja kerjamu dekat pantry tuh, strategis buat refill kopi!"
       ],
       "choices": [
         {

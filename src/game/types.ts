@@ -102,6 +102,8 @@ export type LocationId =
   | 'warkop'
   | 'masjid'
   | 'kantor'
+  | 'kantor_workspace'
+  | 'kantor_boss'
   | 'klinik';
 
 export type LifePhase = 1 | 2 | 3;
@@ -133,6 +135,15 @@ export interface RoomUpgradeConfig {
   studyEnergyCost?: number;
   studyMoodBonus?: number;
   studyBonusPay?: number;
+}
+
+export interface BagUpgradeConfig {
+  level: UpgradeLevel;
+  name: string;
+  price: number;
+  capacity: number;
+  description: string;
+  perks: string[];
 }
 
 export interface Point2D {
@@ -257,6 +268,7 @@ export interface NpcScheduleSlot {
   activity: string;
   days?: number[]; // 1=Sen ... 7=Min; omitted = every day
   minPhase?: LifePhase;
+  maxPhase?: LifePhase;
 }
 
 export type NpcExpression = 'neutral' | 'happy' | 'tired';
@@ -374,8 +386,9 @@ export interface ShopItem {
   category: 'makanan' | 'minuman' | 'bahan' | 'hadiah' | 'outfit' | 'furnitur';
   price: number;
   description: string;
-  vendor?: 'warteg' | 'warkop' | 'kafe' | 'toko' | 'kantin';
+  vendor?: 'warteg' | 'warkop' | 'kafe' | 'toko' | 'kantin' | 'fotokopi' | 'pasar';
   source?: 'pasar' | 'online';
+  imageUrl?: string;
   effects?: {
     energy?: number;
     hunger?: number;
@@ -627,6 +640,8 @@ export interface GameState {
   lastDateDay?: number;
   inventory: Record<string, number>; // gift/consumable counts
   fridgeInventory?: Record<string, number>; // shared kos fridge storage
+  bagLevel?: UpgradeLevel; // 1=10 slots, 2=18 slots, 3=28 slots
+  discoveredFavoriteGifts?: Record<string, string[]>; // npcId -> discovered favorite gift itemIds
   unlockedRecipes?: string[]; // cooking recipes unlocked from NPC chats
   ownedOutfits: OutfitId[];
   pendingOnlineOrders?: PendingOnlineOrder[];

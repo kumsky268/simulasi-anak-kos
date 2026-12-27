@@ -12,7 +12,7 @@
       "favoriteGifts": [
         "kopi_sachet",
         "cemilan_gorengan",
-        "buku_catatan"
+        "pulpen_sticky"
       ],
       "perkTitle": "Solidaritas Tugas",
       "perkDescription": "Akrab: Belajar di kos lebih cepat & setiap sesi kuliah S1 TI mendapat bonus +0.25 nilai pertemuan (maks 4.00).",
@@ -225,9 +225,9 @@
       "group": "kos_tier1",
       "bio": "Energik, mandiri, dan hobi mendaki gunung. Selalu punya cerita seru soal alam dan gaya hidup aktif.",
       "favoriteGifts": [
-        "kopi_arabika",
         "tumbler_outdoor",
-        "snack_sehat"
+        "snack_sehat",
+        "cokelat_klasik"
       ],
       "perkTitle": "Semangat Alam",
       "perkDescription": "Akrab: Ngobrol dengan Lia memulihkan Mood jauh lebih besar.",
@@ -422,8 +422,8 @@
       "bio": "Mahasiswi ramah dan terorganisir. Enak diajak diskusi materi kuliah maupun nongkrong sepulang kelas.",
       "favoriteGifts": [
         "buku_catatan",
-        "kopi_arabika",
-        "kue_artisan"
+        "matcha_latte_botol",
+        "cokelat_klasik"
       ],
       "perkTitle": "Teman Diskusi",
       "perkDescription": "Akrab: Memberi bonus Mood & inspirasi setiap kali bertemu di Kampus atau Kafe.",
@@ -576,7 +576,7 @@
       "favoriteGifts": [
         "snack_sehat",
         "tumbler_outdoor",
-        "kopi_sachet"
+        "kopi_hitam_botol"
       ],
       "perkTitle": "Stamina Pelari",
       "perkDescription": "Akrab: Menyapa Ferry di pagi hari memulihkan +12 Energi secara gratis.",
@@ -860,9 +860,9 @@
       "group": "kos_tier3",
       "bio": "Percaya diri dan peka estetika gaya hidup. Gemar memberi inspirasi outfit dan dekorasi ruang yang estetik.",
       "favoriteGifts": [
+        "matcha_latte_botol",
         "kue_artisan",
-        "kopi_arabika",
-        "tanaman_hias"
+        "buket_bunga_kering"
       ],
       "perkTitle": "Diskon Gaya & Dekor",
       "perkDescription": "Akrab: Diskon 20% pembelian outfit & furnitur di Toko HP.",
@@ -991,7 +991,7 @@
       "group": "khusus",
       "bio": "Pekerja keras yang kuliah malam sambil bekerja siang hari. Pragmatis, realistis, mentor karier sekaligus calon partner proyek sampingan.",
       "favoriteGifts": [
-        "kopi_arabika",
+        "kopi_hitam_botol",
         "buku_bisnis",
         "kopi_sachet"
       ],
@@ -1010,11 +1010,11 @@
       "schedule": [
         {
           "endHour": 17,
-          "y": 478,
-          "dir": "down_left",
-          "activity": "Kerja software engineer di Kantor",
-          "location": "kantor",
-          "x": 292,
+          "y": 454,
+          "dir": "down_right",
+          "activity": "Kerja software engineer di Ruang Kerja Nawa Corp",
+          "location": "kantor_workspace",
+          "x": 266,
           "startHour": 9,
           "days": [
             1,
@@ -1055,11 +1055,11 @@
         },
         {
           "endHour": 17,
-          "y": 478,
-          "dir": "down_left",
-          "activity": "Sprint review Jumat di Kantor",
-          "location": "kantor",
-          "x": 292,
+          "y": 454,
+          "dir": "down_right",
+          "activity": "Sprint review Jumat di Ruang Kerja Nawa Corp",
+          "location": "kantor_workspace",
+          "x": 266,
           "startHour": 9,
           "days": [
             5
@@ -1190,8 +1190,8 @@
       "bio": "Keibuan dan perhatian, tetapi tegas soal kebersihan kos dan pembayaran sewa tiap akhir 7 hari.",
       "favoriteGifts": [
         "tanaman_hias",
-        "kue_artisan",
-        "cemilan_gorengan"
+        "teh_tarik_botol",
+        "buket_bunga_kering"
       ],
       "perkTitle": "Kelonggaran Ibu Kos",
       "perkDescription": "Akrab: Potongan 15% sewa kos bulanan dan tenggang waktu lebih ramah.",
@@ -1290,7 +1290,7 @@
       "favoriteGifts": [
         "kopi_sachet",
         "cemilan_gorengan",
-        "snack_sehat"
+        "teh_tarik_botol"
       ],
       "perkTitle": "Porsi Langganan",
       "perkDescription": "Akrab: Diskon 25% semua menu makan di Warteg Pak Joko.",
@@ -1377,7 +1377,7 @@
       "favoriteGifts": [
         "buku_catatan",
         "kopi_arabika",
-        "buku_bisnis"
+        "pulpen_sticky"
       ],
       "perkTitle": "Bimbingan Skripsi",
       "perkDescription": "Akrab: Tambahan +5 detik timer di semua mini-game kuliah S1 TI dan bonus +8 Mood setiap hadir kelas.",
@@ -1531,7 +1531,7 @@
       "group": "publik",
       "bio": "Bijak, tenang, dan sopan. Sering menyapa warga sekitar dan memberi ketenangan batin.",
       "favoriteGifts": [
-        "kue_artisan",
+        "teh_tarik_botol",
         "snack_sehat",
         "tanaman_hias"
       ],
@@ -1591,8 +1591,8 @@
       "group": "publik",
       "bio": "Asyik diajak ngobrol malam, tahu banyak info peluang sekitar, dan jago bikin kopi serta mi instan legendaris.",
       "favoriteGifts": [
+        "kopi_hitam_botol",
         "kopi_sachet",
-        "cemilan_gorengan",
         "kopi_arabika"
       ],
       "perkTitle": "Info Peluang Malam",
@@ -1742,8 +1742,8 @@
       "group": "kos_tier2",
       "bio": "Pemilik Kos Ci Popon yang rapi, blak-blakan, dan peduli kenyamanan penghuni. Fasilitas WiFi gratis selalu dijaga kencang.",
       "favoriteGifts": [
-        "kue_artisan",
-        "kopi_arabika",
+        "matcha_latte_botol",
+        "buket_bunga_kering",
         "tanaman_hias"
       ],
       "perkTitle": "WiFi & Kenyamanan Kos",
@@ -1834,9 +1834,9 @@
       "group": "publik",
       "bio": "Petugas keamanan kampus Nawasena University dan kawasan sekitar yang ramah namun disiplin menjaga jam tutup kampus pukul 22:00.",
       "favoriteGifts": [
-        "kopi_sachet",
+        "kopi_hitam_botol",
         "cemilan_gorengan",
-        "kopi_arabika"
+        "teh_tarik_botol"
       ],
       "perkTitle": "Keamanan Kampus",
       "perkDescription": "Akrab: Selalu siap memantau keamanan kampus & memberi info aman pulang malam.",
@@ -2036,9 +2036,9 @@
       "group": "publik",
       "bio": "Dosen praktikum Teknik Informatika berambut gondrong ikat yang santai, jago debugging, dan selalu sedia kopi hitam di lab.",
       "favoriteGifts": [
-        "kopi_sachet",
+        "kopi_hitam_botol",
         "cemilan_gorengan",
-        "kopi_arabika"
+        "cokelat_klasik"
       ],
       "perkTitle": "Mentoring Praktikum & Skripsi",
       "perkDescription": "Akrab: Bonus nilai praktikum/kuliah & progres skripsi +0.10 tiap pertemuan.",
@@ -2214,16 +2214,15 @@
     {
       "id": "hendra",
       "name": "Pak Hendra",
-      "role": "Manajer Kantor • Nusantara Digital",
+      "role": "Manajer Kantor • Nawa Corp",
       "roleLabel": "Manajer Kantor",
       "introNodeId": "hendra_intro",
-      "minPhase": 3,
       "group": "publik",
-      "bio": "Manajer operasional yang tegas namun suportif terhadap junior yang disiplin dan berinisiatif tinggi.",
+      "bio": "Manajer operasional yang tegas namun suportif terhadap anak muda yang disiplin dan berinisiatif tinggi.",
       "favoriteGifts": [
         "kopi_arabika",
         "buku_bisnis",
-        "kopi_sachet"
+        "pulpen_sticky"
       ],
       "perkTitle": "Bimbingan KPI Manajer",
       "perkDescription": "Akrab: Dorongan skor KPI harian kantor +5 poin saat kerja penuh waktu.",
@@ -2239,13 +2238,113 @@
       },
       "schedule": [
         {
-          "endHour": 17,
-          "y": 454,
+          "endHour": 9,
+          "y": 305,
+          "dir": "down_left",
+          "activity": "Baru tiba & cek jadwal rapat di depan Gedung Nawa Corp",
+          "location": "area_kantor",
+          "x": 492,
+          "startHour": 7,
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "endHour": 12,
+          "y": 436,
           "dir": "down_right",
-          "activity": "Memimpin rapat & operasional kantor",
+          "activity": "Memimpin rapat & evaluasi di Ruangan Bos Nawa Corp",
+          "location": "kantor_boss",
+          "x": 342,
+          "startHour": 9,
+          "minPhase": 3,
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "endHour": 12,
+          "y": 452,
+          "dir": "down_right",
+          "activity": "Menyambut tamu & cek operasional di Lobby Nawa Corp",
           "location": "kantor",
-          "x": 306,
-          "startHour": 8,
+          "x": 312,
+          "startHour": 9,
+          "maxPhase": 2,
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "endHour": 14,
+          "y": 405,
+          "dir": "down_left",
+          "activity": "Istirahat makan siang & ngopi di area perkantoran",
+          "location": "area_kantor",
+          "x": 520,
+          "startHour": 12,
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "endHour": 17,
+          "y": 436,
+          "dir": "down_right",
+          "activity": "Evaluasi proyek & laporan KPI di Ruangan Bos Nawa Corp",
+          "location": "kantor_boss",
+          "x": 342,
+          "startHour": 14,
+          "minPhase": 3,
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "endHour": 17,
+          "y": 452,
+          "dir": "down_right",
+          "activity": "Meninjau operasional sore di Lobby Nawa Corp",
+          "location": "kantor",
+          "x": 312,
+          "startHour": 14,
+          "maxPhase": 2,
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "endHour": 19,
+          "y": 365,
+          "dir": "down_right",
+          "activity": "Santai sore melepas penat sepulang dari Nawa Corp",
+          "location": "area_kantor",
+          "x": 410,
+          "startHour": 17,
           "days": [
             1,
             2,
@@ -2284,7 +2383,7 @@
       "dialogues": {
         "kenalan": [
           {
-            "text": "Selamat datang di Nusantara Digital. Di sini ketepatan waktu dan kualitas deliverables sangat kami hargai.",
+            "text": "Selamat datang di Nawa Corp. Di sini ketepatan waktu dan kualitas deliverables sangat kami hargai.",
             "expression": "neutral"
           },
           {
@@ -2331,7 +2430,7 @@
     {
       "id": "tania",
       "name": "Tania",
-      "role": "Rekan Kerja • Nusantara Digital",
+      "role": "Rekan Kerja • Nawa Corp",
       "roleLabel": "Rekan Kerja Kantor",
       "introNodeId": "tania_intro",
       "romanceable": true,
@@ -2358,11 +2457,11 @@
       "schedule": [
         {
           "endHour": 17,
-          "y": 556,
-          "dir": "down_left",
-          "activity": "Bekerja di divisi kreatif kantor",
-          "location": "kantor",
-          "x": 308,
+          "y": 514,
+          "dir": "up_right",
+          "activity": "Bekerja di Ruang Kerja Nawa Corp",
+          "location": "kantor_workspace",
+          "x": 326,
           "startHour": 8,
           "days": [
             1,

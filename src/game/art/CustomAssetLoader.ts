@@ -308,6 +308,28 @@ export const INTERIOR_PROP_SHEETS: PropSheetDef[] = [
       { key: 'pasar_bldg_gate', col: 1, row: 1, maxSize: 420 },
     ],
   },
+  {
+    url: '/assets/interiors/props_nawa_office_1.jpg',
+    cols: 2,
+    rows: 2,
+    cells: [
+      { key: 'prop_nawa_reception', col: 0, row: 0, maxSize: 380, keepUpperWhite: true },
+      { key: 'prop_nawa_workdesk', col: 1, row: 0, maxSize: 340 },
+      { key: 'prop_nawa_bossdesk', col: 0, row: 1, maxSize: 400 },
+      { key: 'prop_nawa_pantry', col: 1, row: 1, maxSize: 340, keepUpperWhite: true },
+    ],
+  },
+  {
+    url: '/assets/interiors/props_nawa_office_2.jpg',
+    cols: 2,
+    rows: 2,
+    cells: [
+      { key: 'prop_nawa_sofa', col: 0, row: 0, maxSize: 340 },
+      { key: 'prop_nawa_bosschair', col: 1, row: 0, maxSize: 280 },
+      { key: 'prop_nawa_table', col: 0, row: 1, maxSize: 300 },
+      { key: 'prop_nawa_printer', col: 1, row: 1, maxSize: 320, keepUpperWhite: true },
+    ],
+  },
 ];
 
 /**
@@ -627,8 +649,9 @@ export const INTERIOR_BG_DEFS: MapAssetDef[] = [
   { key: 'window_view_warkop', url: '/assets/interiors/warkop_window_view.png', maxSize: 256 },
   { key: 'bg_art_kampus', url: '/assets/interiors/kampus_empty.jpg', maxSize: 960 },
   { key: 'bg_art_masjid', url: '/assets/interiors/masjid.jpg', maxSize: 960 },
-  { key: 'bg_art_kantor', url: '/assets/interiors/kantor.jpg', maxSize: 960 },
-  { key: 'window_view_kantor', url: '/assets/interiors/kantor_window_view.png', maxSize: 512 },
+  { key: 'bg_art_kantor', url: '/assets/interiors/nawa_lobby_empty.jpg', maxSize: 960 },
+  { key: 'bg_art_kantor_workspace', url: '/assets/interiors/nawa_workspace_empty.jpg', maxSize: 960 },
+  { key: 'bg_art_kantor_boss', url: '/assets/interiors/nawa_boss_empty.jpg', maxSize: 960 },
   { key: 'bg_art_map_gang_kos', url: '/assets/maps/gang_kos_v3.jpg', maxSize: 1024 },
   { key: 'bg_art_map_area_kafe', url: '/assets/maps/area_kafe_v4.jpg', maxSize: 1024 },
   { key: 'bg_art_map_area_kampus', url: '/assets/maps/area_kampus_v2.jpg', maxSize: 1024 },

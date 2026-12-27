@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  Backpack,
   Briefcase,
   Coffee,
   Droplets,
@@ -33,6 +34,7 @@ import type { CampusPopupContent } from '../game/data/campusInterior';
 import { HYGIENE_BATHROOM_TEXT } from '../game/systems/HygieneHelper';
 import type { GameState, RecipeConfig } from '../game/types';
 import { CookingMiniGame } from './CookingMiniGame';
+import { ItemThumb } from './ItemThumb';
 import { VisualNovelDialogModal } from './VisualNovelDialogModal';
 
 export type ModalRequest =
@@ -133,7 +135,7 @@ export function InteractionModals({
   onStartLabStudy,
   onTakeFullShower,
 }: Props) {
-  const [tokoTab, setTokoTab] = useState<'utilitas' | 'bahan'>('utilitas');
+  const [tokoTab, setTokoTab] = useState<'utilitas' | 'bahan' | 'hadiah'>('utilitas');
   const [studyHours, setStudyHours] = useState<number>(2);
   const [activeCookRecipe, setActiveCookRecipe] = useState<RecipeConfig | null>(null);
 
@@ -341,7 +343,11 @@ export function InteractionModals({
   }
 
   if (modal.type === 'vendor') {
-    const items = PROGRESSION.shopItems.filter((i) => i.vendor === modal.vendor);
+    const allVendorItems = PROGRESSION.shopItems.filter((i) => i.vendor === modal.vendor);
+    const items = allVendorItems.filter((i) => i.category === 'makanan' || i.category === 'minuman');
+    const giftItems = allVendorItems.filter((i) => i.category === 'hadiah');
+    const bagUsed = gameStore.getBagUsedCount();
+    const bagCap = gameStore.getBagCapacity();
     const jobs = PROGRESSION.jobs.filter((j) =>
       modal.vendor === 'kafe'
         ? j.location === 'kafe'
@@ -352,8 +358,8 @@ export function InteractionModals({
 
     const titles = {
       warteg: { title: 'Warteg Pak Joko', sub: 'Lauk rumahan hemat untuk anak kos' },
-      warkop: { title: 'Warkop Bang Den', sub: 'Kopi, mi instan & peluang shift malam' },
-      kafe: { title: 'Kafe Kopi Senja', sub: 'Kopi artisan, part-time barista & bisnis' },
+      warkop: { title: 'Warkop Bang Den', sub: 'Kopi, mi instan, oleh-oleh & shift malam' },
+      kafe: { title: 'Kafe Kopi Senja', sub: 'Kopi artisan, oleh-oleh kafe & part-time barista' },
       kantin: { title: 'Kantin Kantor', sub: 'Nasi box & kopi karyawan kawasan perkantoran' },
     };
 
@@ -367,7 +373,9 @@ export function InteractionModals({
           <div className="sak-modal-header flex items-center justify-between px-4 py-3 bg-[#6D4832] text-[#FFF8EC]">
             <div>
               <h2 className="font-display font-bold text-base">{titles[modal.vendor].title}</h2>
-              <p className="text-[11px] text-[#EED9BD]">{titles[modal.vendor].sub}</p>
+              <p className="text-[11px] text-[#EED9BD]">
+                {titles[modal.vendor].sub} • Tas {bagUsed}/{bagCap}
+              </p>
             </div>
             <button
               onClick={onClose}
@@ -404,7 +412,7 @@ export function InteractionModals({
                 ) : (
                   <Coffee className="w-3.5 h-3.5" />
                 )}
-                Menu Makanan & Minuman
+                Menu Makanan &amp; Minuman
               </p>
               <div className="sak-modal-grid-2 space-y-2">
               {items.map((item) => {
@@ -413,11 +421,18 @@ export function InteractionModals({
                 return (
                   <div
                     key={item.id}
-                    className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/15"
+                    className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/15"
                   >
-                    <div className="min-w-0">
+                    <ItemThumb
+                      itemId={item.id}
+                      name={item.name}
+                      imageUrl={item.imageUrl}
+                      category={item.category}
+                      sizeClass="w-11 h-11"
+                    />
+                    <div className="min-w-0 flex-1">
                       <p className="text-xs font-bold truncate">{item.name}</p>
-                      <p className="text-[11px] text-[#7A543E] mt-0.5">
+                      <p className="text-[10.5px] text-[#7A543E] mt-0.5">
                         {item.effects?.hunger ? `Lapar +${item.effects.hunger} ` : ''}
                         {item.effects?.energy ? `· Energi +${item.effects.energy} ` : ''}
                         {item.effects?.mood ? `· Mood +${item.effects.mood}` : ''}
@@ -452,6 +467,66 @@ export function InteractionModals({
               })}
               </div>
             </div>
+
+            {giftItems.length > 0 && (
+              <div className="space-y-2 pt-2 border-t border-[#4A3123]/12">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold text-[#6D4832] flex items-center gap-1.5">
+                    <Gift className="w-3.5 h-3.5 text-[#B4532A]" />
+                    Oleh-Oleh &amp; Hadiah
+                  </p>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EFE3D2] text-[#6D4832] flex items-center gap-1 tabular-nums">
+                    <Backpack className="w-3 h-3" />
+                    Tas {bagUsed}/{bagCap}
+                  </span>
+                </div>
+                <div className="sak-modal-grid-2 space-y-2">
+                  {giftItems.map((item) => {
+                    const price = gameStore.getItemPrice(item);
+                    const discounted = price < item.price;
+                    const inBag = state.inventory[item.id] || 0;
+                    return (
+                      <div
+                        key={item.id}
+                        className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/15"
+                      >
+                        <ItemThumb
+                          itemId={item.id}
+                          name={item.name}
+                          imageUrl={item.imageUrl}
+                          category="hadiah"
+                          sizeClass="w-11 h-11"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <p className="text-xs font-bold leading-snug">{item.name}</p>
+                            {inBag > 0 && (
+                              <span className="px-1.5 py-0.5 rounded bg-[#E9F4EC] text-[#2F5B3D] text-[9.5px] font-extrabold tabular-nums">
+                                Di tas: {inBag}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[10.5px] text-[#7A543E] leading-snug mt-0.5">
+                            {item.description}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const res = gameStore.buyShopItem(item.id);
+                            if (!res.ok) gameStore.notify(res.message, 'warning');
+                          }}
+                          className="px-2.5 py-2 rounded-lg bg-[#4E7A5B] hover:bg-[#3F654B] text-white text-xs font-bold tabular-nums shrink-0 whitespace-nowrap"
+                        >
+                          {formatRupiah(price)}
+                          {discounted ? ' *' : ''}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {jobs.length > 0 && (
               <div className="space-y-2 pt-2 border-t border-[#4A3123]/12">
@@ -633,7 +708,7 @@ export function InteractionModals({
                 onClick={() => {
                   if (gameStore.travelTo(dest.target, dest.spawn, destFare)) {
                     if (dest.timeMins) {
-                      gameStore.advanceTime(dest.timeMins);
+                      gameStore.advanceTime(dest.timeMins / 60, { skipDecay: true });
                     }
                     onClose();
                   }
@@ -782,6 +857,11 @@ export function InteractionModals({
 
   if (modal.type === 'toko_serba_ada') {
     const bahanMasak = PROGRESSION.shopItems.filter((i) => i.category === 'bahan');
+    const warungGifts = PROGRESSION.shopItems.filter(
+      (i) => i.category === 'hadiah' && i.vendor === 'toko'
+    );
+    const bagUsed = gameStore.getBagUsedCount();
+    const bagCap = gameStore.getBagCapacity();
     const elecIncluded = hasIncludedElectricity(state.kosTier);
     return (
       <div
@@ -797,7 +877,7 @@ export function InteractionModals({
                 Warung Madura
               </h2>
               <p className="text-[11px] text-[#DCEBF8]">
-                Buka 24 Jam • Kuota &amp; Bahan Masak Darurat • Saldo {formatRupiah(state.money)}
+                Buka 24 Jam • Saldo {formatRupiah(state.money)} • Tas {bagUsed}/{bagCap}
               </p>
             </div>
             <button onClick={onClose} className="w-8 h-8 rounded-full bg-black/20 flex items-center justify-center">
@@ -805,7 +885,7 @@ export function InteractionModals({
             </button>
           </div>
 
-          <div className="sak-modal-subheader grid grid-cols-2 gap-1.5 px-4 pt-3 pb-1 shrink-0">
+          <div className="sak-modal-subheader grid grid-cols-3 gap-1.5 px-4 pt-3 pb-1 shrink-0">
             <button
               type="button"
               onClick={() => setTokoTab('utilitas')}
@@ -829,6 +909,18 @@ export function InteractionModals({
             >
               <Utensils className="w-3.5 h-3.5" />
               Bahan
+            </button>
+            <button
+              type="button"
+              onClick={() => setTokoTab('hadiah')}
+              className={`py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition-colors ${
+                tokoTab === 'hadiah'
+                  ? 'bg-[#4E7A5B] text-white'
+                  : 'bg-[#EFE0C7] text-[#6D4832] hover:bg-[#E5D1B1]'
+              }`}
+            >
+              <Gift className="w-3.5 h-3.5" />
+              Hadiah
             </button>
           </div>
 
@@ -887,7 +979,7 @@ export function InteractionModals({
                   );
                 })}
               </div>
-            ) : (
+            ) : tokoTab === 'bahan' ? (
               <div className="sak-modal-grid-2 space-y-2">
               {bahanMasak.map((item) => {
                 const price = gameStore.getItemPrice(item);
@@ -917,6 +1009,50 @@ export function InteractionModals({
                   </div>
                 );
               })}
+              </div>
+            ) : (
+              <div className="sak-modal-grid-2 space-y-2">
+                {warungGifts.map((item) => {
+                  const price = gameStore.getItemPrice(item);
+                  const inBag = state.inventory[item.id] || 0;
+                  return (
+                    <div
+                      key={item.id}
+                      className="p-2.5 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/12 flex items-center justify-between gap-2.5"
+                    >
+                      <ItemThumb
+                        itemId={item.id}
+                        name={item.name}
+                        imageUrl={item.imageUrl}
+                        category="hadiah"
+                        sizeClass="w-11 h-11"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <p className="text-xs font-bold leading-snug">{item.name}</p>
+                          {inBag > 0 && (
+                            <span className="px-1.5 py-0.5 rounded bg-[#E9F4EC] text-[#2F5B3D] text-[9.5px] font-extrabold tabular-nums">
+                              Di tas: {inBag}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[10.5px] text-[#7A543E] leading-snug mt-0.5">
+                          {item.description}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const res = gameStore.buyShopItem(item.id);
+                          if (!res.ok) gameStore.notify(res.message, 'warning');
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-[#4E7A5B] hover:bg-[#3F654B] text-white text-xs font-bold tabular-nums shrink-0 whitespace-nowrap"
+                      >
+                        {formatRupiah(price)}
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -1004,6 +1140,7 @@ export function InteractionModals({
     const officeJobs = PROGRESSION.jobs.filter(
       (j) =>
         j.location === 'kantor' ||
+        j.location === 'kantor_workspace' ||
         j.id === 'magang_desain' ||
         j.type === 'full_time' ||
         j.type === 'business'
@@ -1019,12 +1156,12 @@ export function InteractionModals({
           <div className="sak-modal-header flex items-center justify-between px-4 py-3 bg-[#4A5D6E] text-white">
             <div>
               <h2 className="font-display font-bold text-base">
-                {isCoworking ? 'Co-Working & Studio Kreatif' : 'Kantor Nusantara Digital'}
+                {isCoworking ? 'Co-Working & Studio Kreatif' : 'Ruang Kerja Nawa Corp'}
               </h2>
               <p className="text-[11px] text-[#DCE6EE]">
                 {isCoworking
                   ? 'Kerja lepas, proyek kolaborasi & jejaring profesional'
-                  : 'Magang kantor, karier profesional & proyek bisnis'}
+                  : 'Karier profesional, magang kantor & proyek bisnis'}
               </p>
             </div>
             <button onClick={onClose} className="w-8 h-8 rounded-full bg-black/20 flex items-center justify-center">
@@ -1345,6 +1482,11 @@ export function InteractionModals({
   }
 
   if (modal.type === 'ruko_fotokopi') {
+    const fotokopiGifts = PROGRESSION.shopItems.filter(
+      (i) => i.category === 'hadiah' && i.vendor === 'fotokopi'
+    );
+    const bagUsed = gameStore.getBagUsedCount();
+    const bagCap = gameStore.getBagCapacity();
     const services = [
       {
         id: 'fotokopi_diktat' as const,
@@ -1375,15 +1517,15 @@ export function InteractionModals({
         onClick={(e) => e.stopPropagation()}
         className="sak-modal-backdrop absolute inset-0 z-40 bg-[#231914]/65 backdrop-blur-[2px] flex items-end justify-center p-3"
       >
-        <div className="sak-modal-card w-full max-w-[420px] bg-[#FBF4E7] border-2 border-[#3D6582] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]">
-          <div className="sak-modal-header flex items-center justify-between px-4 py-3 bg-[#3D6582] text-white">
+        <div className="sak-modal-card w-full max-w-[420px] max-h-[82%] flex flex-col bg-[#FBF4E7] border-2 border-[#3D6582] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]">
+          <div className="sak-modal-header flex items-center justify-between px-4 py-3 bg-[#3D6582] text-white shrink-0">
             <div>
               <h2 className="font-display font-bold text-base flex items-center gap-1.5">
                 <Printer className="w-4 h-4" />
                 Ruko Fotokopi &amp; Print
               </h2>
               <p className="text-[11px] text-[#D7E8F5]">
-                Fotokopi, print tugas, jilid mika &amp; cetak CV kilat
+                Jasa print, alat tulis &amp; buku hadiah • Tas {bagUsed}/{bagCap}
               </p>
             </div>
             <button onClick={onClose} className="w-8 h-8 rounded-full bg-black/20 flex items-center justify-center">
@@ -1391,28 +1533,94 @@ export function InteractionModals({
             </button>
           </div>
 
-          <div className="sak-modal-body sak-modal-grid-2 p-4 space-y-2.5">
-            {services.map((svc) => (
-              <div
-                key={svc.id}
-                className="p-3.5 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/15 flex items-center justify-between gap-3"
-              >
-                <div>
-                  <p className="text-xs font-bold">{svc.title}</p>
-                  <p className="text-[11px] text-[#7A543E] mt-0.5">{svc.desc}</p>
-                </div>
-                <button
-                  onClick={() => {
-                    const res = gameStore.useFotokopiService(svc.id);
-                    if (res.ok) onClose();
-                    else gameStore.notify(res.message, 'warning');
-                  }}
-                  className={`px-3 py-2 rounded-lg text-white text-xs font-bold tabular-nums shrink-0 ${svc.btnClass}`}
-                >
-                  {formatRupiah(svc.price)}
-                </button>
+          <div className="sak-modal-body p-4 overflow-y-auto cozy-scroll space-y-3">
+            <div className="space-y-2">
+              <p className="text-xs font-bold text-[#3D6582] flex items-center gap-1.5">
+                <Printer className="w-3.5 h-3.5" />
+                Layanan Fotokopi &amp; Print
+              </p>
+              <div className="sak-modal-grid-2 space-y-2">
+                {services.map((svc) => (
+                  <div
+                    key={svc.id}
+                    className="p-3 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/15 flex items-center justify-between gap-3"
+                  >
+                    <div>
+                      <p className="text-xs font-bold">{svc.title}</p>
+                      <p className="text-[11px] text-[#7A543E] mt-0.5">{svc.desc}</p>
+                    </div>
+                    <button
+                      onClick={() => {
+                        const res = gameStore.useFotokopiService(svc.id);
+                        if (res.ok) onClose();
+                        else gameStore.notify(res.message, 'warning');
+                      }}
+                      className={`px-3 py-2 rounded-lg text-white text-xs font-bold tabular-nums shrink-0 ${svc.btnClass}`}
+                    >
+                      {formatRupiah(svc.price)}
+                    </button>
+                  </div>
+                ))}
               </div>
-            ))}
+            </div>
+
+            {fotokopiGifts.length > 0 && (
+              <div className="space-y-2 pt-2 border-t border-[#4A3123]/12">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold text-[#6D4832] flex items-center gap-1.5">
+                    <Gift className="w-3.5 h-3.5 text-[#3D6582]" />
+                    ATK &amp; Buku (Hadiah)
+                  </p>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#EFE3D2] text-[#6D4832] flex items-center gap-1 tabular-nums">
+                    <Backpack className="w-3 h-3" />
+                    Tas {bagUsed}/{bagCap}
+                  </span>
+                </div>
+                <div className="sak-modal-grid-2 space-y-2">
+                  {fotokopiGifts.map((item) => {
+                    const price = gameStore.getItemPrice(item);
+                    const inBag = state.inventory[item.id] || 0;
+                    return (
+                      <div
+                        key={item.id}
+                        className="p-2.5 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/15 flex items-center justify-between gap-2.5"
+                      >
+                        <ItemThumb
+                          itemId={item.id}
+                          name={item.name}
+                          imageUrl={item.imageUrl}
+                          category="hadiah"
+                          sizeClass="w-11 h-11"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <p className="text-xs font-bold leading-snug">{item.name}</p>
+                            {inBag > 0 && (
+                              <span className="px-1.5 py-0.5 rounded bg-[#E9F4EC] text-[#2F5B3D] text-[9.5px] font-extrabold tabular-nums">
+                                Di tas: {inBag}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[10.5px] text-[#7A543E] leading-snug mt-0.5">
+                            {item.description}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const res = gameStore.buyShopItem(item.id);
+                            if (!res.ok) gameStore.notify(res.message, 'warning');
+                          }}
+                          className="px-2.5 py-2 rounded-lg bg-[#3D6582] hover:bg-[#31526A] text-white text-xs font-bold tabular-nums shrink-0 whitespace-nowrap"
+                        >
+                          {formatRupiah(price)}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -1623,7 +1831,13 @@ export function InteractionModals({
                       key={item.id}
                       className="p-2 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/15 flex items-center justify-between gap-2"
                     >
-                      <FoodThumb id={item.id} alt={item.name} size="sm" />
+                      <ItemThumb
+                        itemId={item.id}
+                        name={item.name}
+                        imageUrl={item.imageUrl}
+                        category={item.category}
+                        sizeClass="w-9 h-9"
+                      />
                       <div className="min-w-0 flex-1">
                         <p className="text-xs font-bold truncate">
                           {item.name} <span className="text-[#3D6582]">×{count}</span>
@@ -1676,7 +1890,13 @@ export function InteractionModals({
                       key={item.id}
                       className="p-2 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/15 flex items-center justify-between gap-2"
                     >
-                      <FoodThumb id={item.id} alt={item.name} size="sm" />
+                      <ItemThumb
+                        itemId={item.id}
+                        name={item.name}
+                        imageUrl={item.imageUrl}
+                        category={item.category}
+                        sizeClass="w-9 h-9"
+                      />
                       <div className="min-w-0 flex-1">
                         <p className="text-xs font-bold truncate">
                           {item.name} <span className="text-[#8C6242]">×{count}</span>
@@ -2070,11 +2290,27 @@ export function InteractionModals({
         items: unownedBajuItems,
       },
       pasar_perabot: {
-        title: 'Perabotan & Plastik — Mas Bowo',
-        subtitle: 'Buka 06:00 – 17:00 • Dekorasi kos & perlengkapan bersih!',
-        emoji: '🪣',
+        title: 'Perabotan, Tanaman & Suvenir — Mas Bowo',
+        subtitle: 'Buka 06:00 – 17:00 • Dekorasi kos, tanaman hias & hadiah!',
+        emoji: '🪴',
         closedMessage: dayClosedMsg,
         items: [
+          {
+            id: 'tanaman_hias',
+            name: 'Pot Kaktus Mini',
+            desc: 'Hadiah masuk tas • Kaktus mungil berbunga dalam pot terakota mini',
+            price: 38000,
+            imageUrl: '/assets/items/gifts/tanaman_hias.png',
+            kind: 'inventory',
+          },
+          {
+            id: 'buket_bunga_kering',
+            name: 'Buket Bunga Kering Mini',
+            desc: 'Hadiah masuk tas • Rangkaian bunga kering lavender & baby breath awet',
+            price: 42000,
+            imageUrl: '/assets/items/gifts/buket_bunga_kering.png',
+            kind: 'inventory',
+          },
           {
             id: 'perabot_karpet',
             name: 'Karpet & Keset Tenun Estetik',

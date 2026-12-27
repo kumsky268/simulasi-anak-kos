@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Backpack,
   Calendar,
   Clock,
   DoorOpen,
@@ -45,6 +46,8 @@ import { StorageBoxModal } from './components/StorageBoxModal';
 import { PauseMenuOverlay } from './components/PauseMenuOverlay';
 import { TitleMenuOverlay } from './components/TitleMenuOverlay';
 import { DailyChecklistWidget } from './components/DailyChecklistWidget';
+import { BackpackModal } from './components/BackpackModal';
+import { ObjectiveGuideBar, type GuideQuickAction } from './components/ObjectiveGuideBar';
 import { InteractionModals, type ModalRequest } from './components/InteractionModals';
 import { KosEventModal } from './components/KosEventModal';
 import { PhaserGameCanvas, type PhaserBridge } from './components/PhaserGameCanvas';
@@ -105,6 +108,8 @@ export default function App() {
     chatNpc?: string | null;
   }>({});
   const [wardrobeOpen, setWardrobeOpen] = useState(false);
+  const [bagOpen, setBagOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const [storageBoxOpen, setStorageBoxOpen] = useState(false);
   const [creditsOpen, setCreditsOpen] = useState(false);
   const [passOutSeq, setPassOutSeq] = useState<{
@@ -536,6 +541,8 @@ export default function App() {
     !state.started ||
     decorMode ||
     storageBoxOpen ||
+    bagOpen ||
+    guideOpen ||
     Boolean(passOutSeq) ||
     phoneOpen ||
     wardrobeOpen ||
@@ -556,6 +563,8 @@ export default function App() {
     Boolean(passOutSeq) ||
     phoneTutorialActive ||
     phoneOpen ||
+    bagOpen ||
+    guideOpen ||
     storageBoxOpen ||
     wardrobeOpen ||
     Boolean(activeModal) ||
@@ -628,6 +637,8 @@ export default function App() {
       !activeCutscene &&
       !phoneTutorialActive &&
       !phoneOpen &&
+      !bagOpen &&
+      !guideOpen &&
       !wardrobeOpen &&
       !activeModal &&
       !miniGame &&
@@ -660,6 +671,8 @@ export default function App() {
     activeCutscene,
     phoneTutorialActive,
     phoneOpen,
+    bagOpen,
+    guideOpen,
     wardrobeOpen,
     activeModal,
     miniGame,
@@ -691,6 +704,14 @@ export default function App() {
         }
         return;
       }
+      if (guideOpen) {
+        setGuideOpen(false);
+        return;
+      }
+      if (bagOpen) {
+        setBagOpen(false);
+        return;
+      }
       if (wardrobeOpen) {
         setWardrobeOpen(false);
         return;
@@ -713,7 +734,7 @@ export default function App() {
     };
     window.addEventListener('sak-android-back', onAndroidBack);
     return () => window.removeEventListener('sak-android-back', onAndroidBack);
-  }, [activeCutscene, storyBusy, mosquitoGame, ojolOrder, sanajekTransition, showerOverlay, creditsOpen, phoneTutorialActive, miniGame, phoneOpen, wardrobeOpen, activeModal, screenMode, isPaused]);
+  }, [activeCutscene, storyBusy, mosquitoGame, ojolOrder, sanajekTransition, showerOverlay, creditsOpen, phoneTutorialActive, miniGame, phoneOpen, guideOpen, bagOpen, wardrobeOpen, activeModal, screenMode, isPaused]);
 
   // Auto-advancing in-game clock (+1 in-game minute every 1050ms = 63s per in-game hour, ~29% slower)
   // with gradual Energy, Hunger & Mood decay while exploring; pauses cleanly in menus/mini-games
@@ -855,6 +876,8 @@ export default function App() {
       if (passOutSeqRef.current?.mode === 'clinic') return;
       if (passOutSeqRef.current?.mode === mode) return;
       setPhoneOpen(false);
+      setBagOpen(false);
+      setGuideOpen(false);
       setWardrobeOpen(false);
       setStorageBoxOpen(false);
       setMiniGame(null);
@@ -1217,6 +1240,29 @@ export default function App() {
         case 'office_coffee':
           gameStore.drinkOfficeCoffee();
           break;
+        case 'nawa_reception': {
+          if (state.phase < 3) {
+            gameStore.notify(
+              'Resepsionis Nawa Corp: "Selamat datang! Area Ruang Kerja & Ruangan Bos khusus karyawan mulai Fase 3 (Pasca-Lulus). Sebelum lulus, kamu bisa mampir di Lobby atau cari proyek di Co-Working!"',
+              'info'
+            );
+          } else {
+            gameStore.notify(
+              'Resepsionis Nawa Corp: "Selamat datang di Nawa Corp! Pintu kiri menuju Ruang Kerja & Pantry, pintu kanan menuju Ruangan Bos Pak Hendra (jam kantor Sen–Jum 08:00–17:00)."',
+              'info'
+            );
+          }
+          break;
+        }
+        case 'nawa_boss_desk': {
+          const kpi = Math.round(state.careerKpiAvg ?? 75);
+          const lvl = state.careerLevel ?? 1;
+          gameStore.notify(
+            `Meja Direksi Nawa Corp • Level Karier ${lvl} | Rata-rata KPI: ${kpi}/100. Jaga disiplin jam kerja & ngobrol dengan Pak Hendra untuk bonus evaluasi!`,
+            'info'
+          );
+          break;
+        }
         case 'klinik_24_jam':
           setActiveModal({ type: 'klinik_24_jam' });
           break;
@@ -1365,6 +1411,14 @@ export default function App() {
           }
           return;
         }
+        if (guideOpen) {
+          setGuideOpen(false);
+          return;
+        }
+        if (bagOpen) {
+          setBagOpen(false);
+          return;
+        }
         if (wardrobeOpen) {
           setWardrobeOpen(false);
           return;
@@ -1389,12 +1443,22 @@ export default function App() {
       }
       if (isPaused) return;
       if (e.key === 'e' || e.key === 'E' || e.key === ' ') {
-        if (!phoneOpen && !wardrobeOpen && !activeModal && !phoneTutorialActive) {
+        if (!phoneOpen && !bagOpen && !guideOpen && !wardrobeOpen && !activeModal && !phoneTutorialActive) {
           e.preventDefault();
           handleActionPress();
         }
+      } else if (e.key === 'b' || e.key === 'B' || e.key === 'i' || e.key === 'I') {
+        if (activeModal || phoneTutorialActive) return;
+        e.preventDefault();
+        soundFX.tap();
+        setPhoneOpen(false);
+        setGuideOpen(false);
+        setWardrobeOpen(false);
+        setBagOpen((prev) => !prev);
       } else if (e.key === 'h' || e.key === 'H') {
         if (activeModal) return;
+        setBagOpen(false);
+        setGuideOpen(false);
         setWardrobeOpen(false);
         if (phoneOpen) {
           setPhoneOpen(false);
@@ -1412,6 +1476,8 @@ export default function App() {
       } else if (e.key === 'm' || e.key === 'M') {
         if (activeModal || phoneTutorialActive) return;
         e.preventDefault();
+        setBagOpen(false);
+        setGuideOpen(false);
         setWardrobeOpen(false);
         if (phoneOpen && phoneInitial.tab === 'peta') {
           setPhoneOpen(false);
@@ -1424,7 +1490,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [screenMode, isPaused, activeCutscene, storyBusy, phoneTutorialActive, state.started, phoneOpen, phoneInitial.tab, wardrobeOpen, activeModal, miniGame, handleActionPress]);
+  }, [screenMode, isPaused, activeCutscene, storyBusy, phoneTutorialActive, state.started, phoneOpen, bagOpen, guideOpen, phoneInitial.tab, wardrobeOpen, activeModal, miniGame, handleActionPress]);
 
   const toggleMute = () => {
     const nextMuted = !muted;
@@ -1779,6 +1845,9 @@ export default function App() {
               SaveManager.markPlayingSession(false);
               bridgeRef.current?.returnToTitle();
               setPhoneOpen(false);
+              setBagOpen(false);
+              setGuideOpen(false);
+              setStorageBoxOpen(false);
               setWardrobeOpen(false);
               setCreditsOpen(false);
               setActiveModal(null);
@@ -1833,26 +1902,27 @@ export default function App() {
 
           {screenMode === 'play' && state.started && (
             <>
-              {/* MINIMALIST TOP HUD (Compact status header with safe-area padding) */}
+              {/* STREAMLINED 2-ROW TOP HUD + INTERACTIVE OBJECTIVE COMPASS */}
               <div
-                style={{ paddingTop: 'max(env(safe-area-inset-top, 0px), 12px)' }}
-                className={`sak-hud-top sak-hud-top-stack hud-safe-top pointer-events-none absolute top-0 left-0 right-0 z-20 px-2.5 pb-2 flex flex-col gap-1.5 transition-opacity ${isPaused ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
+                style={{ paddingTop: 'max(env(safe-area-inset-top, 0px), 10px)' }}
+                className={`sak-hud-top sak-hud-top-stack hud-safe-top pointer-events-none absolute top-0 left-0 right-0 z-20 px-2.5 pb-1.5 flex flex-col gap-1 transition-opacity ${isPaused ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
               >
-                {/* Strip 1: Clock + +1j + Mute + Pause (uang ditampilkan di HP agar HUD lega) */}
-                <div className="sak-hud-bar-main pointer-events-auto flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[#5B3D2A]/90 border border-[#C9A77F]/65 shadow-md backdrop-blur-xs text-[#FFF8EC]">
-                  <div className="flex items-center gap-1.5 min-w-0">
+                {/* Row 1: Clock + +1j + Inline Area Name + Audio & Pause */}
+                <div className="sak-hud-bar-main pointer-events-auto flex items-center justify-between gap-2 px-2.5 py-1 rounded-xl bg-[#5B3D2A]/92 border border-[#C9A77F]/65 shadow-md backdrop-blur-xs text-[#FFF8EC]">
+                  <div className="flex items-center gap-1.5 min-w-0 flex-1">
                     <Calendar className="w-3.5 h-3.5 text-[#F8D38C] shrink-0" />
                     <span className="font-display font-semibold text-xs tracking-wide tabular-nums whitespace-nowrap">
                       {formatClock(state)}
                     </span>
                     <button
+                      type="button"
                       disabled={storyBusy || phoneTutorialActive}
                       onClick={() => {
                         if (storyBusy || phoneTutorialActive) return;
                         soundFX.tap();
                         gameStore.advanceTime(1);
                       }}
-                      className={`px-2 py-0.5 rounded-md text-[#3B2314] text-[10px] font-extrabold whitespace-nowrap flex items-center gap-0.5 transition-transform ${
+                      className={`h-6 px-2 rounded-md text-[#3B2314] text-[10px] font-extrabold whitespace-nowrap flex items-center gap-0.5 shrink-0 transition-transform ${
                         storyBusy || phoneTutorialActive
                           ? 'bg-[#A68362]/60 opacity-50 cursor-not-allowed'
                           : 'bg-[#E59843] hover:bg-[#D18331] active:scale-95'
@@ -1862,23 +1932,34 @@ export default function App() {
                       <Clock className="w-2.5 h-2.5" />
                       +1j
                     </button>
+                    <span className="text-[#C9A77F]/60 text-[10px] select-none shrink-0" aria-hidden="true">
+                      ·
+                    </span>
+                    <span
+                      className="text-[11px] font-semibold text-[#F6E5CC] truncate min-w-0"
+                      title={currentLoc.name}
+                    >
+                      {currentLoc.name}
+                    </span>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <button
+                      type="button"
                       onClick={toggleMute}
-                      className="w-8 h-8 rounded-lg bg-[#4A3123]/85 hover:bg-[#3B251A] text-[#F2DEC2] flex items-center justify-center transition-colors"
+                      className="w-9 h-9 rounded-lg bg-[#4A3123]/85 hover:bg-[#3B251A] active:scale-95 text-[#F2DEC2] flex items-center justify-center transition-all"
                       aria-label={muted ? 'Nyalakan suara' : 'Matikan suara'}
                       title={muted ? 'Nyalakan suara' : 'Matikan suara'}
                     >
                       {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
                     </button>
                     <button
+                      type="button"
                       onClick={() => {
                         soundFX.tap();
                         bridgeRef.current?.pauseGame();
                       }}
-                      className="w-8 h-8 rounded-lg bg-[#C96A2B] hover:bg-[#B45C22] active:scale-95 text-white flex items-center justify-center shadow-xs transition-all"
+                      className="w-9 h-9 rounded-lg bg-[#C96A2B] hover:bg-[#B45C22] active:scale-95 text-white flex items-center justify-center shadow-xs transition-all"
                       aria-label="Jeda game"
                       title="Pause (ESC / P)"
                     >
@@ -1887,19 +1968,21 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Strip 2: Slim inline Energi/Lapar/Mood/Hygiene + Period Badge */}
+                {/* Row 2: Compact Vitals (Energi/Lapar/Mood/Kebersihan) + Period & Unified Kuota/Token Utility Button */}
                 <div className="sak-hud-bar-stats flex items-center justify-between gap-1.5 px-0.5">
-                  <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2 px-2 py-1 rounded-lg bg-[#4A3123]/82 border border-[#C9A77F]/45 backdrop-blur-xs shadow-sm">
+                  <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2 px-2 py-1 rounded-lg bg-[#4A3123]/85 border border-[#C9A77F]/45 backdrop-blur-xs shadow-sm min-w-0 overflow-hidden">
                     <MiniStat
                       label="Energi"
                       value={state.energy}
                       color="#98C964"
+                      pulse={state.energy < 20}
                       icon={<Zap className="w-3 h-3 text-[#F6D365] fill-[#F6D365]" />}
                     />
                     <MiniStat
                       label="Lapar"
                       value={state.hunger}
                       color="#A6CF6B"
+                      pulse={state.hunger < 20}
                       icon={<Utensils className="w-3 h-3 text-[#E8EEF2]" />}
                     />
                     <MiniStat
@@ -1936,44 +2019,19 @@ export default function App() {
                     })()}
                   </div>
 
-                  {(() => {
-                    const acad = getAcademicProgress(state.classesAttended);
-                    const periodLabel = state.graduated
-                      ? `Thn ${state.careerYear}·Q${state.careerQuarter}`
-                      : `${acad.shortLabel.replace(' · ', '·')}${acad.isUas ? ' UAS' : ''}`;
-                    return (
-                      <div
-                        className={`px-2 py-1 rounded-lg border text-[10px] font-extrabold whitespace-nowrap shadow-sm shrink-0 ${
-                          state.graduated
-                            ? 'bg-[#2C4C66]/88 border-[#8AC0E8]/55 text-[#E8F5FF]'
-                            : acad.isUas
-                              ? 'bg-[#8F3224]/92 border-[#F5B09E]/60 text-[#FFF4F0]'
-                              : 'bg-[#634029]/88 border-[#E3BE8D]/55 text-[#FFE5B4]'
-                        }`}
-                      >
-                        {periodLabel}
-                      </div>
-                    );
-                  })()}
-                </div>
+                  {/* Right Status Cluster: Semester/Period + Unified Kuota & Token Chip */}
+                  <div className="pointer-events-auto flex items-center gap-1 shrink-0">
+                    {(() => {
+                      const onFreeWifi = hasFreeWifi(state.location, state.kosTier);
+                      const elecIncluded = hasIncludedElectricity(state.kosTier);
+                      const lowQuota = !onFreeWifi && state.internetQuota <= 20;
+                      const zeroQuota = !onFreeWifi && state.internetQuota === 0;
+                      const lowToken = !elecIncluded && state.electricityToken <= 20;
+                      const zeroToken = !elecIncluded && state.electricityToken === 0;
+                      const anyZero = zeroQuota || zeroToken;
+                      const anyLow = lowQuota || lowToken || isTokenLowInRoom;
 
-                {/* Strip 3: Area / Location Name + Compact Kuota & Token Indicators */}
-                <div className="flex items-center justify-between gap-1.5 px-0.5">
-                  <div className="px-2 py-0.5 rounded-lg bg-[#4A3123]/78 border border-[#C9A77F]/40 text-[#FFF8EC] text-[10.5px] font-semibold whitespace-nowrap shadow-sm shrink-0">
-                    {currentLoc.name}
-                  </div>
-
-                  {(() => {
-                    const onFreeWifi = hasFreeWifi(state.location, state.kosTier);
-                    const elecIncluded = hasIncludedElectricity(state.kosTier);
-                    const lowQuota = !onFreeWifi && state.internetQuota <= 20;
-                    const zeroQuota = !onFreeWifi && state.internetQuota === 0;
-                    const lowToken = !elecIncluded && state.electricityToken <= 20;
-                    const zeroToken = !elecIncluded && state.electricityToken === 0;
-
-                    return (
-                      <div className="pointer-events-auto flex items-center gap-1 shrink-0">
-                        {/* Kuota Internet / WiFi Pill */}
+                      return (
                         <button
                           type="button"
                           onClick={() => {
@@ -1981,156 +2039,97 @@ export default function App() {
                             setPhoneInitial({ tab: 'dompet', dompetSubTab: 'kuota' });
                             setPhoneOpen(true);
                           }}
-                          title={
-                            onFreeWifi
-                              ? 'Terhubung WiFi Gratis'
-                              : `Kuota Internet: ${state.internetQuota}%`
-                          }
-                          className={`flex items-center gap-1 px-1.5 py-0.5 rounded-lg border text-[9.5px] font-extrabold tabular-nums shadow-sm transition-colors ${
-                            onFreeWifi
-                              ? 'bg-[#2C5D43]/88 border-[#8BD9A8]/55 text-[#E8FFF0]'
-                              : zeroQuota
-                                ? 'bg-[#A62E22]/95 border-[#FFB4A9] text-white animate-pulse'
-                                : lowQuota
-                                  ? 'bg-[#C45E1A]/92 border-[#FFD2A6] text-[#FFF8F0]'
-                                  : 'bg-[#4A3123]/82 border-[#C9A77F]/45 text-[#F6E5CC]'
+                          title={`Kuota: ${onFreeWifi ? 'WiFi Gratis' : `${state.internetQuota}%`} · Listrik: ${elecIncluded ? 'Included' : `${state.electricityToken}%`} (Ketuk untuk isi ulang)`}
+                          aria-label="Status Kuota Internet dan Token Listrik"
+                          className={`min-h-[28px] px-2 py-0.5 rounded-lg border text-[9.5px] font-extrabold tabular-nums shadow-sm flex items-center gap-1.5 active:scale-95 transition-all ${
+                            anyZero
+                              ? 'bg-[#A62E22]/95 border-[#FFB4A9] text-white animate-pulse'
+                              : anyLow
+                                ? 'bg-[#C45E1A]/92 border-[#FFD2A6] text-[#FFF8F0] animate-pulse'
+                                : 'bg-[#4A3123]/85 border-[#C9A77F]/45 text-[#F6E5CC] hover:bg-[#5A3D2C]'
                           }`}
                         >
-                          {zeroQuota ? (
-                            <WifiOff className="w-3 h-3 shrink-0" />
-                          ) : (
-                            <Wifi className="w-3 h-3 shrink-0" />
-                          )}
-                          <span>
-                            {onFreeWifi
-                              ? state.location === 'kos_tier2' || state.location === 'kos_tier3'
-                                ? 'WiFi Kos'
-                                : 'WiFi'
-                              : `${state.internetQuota}%`}
+                          <span className="inline-flex items-center gap-0.5">
+                            {zeroQuota ? (
+                              <WifiOff className="w-3 h-3 shrink-0" />
+                            ) : (
+                              <Wifi
+                                className={`w-3 h-3 shrink-0 ${onFreeWifi ? 'text-[#8BD9A8]' : ''}`}
+                              />
+                            )}
+                            <span>{onFreeWifi ? 'WiFi' : `${state.internetQuota}%`}</span>
+                          </span>
+                          <span className="opacity-45" aria-hidden="true">|</span>
+                          <span className="inline-flex items-center gap-0.5">
+                            <Zap className="w-3 h-3 shrink-0 text-[#FAD16B] fill-[#FAD16B]" />
+                            <span>{elecIncluded ? '∞' : `${state.electricityToken}%`}</span>
                           </span>
                         </button>
+                      );
+                    })()}
 
-                        {/* Token Listrik Pill */}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            soundFX.tap();
-                            setPhoneInitial({ tab: 'dompet', dompetSubTab: 'kuota' });
-                            setPhoneOpen(true);
-                          }}
-                          title={
-                            elecIncluded
-                              ? 'Listrik Termasuk (Cave)'
-                              : `Token Listrik Kamar: ${state.electricityToken}%`
-                          }
-                          className={`flex items-center gap-0.5 px-1.5 py-0.5 rounded-lg border text-[9.5px] font-extrabold tabular-nums shadow-sm transition-colors ${
-                            elecIncluded
+                    {(() => {
+                      const acad = getAcademicProgress(state.classesAttended);
+                      const periodLabel = state.graduated
+                        ? `Thn ${state.careerYear}·Q${state.careerQuarter}`
+                        : `${acad.shortLabel.replace(' · ', '·')}${acad.isUas ? ' UAS' : ''}`;
+                      return (
+                        <div
+                          className={`hidden min-[390px]:flex items-center min-h-[28px] px-2 py-0.5 rounded-lg border text-[9.5px] font-extrabold whitespace-nowrap shadow-sm shrink-0 ${
+                            state.graduated
                               ? 'bg-[#2C4C66]/88 border-[#8AC0E8]/55 text-[#E8F5FF]'
-                              : zeroToken
-                                ? 'bg-[#A62E22]/95 border-[#FFB4A9] text-white animate-pulse'
-                                : isTokenLowInRoom
-                                  ? 'bg-[#C45E1A]/95 border-[#FFE082] text-white animate-pulse'
-                                  : lowToken
-                                    ? 'bg-[#C45E1A]/90 border-[#FFD2A6] text-[#FFF8F0]'
-                                    : 'bg-[#4A3123]/82 border-[#C9A77F]/45 text-[#F6E5CC]'
+                              : acad.isUas
+                                ? 'bg-[#8F3224]/92 border-[#F5B09E]/60 text-[#FFF4F0]'
+                                : 'bg-[#634029]/88 border-[#E3BE8D]/55 text-[#FFE5B4]'
                           }`}
                         >
-                          <Zap className="w-3 h-3 shrink-0 text-[#FAD16B] fill-[#FAD16B]" />
-                          <span>
-                            {elecIncluded
-                              ? 'Included'
-                              : isTokenLowInRoom
-                                ? `Meteran ${state.electricityToken}%!`
-                                : `${state.electricityToken}%`}
-                          </span>
-                        </button>
-                      </div>
-                    );
-                  })()}
+                          {periodLabel}
+                        </div>
+                      );
+                    })()}
+                  </div>
                 </div>
 
-                {/* Strip 4: Subtle Objective Chip (e.g. Tujuan: Ke Kos Bu Retno) & Pre-Class Reminder */}
-                {(() => {
-                  const nowMins = state.hour * 60 + state.minute;
-                  const showClassReminder =
-                    !phoneTutorialActive &&
-                    !state.graduated &&
-                    !state.attendedClassToday &&
-                    PROGRESSION.classDays.includes(state.dayOfWeek) &&
-                    state.location !== 'campus_classroom' &&
-                    nowMins >= 7 * 60 + 30 &&
-                    nowMins <= CLASS_ON_TIME_MINUTES;
-                  const minsToStart = Math.max(0, 8 * 60 - nowMins);
-                  const minsToGraceEnd = Math.max(0, CLASS_ON_TIME_MINUTES - nowMins);
-
-                  return (
-                    <>
-                      {state.activeObjective && !phoneTutorialActive && (
-                        <div className="flex items-center px-0.5">
-                          <div className="px-2.5 py-1 rounded-lg bg-[#3B2618]/88 border border-[#F5C57A]/55 text-[#FFF4DC] text-[10.5px] font-bold shadow-sm max-w-[92%] truncate">
-                            Tujuan:{' '}
-                            {state.activeObjective === 'Ke Kos Bu Retno (belakang kampus)'
-                              ? state.location === 'area_kampus'
-                                ? 'Ke Kos Bu Retno (ikuti jalan Gang Kosan ↗)'
-                                : state.location === 'gang_kos'
-                                  ? 'Temui Bu Retno di depan Gang Kosan'
-                                  : state.activeObjective
-                              : state.activeObjective === 'Keluar kosan dan berangkat kuliah ke Kampus'
-                                ? state.location === 'kos_tier1'
-                                  ? 'Keluar kamar kosan (Pintu Keluar ↘)'
-                                  : state.location === 'gang_kos'
-                                    ? 'Ke Kampus (ikuti jalan ke Area Kampus ↙)'
-                                    : state.location === 'area_kampus'
-                                      ? 'Masuk Gedung Kampus → Ruang Kelas'
-                                      : state.activeObjective
-                                : state.activeObjective}
-                          </div>
-                        </div>
-                      )}
-
-                      {showClassReminder && (
-                        <div className="flex items-center px-0.5">
-                          <div
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[10px] font-extrabold shadow-sm max-w-[94%] truncate ${
-                              nowMins >= 8 * 60
-                                ? 'bg-[#B85224]/92 border-[#FFD2A6] text-[#FFF8F0]'
-                                : 'bg-[#2C5B46]/90 border-[#9BE5B8]/60 text-[#ECFFF3]'
-                            }`}
-                          >
-                            <Clock className="w-3 h-3 shrink-0" />
-                            <span className="truncate">
-                              {nowMins < 8 * 60
-                                ? `Kelas 08:00 (${minsToStart}m lagi) · Toleransi s/d 08:15`
-                                : `Kelas dimulai! Sisa toleransi ${minsToGraceEnd}m (≤ 08:15)`}
-                            </span>
-                          </div>
-                        </div>
-                      )}
-
-                      {!phoneTutorialActive &&
-                        !state.graduated &&
-                        state.location === 'campus_classroom' &&
-                        state.classesAttended === 0 &&
-                        !state.attendedClassToday && (
-                          <div className="flex items-center px-0.5">
-                            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#FFF3C4]/95 border border-[#D9822B] text-[#3B2110] text-[10px] font-extrabold shadow-sm max-w-[94%] truncate">
-                              <span>👆</span>
-                              <span className="truncate">
-                                Ketuk Papan Tulis / Podium di depan untuk mulai kelas
-                              </span>
-                            </div>
-                          </div>
-                        )}
-                    </>
-                  );
-                })()}
+                {/* Row 3: Collapsible Interactive Objective Compass & New-Player Guide */}
+                <ObjectiveGuideBar
+                  state={state}
+                  phoneTutorialActive={phoneTutorialActive}
+                  open={guideOpen}
+                  onOpenChange={setGuideOpen}
+                  onQuickAction={(action: GuideQuickAction) => {
+                    if (action === 'open_bag') {
+                      setBagOpen(true);
+                    } else if (action === 'open_peta') {
+                      setPhoneInitial({ tab: 'peta' });
+                      setPhoneOpen(true);
+                    } else if (action === 'open_sanajek') {
+                      setPhoneInitial({ tab: 'sanajek' });
+                      setPhoneOpen(true);
+                    } else if (action === 'open_wasap') {
+                      setPhoneInitial({
+                        tab: 'wasap',
+                        chatNpc: phoneTutorialActive ? 'ayah' : null,
+                      });
+                      setPhoneOpen(true);
+                    } else if (action === 'open_dompet') {
+                      setPhoneInitial({ tab: 'dompet', dompetSubTab: 'keuangan' });
+                      setPhoneOpen(true);
+                    } else if (action === 'open_dompet_kuota') {
+                      setPhoneInitial({ tab: 'dompet', dompetSubTab: 'kuota' });
+                      setPhoneOpen(true);
+                    } else if (action === 'open_kampus_ukt') {
+                      setPhoneInitial({ tab: 'kampus', kampusSubTab: 'ukt' });
+                      setPhoneOpen(true);
+                    }
+                  }}
+                />
               </div>
 
-              {/* Floating Toast Notifications (positioned cleanly below HUD chips) */}
+              {/* Floating Toast Notifications (positioned cleanly right below compact HUD) */}
               {gameStore.toasts.length > 0 && (
                 <div
-                  style={{ top: 'calc(env(safe-area-inset-top, 0px) + 182px)' }}
-                  className="pointer-events-none absolute left-3 right-3 z-[70] flex flex-col items-center gap-1.5"
+                  style={{ top: 'calc(env(safe-area-inset-top, 0px) + 124px)' }}
+                  className="sak-toast-stack pointer-events-none absolute left-3 right-3 z-[70] flex flex-col items-center gap-1.5"
                 >
                   {gameStore.toasts.map((t) => (
                     <div
@@ -2179,6 +2178,9 @@ export default function App() {
                     Boolean(miniGame) ||
                     showingKosEvent ||
                     phoneOpen ||
+                    bagOpen ||
+                    guideOpen ||
+                    storageBoxOpen ||
                     wardrobeOpen ||
                     Boolean(activeModal)
                   }
@@ -2186,18 +2188,24 @@ export default function App() {
                 />
               )}
 
-              {/* Batch 1: Contextual Morning & Weekend Pills (Kamar Kos & Gang Kos) */}
+              {/* Contextual Morning & Weekend Pills (Kamar Kos & Gang Kos — positioned safely above 44px dock) */}
               {!isPaused &&
                 !storyBusy &&
                 !activityBanner &&
                 !miniGame &&
                 !phoneOpen &&
+                !bagOpen &&
+                !guideOpen &&
+                !storageBoxOpen &&
                 !wardrobeOpen &&
                 !activeModal &&
                 !suitNpc &&
                 !pasarKagetOpen &&
                 !activeAnimalId && (
-                  <div className="pointer-events-auto absolute bottom-[62px] left-3 z-20 flex flex-wrap gap-1.5 max-w-[75%]">
+                  <div
+                    style={{ bottom: 'calc(max(env(safe-area-inset-bottom, 0px), 10px) + 56px)' }}
+                    className="sak-morning-pills pointer-events-auto absolute left-3 z-20 flex flex-wrap gap-1.5 max-w-[68%]"
+                  >
                     {(state.location === 'kos_tier1' ||
                       state.location === 'kos_tier2' ||
                       state.location === 'kos_tier3') &&
@@ -2211,7 +2219,7 @@ export default function App() {
                             const res = gameStore.tidyRoomMorning();
                             if (!res.ok) gameStore.notify(res.message, 'warning');
                           }}
-                          className="px-2.5 py-1.5 rounded-xl bg-[#4E7A5B]/95 hover:bg-[#3F654B] border border-[#CFEBD7] text-white text-[10.5px] font-extrabold shadow-lg active:scale-95 transition-all"
+                          className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#4E7A5B]/95 hover:bg-[#3F654B] border border-[#CFEBD7] text-white text-[11px] font-extrabold shadow-lg active:scale-95 transition-all"
                         >
                           🧹 Beresin Kamar (+6 Mood)
                         </button>
@@ -2224,7 +2232,7 @@ export default function App() {
                           soundFX.tap();
                           setPasarKagetOpen(true);
                         }}
-                        className="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-[#C96B36] to-[#E59B38] border-2 border-[#FFF0C2] text-white text-[10.5px] font-extrabold shadow-lg animate-pulse active:scale-95 transition-all"
+                        className="min-h-[38px] px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#C96B36] to-[#E59B38] border-2 border-[#FFF0C2] text-white text-[11px] font-extrabold shadow-lg animate-pulse active:scale-95 transition-all"
                       >
                         🎪 Pasar Kaget Minggu Pagi
                       </button>
@@ -2232,8 +2240,11 @@ export default function App() {
                   </div>
                 )}
 
-              {/* BOTTOM CONTROLS: Stacked Action Pills (Right, above dock) + Quick Utility Dock (Bottom-Left) */}
-              <div className={`sak-bottom-bar pointer-events-none absolute bottom-3 left-3 right-3 z-20 flex flex-col gap-2 transition-opacity ${isPaused || storyBusy ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
+              {/* BOTTOM CONTROLS: Thumb-Zone Action Buttons (Right) + 44px Single-Row Utility Dock (Bottom) */}
+              <div
+                style={{ bottom: 'max(env(safe-area-inset-bottom, 0px), 10px)' }}
+                className={`sak-bottom-bar pointer-events-none absolute left-2.5 right-2.5 z-20 flex flex-col gap-2 transition-opacity ${isPaused || storyBusy ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
+              >
                 {/* Right-Aligned Context Action Buttons (full screen width available, never clipped) */}
                 {!decorMode && !activityBanner && !miniGame && !showingKosEvent && (activeInteraction || secondaryInteraction) && (
                   <div className="sak-action-stack pointer-events-none w-full flex flex-col items-end gap-1.5">
@@ -2251,7 +2262,7 @@ export default function App() {
                           type="button"
                           onClick={() => executeInteraction(secondaryInteraction)}
                           aria-label={secondaryInteraction.label}
-                          className={`pointer-events-auto px-3 py-2 rounded-2xl border-2 shadow-lg flex items-center gap-1.5 text-xs font-display font-bold active:scale-95 transition-all cursor-pointer max-w-[240px] ${
+                          className={`pointer-events-auto min-h-[44px] px-3.5 py-2 rounded-2xl border-2 shadow-lg flex items-center gap-1.5 text-xs font-display font-bold active:scale-95 transition-all cursor-pointer max-w-[244px] ${
                             secClosed
                               ? 'bg-[#FCE2DD] border-[#B84A39] text-[#8F2A1E]'
                               : secondaryInteraction.kind === 'portal'
@@ -2286,7 +2297,7 @@ export default function App() {
                       const isClosed = !shopStatus.isOpen;
                       return (
                         <div
-                          className={`pointer-events-none px-2.5 py-1 rounded-xl border-2 text-[11px] font-bold shadow-md max-w-[240px] whitespace-nowrap truncate ${
+                          className={`pointer-events-none px-2.5 py-1 rounded-xl border-2 text-[11px] font-bold shadow-md max-w-[244px] whitespace-nowrap truncate ${
                             isClosed
                               ? 'bg-[#FCE2DD] border-[#B84A39] text-[#8F2A1E]'
                               : 'bg-[#FCE277] border-[#6D4832] text-[#4A3123]'
@@ -2311,12 +2322,12 @@ export default function App() {
                           type="button"
                           onClick={handleActionPress}
                           aria-label={activeInteraction.label}
-                          className={`pointer-events-auto shadow-xl flex items-center justify-center transition-all active:scale-95 max-w-[240px] ${
+                          className={`pointer-events-auto shadow-xl flex items-center justify-center transition-all active:scale-95 max-w-[248px] ${
                             isClosed
-                              ? 'min-w-[116px] h-[50px] px-3.5 gap-2 rounded-2xl border-[3px] bg-[#FCE2DD] border-[#B84A39] text-[#8F2A1E] cursor-pointer'
+                              ? 'min-w-[120px] h-[50px] px-3.5 gap-2 rounded-2xl border-[3px] bg-[#FCE2DD] border-[#B84A39] text-[#8F2A1E] cursor-pointer'
                               : activeInteraction.kind === 'portal'
-                                ? 'min-w-[122px] h-[52px] px-3.5 gap-2 rounded-2xl border-[3px] bg-gradient-to-b from-[#498B5F] to-[#366B48] border-[#E7FBE9] text-white ring-4 ring-[#A9E5BC]/45 cursor-pointer'
-                                : 'min-w-[118px] h-[52px] px-3.5 gap-2 rounded-2xl border-[3px] bg-gradient-to-b from-[#F5A34C] to-[#DE7B2C] border-[#FFF3DA] text-[#FFFDF8] ring-4 ring-[#FCE277]/45 cursor-pointer'
+                                ? 'min-w-[126px] h-[52px] px-4 gap-2 rounded-2xl border-[3px] bg-gradient-to-b from-[#498B5F] to-[#366B48] border-[#E7FBE9] text-white ring-4 ring-[#A9E5BC]/45 cursor-pointer'
+                                : 'min-w-[122px] h-[52px] px-4 gap-2 rounded-2xl border-[3px] bg-gradient-to-b from-[#F5A34C] to-[#DE7B2C] border-[#FFF3DA] text-[#FFFDF8] ring-4 ring-[#FCE277]/45 cursor-pointer'
                           }`}
                         >
                           {activeInteraction.kind === 'portal' ? (
@@ -2337,18 +2348,19 @@ export default function App() {
                   </div>
                 )}
 
-                {/* Bottom Row: Quick Utility Dock (HP, Agenda, Peta, Kontrol, Dekor) */}
+                {/* Bottom Row: Single-Line 44px Quick Utility Dock (HP, Tas, Misi, Kontrol, Dekor/Kardus) */}
                 {!activityBanner && !miniGame && (
-                  <div className="sak-utility-dock pointer-events-auto relative flex items-center gap-1.5 flex-wrap">
+                  <div className="sak-utility-dock pointer-events-auto relative flex items-center gap-1.5 flex-nowrap max-w-full">
                     {/* Opening Phone Tutorial Coach-Mark Tooltip */}
                     {phoneTutorialActive && !phoneOpen && (
-                      <div className="pointer-events-none absolute -top-16 left-0 z-30 w-[230px] px-3 py-2 rounded-2xl bg-[#FFF7E3] border-2 border-[#C96A2B] text-[#3B2314] text-[11px] font-bold shadow-xl animate-bounce">
+                      <div className="pointer-events-none absolute -top-16 left-0 z-30 w-[236px] px-3 py-2 rounded-2xl bg-[#FFF7E3] border-2 border-[#C96A2B] text-[#3B2314] text-[11px] font-bold shadow-xl animate-bounce">
                         Ada pesan baru! Ketuk ikon HP untuk membukanya.
                         <div className="absolute -bottom-1.5 left-5 w-3 h-3 bg-[#FFF7E3] border-r-2 border-b-2 border-[#C96A2B] rotate-45" />
                       </div>
                     )}
 
                     <button
+                      type="button"
                       onClick={() => {
                         soundFX.tap();
                         if (phoneTutorialActive) {
@@ -2360,19 +2372,46 @@ export default function App() {
                       }}
                       title="Buka HP (H)"
                       aria-label="Buka HP"
-                      className={`relative h-10 px-2.5 rounded-xl border text-[#FFF8EC] text-[11px] font-bold flex items-center gap-1 shadow-lg active:scale-95 transition-all ${
+                      className={`relative h-11 min-w-[44px] px-2.5 sm:px-3 rounded-xl border text-[#FFF8EC] text-[11px] font-bold flex items-center justify-center gap-1.5 shadow-lg active:scale-95 transition-all shrink-0 ${
                         phoneTutorialActive && !phoneOpen
                           ? 'bg-[#C96A2B] border-[#FFE29A] ring-4 ring-[#FCE277]/70 animate-pulse'
                           : 'bg-[#5B3D2A]/90 hover:bg-[#4E3424] border-[#D8B994]/65'
                       }`}
                     >
-                      <Smartphone className="w-4 h-4 text-[#F8D38C]" />
-                      <span>HP</span>
+                      <Smartphone className="w-4 h-4 text-[#F8D38C] shrink-0" />
+                      <span className={currentLoc.isEditable ? 'hidden min-[390px]:inline' : ''}>
+                        HP
+                      </span>
                       {unreadMessages > 0 && (
-                        <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#4E9A57] text-white text-[9px] font-extrabold flex items-center justify-center shadow">
+                        <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#4E9A57] text-white text-[9.5px] font-extrabold flex items-center justify-center shadow">
                           {unreadMessages}
                         </span>
                       )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundFX.tap();
+                        setBagOpen(true);
+                      }}
+                      title="Buka Tas (B)"
+                      aria-label="Buka Tas"
+                      className="relative h-11 min-w-[44px] px-2.5 sm:px-3 rounded-xl border bg-[#5B3D2A]/90 hover:bg-[#4E3424] border-[#D8B994]/65 text-[#FFF8EC] text-[11px] font-bold flex items-center justify-center gap-1 shadow-lg active:scale-95 transition-all shrink-0"
+                    >
+                      <Backpack className="w-4 h-4 text-[#F6C87A] shrink-0" />
+                      <span className={currentLoc.isEditable ? 'hidden min-[410px]:inline' : 'hidden min-[360px]:inline'}>
+                        Tas
+                      </span>
+                      <span
+                        className={`px-1.5 py-0.5 rounded-full text-[9.5px] font-extrabold tabular-nums ${
+                          gameStore.isBagFull(0) && gameStore.getBagUsedCount() >= gameStore.getBagCapacity()
+                            ? 'bg-[#D95C4C] text-white'
+                            : 'bg-[#3A2418]/80 text-[#F8E2BF]'
+                        }`}
+                      >
+                        {gameStore.getBagUsedCount()}/{gameStore.getBagCapacity()}
+                      </span>
                     </button>
 
                     <DailyChecklistWidget
@@ -2406,7 +2445,7 @@ export default function App() {
                           ? 'Ganti ke Kontrol Joystick'
                           : 'Ganti ke Kontrol Tap-to-Move'
                       }
-                      className={`h-10 w-10 rounded-xl border flex items-center justify-center shadow-lg active:scale-95 transition-all cursor-pointer ${
+                      className={`h-11 w-11 rounded-xl border flex items-center justify-center shadow-lg active:scale-95 transition-all cursor-pointer shrink-0 ${
                         controlMode === 'floating'
                           ? 'bg-[#365775]/95 border-[#A9D0F5]/80 text-[#EBF6FF]'
                           : 'bg-[#5B3D2A]/90 hover:bg-[#4E3424] border-[#D8B994]/65 text-[#F8D38C]'
@@ -2422,13 +2461,14 @@ export default function App() {
                     {currentLoc.isEditable && (
                       <>
                         <button
+                          type="button"
                           onClick={() => {
                             soundFX.tap();
                             gameStore.setDecorMode(!decorMode);
                           }}
                           title={decorMode ? 'Selesai Dekor' : 'Mode Dekor Kamar'}
                           aria-label={decorMode ? 'Selesai Dekor' : 'Dekor Kamar'}
-                          className={`h-10 w-10 rounded-xl border flex items-center justify-center shadow-lg active:scale-95 transition-all ${
+                          className={`h-11 w-11 rounded-xl border flex items-center justify-center shadow-lg active:scale-95 transition-all shrink-0 ${
                             decorMode
                               ? 'bg-[#D97736] border-[#FCE4B3] text-white'
                               : 'bg-[#5B3D2A]/90 border-[#D8B994]/65 text-[#FFF8EC]'
@@ -2437,13 +2477,14 @@ export default function App() {
                           <Paintbrush className="w-4 h-4" />
                         </button>
                         <button
+                          type="button"
                           onClick={() => {
                             soundFX.tap();
                             setStorageBoxOpen(true);
                           }}
                           title="Kardus Penyimpanan Perabotan"
                           aria-label="Kardus Penyimpanan"
-                          className={`relative h-10 w-10 rounded-xl border flex items-center justify-center shadow-lg active:scale-95 transition-all ${
+                          className={`relative h-11 w-11 rounded-xl border flex items-center justify-center shadow-lg active:scale-95 transition-all shrink-0 ${
                             storageBoxOpen
                               ? 'bg-[#D97736] border-[#FCE4B3] text-white'
                               : 'bg-[#5B3D2A]/90 border-[#D8B994]/65 text-[#F8D38C]'
@@ -2451,7 +2492,7 @@ export default function App() {
                         >
                           <Package className="w-4 h-4" />
                           {(state.storedFurniture?.length || 0) > 0 && (
-                            <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#D97736] text-white text-[9px] font-extrabold flex items-center justify-center shadow">
+                            <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#D97736] text-white text-[9.5px] font-extrabold flex items-center justify-center shadow">
                               {state.storedFurniture?.length}
                             </span>
                           )}
@@ -2617,6 +2658,17 @@ export default function App() {
                     if (!res.ok) gameStore.notify(res.message, 'warning');
                     window.setTimeout(() => setSanajekTransition(null), 260);
                   }, 380);
+                }}
+              />
+
+              <BackpackModal
+                open={bagOpen}
+                state={state}
+                onClose={() => setBagOpen(false)}
+                onOpenUpgradeBag={() => {
+                  setBagOpen(false);
+                  setPhoneInitial({ tab: 'toko', shopFilter: 'upgrade' });
+                  setPhoneOpen(true);
                 }}
               />
 

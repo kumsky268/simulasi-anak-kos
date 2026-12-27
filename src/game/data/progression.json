@@ -140,6 +140,32 @@
       "studyBonusPay": 85000
     }
   ],
+  "bagUpgrades": [
+    {
+      "level": 1,
+      "name": "Ransel Standar Anak Kos",
+      "price": 0,
+      "capacity": 10,
+      "description": "Tas ransel kuliah standar yang muat membawa hingga 10 barang belanjaan & hadiah.",
+      "perks": ["Kapasitas maksimal 10 barang", "Tas bawaan awal"]
+    },
+    {
+      "level": 2,
+      "name": "Tote Bag Kanvas Besar",
+      "price": 180000,
+      "capacity": 18,
+      "description": "Tote bag lebar berlapis saku dalam untuk membawa belanjaan pasar, bahan masak & hadiah sekaligus.",
+      "perks": ["Kapasitas naik jadi 18 barang (+8 slot)", "Praktis untuk belanja & titip oleh-oleh"]
+    },
+    {
+      "level": 3,
+      "name": "Ransel Kanvas Pro",
+      "price": 420000,
+      "capacity": 28,
+      "description": "Ransel harian premium berkapasitas ekstra luas dengan banyak kompartemen rapi.",
+      "perks": ["Kapasitas maksimal 28 barang (+10 slot)", "Leluasa bawa stok hadiah & belanjaan"]
+    }
+  ],
   "jobs": [
     {
       "id": "barista_parttime",
@@ -178,7 +204,7 @@
       "energyCost": 26,
       "hungerCost": 16,
       "moodDelta": 5,
-      "description": "Bantu operasional administrasi harian di Gedung Kantor & Co-Working (terbuka mulai Semester 4)."
+      "description": "Bantu operasional administrasi harian di Gedung Nawa Corp & Co-Working (terbuka mulai Semester 4)."
     },
     {
       "id": "magang_desain",
@@ -244,6 +270,7 @@
       "category": "makanan",
       "vendor": "warteg",
       "price": 15000,
+      "imageUrl": "/assets/items/food/nasi_orek.png",
       "description": "Menu wajib anak kos hemat & mengenyangkan.",
       "effects": { "hunger": 42, "energy": 8, "mood": 1 }
     },
@@ -253,6 +280,7 @@
       "category": "makanan",
       "vendor": "warteg",
       "price": 24000,
+      "imageUrl": "/assets/items/food/nasi_ayam_serundeng.png",
       "description": "Porsi puas lengkap dengan sayur asem dan sambal.",
       "effects": { "hunger": 68, "energy": 14, "mood": 2 }
     },
@@ -262,6 +290,7 @@
       "category": "minuman",
       "vendor": "warkop",
       "price": 8000,
+      "imageUrl": "/assets/items/food/kopi_hitam_warkop.png",
       "description": "Bikin mata melek dan energi balik seketika.",
       "effects": { "energy": 28, "mood": 10, "hunger": 4 }
     },
@@ -271,6 +300,7 @@
       "category": "makanan",
       "vendor": "warkop",
       "price": 16000,
+      "imageUrl": "/assets/items/food/mi_dokdok.png",
       "description": "Hangat, gurih, paling pas buat sore & malam.",
       "effects": { "hunger": 46, "energy": 10, "mood": 2 }
     },
@@ -280,6 +310,7 @@
       "category": "minuman",
       "vendor": "kafe",
       "price": 26000,
+      "imageUrl": "/assets/items/food/kopi_susu_senja.png",
       "description": "Racikan andalan Kafe Kopi Senja.",
       "effects": { "energy": 34, "mood": 24, "hunger": 10 }
     },
@@ -289,6 +320,7 @@
       "category": "makanan",
       "vendor": "kafe",
       "price": 45000,
+      "imageUrl": "/assets/items/food/croissant_latte.png",
       "description": "Hidangan kafe hangat yang mendongkrak Mood drastis.",
       "effects": { "hunger": 52, "energy": 26, "mood": 35 }
     },
@@ -298,6 +330,7 @@
       "category": "makanan",
       "vendor": "kantin",
       "price": 22000,
+      "imageUrl": "/assets/items/food/nasi_box_kantor.png",
       "description": "Paket makan siang favorit pekerja kantoran yang mengenyangkan.",
       "effects": { "hunger": 58, "energy": 14, "mood": 2 }
     },
@@ -307,6 +340,7 @@
       "category": "minuman",
       "vendor": "kantin",
       "price": 18000,
+      "imageUrl": "/assets/items/food/es_kopi_kantor.png",
       "description": "Kopi susu dingin praktis penyelamat ngantuk di jam kerja.",
       "effects": { "energy": 36, "mood": 16, "hunger": 6 }
     },
@@ -316,6 +350,7 @@
       "category": "bahan",
       "vendor": "toko",
       "price": 5000,
+      "imageUrl": "/assets/items/food/bahan_mie.png",
       "description": "Bahan dasar untuk memasak Mie Instan & Indomie Telur Kornet."
     },
     {
@@ -324,6 +359,7 @@
       "category": "bahan",
       "vendor": "toko",
       "price": 4200,
+      "imageUrl": "/assets/items/food/bahan_telur.png",
       "description": "Bahan masak serbaguna untuk Nasi Telor Ceplok, Omelet & Kornet."
     },
     {
@@ -332,6 +368,7 @@
       "category": "bahan",
       "vendor": "toko",
       "price": 6000,
+      "imageUrl": "/assets/items/food/bahan_beras.png",
       "description": "Bahan masak Nasi Telor Ceplok & Nasi Goreng Spesial."
     },
     {
@@ -340,6 +377,7 @@
       "category": "bahan",
       "vendor": "toko",
       "price": 14500,
+      "imageUrl": "/assets/items/food/bahan_kornet.png",
       "description": "Topping gurih andalan untuk resep Indomie Telur Kornet."
     },
     {
@@ -348,6 +386,7 @@
       "category": "bahan",
       "vendor": "toko",
       "price": 7000,
+      "imageUrl": "/assets/items/food/bahan_sayur.png",
       "description": "Bahan sehat untuk memasak Omelet Sayur & Sup Hangat Jahe."
     },
     {
@@ -356,7 +395,35 @@
       "category": "bahan",
       "vendor": "toko",
       "price": 5500,
+      "imageUrl": "/assets/items/food/bahan_bumbu.png",
       "description": "Racikan bumbu & jahe untuk Nasi Goreng Spesial & Sup Hangat."
+    },
+    {
+      "id": "cemilan_gorengan",
+      "name": "Sekotak Gorengan Hangat",
+      "category": "hadiah",
+      "vendor": "warkop",
+      "price": 15000,
+      "imageUrl": "/assets/items/gifts/cemilan_gorengan.png",
+      "description": "Bakwan, tahu isi, dan tempe mendoan hangat lengkap dengan cabai rawit dalam kotak kertas."
+    },
+    {
+      "id": "kopi_hitam_botol",
+      "name": "Kopi Hitam Tubruk Botolan",
+      "category": "hadiah",
+      "vendor": "warkop",
+      "price": 14000,
+      "imageUrl": "/assets/items/gifts/kopi_hitam_botol.png",
+      "description": "Seduhan kopi hitam pekat racikan Warkop Bang Den dalam botol siap bawa."
+    },
+    {
+      "id": "teh_tarik_botol",
+      "name": "Teh Tarik Hangat Botolan",
+      "category": "hadiah",
+      "vendor": "warkop",
+      "price": 16000,
+      "imageUrl": "/assets/items/gifts/teh_tarik_botol.png",
+      "description": "Teh tarik manis gurih beraroma rempah ringan, cocok diminum sore hari."
     },
     {
       "id": "kopi_sachet",
@@ -364,31 +431,8 @@
       "category": "hadiah",
       "vendor": "toko",
       "price": 18000,
-      "description": "Hadiah praktis favorit Rendi, Arfi, Bang Den, Pak Joko & Kang Epat."
-    },
-    {
-      "id": "cemilan_gorengan",
-      "name": "Sekotak Gorengan Hangat",
-      "category": "hadiah",
-      "vendor": "toko",
-      "price": 15000,
-      "description": "Hadiah akrab untuk Bu Retno, Rendi, Pak Joko, Bang Den & Kang Epat."
-    },
-    {
-      "id": "buku_catatan",
-      "name": "Buku Catatan Estetik",
-      "category": "hadiah",
-      "vendor": "toko",
-      "price": 32000,
-      "description": "Favorit Dinda, Rendi, Pak Bambang & dr. Karin."
-    },
-    {
-      "id": "kopi_arabika",
-      "name": "Biji Kopi Arabika Nusantara",
-      "category": "hadiah",
-      "vendor": "toko",
-      "price": 55000,
-      "description": "Favorit Arfi, Gustavo, Jessyln, Lia, Dinda, Pak Bambang, dr. Karin & Tania."
+      "imageUrl": "/assets/items/gifts/kopi_sachet.png",
+      "description": "Serenteng kopi instan aromatik yang praktis diseduh kapan saja."
     },
     {
       "id": "snack_sehat",
@@ -396,39 +440,98 @@
       "category": "hadiah",
       "vendor": "toko",
       "price": 28000,
-      "description": "Favorit Ferry, Lia, Pak Joko & Pak Haji Dede."
+      "imageUrl": "/assets/items/gifts/snack_sehat.png",
+      "description": "Camilan granola panggang dengan campuran kacang dan buah kering bernutrisi."
     },
     {
-      "id": "tumbler_outdoor",
-      "name": "Tumbler Tahan Panas",
+      "id": "cokelat_klasik",
+      "name": "Cokelat Batang Klasik",
       "category": "hadiah",
       "vendor": "toko",
-      "price": 60000,
-      "description": "Favorit Lia, Ferry, Kang Epat & dr. Karin."
+      "price": 22000,
+      "imageUrl": "/assets/items/gifts/cokelat_klasik.png",
+      "description": "Cokelat susu batang lembut dibungkus kertas cokelat klasik, pas untuk penghilang penat."
+    },
+    {
+      "id": "matcha_latte_botol",
+      "name": "Es Matcha Latte Botolan",
+      "category": "hadiah",
+      "vendor": "kafe",
+      "price": 34000,
+      "imageUrl": "/assets/items/gifts/matcha_latte_botol.png",
+      "description": "Racikan matcha Jepang creamy dengan susu segar dalam botol kaca khas Kafe Kopi Senja."
     },
     {
       "id": "kue_artisan",
       "name": "Kue Artisan Kotak",
       "category": "hadiah",
-      "vendor": "toko",
+      "vendor": "kafe",
       "price": 48000,
-      "description": "Favorit Jessyln, Gustavo, Dinda, Bu Retno, Pak Haji Dede & Tania."
+      "imageUrl": "/assets/items/gifts/kue_artisan.png",
+      "description": "Kotak pita berisi aneka mini fruit tart dan croissant panggang segar dari kafe."
     },
     {
-      "id": "tanaman_hias",
-      "name": "Pot Kaktus Mini",
+      "id": "kopi_arabika",
+      "name": "Biji Kopi Arabika Nusantara",
       "category": "hadiah",
-      "vendor": "toko",
-      "price": 38000,
-      "description": "Favorit Bu Retno, Jessyln & Pak Haji Dede."
+      "vendor": "kafe",
+      "price": 55000,
+      "imageUrl": "/assets/items/gifts/kopi_arabika.png",
+      "description": "Kemasan biji kopi sangrai medium khas pegunungan Nusantara dengan aroma floral."
+    },
+    {
+      "id": "tumbler_outdoor",
+      "name": "Tumbler Tahan Panas",
+      "category": "hadiah",
+      "vendor": "kafe",
+      "price": 60000,
+      "imageUrl": "/assets/items/gifts/tumbler_outdoor.png",
+      "description": "Botol minum stainless berinsulasi yang menjaga minuman tetap panas atau dingin seharian."
+    },
+    {
+      "id": "pulpen_sticky",
+      "name": "Pulpen Gel & Sticky Notes",
+      "category": "hadiah",
+      "vendor": "fotokopi",
+      "price": 20000,
+      "imageUrl": "/assets/items/gifts/pulpen_sticky.png",
+      "description": "Set alat tulis rapi berisi pulpen gel tinta halus dan tumpukan sticky notes pastel."
+    },
+    {
+      "id": "buku_catatan",
+      "name": "Buku Catatan Estetik",
+      "category": "hadiah",
+      "vendor": "fotokopi",
+      "price": 32000,
+      "imageUrl": "/assets/items/gifts/buku_catatan.png",
+      "description": "Jurnal sampul keras warna sage dengan kertas tebal dan pita pembatas halaman."
     },
     {
       "id": "buku_bisnis",
       "name": "Buku Strategi Bisnis",
       "category": "hadiah",
-      "vendor": "toko",
+      "vendor": "fotokopi",
       "price": 65000,
-      "description": "Favorit Gustavo, Arfi, Pak Bambang & Tania."
+      "imageUrl": "/assets/items/gifts/buku_bisnis.png",
+      "description": "Buku bacaan populer tentang manajemen waktu, keuangan, dan strategi membangun usaha."
+    },
+    {
+      "id": "tanaman_hias",
+      "name": "Pot Kaktus Mini",
+      "category": "hadiah",
+      "vendor": "pasar",
+      "price": 38000,
+      "imageUrl": "/assets/items/gifts/tanaman_hias.png",
+      "description": "Kaktus mungil berbunga dalam pot terakota mini yang mudah dirawat di meja."
+    },
+    {
+      "id": "buket_bunga_kering",
+      "name": "Buket Bunga Kering Mini",
+      "category": "hadiah",
+      "vendor": "pasar",
+      "price": 42000,
+      "imageUrl": "/assets/items/gifts/buket_bunga_kering.png",
+      "description": "Rangkaian bunga kering lavender dan baby breath berbalut kertas kraft yang awet dipajang."
     },
     {
       "id": "outfit_tunik_sage",

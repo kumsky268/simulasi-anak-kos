@@ -34,6 +34,8 @@ const LOCATION_TO_DISTRICT: Record<LocationId, DistrictId> = {
   area_pasar: 'area_pasar',
   area_kantor: 'area_kantor',
   kantor: 'area_kantor',
+  kantor_workspace: 'area_kantor',
+  kantor_boss: 'area_kantor',
 };
 
 const CITY_DISTRICTS: Array<{
@@ -74,7 +76,7 @@ const CITY_DISTRICTS: Array<{
   {
     id: 'area_kantor',
     title: 'Kawasan Kantor',
-    landmarks: 'Gedung Kantor · Co-Working · Bank/ATM (via Ojol)',
+    landmarks: 'Nawa Corp · Co-Working · Bank/ATM (via Ojol)',
     x: 20,
     y: 22,
   },
@@ -104,7 +106,9 @@ function shortPortalPin(target: string, fallback: string): { icon: string; name:
     ruko_fotokopi: { icon: '🖨️', name: 'Fotokopi' },
     klinik: { icon: '🏥', name: 'Klinik' },
     masjid: { icon: '🕌', name: 'Masjid' },
-    kantor: { icon: '🏢', name: 'Kantor' },
+    kantor: { icon: '🏢', name: 'Nawa Corp' },
+    kantor_workspace: { icon: '💼', name: 'R. Kerja' },
+    kantor_boss: { icon: '👔', name: 'R. Bos' },
     coworking_hub: { icon: '💼', name: 'Co-Work' },
     kantin_kantor: { icon: '🍽️', name: 'Kantin' },
     bank_atm: { icon: '🏧', name: 'Bank/ATM' },

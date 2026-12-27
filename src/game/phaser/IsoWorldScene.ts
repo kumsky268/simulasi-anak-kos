@@ -709,6 +709,8 @@ export class IsoWorldScene extends Phaser.Scene {
       kos2_chair: 'down_right',
       kos3_chair: 'down_right',
       kos3_sofa: 'down_left',
+      prop_nawa_sofa: 'down_right',
+      prop_nawa_bosschair: 'down_left',
     };
 
     const baseDir: Direction =
@@ -3296,7 +3298,12 @@ export class IsoWorldScene extends Phaser.Scene {
       ruko_fotokopi: '🖨️ Fotokopi',
       klinik: '🏥 Klinik',
       masjid: '🕌 Masjid',
-      kantor: '🏢 Kantor',
+      kantor:
+        this.currentLoc.id === 'kantor_workspace' || this.currentLoc.id === 'kantor_boss'
+          ? '🚪 Lobby'
+          : '🏢 Nawa Corp',
+      kantor_workspace: gameStore.state.phase >= 3 ? '💼 R. Kerja' : '🔒 R. Kerja (F3)',
+      kantor_boss: gameStore.state.phase >= 3 ? '👔 R. Bos' : '🔒 R. Bos (F3)',
       coworking_hub: '💼 Co-Work',
       kantin_kantor: '🍽️ Kantin',
       bank_atm: '🏧 Bank/ATM',

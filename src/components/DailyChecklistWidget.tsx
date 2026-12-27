@@ -207,7 +207,7 @@ export function DailyChecklistWidget({ state, onOpenPendingEvent }: Props) {
         }}
         title={`Misi Harian (${completedCount}/${goals.length})`}
         aria-label={`Misi Harian (${completedCount}/${goals.length})`}
-        className={`relative h-10 px-2.5 rounded-xl border text-[11px] font-bold flex items-center gap-1 shadow-lg active:scale-95 transition-all ${
+        className={`relative h-11 min-w-[44px] px-2.5 rounded-xl border text-[11px] font-bold flex items-center justify-center gap-1 shadow-lg active:scale-95 transition-all shrink-0 ${
           pendingEvent
             ? 'bg-[#A65327]/95 border-[#FCE277] text-[#FFF8EC]'
             : claimableCount > 0

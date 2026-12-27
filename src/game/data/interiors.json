@@ -1842,7 +1842,7 @@
           "x": 556,
           "y": 208,
           "radius": 78,
-          "label": "Masuk Gedung Kantor",
+          "label": "Masuk Gedung Nawa Corp",
           "target": "kantor"
         },
         {
@@ -4106,141 +4106,467 @@
     },
     "kantor": {
       "id": "kantor",
-      "name": "Kantor Nusantara Digital",
-      "subtitle": "Magang Kantor, Kerja Penuh Waktu & Proyek Bisnis",
+      "name": "Lobby Nawa Corp",
+      "subtitle": "Resepsionis & Akses Ruang Kerja serta Ruangan Bos",
       "theme": "kantor",
       "bgTextureKey": "bg_art_kantor",
       "width": 580,
       "height": 773,
       "spawn": {
-        "x": 388,
-        "y": 556
+        "x": 374,
+        "y": 500
       },
       "walkPolygon": [
         {
-          "x": 318,
-          "y": 392
+          "x": 290,
+          "y": 342
         },
         {
-          "x": 518,
-          "y": 506
+          "x": 508,
+          "y": 466
         },
         {
-          "x": 292,
-          "y": 644
+          "x": 290,
+          "y": 588
         },
         {
-          "x": 182,
-          "y": 566
-        },
-        {
-          "x": 208,
-          "y": 524
-        },
-        {
-          "x": 258,
-          "y": 462
+          "x": 72,
+          "y": 466
         }
       ],
       "portals": [
         {
           "id": "exit_kantor",
-          "x": 402,
-          "y": 558,
+          "x": 400,
+          "y": 518,
           "radius": 52,
           "label": "Keluar ke Kawasan Perkantoran",
           "target": "area_kantor",
           "spawnX": 556,
           "spawnY": 218
+        },
+        {
+          "id": "portal_nawa_workspace",
+          "x": 118,
+          "y": 444,
+          "radius": 54,
+          "label": "Masuk Ruang Kerja Nawa Corp",
+          "target": "kantor_workspace",
+          "spawnX": 410,
+          "spawnY": 522
+        },
+        {
+          "id": "portal_nawa_boss",
+          "x": 356,
+          "y": 386,
+          "radius": 54,
+          "label": "Masuk Ruangan Bos Nawa Corp",
+          "target": "kantor_boss",
+          "spawnX": 440,
+          "spawnY": 452
         }
       ],
       "defaultFurniture": [
         {
-          "uid": "knt_desk",
-          "type": "pc_workstation",
-          "x": 236,
-          "y": 464,
-          "layer": "hotspot",
-          "label": "Kerja Kantor / Proyek Karier",
-          "action": "office_work"
+          "uid": "nawa_lobby_reception",
+          "type": "office_reception",
+          "spriteKey": "prop_nawa_reception",
+          "displayWidth": 116,
+          "flipX": true,
+          "x": 244,
+          "y": 430,
+          "depthOffset": -10,
+          "layer": "floor",
+          "label": "Meja Resepsionis Nawa Corp",
+          "action": "nawa_reception",
+          "footprint": {
+            "w": 78,
+            "h": 38,
+            "offsetY": -14,
+            "iso": true
+          }
         },
         {
-          "uid": "knt_pantry",
-          "type": "cafe_counter",
-          "x": 316,
-          "y": 406,
-          "layer": "hotspot",
+          "uid": "nawa_lobby_sofa",
+          "type": "office_sofa",
+          "spriteKey": "prop_nawa_sofa",
+          "displayWidth": 96,
+          "x": 184,
+          "y": 534,
+          "depthOffset": -8,
+          "layer": "floor",
+          "label": "Duduk di Sofa Lobby",
+          "action": "sit",
+          "seatDir": "down_right",
+          "seatOffsetX": 2,
+          "seatOffsetY": -14,
+          "footprint": {
+            "w": 62,
+            "h": 30,
+            "offsetY": -12,
+            "iso": true
+          }
+        },
+        {
+          "uid": "nawa_lobby_table",
+          "type": "office_table",
+          "spriteKey": "prop_nawa_table",
+          "displayWidth": 64,
+          "x": 268,
+          "y": 542,
+          "depthOffset": -10,
+          "layer": "floor",
+          "footprint": {
+            "w": 42,
+            "h": 22,
+            "offsetY": -10,
+            "iso": true
+          }
+        },
+        {
+          "uid": "nawa_lobby_plant",
+          "type": "office_plant",
+          "spriteKey": "kos1_plant",
+          "displayWidth": 46,
+          "x": 464,
+          "y": 462,
+          "depthOffset": -6,
+          "layer": "floor",
+          "footprint": {
+            "w": 22,
+            "h": 14,
+            "offsetY": -6,
+            "iso": true
+          }
+        }
+      ]
+    },
+    "kantor_workspace": {
+      "id": "kantor_workspace",
+      "name": "Ruang Kerja Nawa Corp",
+      "subtitle": "Area Karyawan • Kerja Penuh Waktu, Proyek & Pantry Kopi",
+      "theme": "kantor",
+      "bgTextureKey": "bg_art_kantor_workspace",
+      "width": 580,
+      "height": 773,
+      "spawn": {
+        "x": 410,
+        "y": 522
+      },
+      "walkPolygon": [
+        {
+          "x": 290,
+          "y": 366
+        },
+        {
+          "x": 508,
+          "y": 491
+        },
+        {
+          "x": 290,
+          "y": 616
+        },
+        {
+          "x": 70,
+          "y": 491
+        }
+      ],
+      "portals": [
+        {
+          "id": "portal_workspace_to_lobby",
+          "x": 458,
+          "y": 514,
+          "radius": 54,
+          "label": "Kembali ke Lobby Nawa Corp",
+          "target": "kantor",
+          "spawnX": 152,
+          "spawnY": 460
+        }
+      ],
+      "defaultFurniture": [
+        {
+          "uid": "nawa_ws_pantry",
+          "type": "office_pantry",
+          "spriteKey": "prop_nawa_pantry",
+          "displayWidth": 86,
+          "x": 292,
+          "y": 404,
+          "depthOffset": -8,
+          "layer": "floor",
           "label": "Seduh Kopi Pantry Gratis",
-          "action": "office_coffee"
+          "action": "office_coffee",
+          "footprint": {
+            "w": 54,
+            "h": 26,
+            "offsetY": -10,
+            "iso": true
+          }
         },
         {
-          "uid": "knt_chair_work",
-          "type": "chair_campus_ul",
-          "x": 256,
-          "y": 488,
-          "layer": "chair_back_away",
+          "uid": "nawa_ws_desk_1",
+          "type": "office_workdesk",
+          "spriteKey": "prop_nawa_workdesk",
+          "displayWidth": 98,
+          "flipX": true,
+          "x": 174,
+          "y": 472,
+          "depthOffset": -10,
+          "layer": "floor",
+          "label": "Kerja Kantor / Proyek Nawa Corp",
+          "action": "office_work",
+          "footprint": {
+            "w": 66,
+            "h": 32,
+            "offsetY": -12,
+            "iso": true
+          }
+        },
+        {
+          "uid": "nawa_ws_chair_1",
+          "type": "office_chair",
+          "spriteKey": "kos3_chair",
+          "displayWidth": 44,
+          "flipX": true,
+          "x": 214,
+          "y": 500,
+          "depthOffset": -6,
+          "layer": "floor",
           "label": "Duduk di Meja Kerja",
           "action": "sit",
           "seatDir": "up_left",
           "seatOffsetX": -2,
-          "seatOffsetY": -16,
+          "seatOffsetY": -10,
           "footprint": {
-            "w": 36,
-            "h": 22,
-            "offsetY": -12
+            "w": 26,
+            "h": 16,
+            "offsetY": -6,
+            "iso": true
           }
         },
         {
-          "uid": "knt_m_chair_1",
-          "type": "chair_wood",
-          "spriteKey": "prop_cafe_chair_dl",
-          "displayWidth": 50,
-          "flipX": true,
-          "x": 362,
-          "y": 474,
+          "uid": "nawa_ws_desk_2",
+          "type": "office_workdesk",
+          "spriteKey": "prop_nawa_workdesk",
+          "displayWidth": 98,
+          "x": 382,
+          "y": 454,
           "depthOffset": -10,
           "layer": "floor",
-          "label": "Duduk di Ruang Meeting",
+          "label": "Meja Kerja Tim Nawa Corp",
+          "action": "office_work",
+          "footprint": {
+            "w": 66,
+            "h": 32,
+            "offsetY": -12,
+            "iso": true
+          }
+        },
+        {
+          "uid": "nawa_ws_chair_2",
+          "type": "office_chair",
+          "spriteKey": "kos3_chair",
+          "displayWidth": 44,
+          "x": 344,
+          "y": 482,
+          "depthOffset": -6,
+          "layer": "floor",
+          "label": "Duduk di Meja Tim",
+          "action": "sit",
+          "seatDir": "up_right",
+          "seatOffsetX": 2,
+          "seatOffsetY": -10,
+          "footprint": {
+            "w": 26,
+            "h": 16,
+            "offsetY": -6,
+            "iso": true
+          }
+        },
+        {
+          "uid": "nawa_ws_printer",
+          "type": "office_printer",
+          "spriteKey": "prop_nawa_printer",
+          "displayWidth": 74,
+          "x": 166,
+          "y": 554,
+          "depthOffset": -8,
+          "layer": "floor",
+          "footprint": {
+            "w": 46,
+            "h": 24,
+            "offsetY": -10,
+            "iso": true
+          }
+        },
+        {
+          "uid": "nawa_ws_table",
+          "type": "office_table",
+          "spriteKey": "prop_nawa_table",
+          "displayWidth": 72,
+          "x": 294,
+          "y": 568,
+          "depthOffset": -10,
+          "layer": "floor",
+          "footprint": {
+            "w": 46,
+            "h": 24,
+            "offsetY": -10,
+            "iso": true
+          }
+        }
+      ]
+    },
+    "kantor_boss": {
+      "id": "kantor_boss",
+      "name": "Ruangan Bos Nawa Corp",
+      "subtitle": "Ruang Direksi & Evaluasi Karier • Pak Hendra",
+      "theme": "kantor",
+      "bgTextureKey": "bg_art_kantor_boss",
+      "width": 580,
+      "height": 773,
+      "spawn": {
+        "x": 440,
+        "y": 452
+      },
+      "walkPolygon": [
+        {
+          "x": 290,
+          "y": 298
+        },
+        {
+          "x": 520,
+          "y": 433
+        },
+        {
+          "x": 290,
+          "y": 566
+        },
+        {
+          "x": 58,
+          "y": 433
+        }
+      ],
+      "portals": [
+        {
+          "id": "portal_boss_to_lobby",
+          "x": 486,
+          "y": 444,
+          "radius": 54,
+          "label": "Kembali ke Lobby Nawa Corp",
+          "target": "kantor",
+          "spawnX": 342,
+          "spawnY": 406
+        }
+      ],
+      "defaultFurniture": [
+        {
+          "uid": "nawa_boss_chair",
+          "type": "office_bosschair",
+          "spriteKey": "prop_nawa_bosschair",
+          "displayWidth": 54,
+          "flipX": true,
+          "x": 228,
+          "y": 372,
+          "depthOffset": -8,
+          "layer": "floor",
+          "label": "Duduk di Kursi Bos",
           "action": "sit",
           "seatDir": "down_right",
           "seatOffsetX": 2,
-          "seatOffsetY": -16,
+          "seatOffsetY": -12,
           "footprint": {
-            "w": 36,
-            "h": 22,
-            "offsetY": -12
+            "w": 28,
+            "h": 16,
+            "offsetY": -6,
+            "iso": true
           }
         },
         {
-          "uid": "knt_meeting_table",
-          "type": "cafe_table",
-          "spriteKey": "prop_cafe_table",
-          "displayWidth": 68,
-          "x": 404,
+          "uid": "nawa_boss_desk",
+          "type": "office_bossdesk",
+          "spriteKey": "prop_nawa_bossdesk",
+          "displayWidth": 122,
+          "flipX": true,
+          "x": 274,
+          "y": 406,
+          "depthOffset": -10,
+          "layer": "floor",
+          "label": "Meja Direksi Nawa Corp",
+          "action": "nawa_boss_desk",
+          "footprint": {
+            "w": 78,
+            "h": 38,
+            "offsetY": -14,
+            "iso": true
+          }
+        },
+        {
+          "uid": "nawa_boss_sofa",
+          "type": "office_sofa",
+          "spriteKey": "prop_nawa_sofa",
+          "displayWidth": 96,
+          "x": 186,
           "y": 494,
-          "depthOffset": -14,
+          "depthOffset": -8,
+          "layer": "floor",
+          "label": "Duduk di Sofa Tamu Bos",
+          "action": "sit",
+          "seatDir": "down_right",
+          "seatOffsetX": 2,
+          "seatOffsetY": -14,
+          "footprint": {
+            "w": 62,
+            "h": 30,
+            "offsetY": -12,
+            "iso": true
+          }
+        },
+        {
+          "uid": "nawa_boss_table",
+          "type": "office_table",
+          "spriteKey": "prop_nawa_table",
+          "displayWidth": 68,
+          "x": 274,
+          "y": 514,
+          "depthOffset": -10,
           "layer": "floor",
           "footprint": {
-            "w": 54,
-            "h": 30,
-            "offsetY": -16
+            "w": 44,
+            "h": 22,
+            "offsetY": -10,
+            "iso": true
           }
         },
         {
-          "uid": "knt_m_chair_2",
-          "type": "chair_campus_ul",
-          "x": 442,
-          "y": 514,
-          "layer": "chair_back_away",
-          "label": "Duduk di Ruang Meeting",
-          "action": "sit",
-          "seatDir": "up_left",
-          "seatOffsetX": -2,
-          "seatOffsetY": -16,
+          "uid": "nawa_boss_cabinet",
+          "type": "office_printer",
+          "spriteKey": "prop_nawa_printer",
+          "displayWidth": 68,
+          "x": 124,
+          "y": 432,
+          "depthOffset": -8,
+          "layer": "floor",
           "footprint": {
-            "w": 36,
+            "w": 42,
             "h": 22,
-            "offsetY": -12
+            "offsetY": -8,
+            "iso": true
+          }
+        },
+        {
+          "uid": "nawa_boss_plant",
+          "type": "office_plant",
+          "spriteKey": "kos1_plant",
+          "displayWidth": 48,
+          "x": 386,
+          "y": 368,
+          "depthOffset": -6,
+          "layer": "floor",
+          "footprint": {
+            "w": 24,
+            "h": 14,
+            "offsetY": -6,
+            "iso": true
           }
         }
       ]

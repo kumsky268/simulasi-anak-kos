@@ -19,6 +19,7 @@ import {
 import type {
   ActiveInteraction,
   AffinityLevel,
+  BagUpgradeConfig,
   CharacterAppearance,
   DailyGoalKind,
   DialogueCondition,
@@ -31,12 +32,14 @@ import type {
   KosEventChoice,
   KosTier,
   KosTierConfig,
+  LifePhase,
   LocationConfig,
   LocationId,
   MajorId,
   NpcConfig,
   NpcDialogueEntry,
   NpcExpression,
+  NpcScheduleSlot,
   OutfitId,
   PlacedFurniture,
   RecipeConfig,
@@ -200,6 +203,8 @@ export function hasFreeWifi(locationId: LocationId, _kosTier: KosTier): boolean 
   return (
     locationId === 'kafe' ||
     locationId === 'kantor' ||
+    locationId === 'kantor_workspace' ||
+    locationId === 'kantor_boss' ||
     locationId === 'kos_tier2' ||
     locationId === 'kos_tier3'
   );
@@ -736,6 +741,7 @@ export const PROGRESSION = progressionRaw as {
   kosTiers: KosTierConfig[];
   bedUpgrades: RoomUpgradeConfig[];
   laptopUpgrades: RoomUpgradeConfig[];
+  bagUpgrades: BagUpgradeConfig[];
   jobs: JobConfig[];
   shopItems: ShopItem[];
 };
@@ -820,15 +826,23 @@ export function getNpcById(id: string): NpcConfig | undefined {
   return NPCS.find((n) => n.id === id);
 }
 
-export function getNpcActiveSlot(npc: NpcConfig, hour: number, dayOfWeek: number) {
-  // Check day-specific slots first (e.g., Arfi weekend at Kafe)
+export function getNpcActiveSlot(
+  npc: NpcConfig,
+  hour: number,
+  dayOfWeek: number,
+  phase: LifePhase = 1
+) {
+  const phaseOk = (s: NpcScheduleSlot) =>
+    (!s.minPhase || phase >= s.minPhase) && (!s.maxPhase || phase <= s.maxPhase);
+  // Check day-specific slots first (e.g., Arfi weekend at Kafe, Pak Hendra Phase 3 Boss Office)
   const dayMatch = npc.schedule.find(
-    (s) => s.days && s.days.includes(dayOfWeek) && hour >= s.startHour && hour <= s.endHour
+    (s) =>
+      phaseOk(s) && s.days && s.days.includes(dayOfWeek) && hour >= s.startHour && hour <= s.endHour
   );
   if (dayMatch) return dayMatch;
   // Otherwise general schedule slot
   return (
-    npc.schedule.find((s) => !s.days && hour >= s.startHour && hour <= s.endHour) ||
+    npc.schedule.find((s) => phaseOk(s) && !s.days && hour >= s.startHour && hour <= s.endHour) ||
     null
   );
 }
@@ -893,7 +907,7 @@ export function getNpcsInLocation(
       const isArfiNight = hour >= 19 || hour <= 1;
       if (!isArfiNight) return null;
     }
-    const slot = getNpcActiveSlot(npc, hour, dayOfWeek);
+    const slot = getNpcActiveSlot(npc, hour, dayOfWeek, state?.phase ?? 1);
     if (location === 'campus_classroom') {
       // Pak Bambang only appears in campus_classroom during campus days (Senin–Kamis, 07:00–16:00)
       if (npc.id === 'pak_bambang') {
@@ -1057,6 +1071,8 @@ export function createInitialGameState(
       cemilan_gorengan: 1,
     },
     fridgeInventory: {},
+    bagLevel: 1,
+    discoveredFavoriteGifts: {},
     unlockedRecipes: [],
     ownedOutfits: [...STARTER_PAPER_DOLL_OUTFIT_IDS],
     pendingOnlineOrders: [],
@@ -1227,6 +1243,12 @@ class GameStore {
       });
 
       if (!parsed.bedLevel) parsed.bedLevel = 1;
+      if (!parsed.bagLevel || parsed.bagLevel < 1 || parsed.bagLevel > 3) {
+        parsed.bagLevel = 1;
+      }
+      if (!parsed.discoveredFavoriteGifts || typeof parsed.discoveredFavoriteGifts !== 'object') {
+        parsed.discoveredFavoriteGifts = {};
+      }
       if (!parsed.fridgeInventory || typeof parsed.fridgeInventory !== 'object') {
         parsed.fridgeInventory = {};
       }
@@ -2277,6 +2299,17 @@ class GameStore {
     this.lastPortalTravelMs = now;
     let dest: LocationId =
       target === 'active_kos' ? this.getActiveKosEntranceLocation() : target;
+
+    // Gate Nawa Corp Ruang Kerja & Ruangan Bos until Phase 3 (Pasca-Lulus)
+    if ((dest === 'kantor_workspace' || dest === 'kantor_boss') && this.state.phase < 3) {
+      const roomLabel = dest === 'kantor_boss' ? 'Ruangan Bos' : 'Ruang Kerja';
+      soundFX.errorBuzz();
+      this.notify(
+        `Akses ${roomLabel} Nawa Corp khusus karyawan! Baru terbuka setelah masuk Fase 3 (Pasca-Lulus).`,
+        'warning'
+      );
+      return false;
+    }
 
     // Enforce real kos gate curfew when trying to enter Kos Tier 1 (22:00) or Tier 2 (23:00) from outside
     const currentlyInsideTier1 =
@@ -3475,9 +3508,55 @@ class GameStore {
     );
   }
 
-  public getUpgradePrice(cfg: RoomUpgradeConfig): number {
+  public getUpgradePrice(cfg: RoomUpgradeConfig | BagUpgradeConfig): number {
     const jessylnDisc = (this.state.affinity.jessyln || 0) >= 70 ? 0.8 : 1;
     return Math.round(cfg.price * jessylnDisc);
+  }
+
+  public getActiveBagUpgrade(): BagUpgradeConfig {
+    const lvl = this.state.bagLevel || 1;
+    return (
+      PROGRESSION.bagUpgrades.find((b) => b.level === lvl) ||
+      PROGRESSION.bagUpgrades[0]
+    );
+  }
+
+  public getBagCapacity(): number {
+    return this.getActiveBagUpgrade().capacity;
+  }
+
+  public getBagUsedCount(): number {
+    return Object.values(this.state.inventory || {}).reduce(
+      (sum, qty) => sum + Math.max(0, Number(qty) || 0),
+      0
+    );
+  }
+
+  public isBagFull(extraQty = 1): boolean {
+    return this.getBagUsedCount() + extraQty > this.getBagCapacity();
+  }
+
+  public upgradeBag(targetLevel: UpgradeLevel): { ok: boolean; message: string } {
+    const currentLevel = this.state.bagLevel || 1;
+    if (targetLevel <= currentLevel) {
+      return { ok: false, message: 'Kamu sudah memakai tas level ini atau lebih besar.' };
+    }
+    const cfg = PROGRESSION.bagUpgrades.find((b) => b.level === targetLevel);
+    if (!cfg) return { ok: false, message: 'Upgrade tas tidak ditemukan.' };
+    const price = this.getUpgradePrice(cfg);
+    if (this.state.money < price) {
+      return { ok: false, message: `Uang belum cukup (butuh ${formatRupiah(price)}).` };
+    }
+    this.state = {
+      ...this.state,
+      money: this.state.money - price,
+      bagLevel: targetLevel,
+      mood: this.clampStat(this.state.mood + 10),
+    };
+    soundFX.fanfare();
+    this.notify(`${cfg.name} aktif! Kapasitas tas kini ${cfg.capacity} barang.`, 'success');
+    this.emit();
+    return { ok: true, message: `${cfg.name} aktif (${cfg.capacity} slot)!` };
   }
 
   public getSleepWakeTime(): { hour: number; minute: number; isLate: boolean; label: string } {
@@ -4633,7 +4712,7 @@ class GameStore {
     };
     this.advanceTime(0.5, { skipDecay: true });
     soundFX.heart();
-    this.notify('Menyeduh kopi gratis di pantry Kantor Nusantara Digital! Energi +14, Mood +8.', 'success');
+    this.notify('Menyeduh kopi gratis di pantry Nawa Corp! Energi +14, Mood +8.', 'success');
   }
 
   public useFotokopiService(
@@ -5048,6 +5127,13 @@ class GameStore {
     const nextInv = { ...this.state.inventory, [itemId]: count - 1 };
     if (nextInv[itemId] <= 0) delete nextInv[itemId];
 
+    const prevDiscovered = this.state.discoveredFavoriteGifts || {};
+    const prevNpcFavs = Array.isArray(prevDiscovered[npcId]) ? prevDiscovered[npcId] : [];
+    const newlyDiscoveredFav = isFav && !prevNpcFavs.includes(itemId);
+    const nextDiscovered = newlyDiscoveredFav
+      ? { ...prevDiscovered, [npcId]: [...prevNpcFavs, itemId] }
+      : prevDiscovered;
+
     this.state = {
       ...this.state,
       inventory: nextInv,
@@ -5055,6 +5141,7 @@ class GameStore {
       giftedToday: { ...this.state.giftedToday, [npcId]: true },
       affinityGainsToday: nextGainsToday,
       affinity: nextAff,
+      discoveredFavoriteGifts: nextDiscovered,
     };
 
     this.markDailyGoalComplete('give_gift');
@@ -5062,6 +5149,9 @@ class GameStore {
     if (prevScore < 70 && nextScore >= 70) {
       soundFX.fanfare();
       this.notify(`Akrab dengan ${npc.name}! Perk aktif: ${npc.perkTitle}`, 'success');
+    } else if (newlyDiscoveredFav) {
+      soundFX.heart();
+      this.notify(`Kesukaan ${npc.name} tercatat di Wasap → Kontak!`, 'success');
     } else {
       soundFX.heart();
     }
@@ -5072,7 +5162,7 @@ class GameStore {
       gain,
       expression: isFav ? 'happy' : 'neutral',
       reaction: isFav
-        ? `"Wah! Kok tahu ini kesukaanku?! Terima kasih banyak ya, ${this.state.playerName}!" (+${gain} Afinitas)`
+        ? `"Wah! Kok tahu ini kesukaanku?! Terima kasih banyak ya, ${this.state.playerName}!" (+${gain} Afinitas${newlyDiscoveredFav ? ' • Tercatat di Kontak!' : ''})`
         : `"Makasih banyak hadiahnya, ${this.state.playerName}! Baik banget deh." (+${gain} Afinitas)`,
     };
   }
@@ -5121,6 +5211,12 @@ class GameStore {
 
     if (item.category === 'makanan' || item.category === 'minuman') {
       if (options?.takeHome) {
+        if (this.isBagFull()) {
+          soundFX.errorBuzz();
+          const msg = `Tas penuh (${this.getBagUsedCount()}/${this.getBagCapacity()})! Simpan barang ke kulkas kos atau upgrade Tas di KosMart.`;
+          this.notify(msg, 'warning');
+          return { ok: false, message: msg };
+        }
         this.state = {
           ...this.state,
           money: this.state.money - price,
@@ -5131,7 +5227,7 @@ class GameStore {
         };
         consumeOnlineQuota();
         soundFX.coin();
-        this.notify(`${item.name} dibungkus ke tas! Bisa disimpan di kulkas kos.`, 'success');
+        this.notify(`${item.name} dibungkus ke tas! (${this.getBagUsedCount()}/${this.getBagCapacity()})`, 'success');
         this.emit();
         return { ok: true, message: `${item.name} dibungkus!` };
       }
@@ -5152,6 +5248,12 @@ class GameStore {
     }
 
     if (item.category === 'hadiah' || item.category === 'bahan') {
+      if (this.isBagFull()) {
+        soundFX.errorBuzz();
+        const msg = `Tas penuh (${this.getBagUsedCount()}/${this.getBagCapacity()})! Simpan makanan/bahan di kulkas kos, kasih hadiah ke warga, atau upgrade Tas di KosMart.`;
+        this.notify(msg, 'warning');
+        return { ok: false, message: msg };
+      }
       this.state = {
         ...this.state,
         money: this.state.money - price,
@@ -5164,8 +5266,8 @@ class GameStore {
       soundFX.coin();
       this.notify(
         item.category === 'bahan'
-          ? `${item.name} masuk tas! Bisa dimasak atau disimpan di kulkas.`
-          : `${item.name} masuk ke tas hadiah!`,
+          ? `${item.name} masuk tas (${this.getBagUsedCount()}/${this.getBagCapacity()})! Bisa dimasak atau disimpan di kulkas.`
+          : `${item.name} masuk ke tas (${this.getBagUsedCount()}/${this.getBagCapacity()})!`,
         'success'
       );
       this.emit();
@@ -5673,6 +5775,13 @@ class GameStore {
     if (item.kind === 'outfit' && item.outfitId && this.state.ownedOutfits.includes(item.outfitId)) {
       this.notify('Outfit ini sudah ada di lemari kosanmu!', 'info');
       return { ok: false, message: 'Sudah dimiliki!' };
+    }
+
+    if (item.kind === 'inventory' && this.isBagFull()) {
+      soundFX.errorBuzz();
+      const msg = `Tas penuh (${this.getBagUsedCount()}/${this.getBagCapacity()})! Kosongkan tas dulu atau upgrade Tas di KosMart.`;
+      this.notify(msg, 'warning');
+      return { ok: false, message: msg };
     }
 
     const nextInv = { ...(this.state.inventory || {}) };
@@ -6398,11 +6507,65 @@ class GameStore {
     const edibleGifts = new Set([
       'kopi_sachet',
       'cemilan_gorengan',
+      'kopi_hitam_botol',
+      'teh_tarik_botol',
+      'cokelat_klasik',
+      'matcha_latte_botol',
       'kopi_arabika',
       'snack_sehat',
       'kue_artisan',
     ]);
     return item.category === 'hadiah' && edibleGifts.has(item.id);
+  }
+
+  public isConsumableFromBag(item: ShopItem): boolean {
+    return item.category === 'makanan' || item.category === 'minuman';
+  }
+
+  private getEdibleEffects(item: ShopItem): { hunger: number; energy: number; mood: number } {
+    if (item.effects) {
+      return {
+        hunger: item.effects.hunger || 0,
+        energy: item.effects.energy || 0,
+        mood: item.effects.mood || 0,
+      };
+    }
+    if (item.id === 'cemilan_gorengan') return { hunger: 18, energy: 6, mood: 8 };
+    if (item.id === 'kue_artisan') return { hunger: 22, energy: 8, mood: 14 };
+    if (item.id === 'snack_sehat') return { hunger: 20, energy: 10, mood: 8 };
+    if (item.id === 'cokelat_klasik') return { hunger: 12, energy: 10, mood: 14 };
+    if (item.id === 'matcha_latte_botol') return { hunger: 10, energy: 20, mood: 14 };
+    if (item.id === 'teh_tarik_botol') return { hunger: 8, energy: 16, mood: 10 };
+    if (item.id === 'kopi_hitam_botol' || item.id === 'kopi_sachet' || item.id === 'kopi_arabika') {
+      return { hunger: 4, energy: 22, mood: 8 };
+    }
+    return { hunger: 8, energy: 6, mood: 6 };
+  }
+
+  public consumeItemFromBag(itemId: string): { ok: boolean; message: string } {
+    const item = PROGRESSION.shopItems.find((i) => i.id === itemId);
+    if (!item || !this.isConsumableFromBag(item)) {
+      return { ok: false, message: 'Barang ini tidak bisa langsung dimakan.' };
+    }
+    const owned = this.state.inventory[itemId] || 0;
+    if (owned <= 0) {
+      return { ok: false, message: `${item.name} tidak ada di tas.` };
+    }
+    const nextInv = { ...this.state.inventory, [itemId]: owned - 1 };
+    if (nextInv[itemId] <= 0) delete nextInv[itemId];
+    const eff = this.getEdibleEffects(item);
+    this.state = {
+      ...this.state,
+      inventory: nextInv,
+      hunger: this.clampStat(this.state.hunger + eff.hunger),
+      energy: this.clampStat(this.state.energy + eff.energy),
+      mood: this.clampStat(this.state.mood + eff.mood),
+    };
+    this.markDailyGoalComplete('eat_meal');
+    soundFX.coin();
+    this.notify(`Menikmati ${item.name} dari tas!`, 'success');
+    this.emit();
+    return { ok: true, message: `Menikmati ${item.name}!` };
   }
 
   public storeItemInFridge(itemId: string): { ok: boolean; message: string } {
@@ -6432,6 +6595,12 @@ class GameStore {
   public takeItemFromFridge(itemId: string): { ok: boolean; message: string } {
     const item = PROGRESSION.shopItems.find((i) => i.id === itemId);
     if (!item) return { ok: false, message: 'Item tidak ditemukan.' };
+    if (this.isBagFull()) {
+      soundFX.errorBuzz();
+      const msg = `Tas penuh (${this.getBagUsedCount()}/${this.getBagCapacity()})! Kosongkan tas atau upgrade Tas di KosMart.`;
+      this.notify(msg, 'warning');
+      return { ok: false, message: msg };
+    }
     const currentFridge = { ...(this.state.fridgeInventory || {}) };
     const inFridge = currentFridge[itemId] || 0;
     if (inFridge <= 0) {
@@ -6463,17 +6632,13 @@ class GameStore {
     }
     currentFridge[itemId] = inFridge - 1;
     if (currentFridge[itemId] <= 0) delete currentFridge[itemId];
-    const eff = item.effects || {
-      hunger: item.id === 'cemilan_gorengan' ? 18 : item.id === 'kue_artisan' ? 22 : item.id === 'snack_sehat' ? 20 : 6,
-      energy: item.id === 'kopi_sachet' || item.id === 'kopi_arabika' ? 22 : 6,
-      mood: 8,
-    };
+    const eff = this.getEdibleEffects(item);
     this.state = {
       ...this.state,
       fridgeInventory: currentFridge,
-      hunger: this.clampStat(this.state.hunger + (eff.hunger || 0)),
-      energy: this.clampStat(this.state.energy + (eff.energy || 0)),
-      mood: this.clampStat(this.state.mood + (eff.mood || 0)),
+      hunger: this.clampStat(this.state.hunger + eff.hunger),
+      energy: this.clampStat(this.state.energy + eff.energy),
+      mood: this.clampStat(this.state.mood + eff.mood),
     };
     this.markDailyGoalComplete('eat_meal');
     soundFX.coin();

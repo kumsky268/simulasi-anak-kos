@@ -12,6 +12,7 @@ import {
 import { soundFX } from '../game/audio/SoundFX';
 import { playCutscene } from '../game/cutscene/CutsceneController';
 import { getPakBambangLateGreeting } from '../game/data/campusInterior';
+import { ItemThumb } from './ItemThumb';
 import type { MicroChoiceEntry, MicroChoiceOption } from '../game/systems/LivingDialogueHelper';
 import { getNpcConfessionNodeId, getNpcStoryProgress } from '../game/systems/NpcStorySystem';
 import {
@@ -723,7 +724,7 @@ export function VisualNovelDialogModal({
             <p className="text-[11px] font-bold text-[#6D4832]">Pilih hadiah dari tas:</p>
             {giftItems.length === 0 ? (
               <p className="text-xs text-[#7A543E]">
-                Tas hadiah kosong. Beli hadiah dulu di Warung Madura atau HP.
+                Tas hadiah kosong. Beli hadiah di Warkop, Warung Madura, Kafe, Ruko Fotokopi, atau Pasar!
               </p>
             ) : (
               <div className="sak-vn-drawer-grid space-y-1.5">
@@ -732,10 +733,21 @@ export function VisualNovelDialogModal({
                     key={item.id}
                     type="button"
                     onClick={() => handleGift(item.id)}
-                    className="w-full min-h-[40px] flex items-center justify-between px-3 py-2 rounded-xl bg-[#FFFDF9] hover:bg-[#FCEFD9] text-xs font-semibold text-left border border-[#C9B39A]/60"
+                    className="w-full min-h-[44px] flex items-center justify-between gap-2.5 px-2.5 py-1.5 rounded-xl bg-[#FFFDF9] hover:bg-[#FCEFD9] text-xs font-semibold text-left border border-[#C9B39A]/60"
                   >
-                    <span>{item.name}</span>
-                    <span className="text-[#7A543E] tabular-nums">x{state.inventory[item.id]}</span>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <ItemThumb
+                        itemId={item.id}
+                        name={item.name}
+                        imageUrl={item.imageUrl}
+                        category="hadiah"
+                        sizeClass="w-8 h-8"
+                      />
+                      <span className="truncate">{item.name}</span>
+                    </div>
+                    <span className="text-[#7A543E] font-bold tabular-nums shrink-0">
+                      ×{state.inventory[item.id]}
+                    </span>
                   </button>
                 ))}
               </div>

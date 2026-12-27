@@ -299,13 +299,13 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 6px !important;
+    gap: 5px !important;
   }
 
   .sak-hud-top-stack > .sak-hud-bar-main {
-    flex: 1 1 auto;
+    flex: 1 1 250px;
     min-width: 240px;
-    max-width: 360px;
+    max-width: 390px;
   }
 
   .sak-hud-top-stack > .sak-hud-bar-stats {
@@ -313,15 +313,25 @@
     max-width: none;
   }
 
-  .sak-hud-top-stack > .sak-hud-bar-loc {
+  .sak-hud-top-stack > .sak-hud-guide-row {
     width: 100%;
+    padding-left: 0;
+  }
+
+  .sak-toast-stack {
+    top: calc(env(safe-area-inset-top, 0px) + 86px) !important;
+  }
+
+  .sak-morning-pills {
+    bottom: calc(max(env(safe-area-inset-bottom, 0px), 8px) + 52px) !important;
+    left: max(env(safe-area-inset-left, 0px), 10px) !important;
   }
 
   .sak-bottom-bar {
     flex-direction: row !important;
     align-items: flex-end !important;
     justify-content: space-between !important;
-    bottom: 8px !important;
+    bottom: max(env(safe-area-inset-bottom, 0px), 8px) !important;
     padding-left: max(env(safe-area-inset-left, 0px), 4px);
     padding-right: max(env(safe-area-inset-right, 0px), 4px);
   }
@@ -1394,18 +1404,32 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px !important;
+  gap: 5px !important;
 }
 
 .sak-game-shell[data-orientation-mode="landscape"] .sak-hud-top-stack > .sak-hud-bar-main {
-  flex: 1 1 auto;
+  flex: 1 1 250px;
   min-width: 240px;
-  max-width: 360px;
+  max-width: 390px;
 }
 
 .sak-game-shell[data-orientation-mode="landscape"] .sak-hud-top-stack > .sak-hud-bar-stats {
   flex: 0 1 auto;
   max-width: none;
+}
+
+.sak-game-shell[data-orientation-mode="landscape"] .sak-hud-top-stack > .sak-hud-guide-row {
+  width: 100%;
+  padding-left: 0;
+}
+
+.sak-game-shell[data-orientation-mode="landscape"] .sak-toast-stack {
+  top: calc(env(safe-area-inset-top, 0px) + 86px) !important;
+}
+
+.sak-game-shell[data-orientation-mode="landscape"] .sak-morning-pills {
+  bottom: calc(max(env(safe-area-inset-bottom, 0px), 8px) + 52px) !important;
+  left: max(env(safe-area-inset-left, 0px), 10px) !important;
 }
 
 .sak-game-shell[data-orientation-mode="landscape"] .sak-vn-overlay {
@@ -2416,6 +2440,9 @@
   flex-direction: row !important;
   align-items: flex-end !important;
   justify-content: space-between !important;
+  bottom: max(env(safe-area-inset-bottom, 0px), 8px) !important;
+  padding-left: max(env(safe-area-inset-left, 0px), 4px);
+  padding-right: max(env(safe-area-inset-right, 0px), 4px);
 }
 
 .sak-game-shell[data-orientation-mode="landscape"] .sak-bottom-bar .sak-action-stack {

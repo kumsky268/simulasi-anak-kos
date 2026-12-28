@@ -173,7 +173,7 @@ export function SaveSlotsModal({
     const ok = SaveManager.downloadSaveJson(slotId);
     if (ok) {
       soundFX.coin();
-      notify(true, `Backup .json Slot ${slotId} berhasil diunduh.`);
+      notify(true, `Cadangan Slot ${slotId} berhasil disimpan ke HP.`);
     } else {
       notify(false, `Slot ${slotId} kosong atau browser memblokir unduhan.`);
     }
@@ -359,34 +359,15 @@ export function SaveSlotsModal({
                 return (
                   <div
                     key={slotId}
-                    className="p-3 rounded-2xl bg-[#EAE0D2] border-2 border-dashed border-[#A8927B] space-y-2"
+                    className="px-3 py-2.5 rounded-2xl bg-[#EAE0D2] border-2 border-dashed border-[#A8927B] flex items-center justify-between gap-2"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="font-display font-bold text-sm flex items-center gap-1.5 text-[#5D4837]">
-                        <Lock className="w-3.5 h-3.5 text-[#B5652E]" />
-                        Slot {slotId}
-                      </span>
-                      <span className="px-2 py-0.5 rounded-full bg-[#C96A2B]/15 text-[#9B4C19] text-[10px] font-extrabold">
-                        Supporter
-                      </span>
-                    </div>
-                    <p className="text-[11px] leading-snug text-[#6D523D]">
-                      Gratis Slot 1 + backup file .json sudah aman untuk semua. Buka Slot 2–3 &amp;
-                      Cloud Save Google dengan traktir kopi minimal Rp5.000 di Trakteer (tulis email
-                      Google kamu di pesan dukungan)!
-                    </p>
-                    {showTrakteer && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          soundFX.tap();
-                          openTrakteerSupport();
-                        }}
-                        className="w-full h-[32px] rounded-lg bg-[#C96A2B] hover:bg-[#B45C22] text-white text-xs font-bold cursor-pointer"
-                      >
-                        ☕ Dukung di Trakteer
-                      </button>
-                    )}
+                    <span className="font-display font-bold text-sm flex items-center gap-1.5 text-[#5D4837]">
+                      <Lock className="w-3.5 h-3.5 text-[#B5652E]" />
+                      Slot {slotId}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-[#C96A2B]/15 text-[#9B4C19] text-[10px] font-extrabold">
+                      Terkunci · Supporter
+                    </span>
                   </div>
                 );
               }
@@ -486,11 +467,11 @@ export function SaveSlotsModal({
                           type="button"
                           onClick={() => handleExportJson(slotId)}
                           disabled={!localMeta}
-                          className="h-[32px] px-2 rounded-lg bg-[#EFE0C7] hover:bg-[#E4D1B1] disabled:opacity-40 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
-                          title="Export Backup .json"
+                          className="h-[32px] px-2 rounded-lg bg-[#EFE0C7] hover:bg-[#E4D1B1] disabled:opacity-40 text-[10.5px] font-bold flex items-center gap-1 cursor-pointer"
+                          title="Simpan Cadangan ke HP"
                         >
-                          <Download className="w-3 h-3" />
-                          Export
+                          <Download className="w-3 h-3 shrink-0" />
+                          <span>Simpan Cadangan ke HP</span>
                         </button>
                         <button
                           type="button"
@@ -498,11 +479,11 @@ export function SaveSlotsModal({
                             importTargetSlotRef.current = slotId;
                             fileInputRef.current?.click();
                           }}
-                          className="h-[32px] px-2 rounded-lg bg-[#EFE0C7] hover:bg-[#E4D1B1] text-[11px] font-bold flex items-center gap-1 cursor-pointer"
-                          title="Import Backup .json"
+                          className="h-[32px] px-2 rounded-lg bg-[#EFE0C7] hover:bg-[#E4D1B1] text-[10.5px] font-bold flex items-center gap-1 cursor-pointer"
+                          title="Muat Cadangan"
                         >
-                          <Upload className="w-3 h-3" />
-                          Import
+                          <Upload className="w-3 h-3 shrink-0" />
+                          <span>Muat Cadangan</span>
                         </button>
                         {localMeta && (
                           <button
@@ -544,6 +525,29 @@ export function SaveSlotsModal({
                 </div>
               );
             })}
+
+            {!cloud.isSupporter && (
+              <div className="p-3 rounded-2xl bg-[#FFF4E2] border-2 border-[#DCA76F] space-y-2">
+                <p className="text-[11px] leading-relaxed text-[#5C3A22]">
+                  Slot 1 gratis + <strong>simpan cadangan file di HP</strong> sudah aman untuk semua.
+                  Buka <strong>Slot 2–3</strong> &amp; <strong>Cloud Save Google</strong> dengan
+                  traktir kopi minimal <strong>Rp5.000 sekali bayar</strong> di Trakteer (jangan
+                  lupa tulis <strong>email Google yang dipakai login</strong> di pesan dukungan ya!).
+                </p>
+                {showTrakteer && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundFX.tap();
+                      openTrakteerSupport();
+                    }}
+                    className="w-full h-[36px] rounded-xl bg-[#C96A2B] hover:bg-[#B45C22] active:scale-[0.98] text-white text-xs font-display font-bold shadow-xs cursor-pointer"
+                  >
+                    ☕ Dukung di Trakteer
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -601,8 +605,8 @@ export function SaveSlotsModal({
               Timpa Slot {confirmOverwriteSlot}?
             </h3>
             <p className="text-xs text-[#6D4832]">
-              Permainan baru akan menimpa data lama di Slot {confirmOverwriteSlot}. Disarankan export
-              backup .json dulu jika masih diperlukan.
+              Permainan baru akan menimpa data lama di Slot {confirmOverwriteSlot}. Disarankan
+              simpan cadangan file di HP dulu jika masih diperlukan.
             </p>
             <div className="grid grid-cols-2 gap-2">
               <button

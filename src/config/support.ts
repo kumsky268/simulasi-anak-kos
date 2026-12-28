@@ -44,7 +44,7 @@ export const SUPPORT_PITCH_TEXT =
   'Game ini gratis dimainkan. Kalau suka dan mau ikut patungan biaya rilis Android (Google Play), boleh traktir lewat Trakteer.';
 
 export const LOCAL_SAVE_NOTE_TEXT =
-  'Gratis Slot 1 + backup file .json di browser ini. Slot 2–3 & Cloud Save Google tersedia untuk Supporter Trakteer.';
+  'Gratis Slot 1 + simpan cadangan file di HP. Slot 2–3 & Cloud Save Google tersedia untuk Supporter Trakteer.';
 
 export function isTrakteerSupportVisible(): boolean {
   return ENABLE_EXTERNAL_SUPPORT_LINK && Boolean(TRAKTEER_URL);

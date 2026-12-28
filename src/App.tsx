@@ -2151,8 +2151,8 @@ export default function App() {
                 </div>
 
                 {/* Row 2: Compact Vitals (Energi/Lapar/Mood/Kebersihan) + Period & Unified Kuota/Token Utility Button */}
-                <div className="sak-hud-bar-stats flex items-center justify-between gap-1 px-0.5">
-                  <div className="pointer-events-auto flex items-center gap-1 sm:gap-2 px-1.5 sm:px-2 py-1 rounded-lg bg-[#4A3123]/85 border border-[#C9A77F]/45 backdrop-blur-xs shadow-sm min-w-0">
+                <div className="sak-hud-bar-stats flex flex-wrap items-center justify-between gap-x-1 gap-y-1 px-0.5">
+                  <div className="pointer-events-auto flex items-center gap-1 sm:gap-2 px-1.5 sm:px-2 py-1 rounded-lg bg-[#4A3123]/85 border border-[#C9A77F]/45 backdrop-blur-xs shadow-sm max-w-full">
                     <MiniStat
                       label="Energi"
                       value={state.energy}

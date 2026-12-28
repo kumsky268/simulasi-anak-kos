@@ -674,11 +674,11 @@ export const INTERIOR_BG_DEFS: MapAssetDef[] = [
   { key: 'bg_art_kantor', url: '/assets/interiors/nawa_lobby_empty.jpg', maxSize: 960 },
   { key: 'bg_art_kantor_workspace', url: '/assets/interiors/nawa_workspace_empty.jpg', maxSize: 960 },
   { key: 'bg_art_kantor_boss', url: '/assets/interiors/nawa_boss_empty.jpg', maxSize: 960 },
-  { key: 'bg_art_map_gang_kos', url: '/assets/maps/gang_kos_v3.jpg', maxSize: 1024 },
+  { key: 'bg_art_map_gang_kos', url: '/assets/maps/gang_kos_v3.jpg?v=2', maxSize: 1024 },
   { key: 'bg_art_map_area_kafe', url: '/assets/maps/area_kafe_v4.jpg', maxSize: 1024 },
   { key: 'bg_art_map_area_kampus', url: '/assets/maps/area_kampus_v2.jpg', maxSize: 1024 },
   { key: 'bg_art_map_area_kantor', url: '/assets/maps/area_kantor.jpg', maxSize: 1024 },
-  { key: 'bg_art_map_area_pasar', url: '/assets/maps/area_pasar_base.jpg', maxSize: 1024 },
+  { key: 'bg_art_map_area_pasar', url: '/assets/maps/area_pasar_base.jpg?v=2', maxSize: 1024 },
   // Nawasena University & Klinik isometric cutaway diorama backgrounds (3:4 portrait, matches Warkop/Kampus style)
   { key: 'bg_art_campus_hallway', url: '/assets/bg/campus_hallway.jpg', maxSize: 960 },
   { key: 'window_view_campus_hallway', url: '/assets/interiors/campus_hallway_window_view.png', maxSize: 384 },
@@ -742,7 +742,7 @@ async function loadInteriorBgDef(scene: Phaser.Scene, def: MapAssetDef): Promise
         }
       } catch (err) {
         if (!def.key.startsWith('bg_art_campus_')) {
-          console.warn(`Gagal memuat latar interior ${def.key}:`, err);
+          console.error(`[loaderror] Gagal memuat latar ${def.key} (${def.url}):`, err);
         }
       } finally {
         inFlightBgLoads.delete(def.key);

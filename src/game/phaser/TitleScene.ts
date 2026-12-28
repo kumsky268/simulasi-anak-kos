@@ -25,7 +25,7 @@ export class TitleScene extends Phaser.Scene {
 
   preload() {
     const onFileLoadError = (file: Phaser.Loader.File) => {
-      console.warn(`Gagal memuat aset menu (${file.key}): ${file.url}`);
+      console.error(`[TitleScene] Gagal memuat aset (${file.key}): ${file.url}`);
     };
     this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, onFileLoadError);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -36,7 +36,7 @@ export class TitleScene extends Phaser.Scene {
       this.load.image('ui_logo_sak', '/assets/ui/logo-sak.png');
     }
     if (!this.textures.exists('title_bg_gang_kos')) {
-      this.load.image('title_bg_gang_kos', '/assets/maps/gang_kos_v3.jpg');
+      this.load.image('title_bg_gang_kos', '/assets/maps/gang_kos_v3.jpg?v=2');
     }
   }
 

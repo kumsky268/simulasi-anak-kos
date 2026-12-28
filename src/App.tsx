@@ -1666,8 +1666,8 @@ export default function App() {
         </button>
       )}
       <div
-        className={`w-full h-full flex items-center justify-center ${
-          showDesktopSidebar ? 'max-w-[1200px] gap-6 px-5' : 'max-w-full gap-0 px-0'
+        className={`w-full h-full flex items-center justify-center max-w-full ${
+          showDesktopSidebar ? 'gap-3 pl-3 pr-0' : 'gap-0 px-0'
         }`}
       >
         {/* Desktop Cozy Side Guide Panel (landscape >=1024px, active gameplay, toggleable) */}

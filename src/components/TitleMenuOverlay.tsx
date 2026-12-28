@@ -20,6 +20,7 @@ interface TitleMenuOverlayProps {
   onAudioToggle?: (muted: boolean) => void;
   onControlModeChange?: (mode: ControlMode) => void;
   onOpenCredits: () => void;
+  onOpenDevCareerTester?: () => void;
 }
 
 export function TitleMenuOverlay({
@@ -28,6 +29,7 @@ export function TitleMenuOverlay({
   onAudioToggle,
   onControlModeChange,
   onOpenCredits,
+  onOpenDevCareerTester,
 }: TitleMenuOverlayProps) {
   const [subModal, setSubModal] = useState<'none' | 'settings' | 'overwrite'>('none');
   const [slotsMode, setSlotsMode] = useState<SaveSlotsMode | null>(null);
@@ -159,6 +161,19 @@ export function TitleMenuOverlay({
             Credits
           </button>
         </div>
+
+        {import.meta.env.DEV && onOpenDevCareerTester && (
+          <button
+            type="button"
+            onClick={() => {
+              soundFX.tap();
+              onOpenDevCareerTester();
+            }}
+            className="w-full h-[36px] rounded-xl bg-[#274159]/95 hover:bg-[#31506E] active:scale-[0.98] border-2 border-[#7EB2DD] text-[#FFF5E4] font-display font-bold text-xs shadow-md transition-transform cursor-pointer"
+          >
+            🚀 [DEV] Tester Langsung Kerja (Atur IPK)
+          </button>
+        )}
       </div>
 
       {/* Footer note */}

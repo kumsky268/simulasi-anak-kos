@@ -42,6 +42,10 @@ import { SuitMiniGame } from './components/SuitMiniGame';
 import { PasarKagetModal } from './components/PasarKagetModal';
 import { JoggingMiniGame } from './components/JoggingMiniGame';
 import { AnimalInteractionModal, type AnimalId } from './components/AnimalInteractionModal';
+import {
+  DevCareerTesterModal,
+  type DevCareerJumpConfig,
+} from './components/DevCareerTesterModal';
 import { DevMapEditorBar } from './components/DevMapEditorBar';
 import { PassOutTransitionOverlay, type PassOutMode } from './components/PassOutTransitionOverlay';
 import { StorageBoxModal } from './components/StorageBoxModal';
@@ -186,7 +190,42 @@ export default function App() {
     title: string;
     subtitle: string;
   } | null>(null);
+  const [devCareerTesterOpen, setDevCareerTesterOpen] = useState(false);
   const bridgeRef = useRef<PhaserBridge | null>(null);
+  const screenModeRef = useRef(screenMode);
+  screenModeRef.current = screenMode;
+  const isPausedRef = useRef(isPaused);
+  isPausedRef.current = isPaused;
+
+  const handleDevCareerJump = useCallback((opts: Partial<DevCareerJumpConfig>) => {
+    gameStore.debugJumpToCareerStage(opts);
+    setDevCareerTesterOpen(false);
+    setPhoneOpen(false);
+    setBagOpen(false);
+    setGuideOpen(false);
+    setStorageBoxOpen(false);
+    setWardrobeOpen(false);
+    setActiveModal(null);
+    setMiniGame(null);
+
+    if (screenModeRef.current !== 'play') {
+      SaveManager.markPlayingSession(true);
+      setScreenMode('play');
+      setIsPaused(false);
+      bridgeRef.current?.startGameplay();
+    } else if (isPausedRef.current) {
+      bridgeRef.current?.resumeGame();
+      setIsPaused(false);
+    }
+
+    if (opts.playGraduationCg) {
+      window.setTimeout(() => {
+        playCutscene('cg4a', () => {
+          gameStore.markGraduationCgSeen();
+        });
+      }, 280);
+    }
+  }, []);
 
   useEffect(() => {
     CloudSaveService.init();
@@ -395,6 +434,8 @@ export default function App() {
           setActiveModal({ type: 'dialogue_node', nodeId: 'retno_care_broke_1' }),
         giveCupang: () => gameStore.debugGiveCupang(),
         setAnimalBonds: (oyen = 5, misty = 3) => gameStore.debugSetAnimalBonds(oyen, misty),
+        openCareerTester: () => setDevCareerTesterOpen(true),
+        jumpToCareer: (opts?: Partial<DevCareerJumpConfig>) => handleDevCareerJump(opts || {}),
       };
     }
 
@@ -1800,6 +1841,17 @@ export default function App() {
             {import.meta.env.DEV && (
               <div className="pt-3 border-t border-[#5D4334]/60 space-y-2">
                 <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#F0B462]">
+                  Dev Tester Karier
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setDevCareerTesterOpen(true)}
+                  className="w-full px-2.5 py-2 rounded-lg bg-[#274159] hover:bg-[#31506E] border border-[#7EB2DD] text-[#FFF5E4] text-[11px] font-bold text-left transition-colors cursor-pointer"
+                >
+                  🚀 Langsung Kerja (Atur IPK &amp; Jurusan)
+                </button>
+
+                <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#F0B462] pt-1">
                   Dev Preview CG
                 </p>
                 <div className="grid grid-cols-3 gap-1">
@@ -2010,6 +2062,9 @@ export default function App() {
               onAudioToggle={(nextMuted) => setMuted(nextMuted)}
               onControlModeChange={(mode) => setControlMode(mode)}
               onOpenCredits={() => setCreditsOpen(true)}
+              onOpenDevCareerTester={
+                import.meta.env.DEV ? () => setDevCareerTesterOpen(true) : undefined
+              }
             />
           )}
 
@@ -2040,6 +2095,9 @@ export default function App() {
             }}
             onOpenCredits={() => setCreditsOpen(true)}
             onControlModeChange={(mode) => setControlMode(mode)}
+            onOpenDevCareerTester={
+              import.meta.env.DEV ? () => setDevCareerTesterOpen(true) : undefined
+            }
           />
 
           {/* Character Creator overlay when starting a New Game */}
@@ -3057,6 +3115,18 @@ export default function App() {
               Boolean(currentLoc.customSprites && currentLoc.customSprites.length > 0)
             }
           />
+
+          {/* DEV-only Post-Graduation Career & IPK Tester Modal */}
+          {import.meta.env.DEV && (
+            <DevCareerTesterModal
+              open={devCareerTesterOpen}
+              initialMajorId={state.majorId || 'it'}
+              initialIpk={state.ipk}
+              initialCareerLevel={state.careerLevel}
+              onClose={() => setDevCareerTesterOpen(false)}
+              onApply={handleDevCareerJump}
+            />
+          )}
 
           {/* Kardus Penyimpanan Perabotan Kamar Kos */}
           {storageBoxOpen && currentLoc.isEditable && (

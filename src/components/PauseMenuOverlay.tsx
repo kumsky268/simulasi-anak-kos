@@ -22,6 +22,7 @@ interface PauseMenuOverlayProps {
   onReturnToTitle: () => void;
   onOpenCredits: () => void;
   onControlModeChange?: (mode: ControlMode) => void;
+  onOpenDevCareerTester?: () => void;
 }
 
 export function PauseMenuOverlay({
@@ -30,6 +31,7 @@ export function PauseMenuOverlay({
   onReturnToTitle,
   onOpenCredits,
   onControlModeChange,
+  onOpenDevCareerTester,
 }: PauseMenuOverlayProps) {
   const [controlMode, setControlMode] = useState<ControlMode>(() =>
     SaveManager.getControlMode()
@@ -217,6 +219,19 @@ export function PauseMenuOverlay({
           >
             Kembali ke Menu
           </button>
+
+          {import.meta.env.DEV && onOpenDevCareerTester && (
+            <button
+              type="button"
+              onClick={() => {
+                soundFX.tap();
+                onOpenDevCareerTester();
+              }}
+              className="sak-pause-btn sak-pause-btn-wide w-full h-[42px] rounded-xl bg-[#274159] hover:bg-[#31506E] active:scale-[0.98] border-2 border-[#7EB2DD] text-[#FFF5E4] font-display font-bold text-[13.5px] transition-transform cursor-pointer"
+            >
+              🚀 [DEV] Tester Langsung Kerja (Atur IPK)
+            </button>
+          )}
         </div>
 
         <div className={showTrakteer ? 'sak-pause-bottom' : ''}>

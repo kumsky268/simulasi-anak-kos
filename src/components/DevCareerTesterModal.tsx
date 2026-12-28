@@ -1,0 +1,380 @@
+import { useEffect, useState } from 'react';
+import { Briefcase, GraduationCap, MapPin, Rocket, Sparkles, X } from 'lucide-react';
+import { soundFX } from '../game/audio/SoundFX';
+import { PLAYABLE_MAJORS } from '../game/data/majors';
+import {
+  CAREER_RANKS,
+  formatRupiah,
+  getGraduationPredicate,
+} from '../game/state/GameStore';
+import type { KosTier, LocationId, MajorId } from '../game/types';
+
+export interface DevCareerJumpConfig {
+  ipk: number;
+  majorId: MajorId;
+  careerLevel: number;
+  location: LocationId;
+  kosTier?: KosTier;
+  unlockPartners: boolean;
+  setMondayMorning: boolean;
+  starterKit: boolean;
+  playGraduationCg: boolean;
+}
+
+interface DevCareerTesterModalProps {
+  open: boolean;
+  initialMajorId: MajorId;
+  initialIpk: number;
+  initialCareerLevel: number;
+  onClose: () => void;
+  onApply: (config: DevCareerJumpConfig) => void;
+}
+
+const IPK_PRESETS: { label: string; ipk: number; tag: string }[] = [
+  { label: '2.40', ipk: 2.4, tag: 'Cukup' },
+  { label: '2.80', ipk: 2.8, tag: 'Memuaskan' },
+  { label: '3.25', ipk: 3.25, tag: 'Sangat (+10%)' },
+  { label: '3.85', ipk: 3.85, tag: 'Cumlaude (+20%)' },
+];
+
+const TARGET_LOCATIONS: { id: LocationId; label: string; hint: string }[] = [
+  {
+    id: 'kantor_workspace',
+    label: 'Ruang Kerja Nawa Corp',
+    hint: 'Langsung tes kerja kantor penuh waktu & KPI',
+  },
+  {
+    id: 'kos_tier3',
+    label: 'Studio Cave (Kos Tier 3)',
+    hint: 'Workstation remote, kerja kantor & studio desain',
+  },
+  {
+    id: 'kafe',
+    label: 'Kafe Kopi Senja',
+    hint: 'Tes Proyek Arfi, Bisnis Gustavo & Line Cook',
+  },
+  {
+    id: 'area_kantor',
+    label: 'Kawasan Perkantoran',
+    hint: 'Lobby Nawa Corp, Co-Working & Kantin',
+  },
+  {
+    id: 'area_pasar',
+    label: 'Pasar Nawasena',
+    hint: 'Area Pasar & jalur Tata Boga',
+  },
+];
+
+export function DevCareerTesterModal({
+  open,
+  initialMajorId,
+  initialIpk,
+  initialCareerLevel,
+  onClose,
+  onApply,
+}: DevCareerTesterModalProps) {
+  const [ipk, setIpk] = useState<number>(() =>
+    initialIpk >= 1.5 ? Number(initialIpk.toFixed(2)) : 3.6
+  );
+  const [majorId, setMajorId] = useState<MajorId>(initialMajorId);
+  const [careerLevel, setCareerLevel] = useState<number>(initialCareerLevel || 1);
+  const [location, setLocation] = useState<LocationId>('kantor_workspace');
+  const [setMondayMorning, setSetMondayMorning] = useState(true);
+  const [unlockPartners, setUnlockPartners] = useState(true);
+  const [starterKit, setStarterKit] = useState(true);
+  const [playGraduationCg, setPlayGraduationCg] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    setMajorId(initialMajorId);
+    setIpk(initialIpk >= 1.5 ? Number(initialIpk.toFixed(2)) : 3.6);
+    setCareerLevel(Math.max(1, Math.min(CAREER_RANKS.length, initialCareerLevel || 1)));
+  }, [open, initialMajorId, initialIpk, initialCareerLevel]);
+
+  if (!import.meta.env.DEV || !open) return null;
+
+  const pred = getGraduationPredicate(ipk);
+  const selectedRank = CAREER_RANKS[Math.max(0, Math.min(CAREER_RANKS.length - 1, careerLevel - 1))];
+  const effectiveDailyPay =
+    pred.salaryBonusPct > 0
+      ? Math.round((selectedRank.dailyBasePay * (1 + pred.salaryBonusPct / 100)) / 1000) * 1000
+      : selectedRank.dailyBasePay;
+
+  const stopProp = (e: React.SyntheticEvent) => {
+    e.stopPropagation();
+  };
+
+  return (
+    <div
+      onPointerDown={stopProp}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClose();
+      }}
+      className="sak-modal-backdrop absolute inset-0 z-[75] bg-[#160F0B]/75 backdrop-blur-[2px] flex items-center justify-center p-3 select-none"
+    >
+      <div
+        onClick={stopProp}
+        className="sak-modal-card w-full max-w-[430px] max-h-[88dvh] flex flex-col bg-[#FBF4E7] border-[3px] border-[#6D4832] rounded-[22px] shadow-2xl overflow-hidden text-[#4A3123]"
+      >
+        <div className="sak-modal-header flex items-center justify-between px-4 py-3 bg-[#365775] text-[#FFF8EC] shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-black/20 flex items-center justify-center shrink-0">
+              <Rocket className="w-4 h-4 text-[#F9D276]" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="font-display font-bold text-sm sm:text-base leading-tight truncate">
+                DEV Tester: Langsung Kerja (Fase 3)
+              </h2>
+              <p className="text-[10.5px] text-[#DCE6EE] truncate">
+                Atur IPK lulus, jurusan, jabatan &amp; lokasi uji coba
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-8 h-8 rounded-full bg-black/20 hover:bg-black/30 flex items-center justify-center shrink-0 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="sak-modal-body p-4 space-y-3.5 overflow-y-auto cozy-scroll text-xs">
+          {/* IPK Section */}
+          <div className="p-3 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/15 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-bold text-[#4A3123] flex items-center gap-1.5">
+                <GraduationCap className="w-4 h-4 text-[#C96B36]" />
+                IPK Kelulusan
+              </span>
+              <span className="font-display font-bold text-base text-[#2E5D3C] tabular-nums">
+                {ipk.toFixed(2)}
+              </span>
+            </div>
+
+            <input
+              type="range"
+              min={1.5}
+              max={4.0}
+              step={0.05}
+              value={ipk}
+              onChange={(e) => setIpk(Number(e.target.value))}
+              className="w-full accent-[#C96B36] cursor-pointer"
+            />
+
+            <div className="grid grid-cols-4 gap-1.5">
+              {IPK_PRESETS.map((preset) => {
+                const active = Math.abs(ipk - preset.ipk) < 0.01;
+                return (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => {
+                      soundFX.tap();
+                      setIpk(preset.ipk);
+                    }}
+                    className={`px-1.5 py-1.5 rounded-lg border text-center transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[#C96B36] border-[#8F4616] text-white'
+                        : 'bg-[#F4E7D1] hover:bg-[#ECD9BA] border-[#4A3123]/15 text-[#4A3123]'
+                    }`}
+                  >
+                    <div className="font-bold text-[11px] tabular-nums">{preset.label}</div>
+                    <div className="text-[9px] leading-tight opacity-90 truncate">{preset.tag}</div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="rounded-lg bg-[#F5EBDC] border border-[#C96B36]/25 px-2.5 py-2 text-[11px] space-y-0.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[#7A543E]">Predikat Wisuda:</span>
+                <span className="font-bold text-[#4A3123]">{pred.title}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[#7A543E]">Gaji Kantor ({selectedRank.title}):</span>
+                <span className="font-bold text-[#2F6842] tabular-nums">
+                  {formatRupiah(effectiveDailyPay)}/hari
+                  {pred.salaryBonusPct > 0 ? ` (+${pred.salaryBonusPct}%)` : ''}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[#7A543E]">Hadiah Wisuda Ortu:</span>
+                <span className="font-bold text-[#9A5B06] tabular-nums">
+                  {pred.parentGiftMoney > 0 ? formatRupiah(pred.parentGiftMoney) : '—'}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Major Selector */}
+          <div className="space-y-1.5">
+            <label className="font-bold text-[#4A3123] block">Jurusan</label>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+              {PLAYABLE_MAJORS.map((m) => {
+                const active = majorId === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => {
+                      soundFX.tap();
+                      setMajorId(m.id);
+                    }}
+                    className={`px-2 py-2 rounded-xl border text-left transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[#365775] border-[#23394D] text-white'
+                        : 'bg-[#FFFDF8] hover:bg-[#F4E7D1] border-[#4A3123]/15 text-[#4A3123]'
+                    }`}
+                  >
+                    <div className="font-bold text-[11px] truncate">
+                      {m.emoji} {m.shortLabel}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Career Rank Selector */}
+          <div className="space-y-1.5">
+            <label className="font-bold text-[#4A3123] flex items-center gap-1.5">
+              <Briefcase className="w-3.5 h-3.5 text-[#365775]" />
+              Jabatan Kantor Awal
+            </label>
+            <div className="grid grid-cols-2 gap-1.5">
+              {CAREER_RANKS.map((rank) => {
+                const active = careerLevel === rank.level;
+                return (
+                  <button
+                    key={rank.level}
+                    type="button"
+                    onClick={() => {
+                      soundFX.tap();
+                      setCareerLevel(rank.level);
+                    }}
+                    className={`px-2.5 py-2 rounded-xl border text-left transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[#4E7A5B] border-[#355A40] text-white'
+                        : 'bg-[#FFFDF8] hover:bg-[#F4E7D1] border-[#4A3123]/15 text-[#4A3123]'
+                    }`}
+                  >
+                    <div className="font-bold text-[11px] truncate">
+                      Lv.{rank.level} · {rank.title}
+                    </div>
+                    <div className="text-[10px] opacity-85 tabular-nums">
+                      Pokok {formatRupiah(rank.dailyBasePay)}/hari
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Spawn Location Selector */}
+          <div className="space-y-1.5">
+            <label className="font-bold text-[#4A3123] flex items-center gap-1.5">
+              <MapPin className="w-3.5 h-3.5 text-[#C96B36]" />
+              Spawn Langsung Ke
+            </label>
+            <div className="space-y-1.5">
+              {TARGET_LOCATIONS.map((loc) => {
+                const active = location === loc.id;
+                return (
+                  <button
+                    key={loc.id}
+                    type="button"
+                    onClick={() => {
+                      soundFX.tap();
+                      setLocation(loc.id);
+                    }}
+                    className={`w-full px-3 py-2 rounded-xl border text-left transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[#F8E2C2] border-[#C96B36] text-[#4A3123]'
+                        : 'bg-[#FFFDF8] hover:bg-[#F4E7D1] border-[#4A3123]/15 text-[#4A3123]'
+                    }`}
+                  >
+                    <div className="font-bold text-[11.5px]">{loc.label}</div>
+                    <div className="text-[10px] text-[#7A543E]">{loc.hint}</div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Extra Toggles */}
+          <div className="p-3 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/15 space-y-2">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={setMondayMorning}
+                onChange={(e) => setSetMondayMorning(e.target.checked)}
+                className="accent-[#365775]"
+              />
+              <span className="text-[11px] font-semibold">
+                Set Senin 08:00 &amp; reset jatah kerja hari ini
+              </span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={unlockPartners}
+                onChange={(e) => setUnlockPartners(e.target.checked)}
+                className="accent-[#365775]"
+              />
+              <span className="text-[11px] font-semibold">
+                Akrab Arfi, Gustavo &amp; Tania (75) — buka bisnis &amp; bonus KPI
+              </span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={starterKit}
+                onChange={(e) => setStarterKit(e.target.checked)}
+                className="accent-[#365775]"
+              />
+              <span className="text-[11px] font-semibold">
+                Bekal tester (Rp2,5 jt, Laptop Lv.3, Stat 100%)
+              </span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={playGraduationCg}
+                onChange={(e) => setPlayGraduationCg(e.target.checked)}
+                className="accent-[#365775]"
+              />
+              <span className="text-[11px] font-semibold">
+                Putar cutscene Wisuda (CG4A) dulu
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <div className="sak-modal-footer px-4 py-3 bg-[#F3E6D3] border-t border-[#4A3123]/15 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              soundFX.tap();
+              onApply({
+                ipk,
+                majorId,
+                careerLevel,
+                location,
+                unlockPartners,
+                setMondayMorning,
+                starterKit,
+                playGraduationCg,
+              });
+            }}
+            className="w-full py-2.5 rounded-xl bg-[#3F7A53] hover:bg-[#356947] active:scale-[0.98] border-2 border-[#2C563A] text-white font-display font-bold text-sm shadow-md flex items-center justify-center gap-1.5 transition-transform cursor-pointer"
+          >
+            <Sparkles className="w-4 h-4" />
+            Langsung Masuk Tahap Kerja
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

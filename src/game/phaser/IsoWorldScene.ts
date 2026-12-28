@@ -709,18 +709,23 @@ export class IsoWorldScene extends Phaser.Scene {
 
     const SPRITE_BASE_SEAT_DIR: Record<string, Direction> = {
       kos1_chair: 'up_right',
-      kos2_chair: 'down_right',
-      kos3_chair: 'down_right',
+      kos2_chair: 'up_right',
+      kos3_chair: 'up_right',
       kos3_sofa: 'down_left',
       prop_nawa_sofa: 'down_right',
       prop_nawa_bosschair: 'down_left',
     };
 
-    const baseDir: Direction =
-      (item.data.spriteKey && SPRITE_BASE_SEAT_DIR[item.data.spriteKey]) ||
-      item.data.seatDir ||
-      'up_right';
-    const dir: Direction = item.data.flipX ? flipSeatDir(baseDir) : baseDir;
+    const dir: Direction =
+      !item.data.movable && item.data.seatDir
+        ? item.data.seatDir
+        : (() => {
+            const baseDir: Direction =
+              (item.data.spriteKey && SPRITE_BASE_SEAT_DIR[item.data.spriteKey]) ||
+              item.data.seatDir ||
+              'up_right';
+            return item.data.flipX ? flipSeatDir(baseDir) : baseDir;
+          })();
 
     // Align hips cleanly onto the isometric seat cushion or wooden bench top
     let offsetX = item.data.seatOffsetX ?? 0;
@@ -758,10 +763,18 @@ export class IsoWorldScene extends Phaser.Scene {
     this.player.setDepth(baseDepth + 2);
     if (item.backSprite) {
       item.backSprite.setDepth(baseDepth + 7);
-    } else if (item.data.spriteKey === 'kos1_chair' && item.sprite && this.textures.exists('kos1_chair')) {
+    } else if (
+      (item.data.spriteKey === 'kos1_chair' ||
+        item.data.spriteKey === 'kos2_chair' ||
+        item.data.spriteKey === 'kos3_chair') &&
+      item.sprite &&
+      this.textures.exists(item.data.spriteKey)
+    ) {
+      const chairKey = item.data.spriteKey;
+      const backrestKey = `${chairKey}_backrest`;
       // Build a full-size transparent backrest-only texture once so flipX aligns 100% pixel-perfectly
-      if (!this.textures.exists('kos1_chair_backrest')) {
-        const src = this.textures.get('kos1_chair').getSourceImage() as HTMLCanvasElement | HTMLImageElement;
+      if (!this.textures.exists(backrestKey)) {
+        const src = this.textures.get(chairKey).getSourceImage() as HTMLCanvasElement | HTMLImageElement;
         const w = src.width || (src as HTMLImageElement).naturalWidth || 0;
         const h = src.height || (src as HTMLImageElement).naturalHeight || 0;
         if (w > 0 && h > 0) {
@@ -773,27 +786,30 @@ export class IsoWorldScene extends Phaser.Scene {
             ctx.drawImage(src, 0, 0, w, h);
             const imgData = ctx.getImageData(0, 0, w, h);
             const d = imgData.data;
+            const maxX = chairKey === 'kos2_chair' ? 0.53 : chairKey === 'kos3_chair' ? 0.54 : 0.56;
+            const baseY = chairKey === 'kos2_chair' ? 0.5 : chairKey === 'kos3_chair' ? 0.54 : 0.43;
+            const slopeY = chairKey === 'kos2_chair' ? 0.22 : chairKey === 'kos3_chair' ? 0.18 : 0.28;
             for (let py = 0; py < h; py++) {
               const ny = py / h;
               for (let px = 0; px < w; px++) {
                 const nx = px / w;
-                // Keep ONLY the wooden backrest posts & slats on the top-left of unflipped kos1_chair;
+                // Keep ONLY the backrest portion on the top-left of unflipped rear-facing chair;
                 // erase the seat pan & legs below the isometric seat-top line
-                const seatLineY = 0.43 + (nx - 0.1) * 0.28;
-                const keepBackrest = nx <= 0.56 && ny <= seatLineY;
+                const seatLineY = baseY + (nx - 0.1) * slopeY;
+                const keepBackrest = nx <= maxX && ny <= seatLineY;
                 if (!keepBackrest) {
                   d[(py * w + px) * 4 + 3] = 0;
                 }
               }
             }
             ctx.putImageData(imgData, 0, 0);
-            this.textures.addCanvas('kos1_chair_backrest', canvas);
+            this.textures.addCanvas(backrestKey, canvas);
           }
         }
       }
-      if (this.textures.exists('kos1_chair_backrest')) {
+      if (this.textures.exists(backrestKey)) {
         this.seatedBackOverlay = this.add
-          .image(item.data.x, item.data.y, 'kos1_chair_backrest')
+          .image(item.data.x, item.data.y, backrestKey)
           .setOrigin(0.5, 1)
           .setScale(item.sprite.scaleX, item.sprite.scaleY)
           .setFlipX(Boolean(item.data.flipX))
@@ -3259,36 +3275,23 @@ export class IsoWorldScene extends Phaser.Scene {
     }
     if (locId !== 'kos_tier1' && locId !== 'kos_tier2') return;
 
-    const { bedLevel, laptopLevel } = gameStore.state;
+    const { laptopLevel } = gameStore.state;
 
-    // 1. Upgraded Bed overlays are swapped directly on k1_bed / k2_bed in rebuildFurniture() so they stay movable!
+    // 1. Upgraded Bed & Kos Tier 2 Pro Desk overlays are swapped directly in rebuildFurniture() so they stay movable & storable!
 
-    // 2. Upgraded Laptop / Workstation overlay (follows movable k1_desk / k2_desk!)
+    // 2. Upgraded Laptop / Workstation overlay for Kos Tier 1 (only when k1_desk is placed in the room — never floats when stored!)
     if (locId === 'kos_tier1' && laptopLevel >= 2) {
       const texKey = laptopLevel === 3 ? 'upgrade_laptop_lv3' : 'upgrade_laptop_lv2';
-      if (this.textures.exists(texKey)) {
-        const deskItem = this.renderedFurniture.find((f) => f.data.uid === 'k1_desk');
-        const dx = deskItem ? deskItem.data.x : 446;
-        const dy = deskItem ? deskItem.data.y : 448;
+      const deskItem = this.renderedFurniture.find((f) => f.data.uid === 'k1_desk');
+      if (deskItem && this.textures.exists(texKey)) {
+        const dx = deskItem.data.x;
+        const dy = deskItem.data.y;
         const sp = this.add
           .image(dx + 4, dy - (laptopLevel === 3 ? 46 : 58), texKey)
           .setOrigin(0.5, 1)
-          .setFlipX(Boolean(deskItem?.data.flipX) !== (laptopLevel === 2));
+          .setFlipX(Boolean(deskItem.data.flipX) !== (laptopLevel === 2));
         const targetW = laptopLevel === 3 ? 124 : 90;
         sp.setScale(targetW / Math.max(1, sp.width));
-        sp.setDepth(dy + 2);
-        this.renderedUpgradeSprites.push(sp);
-      }
-    } else if (locId === 'kos_tier2' && laptopLevel === 3) {
-      if (this.textures.exists('upgrade_laptop_lv3')) {
-        const deskItem = this.renderedFurniture.find((f) => f.data.uid === 'k2_desk');
-        const dx = deskItem ? deskItem.data.x : 508;
-        const dy = deskItem ? deskItem.data.y : 516;
-        const sp = this.add
-          .image(dx + 4, dy - 48, 'upgrade_laptop_lv3')
-          .setOrigin(0.5, 1)
-          .setFlipX(Boolean(deskItem?.data.flipX));
-        sp.setScale(132 / Math.max(1, sp.width));
         sp.setDepth(dy + 2);
         this.renderedUpgradeSprites.push(sp);
       }
@@ -3504,6 +3507,11 @@ export class IsoWorldScene extends Phaser.Scene {
             effectiveSpriteKey = 'upgrade_bed_lv3';
             effectiveWidth = 232;
             defaultFlipped = true;
+          }
+        } else if (loc.id === 'kos_tier2' && f.uid === 'k2_desk' && gameStore.state.laptopLevel === 3) {
+          if (this.textures.exists('kos2_desk_pro')) {
+            effectiveSpriteKey = 'kos2_desk_pro';
+            effectiveWidth = 156;
           }
         }
         if (!this.textures.exists(effectiveSpriteKey)) {

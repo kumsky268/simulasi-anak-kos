@@ -5,6 +5,7 @@ export interface MapAssetDef {
   key: string;
   url: string;
   maxSize: number;
+  clearEnclosedWhite?: boolean;
 }
 
 /**
@@ -13,8 +14,9 @@ export interface MapAssetDef {
 export const ROOM_UPGRADE_ASSET_DEFS: MapAssetDef[] = [
   { key: 'upgrade_bed_lv2', url: '/assets/interiors/upgrade_bed_lv2.jpg', maxSize: 420 },
   { key: 'upgrade_bed_lv3', url: '/assets/interiors/upgrade_bed_lv3.jpg', maxSize: 440 },
-  { key: 'upgrade_laptop_lv2', url: '/assets/interiors/upgrade_laptop_lv2.jpg', maxSize: 320 },
-  { key: 'upgrade_laptop_lv3', url: '/assets/interiors/upgrade_laptop_lv3.jpg', maxSize: 380 },
+  { key: 'upgrade_laptop_lv2', url: '/assets/interiors/upgrade_laptop_lv2.jpg', maxSize: 320, clearEnclosedWhite: true },
+  { key: 'upgrade_laptop_lv3', url: '/assets/interiors/upgrade_laptop_lv3.jpg', maxSize: 380, clearEnclosedWhite: true },
+  { key: 'kos2_desk_pro', url: '/assets/interiors/kos2_desk_pro.jpg', maxSize: 400, clearEnclosedWhite: true },
 ];
 
 /**
@@ -58,7 +60,11 @@ function loadImageElement(url: string): Promise<HTMLImageElement> {
  * with gentle anti-aliased edge feathering, then tightly crops transparent margins so
  * bottom-center (0.5, 1) anchoring aligns accurately with ground Y-sorting!
  */
-function processSpriteCanvas(img: HTMLImageElement, maxSize: number): HTMLCanvasElement {
+function processSpriteCanvas(
+  img: HTMLImageElement,
+  maxSize: number,
+  clearEnclosedWhite = false
+): HTMLCanvasElement {
   const scale = Math.min(1, maxSize / Math.max(img.naturalWidth, img.naturalHeight));
   const w = Math.max(1, Math.round(img.naturalWidth * scale));
   const h = Math.max(1, Math.round(img.naturalHeight * scale));
@@ -126,6 +132,58 @@ function processSpriteCanvas(img: HTMLImageElement, maxSize: number): HTMLCanvas
       if (px + 1 < w) tryEnqueue(px + 1, py);
       if (py > 0) tryEnqueue(px, py - 1);
       if (py + 1 < h) tryEnqueue(px, py + 1);
+    }
+
+    if (clearEnclosedWhite) {
+      const seenGap = new Uint8Array(w * h);
+      const gapQueue = new Int32Array(w * h);
+      const isPureGapWhite = (i: number) => {
+        const r = data[i];
+        const g = data[i + 1];
+        const b = data[i + 2];
+        return r >= 242 && g >= 242 && b >= 242 && Math.max(r, g, b) - Math.min(r, g, b) <= 8;
+      };
+      const isNearWhite = (i: number) => {
+        const r = data[i];
+        const g = data[i + 1];
+        const b = data[i + 2];
+        return r >= 232 && g >= 232 && b >= 232 && Math.max(r, g, b) - Math.min(r, g, b) <= 18;
+      };
+      for (let y = 2; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const start = y * w + x;
+          if (visited[start] || seenGap[start] || !isPureGapWhite(start * 4)) continue;
+          let gHead = 0;
+          let gTail = 0;
+          seenGap[start] = 1;
+          gapQueue[gTail++] = start;
+          while (gHead < gTail) {
+            const p = gapQueue[gHead++];
+            const px = p % w;
+            const py = (p - px) / w;
+            const neighbors = [
+              px > 0 ? p - 1 : -1,
+              px + 1 < w ? p + 1 : -1,
+              py > 1 ? p - w : -1,
+              py + 1 < h ? p + w : -1,
+            ];
+            for (const np of neighbors) {
+              if (np < 0 || visited[np] || seenGap[np]) continue;
+              if (isNearWhite(np * 4)) {
+                seenGap[np] = 1;
+                gapQueue[gTail++] = np;
+              }
+            }
+          }
+          if (gTail >= 8) {
+            for (let k = 0; k < gTail; k++) {
+              const gp = gapQueue[k];
+              visited[gp] = 1;
+              data[gp * 4 + 3] = 0;
+            }
+          }
+        }
+      }
     }
 
     // Softly feather 1px fringe pixels directly adjacent to removed white background
@@ -277,8 +335,7 @@ export const INTERIOR_PROP_SHEETS: PropSheetDef[] = [
     cells: [
       { key: 'kos2_bed', col: 0, row: 0, maxSize: 440, keepUpperWhite: true },
       { key: 'kos2_wardrobe', col: 1, row: 0, maxSize: 380, keepUpperWhite: true },
-      { key: 'kos2_desk', col: 0, row: 1, maxSize: 380, keepUpperWhite: true },
-      { key: 'kos2_chair', col: 1, row: 1, maxSize: 280, keepUpperWhite: true },
+      { key: 'kos2_desk', col: 0, row: 1, maxSize: 380 },
     ],
   },
   {
@@ -288,8 +345,23 @@ export const INTERIOR_PROP_SHEETS: PropSheetDef[] = [
     cells: [
       { key: 'kos3_bed', col: 0, row: 0, maxSize: 460, keepUpperWhite: true },
       { key: 'kos3_workstation', col: 1, row: 0, maxSize: 420, keepUpperWhite: true },
-      { key: 'kos3_chair', col: 0, row: 1, maxSize: 280 },
       { key: 'kos3_sofa', col: 1, row: 1, maxSize: 400, keepUpperWhite: true },
+    ],
+  },
+  {
+    url: '/assets/interiors/kos2_chair_back.jpg',
+    cols: 1,
+    rows: 1,
+    cells: [
+      { key: 'kos2_chair', col: 0, row: 0, maxSize: 280 },
+    ],
+  },
+  {
+    url: '/assets/interiors/kos3_chair_back.jpg',
+    cols: 1,
+    rows: 1,
+    cells: [
+      { key: 'kos3_chair', col: 0, row: 0, maxSize: 280 },
     ],
   },
   {
@@ -433,7 +505,7 @@ function processPropCellCanvas(
     const r = data[i];
     const g = data[i + 1];
     const b = data[i + 2];
-    return r >= 246 && g >= 246 && b >= 246 && Math.max(r, g, b) - Math.min(r, g, b) <= 8;
+    return r >= 240 && g >= 240 && b >= 240 && Math.max(r, g, b) - Math.min(r, g, b) <= 10;
   };
 
   for (let y = minGapY; y < h - 1; y++) {
@@ -462,7 +534,7 @@ function processPropCellCanvas(
           }
         }
       }
-      if (gTail >= 18) {
+      if (gTail >= 10) {
         for (let k = 0; k < gTail; k++) {
           const gp = gapQueue[k];
           visited[gp] = 1;
@@ -534,7 +606,7 @@ async function loadMapAssetDef(scene: Phaser.Scene, def: MapAssetDef): Promise<v
         let canvas = processedCache.get(def.key);
         if (!canvas) {
           const img = await loadImageElement(def.url);
-          canvas = processSpriteCanvas(img, def.maxSize);
+          canvas = processSpriteCanvas(img, def.maxSize, Boolean(def.clearEnclosedWhite));
           processedCache.set(def.key, canvas);
         }
         if (scene.sys && !scene.textures.exists(def.key)) {
@@ -672,7 +744,7 @@ export const INTERIOR_BG_DEFS: MapAssetDef[] = [
   { key: 'bg_art_kampus', url: '/assets/interiors/kampus_empty.jpg', maxSize: 960 },
   { key: 'bg_art_masjid', url: '/assets/interiors/masjid.jpg', maxSize: 960 },
   { key: 'bg_art_kantor', url: '/assets/interiors/nawa_lobby_empty.jpg', maxSize: 960 },
-  { key: 'bg_art_kantor_workspace', url: '/assets/interiors/nawa_workspace_empty.jpg', maxSize: 960 },
+  { key: 'bg_art_kantor_workspace', url: '/assets/interiors/nawa_workspace_empty.jpg?v=2', maxSize: 960 },
   { key: 'bg_art_kantor_boss', url: '/assets/interiors/nawa_boss_empty.jpg', maxSize: 960 },
   { key: 'bg_art_map_gang_kos', url: '/assets/maps/gang_kos_v3.jpg?v=2', maxSize: 1024 },
   { key: 'bg_art_map_area_kafe', url: '/assets/maps/area_kafe_v4.jpg', maxSize: 1024 },

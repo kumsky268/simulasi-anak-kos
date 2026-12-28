@@ -7912,6 +7912,122 @@ class GameStore {
     };
     this.emit();
   }
+
+  public debugJumpToCareerStage(opts?: {
+    ipk?: number;
+    majorId?: MajorId;
+    careerLevel?: number;
+    location?: LocationId;
+    kosTier?: KosTier;
+    unlockPartners?: boolean;
+    setMondayMorning?: boolean;
+    starterKit?: boolean;
+    playGraduationCg?: boolean;
+  }) {
+    const rawIpk = typeof opts?.ipk === 'number' && !Number.isNaN(opts.ipk) ? opts.ipk : 3.6;
+    const clampedIpk = Number(Math.max(1.5, Math.min(4.0, rawIpk)).toFixed(2));
+    const majorId = normalizeMajorId(opts?.majorId || this.state.majorId);
+    const pred = getGraduationPredicate(clampedIpk);
+    const targetLocation: LocationId = opts?.location || 'kantor_workspace';
+    const nextCareerLevel = Math.max(
+      1,
+      Math.min(CAREER_RANKS.length, Math.floor(opts?.careerLevel ?? 1))
+    );
+    const setMondayMorning = opts?.setMondayMorning ?? true;
+    const unlockPartners = opts?.unlockPartners ?? true;
+    const starterKit = opts?.starterKit ?? true;
+
+    const nextKosTier: KosTier =
+      opts?.kosTier ??
+      (targetLocation === 'kos_tier3' || targetLocation === 'kos_tier3_common'
+        ? 3
+        : (Math.max(this.state.kosTier || 1, 2) as KosTier));
+
+    const nextAffinity = { ...this.state.affinity };
+    const nextMet = new Set<string>(this.state.metNpcs || []);
+    if (unlockPartners) {
+      (['arfi', 'gustavo', 'tania', 'pak_bambang'] as const).forEach((npcId) => {
+        nextAffinity[npcId] = Math.max(75, nextAffinity[npcId] || 0);
+        nextMet.add(npcId);
+      });
+    }
+
+    const nextDayOfWeek = setMondayMorning ? 1 : this.state.dayOfWeek;
+    const nextHour = setMondayMorning ? 8 : this.state.hour;
+    const nextMinute = setMondayMorning ? 0 : this.state.minute;
+    const nextTotalDays = Math.max(this.state.totalDaysPlayed || 1, 65);
+    const nextGrades = Array.from({ length: TOTAL_CLASSES_TO_GRADUATE }, () => clampedIpk);
+
+    const nextStoryFlags: Record<string, boolean> = {
+      ...(this.state.storyFlags || {}),
+      intro_day1_done: true,
+      intro_buddy_campus_done: true,
+      seen_cg1_intro: true,
+      seen_cg4a_graduation: !opts?.playGraduationCg,
+      ojol_unlocked: true,
+    };
+
+    this.decorMode = false;
+    this.pendingSpawn = null;
+
+    this.state = {
+      ...this.state,
+      started: true,
+      majorId,
+      major: getMajorLabel(majorId),
+      phase: 3,
+      graduated: true,
+      graduationTitle: pred.title,
+      classesAttended: TOTAL_CLASSES_TO_GRADUATE,
+      classesNeededToGraduate: TOTAL_CLASSES_TO_GRADUATE,
+      grades: nextGrades,
+      ipk: clampedIpk,
+      careerLevel: nextCareerLevel,
+      thesisStage: 'selesai',
+      thesisProgress: 100,
+      uktDueAmount: 0,
+      uktOverdueCycles: 0,
+      weeklyAssignmentTitle: null,
+      weeklyAssignmentCompleted: true,
+      academicWarnings: 0,
+      academicWarningReason: null,
+      droppedOut: false,
+      nonDegreeTrack: false,
+      kosTier: nextKosTier,
+      laptopLevel: starterKit ? 3 : this.state.laptopLevel,
+      money: starterKit ? Math.max(this.state.money, 2500000) : this.state.money,
+      energy: starterKit ? 100 : this.state.energy,
+      hunger: starterKit ? 100 : this.state.hunger,
+      mood: starterKit ? 100 : this.state.mood,
+      hygiene: starterKit ? 100 : this.state.hygiene,
+      dayOfWeek: nextDayOfWeek,
+      hour: nextHour,
+      minute: nextMinute,
+      totalDaysPlayed: nextTotalDays,
+      workedToday: false,
+      workedJobIdsToday: [],
+      attendedClassToday: false,
+      location: targetLocation,
+      affinity: nextAffinity,
+      metNpcs: Array.from(nextMet),
+      storyFlags: nextStoryFlags,
+      dailyGoals: generateDailyGoals(nextTotalDays, nextDayOfWeek, true, 3, majorId),
+      activeObjective: null,
+      pendingKosEventId: null,
+    };
+
+    this.resetRealtimeAccumulators();
+    this.saveToStorage();
+    soundFX.fanfare();
+    const rank = getCareerRank(nextCareerLevel);
+    const bonusNote =
+      pred.salaryBonusPct > 0 ? ` (+${pred.salaryBonusPct}% gaji)` : ' (tanpa bonus IPK)';
+    this.notify(
+      `[DEV] Lompat ke Fase 3 (${getMajorDef(majorId).shortLabel} · IPK ${clampedIpk.toFixed(2)} ${pred.title}${bonusNote} · ${rank.title})`,
+      'success'
+    );
+    this.emit('location');
+  }
 }
 
 export const gameStore = new GameStore();

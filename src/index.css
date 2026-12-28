@@ -2454,3 +2454,10 @@
   order: 1;
 }
 
+/* Desktop side panel strictly requires landscape AND >= 1024px width */
+@media (orientation: portrait), (max-width: 1023px) {
+  .sak-desktop-sidebar {
+    display: none !important;
+  }
+}
+

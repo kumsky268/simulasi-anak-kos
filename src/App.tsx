@@ -140,6 +140,28 @@ export default function App() {
   const [orientationMode, setOrientationMode] = useState<OrientationMode>(() =>
     SaveManager.getOrientationMode()
   );
+  const [canShowSidebar, setCanShowSidebar] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return (
+      window.innerWidth >= 1024 &&
+      window.innerWidth > window.innerHeight &&
+      window.matchMedia('(orientation: landscape) and (min-width: 1024px)').matches
+    );
+  });
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      const saved = window.localStorage.getItem('sak_sidebar_open_v1');
+      if (saved === '1') return true;
+      if (saved === '0') return false;
+    } catch {
+      // ignore storage errors
+    }
+    const isCoarseOrTouch =
+      window.matchMedia('(pointer: coarse)').matches ||
+      (navigator.maxTouchPoints || 0) > 0;
+    return !isCoarseOrTouch;
+  });
   const [activeCutscene, setActiveCutscene] = useState<{
     group: CgCutsceneGroup;
     onComplete?: () => void;
@@ -173,6 +195,55 @@ export default function App() {
     return SaveManager.subscribeControlMode((mode) => {
       setControlMode(mode);
       bridgeRef.current?.setJoystickVector({ x: 0, y: 0 });
+    });
+  }, []);
+
+  // Re-evaluate whether the desktop side panel has enough landscape width
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(orientation: landscape) and (min-width: 1024px)');
+    const update = () => {
+      setCanShowSidebar(
+        window.innerWidth >= 1024 &&
+          window.innerWidth > window.innerHeight &&
+          mq.matches
+      );
+    };
+    update();
+    window.addEventListener('resize', update);
+    window.addEventListener('orientationchange', update);
+    if (mq.addEventListener) mq.addEventListener('change', update);
+    return () => {
+      window.removeEventListener('resize', update);
+      window.removeEventListener('orientationchange', update);
+      if (mq.removeEventListener) mq.removeEventListener('change', update);
+    };
+  }, []);
+
+  // Ensure Phaser canvas immediately re-syncs when sidebar opens/closes or toggles eligibility
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const rafId = window.requestAnimationFrame(() => {
+      window.dispatchEvent(new Event('resize'));
+    });
+    const timerId = window.setTimeout(() => {
+      window.dispatchEvent(new Event('resize'));
+    }, 120);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(timerId);
+    };
+  }, [sidebarOpen, canShowSidebar, screenMode]);
+
+  const toggleSidebar = useCallback(() => {
+    setSidebarOpen((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('sak_sidebar_open_v1', next ? '1' : '0');
+      } catch {
+        // ignore storage errors
+      }
+      return next;
     });
   }, []);
 
@@ -1576,17 +1647,50 @@ export default function App() {
     </div>
   );
 
+  const showDesktopSidebar = canShowSidebar && state.started && screenMode === 'play' && sidebarOpen;
+  const showSidebarToggleFab =
+    canShowSidebar && state.started && screenMode === 'play' && !sidebarOpen;
+
   return (
-    <div className="w-full h-[100dvh] bg-[#231914] flex items-center justify-center overflow-hidden overscroll-none">
-      <div className="w-full h-full max-w-[1160px] flex items-center justify-center lg:gap-8 lg:px-6">
-        {/* Desktop Cozy Side Guide Panel (hidden on mobile so 9:16 fills viewport cleanly) */}
-        <aside className="hidden lg:flex flex-col w-[300px] max-h-[820px] h-[94dvh] rounded-3xl bg-[#2E211B] border border-[#5D4334] p-6 text-[#F5E6D0] justify-between shrink-0">
-          <div className="space-y-6">
-            <div>
-              <h1 className="font-display text-2xl font-bold text-[#FFF5E4]">Simulasi Anak Kos</h1>
-              <p className="text-xs text-[#CBB295] mt-1">
-                2.5D Isometric Cozy Life Simulation
-              </p>
+    <div className="w-full h-[100dvh] bg-[#231914] flex items-center justify-center overflow-hidden overscroll-none relative">
+      {showSidebarToggleFab && (
+        <button
+          type="button"
+          onClick={toggleSidebar}
+          aria-label="Tampilkan panel samping"
+          title="Tampilkan panel samping"
+          className="fixed left-2 top-1/2 -translate-y-1/2 z-40 px-2 py-2.5 rounded-r-xl rounded-l-md bg-[#2E211B]/95 hover:bg-[#3F2E26] border border-[#5D4334] text-[#FFF5E4] text-[11px] font-bold shadow-lg flex flex-col items-center gap-1 transition-colors cursor-pointer"
+        >
+          <span>▶</span>
+          <span className="[writing-mode:vertical-rl] tracking-wide text-[10px]">Panel</span>
+        </button>
+      )}
+      <div
+        className={`w-full h-full flex items-center justify-center ${
+          showDesktopSidebar ? 'max-w-[1200px] gap-6 px-5' : 'max-w-full gap-0 px-0'
+        }`}
+      >
+        {/* Desktop Cozy Side Guide Panel (landscape >=1024px, active gameplay, toggleable) */}
+        {showDesktopSidebar && (
+        <aside className="sak-desktop-sidebar flex flex-col w-[300px] max-h-[820px] h-[94dvh] rounded-3xl bg-[#2E211B] border border-[#5D4334] p-5 text-[#F5E6D0] justify-between shrink-0 overflow-y-auto cozy-scroll">
+          <div className="space-y-5">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h1 className="font-display text-2xl font-bold text-[#FFF5E4] leading-tight">Simulasi Anak Kos</h1>
+                <p className="text-xs text-[#CBB295] mt-1">
+                  2.5D Isometric Cozy Life Simulation
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={toggleSidebar}
+                aria-label="Sembunyikan panel samping"
+                title="Sembunyikan panel (Full layar)"
+                className="shrink-0 px-2 py-1 rounded-lg bg-[#3A2A22] hover:bg-[#4D382D] border border-[#6E5140] text-[#FFF5E4] text-[10.5px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
+              >
+                <span>◀</span>
+                <span>Full</span>
+              </button>
             </div>
 
             {state.started ? (
@@ -1741,6 +1845,7 @@ export default function App() {
             )}
           </div>
         </aside>
+        )}
 
         {/* Primary Responsive Game Viewport (Portrait & Landscape) */}
         <main

@@ -23,25 +23,28 @@ function resolveValidHttpsUrl(raw: unknown): string | null {
  */
 export const IS_NATIVE_CAPACITOR = detectNativeCapacitor();
 
+export const IS_PLAYSTORE_BUILD =
+  String(import.meta.env.VITE_PLAYSTORE_BUILD || '').toLowerCase() === 'true';
+
 /**
  * Guard keamanan Play Store: tautan donasi eksternal hanya aktif di versi Web browser,
- * otomatis disembunyikan saat dibuild sebagai APK/AAB native Capacitor.
+ * otomatis disembunyikan saat dibuild sebagai APK/AAB native Capacitor atau Play Store build.
  */
-export const ENABLE_EXTERNAL_SUPPORT_LINK = !IS_NATIVE_CAPACITOR;
+export const ENABLE_EXTERNAL_SUPPORT_LINK = !IS_NATIVE_CAPACITOR && !IS_PLAYSTORE_BUILD;
 
 /**
  * URL Trakteer yang sudah divalidasi (wajib diawali https://).
- * Diatur lewat environment variable `VITE_TRAKTEER_URL` (lihat `.env.example`).
+ * Diatur lewat environment variable `VITE_TRAKTEER_URL` (lihat `.env.example`),
+ * dengan fallback aman ke https://teer.id/arfie105.
  */
-export const TRAKTEER_URL: string | null = resolveValidHttpsUrl(
-  import.meta.env.VITE_TRAKTEER_URL
-);
+export const TRAKTEER_URL: string | null =
+  resolveValidHttpsUrl(import.meta.env.VITE_TRAKTEER_URL) || 'https://teer.id/arfie105';
 
 export const SUPPORT_PITCH_TEXT =
   'Game ini gratis dimainkan. Kalau suka dan mau ikut patungan biaya rilis Android (Google Play), boleh traktir lewat Trakteer.';
 
 export const LOCAL_SAVE_NOTE_TEXT =
-  'Progres tersimpan di browser ini (hindari hapus data browser). Cloud save menyusul!';
+  'Gratis Slot 1 + backup file .json di browser ini. Slot 2–3 & Cloud Save Google tersedia untuk Supporter Trakteer.';
 
 export function isTrakteerSupportVisible(): boolean {
   return ENABLE_EXTERNAL_SUPPORT_LINK && Boolean(TRAKTEER_URL);

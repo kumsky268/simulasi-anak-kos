@@ -1,3 +1,4 @@
+import { CloudSaveService } from './services/cloudSave';
 import { getActiveClassroomConfig } from './game/data/majors';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -186,6 +187,19 @@ export default function App() {
     subtitle: string;
   } | null>(null);
   const bridgeRef = useRef<PhaserBridge | null>(null);
+
+  useEffect(() => {
+    CloudSaveService.init();
+    gameStore.setDayRolloverSyncHandler((slotId, nextState) => {
+      const snap = CloudSaveService.getSnapshot();
+      if (snap.user && snap.isSupporter) {
+        void CloudSaveService.uploadSlot(slotId, nextState);
+      }
+    });
+    return () => {
+      gameStore.setDayRolloverSyncHandler(null);
+    };
+  }, []);
 
   useEffect(() => {
     return gameStore.subscribe(() => setTick((t) => t + 1));

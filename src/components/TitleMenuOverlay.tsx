@@ -10,7 +10,9 @@ import {
   type ControlMode,
   type GraphicsQuality,
   type OrientationMode,
+  type SaveSlotId,
 } from '../utils/SaveManager';
+import { SaveSlotsModal, type SaveSlotsMode } from './SaveSlotsModal';
 
 interface TitleMenuOverlayProps {
   onContinue: () => void;
@@ -28,6 +30,7 @@ export function TitleMenuOverlay({
   onOpenCredits,
 }: TitleMenuOverlayProps) {
   const [subModal, setSubModal] = useState<'none' | 'settings' | 'overwrite'>('none');
+  const [slotsMode, setSlotsMode] = useState<SaveSlotsMode | null>(null);
   const [sfxMuted, setSfxMuted] = useState(() => soundFX.muted);
   const [bgmEnabled, setBgmEnabled] = useState(() => soundFX.isBgmEnabled());
   const [controlMode, setControlMode] = useState<ControlMode>(() =>
@@ -86,7 +89,7 @@ export function TitleMenuOverlay({
             onClick={() => {
               if (!hasSave) return;
               soundFX.tap();
-              onContinue();
+              setSlotsMode('continue');
             }}
             className={`sak-title-btn w-full h-[50px] rounded-2xl font-display font-bold border-[3px] shadow-[0_4px_0_rgba(22,14,10,0.35)] transition-transform ${
               wasInterrupted ? 'text-[15.5px] ring-2 ring-[#A9E5BC]/75' : 'text-[18px]'
@@ -104,11 +107,7 @@ export function TitleMenuOverlay({
             type="button"
             onClick={() => {
               soundFX.tap();
-              if (SaveManager.hasSave()) {
-                setSubModal('overwrite');
-              } else {
-                onStartNew();
-              }
+              setSlotsMode('new');
             }}
             className="sak-title-btn w-full h-[50px] rounded-2xl font-display font-bold text-[18px] bg-[#C96A2B] hover:bg-[#B85E22] active:scale-[0.97] border-[3px] border-[#8F4616] text-white shadow-[0_4px_0_rgba(22,14,10,0.35)] transition-transform cursor-pointer"
           >
@@ -322,6 +321,17 @@ export function TitleMenuOverlay({
                     ? 'Layar: Kunci Portrait'
                     : 'Layar: Kunci Landscape'}
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  soundFX.tap();
+                  setSubModal('none');
+                  setSlotsMode('manage');
+                }}
+                className="w-full h-[44px] rounded-xl font-display font-bold text-[14.5px] bg-[#365775] hover:bg-[#2B4660] border-2 border-[#23394D] text-white active:scale-[0.98] transition-transform cursor-pointer"
+              >
+                ☁️ Akun, Slot Save &amp; Cloud
+              </button>
             </div>
 
             <button
@@ -337,6 +347,22 @@ export function TitleMenuOverlay({
           </div>
         </div>
       )}
+
+      <SaveSlotsModal
+        open={slotsMode !== null}
+        mode={slotsMode ?? 'continue'}
+        onClose={() => setSlotsMode(null)}
+        onLoadSlot={(slotId: SaveSlotId) => {
+          SaveManager.setActiveSlotId(slotId);
+          setSlotsMode(null);
+          onContinue();
+        }}
+        onStartNewInSlot={(slotId: SaveSlotId) => {
+          SaveManager.setActiveSlotId(slotId);
+          setSlotsMode(null);
+          onStartNew();
+        }}
+      />
     </div>
   );
 }

@@ -69,7 +69,7 @@ import {
   getKosEventById,
   KOS_LIFE_EVENTS,
 } from '../data/kosEvents';
-import { SaveManager } from '../../utils/SaveManager';
+import { SaveManager, type SaveSlotId } from '../../utils/SaveManager';
 
 export interface MiniGamePerformance {
   grade: 'A' | 'B' | 'C' | 'D';
@@ -1255,9 +1255,39 @@ class GameStore {
     SaveManager.clearSave();
   }
 
-  private loadFromStorage(): GameState | null {
+  private dayRolloverSyncHandler: ((slotId: SaveSlotId, state: GameState) => void) | null = null;
+
+  public setDayRolloverSyncHandler(
+    handler: ((slotId: SaveSlotId, state: GameState) => void) | null
+  ) {
+    this.dayRolloverSyncHandler = handler;
+  }
+
+  public loadSlot(slotId: SaveSlotId): boolean {
+    const raw = SaveManager.loadSlot(slotId);
+    if (!raw) return false;
+    SaveManager.setActiveSlotId(slotId);
+    const normalized = this.loadFromStorage(raw);
+    if (!normalized) return false;
+    this.state = { ...normalized, started: true };
+    this.emit('location');
+    return true;
+  }
+
+  public applyExternalState(raw: GameState, slotId?: SaveSlotId): boolean {
+    const targetSlot = slotId ?? SaveManager.getActiveSlotId();
+    const normalized = this.loadFromStorage(raw);
+    if (!normalized) return false;
+    SaveManager.setActiveSlotId(targetSlot);
+    SaveManager.saveSlot(targetSlot, { ...normalized, started: true });
+    this.state = { ...normalized, started: true };
+    this.emit('location');
+    return true;
+  }
+
+  private loadFromStorage(rawOverride?: GameState | null): GameState | null {
     try {
-      const parsed = SaveManager.loadGame();
+      const parsed = rawOverride !== undefined ? rawOverride : SaveManager.loadGame();
       if (!parsed || !parsed.appearance || !parsed.roomFurniture) return null;
 
       // Keep player-purchased decor items & preserve custom positions for movable built-in furniture
@@ -2860,6 +2890,13 @@ class GameStore {
       }
     }
 
+    if (this.dayRolloverSyncHandler && dayRoll > 0) {
+      try {
+        this.dayRolloverSyncHandler(SaveManager.getActiveSlotId(), nextState);
+      } catch {
+        // never interrupt gameplay on background cloud sync error
+      }
+    }
     return nextState;
   }
 

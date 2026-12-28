@@ -12,7 +12,9 @@ import {
   type ControlMode,
   type GraphicsQuality,
   type OrientationMode,
+  type SaveSlotId,
 } from '../utils/SaveManager';
+import { SaveSlotsModal } from './SaveSlotsModal';
 
 interface PauseMenuOverlayProps {
   open: boolean;
@@ -40,6 +42,7 @@ export function PauseMenuOverlay({
   );
   const [bgmEnabled, setBgmEnabled] = useState(() => soundFX.isBgmEnabled());
   const [toast, setToast] = useState<string | null>(null);
+  const [slotsOpen, setSlotsOpen] = useState(false);
 
   useEffect(() => {
     if (!open) {
@@ -103,6 +106,17 @@ export function PauseMenuOverlay({
             className="sak-pause-btn w-full h-[44px] rounded-xl bg-[#C96A2B] hover:bg-[#B55C22] active:scale-[0.98] border-2 border-[#8F4616] text-white font-display font-bold text-[15.5px] transition-transform cursor-pointer"
           >
             Simpan Game
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              soundFX.tap();
+              setSlotsOpen(true);
+            }}
+            className="sak-pause-btn w-full h-[44px] rounded-xl bg-[#365775] hover:bg-[#2B4660] active:scale-[0.98] border-2 border-[#23394D] text-white font-display font-bold text-[14.5px] transition-transform cursor-pointer"
+          >
+            ☁️ Slot Save &amp; Cloud
           </button>
 
           <button
@@ -249,6 +263,25 @@ export function PauseMenuOverlay({
           {toast}
         </div>
       )}
+
+      <SaveSlotsModal
+        open={slotsOpen}
+        mode="manage"
+        onClose={() => setSlotsOpen(false)}
+        onLoadSlot={(slotId: SaveSlotId) => {
+          setSlotsOpen(false);
+          if (gameStore.loadSlot(slotId)) {
+            setToast(`Slot ${slotId} dimuat!`);
+            onResume();
+          }
+        }}
+        onStartNewInSlot={(slotId: SaveSlotId) => {
+          SaveManager.setActiveSlotId(slotId);
+          setSlotsOpen(false);
+          onReturnToTitle();
+        }}
+        onStatusMessage={(msg) => setToast(msg)}
+      />
     </div>
   );
 }

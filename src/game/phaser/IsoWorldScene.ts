@@ -216,6 +216,8 @@ export class IsoWorldScene extends Phaser.Scene {
   private renderedPasarCrowd: RenderedNpc[] = [];
   private lastPasarCrowdKey = '';
   private renderedAnimals: RenderedAnimal[] = [];
+  private activeAnimalBubbles = new Set<Phaser.GameObjects.Container>();
+  private activeAnimalBubbleTimers = new Set<Phaser.Time.TimerEvent>();
   private renderedMapOverlays: Phaser.GameObjects.Image[] = [];
   private animalReactListener: ((ev: Event) => void) | null = null;
   private renderedSigns: Phaser.GameObjects.Container[] = [];
@@ -4127,7 +4129,28 @@ export class IsoWorldScene extends Phaser.Scene {
     }
   }
 
+  private clearAnimalBubbles() {
+    for (const timer of this.activeAnimalBubbleTimers) {
+      try {
+        timer.remove(false);
+      } catch {
+        // ignore timer already removed
+      }
+    }
+    this.activeAnimalBubbleTimers.clear();
+    for (const bubble of this.activeAnimalBubbles) {
+      try {
+        this.tweens?.killTweensOf(bubble);
+        if (bubble.scene) bubble.destroy();
+      } catch {
+        // ignore destroy race
+      }
+    }
+    this.activeAnimalBubbles.clear();
+  }
+
   private clearAnimals() {
+    this.clearAnimalBubbles();
     for (const a of this.renderedAnimals) {
       if (a.sprite && a.sprite.scene) a.sprite.destroy();
     }
@@ -4542,7 +4565,10 @@ export class IsoWorldScene extends Phaser.Scene {
   }
 
   private spawnAnimalBubble(x: number, y: number, text: string) {
+    if (!this.sys?.isActive() || !this.currentLoc) return;
+    if (isCampusDioramaLocation(this.currentLoc.id)) return;
     const container = this.add.container(x, y).setDepth(4510).setAlpha(0);
+    this.activeAnimalBubbles.add(container);
     const txt = this.add
       .text(0, 0, text, {
         fontFamily: '"Plus Jakarta Sans", sans-serif',
@@ -4561,31 +4587,44 @@ export class IsoWorldScene extends Phaser.Scene {
     bg.fillRoundedRect(-bw / 2, -bh / 2, bw, bh, 9);
     bg.strokeRoundedRect(-bw / 2, -bh / 2, bw, bh, 9);
     container.add([bg, txt]);
+    const locIdAtSpawn = this.currentLoc.id;
     this.tweens.add({
       targets: container,
       alpha: 1,
       y: y - 6,
       duration: 180,
       onComplete: () => {
-        if (!container.scene) return;
-        this.time.delayedCall(2200, () => {
-          if (!container.scene) return;
+        if (!container.scene || this.currentLoc?.id !== locIdAtSpawn) {
+          this.activeAnimalBubbles.delete(container);
+          if (container.scene) container.destroy();
+          return;
+        }
+        const timer = this.time.delayedCall(2200, () => {
+          this.activeAnimalBubbleTimers.delete(timer);
+          if (!container.scene || this.currentLoc?.id !== locIdAtSpawn) {
+            this.activeAnimalBubbles.delete(container);
+            if (container.scene) container.destroy();
+            return;
+          }
           this.tweens.add({
             targets: container,
             alpha: 0,
             y: y - 12,
             duration: 240,
             onComplete: () => {
+              this.activeAnimalBubbles.delete(container);
               if (container.scene) container.destroy();
             },
           });
         });
+        this.activeAnimalBubbleTimers.add(timer);
       },
     });
   }
 
   private updateAnimals(delta: number) {
     if (this.renderedAnimals.length === 0) return;
+    if (this.currentLoc && isCampusDioramaLocation(this.currentLoc.id)) return;
     const paused = gameStore.worldInputLocked || gameStore.storyBusy;
     const hour = gameStore.state.hour;
 

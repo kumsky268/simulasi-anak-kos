@@ -95,6 +95,10 @@ export const OFFICE_ON_TIME_MINUTES = 8 * 60 + 5; // 08:05 (toleransi 5 menit)
 export const TOTAL_SEMESTERS = 8;
 export const MEETINGS_PER_SEMESTER = 8;
 export const TOTAL_CLASSES_TO_GRADUATE = TOTAL_SEMESTERS * MEETINGS_PER_SEMESTER; // 64
+export const ALPA_SCORE = 0;
+export const REMEDIAL_SCORE_CAP = 3.2;
+export const REMEDIAL_MAX_ATTEMPTS = 1;
+export const REMEDIAL_FEE = 0;
 export const SMARTPHONE_UTILITY_ADMIN_FEE = 2000;
 
 export type DateSpotId = 'kafe' | 'warkop' | 'taman';
@@ -1497,6 +1501,14 @@ class GameStore {
         parsed.lastWorkVariantByMajor && typeof parsed.lastWorkVariantByMajor === 'object'
           ? parsed.lastWorkVariantByMajor
           : {};
+      parsed.alpaIndices = Array.isArray(parsed.alpaIndices)
+        ? parsed.alpaIndices.filter((n) => typeof n === 'number' && n >= 0)
+        : [];
+      parsed.remedialUsedIndices = Array.isArray(parsed.remedialUsedIndices)
+        ? parsed.remedialUsedIndices.filter((n) => typeof n === 'number' && n >= 0)
+        : [];
+      parsed.lastProcessedClassDay =
+        typeof parsed.lastProcessedClassDay === 'number' ? parsed.lastProcessedClassDay : undefined;
       parsed.storyFlags =
         parsed.storyFlags && typeof parsed.storyFlags === 'object' ? parsed.storyFlags : {};
       parsed.partnerNpcId =
@@ -2590,6 +2602,63 @@ class GameStore {
     let { month, dayOfWeek, totalDaysPlayed } = nextState;
 
     for (let i = 0; i < dayRoll; i++) {
+      // Auto-mark Alpa & advance Q slot if previous day was a scheduled class day and player skipped
+      if (
+        nextState.started &&
+        !nextState.graduated &&
+        PROGRESSION.classDays.includes(((dayOfWeek - 1) % 7) + 1) &&
+        !nextState.attendedClassToday &&
+        nextState.lastProcessedClassDay !== totalDaysPlayed &&
+        nextState.classesAttended < nextState.classesNeededToGraduate
+      ) {
+        const slotIdx = nextState.classesAttended;
+        const missedSem = Math.floor(slotIdx / MEETINGS_PER_SEMESTER) + 1;
+        const missedQ = (slotIdx % MEETINGS_PER_SEMESTER) + 1;
+        const isQ8 = missedQ === MEETINGS_PER_SEMESTER;
+        const qMissed = isQ8 ? `Q${missedQ} UAS` : `Q${missedQ}`;
+        const nextGrades = [...(nextState.grades || [])];
+        nextGrades[slotIdx] = ALPA_SCORE;
+        const nextAttended = Math.min(nextState.classesNeededToGraduate, slotIdx + 1);
+        const nextQNum = (nextAttended % MEETINGS_PER_SEMESTER) + 1;
+        const qNext = nextQNum === MEETINGS_PER_SEMESTER ? `Q${nextQNum} UAS` : `Q${nextQNum}`;
+        const activeClass = getActiveClassroomConfig(nextState.majorId);
+
+        nextState.grades = nextGrades;
+        nextState.alpaIndices = Array.from(new Set([...(nextState.alpaIndices || []), slotIdx]));
+        nextState.classesAttended = nextAttended;
+        nextState.ipk = calculateIpk(nextGrades);
+        nextState.lastProcessedClassDay = totalDaysPlayed;
+
+        // Send anti-duplicated Wasap reminder alternating Lia (even Q) / Rendi (odd Q)
+        const senderId: 'lia' | 'rendi' = missedQ % 2 === 0 ? 'lia' : 'rendi';
+        const msgId = `alpa_${missedSem}_q${missedQ}_${totalDaysPlayed}`;
+        if (!nextState.messages.some((m) => m.id === msgId)) {
+          const broSist = nextState.appearance.gender === 'cewek' ? 'Sist' : 'Bro';
+          const text =
+            senderId === 'lia'
+              ? isQ8
+                ? `Yaahh kamu kelewat ${qMissed} hari ini 😔 Bobotnya 2x padahal di ${activeClass.roomName} bareng ${activeClass.lecturerName}. Cepat cek SIAKAD ya buat ikut remedial (maks 3.20) sebelum semester ditutup!`
+                : `Eh, tadi kamu nggak kelihatan di ${activeClass.roomName} nih 😅 ${qMissed} jadi alpa deh. Untungnya masih bisa ikut remedial di SIAKAD (mentok 3.20). Jangan kelewat jadwal ${qNext} bareng ${activeClass.lecturerName} yaa!`
+              : isQ8
+                ? `${broSist}, hari ini kan UAS (${qMissed}) di ${activeClass.roomName}, kok nggak muncul? Bobotnya gede tuh 2x! Cek SIAKAD deh, mumpung masih bisa remedial (mentok 3.20) 😅`
+                : `Woy, bolos ya tadi? Di absen ${activeClass.lecturerName} nama kamu kosong tuh (${qMissed} alpa) wkwk. Aman kok, masih bisa dikejar lewat remedial di SIAKAD (maks 3.20). Nanti ${qNext} di ${activeClass.roomName} jangan sampai lewat lagi!`;
+          const reminderMsg: WasapMessage = {
+            id: msgId,
+            npcId: senderId,
+            sender: 'npc',
+            text,
+            timestamp: formatClock(nextState),
+            unread: true,
+          };
+          nextState.messages = [reminderMsg, ...nextState.messages].slice(0, 45);
+        }
+
+        this.notify(
+          `Kelas ${qMissed} terlewat (Alpa). Jadwal berikutnya: ${qNext}. Bisa remedial (maks ${REMEDIAL_SCORE_CAP.toFixed(2)}) di SIAKAD.`,
+          'warning'
+        );
+      }
+
       // If rolling past Friday (day 5) with pending Friday career salary, disburse automatically!
       if (dayOfWeek === 5 && nextState.weeklyPendingSalary > 0) {
         nextState = this.disburseFridayPayroll(nextState, month);
@@ -3734,6 +3803,80 @@ class GameStore {
       wokeUpLate: wake.isLate,
       powerOut: isPowerOut,
     };
+  }
+
+  public canRemedialSlot(slotIdx: number): { ok: boolean; message: string } {
+    if (this.state.graduated) {
+      return { ok: false, message: 'Kamu sudah lulus, remedial tidak lagi tersedia.' };
+    }
+    if (slotIdx < 0 || slotIdx >= this.state.classesAttended) {
+      return { ok: false, message: 'Slot pertemuan ini belum berlangsung.' };
+    }
+    if ((this.state.remedialUsedIndices || []).includes(slotIdx)) {
+      return {
+        ok: false,
+        message: `Kesempatan remedial hanya ${REMEDIAL_MAX_ATTEMPTS}× per pertemuan.`,
+      };
+    }
+    const oldScore = this.state.grades[slotIdx] ?? ALPA_SCORE;
+    const isAlpa = (this.state.alpaIndices || []).includes(slotIdx);
+    if (!isAlpa && oldScore >= REMEDIAL_SCORE_CAP) {
+      return {
+        ok: false,
+        message: `Nilai sudah mencapai/di atas batas remedial (${REMEDIAL_SCORE_CAP.toFixed(2)}).`,
+      };
+    }
+    if (REMEDIAL_FEE > 0 && this.state.money < REMEDIAL_FEE) {
+      return {
+        ok: false,
+        message: `Saldo kurang untuk biaya remedial (${formatRupiah(REMEDIAL_FEE)}).`,
+      };
+    }
+    return { ok: true, message: '' };
+  }
+
+  public completeRemedial(
+    slotIdx: number,
+    perf: MiniGamePerformance
+  ): { ok: boolean; message: string; finalScore: number } {
+    const check = this.canRemedialSlot(slotIdx);
+    if (!check.ok) return { ok: false, message: check.message, finalScore: 0 };
+
+    const rawScore =
+      typeof perf.classBaseGrade === 'number'
+        ? perf.classBaseGrade
+        : perf.grade === 'A'
+          ? 4.0
+          : perf.grade === 'B'
+            ? 3.3
+            : 2.5;
+    const oldScore = this.state.grades[slotIdx] ?? ALPA_SCORE;
+    const finalScore = Math.max(
+      oldScore,
+      Math.min(Number(rawScore.toFixed(2)), REMEDIAL_SCORE_CAP)
+    );
+    const nextGrades = [...(this.state.grades || [])];
+    nextGrades[slotIdx] = finalScore;
+    const nextRemedialUsed = Array.from(
+      new Set([...(this.state.remedialUsedIndices || []), slotIdx])
+    );
+    const nextIpk = calculateIpk(nextGrades);
+    const qNum = (slotIdx % MEETINGS_PER_SEMESTER) + 1;
+    const qLabel = qNum === MEETINGS_PER_SEMESTER ? `Q${qNum} UAS` : `Q${qNum}`;
+    const activeClass = getActiveClassroomConfig(this.state.majorId);
+
+    this.state = {
+      ...this.state,
+      money: REMEDIAL_FEE > 0 ? this.state.money - REMEDIAL_FEE : this.state.money,
+      grades: nextGrades,
+      remedialUsedIndices: nextRemedialUsed,
+      ipk: nextIpk,
+    };
+    soundFX.coin();
+    const msg = `${activeClass.lecturerName}: "Remedial ${qLabel} selesai! Nilai dicatat ${finalScore.toFixed(2)} (batas maksimal remedial ${REMEDIAL_SCORE_CAP.toFixed(2)})."`;
+    this.notify(msg, 'success');
+    this.emit();
+    return { ok: true, message: msg, finalScore };
   }
 
   public canAttendClass(): { ok: boolean; message: string } {

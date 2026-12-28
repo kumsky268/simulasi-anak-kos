@@ -200,7 +200,7 @@ export const CAMPUS_INTERIOR_CONFIG: Record<CampusRoomId, CampusRoomDioramaConfi
       },
       {
         id: 'campus_fotokopi_corner',
-        label: 'Cek Pojok Fotokopi Lorong',
+        label: 'Cek Pojok Fotokopi',
         action: 'campus_hallway_fotokopi',
         relX: 410,
         relY: 490,
@@ -456,7 +456,7 @@ export const CAMPUS_INTERIOR_CONFIG: Record<CampusRoomId, CampusRoomDioramaConfi
     cameraZoom: 0.92,
     characterScale: 0.94,
     boundsPadding: { top: 96, bottom: 132, left: 24, right: 24 },
-    spawnRel: { x: 364, y: 562 },
+    spawnRel: { x: 378, y: 586 },
     walkPolygonsRel: [
       [
         { x: 326, y: 404 },

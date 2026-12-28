@@ -586,6 +586,9 @@ export interface GameState {
   classesAttended: number;
   classesNeededToGraduate: number;
   grades: number[]; // 0..64 class grades (8 semesters x 8 meetings Q1..Q8; Q8 = UAS)
+  alpaIndices?: number[]; // class slot indices (0..63) marked Alpa
+  remedialUsedIndices?: number[]; // class slot indices (0..63) already remediated (max 1x)
+  lastProcessedClassDay?: number; // totalDaysPlayed already processed for Alpa
   ipk: number; // 0.00 - 4.00 rounded to 2 decimals
   graduationTitle: string;
   graduated: boolean;

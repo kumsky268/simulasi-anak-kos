@@ -28,6 +28,7 @@ import { WarkopMiniGame } from './WarkopMiniGame';
 
 export type MiniGameRequest =
   | { kind: 'class' }
+  | { kind: 'remedial'; slotIndex: number }
   | { kind: 'study'; laptopName: string }
   | { kind: 'work'; job: JobConfig }
   | null;
@@ -677,9 +678,10 @@ function ProjectWorkMiniGame({
 export function ActivityMiniGames({ request, state, onComplete, onCancel }: Props) {
   if (!request) return null;
 
-  if (request.kind === 'class') {
+  if (request.kind === 'class' || request.kind === 'remedial') {
+    const slotSeed = request.kind === 'remedial' ? request.slotIndex : state.classesAttended;
     if (state.majorId === 'tata_boga') {
-      const variant = pickDailyVariant(TATA_BOGA_VARIANTS, state.classesAttended);
+      const variant = pickDailyVariant(TATA_BOGA_VARIANTS, slotSeed);
       return (
         <div className="sak-mg-overlay absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-3">
           <div className="sak-minigame-card w-full max-w-[460px] max-h-[95%] bg-[#FBEFE2] border-2 border-[#5A2A1B] rounded-2xl shadow-2xl overflow-y-auto cozy-scroll text-[#5A2A1B] flex flex-col">
@@ -700,7 +702,7 @@ export function ActivityMiniGames({ request, state, onComplete, onCancel }: Prop
       );
     }
     if (state.majorId === 'seni_desain') {
-      const variant = pickDailyVariant(SENI_VARIANTS, state.classesAttended);
+      const variant = pickDailyVariant(SENI_VARIANTS, slotSeed);
       return (
         <div className="sak-mg-overlay absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-3">
           <div className="sak-minigame-card w-full max-w-[460px] max-h-[95%] bg-[#EEF1E4] border-2 border-[#3E3426] rounded-2xl shadow-2xl overflow-y-auto cozy-scroll text-[#3E3426] flex flex-col">

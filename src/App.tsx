@@ -988,6 +988,21 @@ export default function App() {
     setMiniGame({ kind: 'class' });
   }, [activityBanner, miniGame]);
 
+  const startRemedialMiniGame = useCallback(
+    (slotIndex: number) => {
+      if (activityBanner || miniGame) return;
+      const check = gameStore.canRemedialSlot(slotIndex);
+      if (!check.ok) {
+        gameStore.notify(check.message, 'warning');
+        return;
+      }
+      setPhoneOpen(false);
+      setActiveModal(null);
+      setMiniGame({ kind: 'remedial', slotIndex });
+    },
+    [activityBanner, miniGame]
+  );
+
   const startJobMiniGame = useCallback(
     (jobId: string) => {
       if (activityBanner || miniGame) return;
@@ -1009,6 +1024,13 @@ export default function App() {
       const req = miniGame;
       setMiniGame(null);
       if (!req) return;
+
+      if (req.kind === 'remedial') {
+        const res = gameStore.completeRemedial(req.slotIndex, perf);
+        gameStore.saveToStorage();
+        if (!res.ok) gameStore.notify(res.message, 'warning');
+        return;
+      }
 
       if (req.kind === 'class') {
         const res = gameStore.attendClass(perf);
@@ -1634,7 +1656,7 @@ export default function App() {
       title={`${label}: ${value}/100`}
     >
       <span className="shrink-0">{icon}</span>
-      <div className="w-7 sm:w-8 h-1.5 rounded-full bg-[#2B1B13]/85 overflow-hidden">
+      <div className="w-5 sm:w-8 h-1.5 rounded-full bg-[#2B1B13]/85 overflow-hidden">
         <div
           className="h-full rounded-full transition-all duration-300"
           style={{
@@ -2115,8 +2137,8 @@ export default function App() {
                 </div>
 
                 {/* Row 2: Compact Vitals (Energi/Lapar/Mood/Kebersihan) + Period & Unified Kuota/Token Utility Button */}
-                <div className="sak-hud-bar-stats flex items-center justify-between gap-1.5 px-0.5">
-                  <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2 px-2 py-1 rounded-lg bg-[#4A3123]/85 border border-[#C9A77F]/45 backdrop-blur-xs shadow-sm min-w-0 overflow-hidden">
+                <div className="sak-hud-bar-stats flex items-center justify-between gap-1 px-0.5">
+                  <div className="pointer-events-auto flex items-center gap-1 sm:gap-2 px-1.5 sm:px-2 py-1 rounded-lg bg-[#4A3123]/85 border border-[#C9A77F]/45 backdrop-blur-xs shadow-sm min-w-0">
                     <MiniStat
                       label="Energi"
                       value={state.energy}
@@ -2408,7 +2430,7 @@ export default function App() {
                           type="button"
                           onClick={() => executeInteraction(secondaryInteraction)}
                           aria-label={secondaryInteraction.label}
-                          className={`pointer-events-auto min-h-[44px] px-3.5 py-2 rounded-2xl border-2 shadow-lg flex items-center gap-1.5 text-xs font-display font-bold active:scale-95 transition-all cursor-pointer max-w-[244px] ${
+                          className={`pointer-events-auto min-h-[44px] px-3.5 py-2 rounded-2xl border-2 shadow-lg flex items-center gap-1.5 text-xs font-display font-bold active:scale-95 transition-all cursor-pointer max-w-[min(280px,calc(100vw-24px))] ${
                             secClosed
                               ? 'bg-[#FCE2DD] border-[#B84A39] text-[#8F2A1E]'
                               : secondaryInteraction.kind === 'portal'
@@ -2784,6 +2806,7 @@ export default function App() {
                 initialDompetSubTab={phoneInitial.dompetSubTab}
                 initialKampusSubTab={phoneInitial.kampusSubTab}
                 initialChatNpc={phoneInitial.chatNpc}
+                onStartRemedial={startRemedialMiniGame}
                 onClose={() => {
                   setPhoneOpen(false);
                   if (phoneTutorialActive) {

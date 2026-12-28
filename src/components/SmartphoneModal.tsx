@@ -109,6 +109,7 @@ interface Props {
   initialChatNpc?: string | null;
   onClose: () => void;
   onBookSanajek?: (destId: LocationId, destName: string) => void;
+  onStartRemedial?: (slotIndex: number) => void;
 }
 
 export function SmartphoneModal({
@@ -124,6 +125,7 @@ export function SmartphoneModal({
   initialChatNpc,
   onClose,
   onBookSanajek,
+  onStartRemedial,
 }: Props) {
   const [tab, setTab] = useState<PhoneTab>(initialTab || 'home');
   const [activeChatNpc, setActiveChatNpc] = useState<string | null>(initialChatNpc || null);
@@ -1539,19 +1541,34 @@ export function SmartphoneModal({
                                   <div className="grid grid-cols-4 gap-1.5">
                                     {Array.from({ length: MEETINGS_PER_SEMESTER }).map((_, i) => {
                                       const g = activeSemSummary?.grades[i];
+                                      const globalSlotIdx =
+                                        (acad.currentSemester - 1) * MEETINGS_PER_SEMESTER + i;
                                       const hasGrade = typeof g === 'number';
+                                      const isAlpa =
+                                        hasGrade &&
+                                        (state.alpaIndices || []).includes(globalSlotIdx);
+                                      const isRemUsed = (state.remedialUsedIndices || []).includes(
+                                        globalSlotIdx
+                                      );
+                                      const canRem =
+                                        hasGrade &&
+                                        !isRemUsed &&
+                                        (isAlpa || g < 3.2) &&
+                                        !state.graduated;
                                       const isQ8 = i === MEETINGS_PER_SEMESTER - 1;
                                       const isNext = i + 1 === acad.nextQ;
                                       return (
                                         <div
                                           key={i}
-                                          className={`px-1.5 py-1 rounded-lg border text-center tabular-nums ${
+                                          className={`px-1 py-1 rounded-lg border text-center tabular-nums flex flex-col justify-between gap-0.5 ${
                                             hasGrade
-                                              ? g >= 3.5
-                                                ? 'bg-[#FFF6DB] border-[#E3AE3D]/60 text-[#7A4908]'
-                                                : g >= 3.0
-                                                  ? 'bg-[#EBF6EE] border-[#4E7A5B]/35 text-[#2F5B3D]'
-                                                  : 'bg-[#F7ECE0] border-[#C96B36]/30 text-[#8D4A22]'
+                                              ? isAlpa && !isRemUsed
+                                                ? 'bg-[#FCE8E2] border-[#D66B4F] text-[#9A3820]'
+                                                : g >= 3.5
+                                                  ? 'bg-[#FFF6DB] border-[#E3AE3D]/60 text-[#7A4908]'
+                                                  : g >= 3.0
+                                                    ? 'bg-[#EBF6EE] border-[#4E7A5B]/35 text-[#2F5B3D]'
+                                                    : 'bg-[#F7ECE0] border-[#C96B36]/30 text-[#8D4A22]'
                                               : isNext
                                                 ? isQ8
                                                   ? 'bg-[#FCE2DD] border-[#D95C4C] text-[#A83223]'
@@ -1561,16 +1578,58 @@ export function SmartphoneModal({
                                                   : 'bg-[#F7F1E6] border-[#4A2E1B]/10 text-[#A8927E]'
                                           }`}
                                         >
-                                          <div className="text-[9px] font-bold opacity-85">
-                                            {isQ8 ? 'Q8 UAS' : `Q${i + 1}`}
+                                          <div className="text-[9px] font-bold opacity-85 flex items-center justify-center gap-0.5">
+                                            <span>{isQ8 ? 'Q8 UAS' : `Q${i + 1}`}</span>
+                                            {isRemUsed && (
+                                              <span className="px-1 rounded bg-[#4E7A5B]/20 text-[#2E5D3C] text-[7.5px] font-extrabold">
+                                                Rem
+                                              </span>
+                                            )}
                                           </div>
                                           <div className="text-[11px] font-extrabold leading-tight">
-                                            {hasGrade ? g.toFixed(2) : isNext ? 'Berikut' : '—'}
+                                            {hasGrade
+                                              ? isAlpa && !isRemUsed
+                                                ? 'Alpa'
+                                                : g.toFixed(2)
+                                              : isNext
+                                                ? 'Berikut'
+                                                : '—'}
                                           </div>
+                                          {canRem && onStartRemedial && (
+                                            <button
+                                              type="button"
+                                              onClick={() => onStartRemedial(globalSlotIdx)}
+                                              className="mt-0.5 px-1 py-0.5 rounded bg-[#C96B36] hover:bg-[#AD5727] text-white text-[8px] font-bold leading-none cursor-pointer"
+                                            >
+                                              Remedial
+                                            </button>
+                                          )}
                                         </div>
                                       );
                                     })}
                                   </div>
+                                  {acad.currentSemester > 1 && (() => {
+                                    const prevQ8Idx =
+                                      (acad.currentSemester - 1) * MEETINGS_PER_SEMESTER - 1;
+                                    const prevQ8CanRem =
+                                      prevQ8Idx >= 0 &&
+                                      gameStore.canRemedialSlot(prevQ8Idx).ok;
+                                    if (!prevQ8CanRem || !onStartRemedial) return null;
+                                    return (
+                                      <div className="mt-1.5 px-2 py-1.5 rounded-lg bg-[#FCE8E2] border border-[#D66B4F]/60 flex items-center justify-between gap-2 text-[9.5px] text-[#8F311B]">
+                                        <span className="font-bold">
+                                          Smt {acad.currentSemester - 1} Q8 UAS masih bisa remedial (maks 3.20)
+                                        </span>
+                                        <button
+                                          type="button"
+                                          onClick={() => onStartRemedial(prevQ8Idx)}
+                                          className="px-2 py-1 rounded bg-[#C96B36] hover:bg-[#AD5727] text-white font-bold shrink-0 cursor-pointer"
+                                        >
+                                          Remedial Q8
+                                        </button>
+                                      </div>
+                                    );
+                                  })()}
                                 </div>
 
                                 <div className="space-y-1 pt-1 border-t border-[#4A2E1B]/10">

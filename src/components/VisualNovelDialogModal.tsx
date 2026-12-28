@@ -184,6 +184,11 @@ export function VisualNovelDialogModal({
 
   // Typewriter state
   const [visibleChars, setVisibleChars] = useState(0);
+  const typewriterTimerRef = useRef<number | null>(null);
+  const typewriterSkippedRef = useRef(false);
+  const lastTapTsRef = useRef(0);
+  const voiceSpeakerRef = useRef('narrator');
+  const activeMoodRef = useRef<DialogueMood>('normal');
   // 0 = expression PNG, 1 = neutral PNG fallback, 2 = initials badge fallback
   const [portraitStage, setPortraitStage] = useState<0 | 1 | 2>(0);
   const [exprTick, setExprTick] = useState(0);
@@ -350,19 +355,38 @@ export function VisualNovelDialogModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeNode?.id, exprTick]);
 
+  voiceSpeakerRef.current = voiceSpeakerKey;
+  activeMoodRef.current = activeMood;
+
+  const stopTypewriter = useCallback(() => {
+    if (typewriterTimerRef.current !== null) {
+      window.clearTimeout(typewriterTimerRef.current);
+      typewriterTimerRef.current = null;
+    }
+  }, []);
+
+  const lineKey = `${activeNode?.id ?? 'free'}:${lineIdx}:${plainText}`;
+
   // Smart recursive typewriter with punctuation pauses & per-character voice blips
   useEffect(() => {
+    stopTypewriter();
+    typewriterSkippedRef.current = false;
     setVisibleChars(0);
     if (!plainText) return;
 
     let cancelled = false;
     let idx = 0;
     let letterCounter = 0;
-    let timerId: number | null = null;
 
     const tick = () => {
-      if (cancelled) return;
-      if (idx >= plainText.length) return;
+      if (cancelled || typewriterSkippedRef.current) {
+        typewriterTimerRef.current = null;
+        return;
+      }
+      if (idx >= plainText.length) {
+        typewriterTimerRef.current = null;
+        return;
+      }
 
       const ch = plainText[idx];
       idx += 1;
@@ -371,22 +395,24 @@ export function VisualNovelDialogModal({
       if (/[a-zA-Z0-9]/.test(ch)) {
         letterCounter += 1;
         if (letterCounter % 2 === 1) {
-          soundFX.playVoiceBlip(voiceSpeakerKey, activeMood);
+          soundFX.playVoiceBlip(voiceSpeakerRef.current, activeMoodRef.current);
         }
       }
 
-      if (idx < plainText.length) {
+      if (idx < plainText.length && !cancelled && !typewriterSkippedRef.current) {
         const delay = getCharPauseMs(plainText, idx - 1);
-        timerId = window.setTimeout(tick, delay);
+        typewriterTimerRef.current = window.setTimeout(tick, delay);
+      } else {
+        typewriterTimerRef.current = null;
       }
     };
 
-    timerId = window.setTimeout(tick, 18);
+    typewriterTimerRef.current = window.setTimeout(tick, 18);
     return () => {
       cancelled = true;
-      if (timerId !== null) window.clearTimeout(timerId);
+      stopTypewriter();
     };
-  }, [plainText, voiceSpeakerKey, activeMood]);
+  }, [lineKey, plainText, stopTypewriter]);
 
   const isTyping = visibleChars < plainText.length;
 
@@ -456,40 +482,64 @@ export function VisualNovelDialogModal({
     [finishStructuredSequence]
   );
 
-  const handleBoxTap = useCallback(() => {
-    if (hiddenForCutscene) return;
-    if (isTyping) {
+  const handleSkipTyping = useCallback(
+    (e?: React.SyntheticEvent) => {
+      if (e) e.stopPropagation();
+      const now = Date.now();
+      if (now - lastTapTsRef.current < 120) return;
+      lastTapTsRef.current = now;
+      typewriterSkippedRef.current = true;
+      stopTypewriter();
       setVisibleChars(plainText.length);
-      return;
-    }
-    if (!activeNode) {
-      // In free-talk mode, tapping the dialogue box cycles a new talk line if user wants
-      return;
-    }
-    if (isWaitingForChoice) {
-      return;
-    }
-    soundFX.tap();
-    if (lineIdx + 1 < nodeLines.length) {
-      setLineIdx((i) => i + 1);
-      return;
-    }
-    const nextNodeId =
-      activeNode.nextNodeId === 'bu_retno_room_remind_class' &&
-      (state.majorId === 'tata_boga' || state.majorId === 'seni_desain')
-        ? `bu_retno_room_remind_class_${state.majorId}`
-        : activeNode.nextNodeId;
-    transitionToNode(nextNodeId, activeNode, activeNode.triggerCutsceneId);
-  }, [
-    hiddenForCutscene,
-    isTyping,
-    plainText.length,
-    activeNode,
-    isWaitingForChoice,
-    lineIdx,
-    nodeLines.length,
-    transitionToNode,
-  ]);
+    },
+    [plainText.length, stopTypewriter]
+  );
+
+  const handleBoxTap = useCallback(
+    (e?: React.MouseEvent) => {
+      if (e) e.stopPropagation();
+      if (hiddenForCutscene) return;
+      const now = Date.now();
+      if (now - lastTapTsRef.current < 120) return;
+      lastTapTsRef.current = now;
+      if (isTyping) {
+        typewriterSkippedRef.current = true;
+        stopTypewriter();
+        setVisibleChars(plainText.length);
+        return;
+      }
+      if (!activeNode) {
+        // In free-talk mode, tapping the dialogue box cycles a new talk line if user wants
+        return;
+      }
+      if (isWaitingForChoice) {
+        return;
+      }
+      soundFX.tap();
+      if (lineIdx + 1 < nodeLines.length) {
+        setLineIdx((i) => i + 1);
+        return;
+      }
+      const nextNodeId =
+        activeNode.nextNodeId === 'bu_retno_room_remind_class' &&
+        (state.majorId === 'tata_boga' || state.majorId === 'seni_desain')
+          ? `bu_retno_room_remind_class_${state.majorId}`
+          : activeNode.nextNodeId;
+      transitionToNode(nextNodeId, activeNode, activeNode.triggerCutsceneId);
+    },
+    [
+      hiddenForCutscene,
+      isTyping,
+      plainText.length,
+      stopTypewriter,
+      activeNode,
+      isWaitingForChoice,
+      lineIdx,
+      nodeLines.length,
+      state.majorId,
+      transitionToNode,
+    ]
+  );
 
   const handleSelectChoice = (choice: DialogueChoice) => {
     soundFX.tap();
@@ -898,13 +948,26 @@ export function VisualNovelDialogModal({
             >
               <p className="whitespace-pre-line">{renderEmphasisSlice(parsedText.segments, visibleChars)}</p>
 
-              {/* Animated Continue Indicator */}
+              {/* Animated Continue / Skip Indicator */}
               {activeNode && !isWaitingForChoice && (
                 <div className="mt-1.5 flex justify-end">
-                  <span className="inline-flex items-center gap-0.5 text-[10.5px] font-bold text-[#C96A2B] animate-pulse">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (isTyping) {
+                        handleSkipTyping(e);
+                      } else {
+                        handleBoxTap(e);
+                      }
+                    }}
+                    className={`inline-flex items-center gap-0.5 text-[10.5px] font-bold text-[#C96A2B] px-1.5 py-0.5 rounded-md hover:bg-[#C96A2B]/10 active:scale-95 transition-colors cursor-pointer ${
+                      isTyping ? '' : 'animate-pulse'
+                    }`}
+                  >
                     <span>{isTyping ? 'Ketuk cepat' : 'Lanjut'}</span>
                     <ChevronRight className="w-3.5 h-3.5" />
-                  </span>
+                  </button>
                 </div>
               )}
               {!activeNode && !isTyping && (

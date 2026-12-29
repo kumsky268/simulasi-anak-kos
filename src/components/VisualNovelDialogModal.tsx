@@ -867,34 +867,36 @@ export function VisualNovelDialogModal({
             </div>
           )}
 
-          {/* Header Bar */}
-          <div
-            className={`sak-vn-header pt-3 pb-2 px-3.5 flex items-start justify-between gap-2 ${
-              portraitNpcId ? 'sak-vn-header-portrait pl-[112px] sm:pl-[124px]' : ''
-            }`}
-          >
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="font-display font-bold text-base leading-tight text-[#3B2314] truncate">
-                  {formatTextForMajor(speakerDisplay, state.majorId)}
-                </span>
-                {activeNode?.isIntro && (
-                  <span className="px-2 py-0.5 rounded-full bg-[#F5A623]/25 border border-[#C96A2B]/50 text-[#9A4712] text-[9.5px] font-extrabold uppercase tracking-wide shrink-0">
-                    Kenalan Baru
+          {/* Right-column wrapper in landscape (neutral block container in portrait) */}
+          <div className="sak-vn-main">
+            {/* Header Bar */}
+            <div
+              className={`sak-vn-header pt-3 pb-2 px-3.5 flex items-start justify-between gap-2 ${
+                portraitNpcId ? 'sak-vn-header-portrait pl-[112px] sm:pl-[124px]' : ''
+              }`}
+            >
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="font-display font-bold text-base leading-tight text-[#3B2314] truncate">
+                    {formatTextForMajor(speakerDisplay, state.majorId)}
                   </span>
-                )}
-                {!isPlayerOrNarrator && npc && state.partnerNpcId === npc.id && (
-                  <span className="px-2 py-0.5 rounded-full bg-[#FCE3EA] border border-[#D46A8A]/50 text-[#B83B5E] text-[9.5px] font-extrabold tracking-wide shrink-0">
-                    ♥ Pasangan
-                  </span>
-                )}
-              </div>
+                  {activeNode?.isIntro && (
+                    <span className="px-2 py-0.5 rounded-full bg-[#F5A623]/25 border border-[#C96A2B]/50 text-[#9A4712] text-[9.5px] font-extrabold uppercase tracking-wide shrink-0">
+                      Kenalan Baru
+                    </span>
+                  )}
+                  {!isPlayerOrNarrator && npc && state.partnerNpcId === npc.id && (
+                    <span className="px-2 py-0.5 rounded-full bg-[#FCE3EA] border border-[#D46A8A]/50 text-[#B83B5E] text-[9.5px] font-extrabold tracking-wide shrink-0">
+                      ♥ Pasangan
+                    </span>
+                  )}
+                </div>
 
-              {!isPlayerOrNarrator && npc && (
-                <div className="mt-1 flex items-center gap-2 text-[10.5px] font-bold text-[#7A543E]">
-                  <span className="truncate max-w-[125px]">
-                    {formatTextForMajor(npc.roleLabel || npc.role, state.majorId)}
-                  </span>
+                {!isPlayerOrNarrator && npc && (
+                  <div className="sak-vn-meta-row mt-1 flex items-center gap-2 text-[10.5px] font-bold text-[#7A543E]">
+                    <span className="sak-vn-role truncate max-w-[125px]">
+                      {formatTextForMajor(npc.roleLabel || npc.role, state.majorId)}
+                    </span>
                   <span aria-hidden="true">&middot;</span>
                   <span className="inline-flex items-center gap-0.5 text-[#4A2E1B] shrink-0">
                     <Heart className="w-3 h-3 text-[#C95C4B] fill-[#C95C4B]" />
@@ -1062,7 +1064,7 @@ export function VisualNovelDialogModal({
                       }}
                     className="w-full min-h-[44px] py-2 px-3 rounded-xl bg-[#C84B68] hover:bg-[#B23D58] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm"
                   >
-                    <Heart className="w-4 h-4 fill-white" />
+                    <Heart className="w-4 h-4 fill-white shrink-0" />
                     Ajak Pacaran (Konfesi)
                   </button>
                 )}
@@ -1084,7 +1086,7 @@ export function VisualNovelDialogModal({
                             : 'bg-[#C84B68] hover:bg-[#B23D58] text-white shadow-sm'
                         }`}
                       >
-                        <Heart className="w-4 h-4 fill-current" />
+                        <Heart className="w-4 h-4 fill-current shrink-0" />
                         {datedToday
                           ? `Sudah Kencan Hari Ini (Hari ke-${state.datingDays || 1})`
                           : showDatePicker
@@ -1142,7 +1144,7 @@ export function VisualNovelDialogModal({
                     }}
                     className="w-full min-h-[42px] py-2 px-3 rounded-xl bg-[#D9822B] hover:bg-[#C27121] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm"
                   >
-                    <Sparkles className="w-4 h-4" />
+                    <Sparkles className="w-4 h-4 shrink-0" />
                     Ajak Hangout Bareng (Agenda Harian · 1 Jam)
                   </button>
                 )}
@@ -1166,7 +1168,7 @@ export function VisualNovelDialogModal({
                       }}
                       className="w-full min-h-[42px] py-2 px-3 rounded-xl bg-[#6B4E8A] hover:bg-[#583E73] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm"
                     >
-                      <GraduationCap className="w-4 h-4" />
+                      <GraduationCap className="w-4 h-4 shrink-0" />
                       Bimbingan Skripsi (+15% Progres · 1 Jam)
                     </button>
                   )}
@@ -1197,7 +1199,7 @@ export function VisualNovelDialogModal({
                           : 'bg-[#4E7A5B] hover:bg-[#3F654B]'
                       }`}
                     >
-                      <GraduationCap className="w-4 h-4" />
+                      <GraduationCap className="w-4 h-4 shrink-0" />
                       Ikut Kelas {formatTextForMajor('S1 TI', state.majorId)} ({acad.shortLabel}
                       {acad.isUas ? ' · UAS!' : ''})
                     </button>
@@ -1397,7 +1399,7 @@ export function VisualNovelDialogModal({
                           : 'bg-[#3D6582] hover:bg-[#30536C] text-white'
                       }`}
                     >
-                      <Briefcase className="w-4 h-4" />
+                      <Briefcase className="w-4 h-4 shrink-0" />
                       {workedArfi
                         ? 'Proyek Arfi Sudah Selesai Hari Ini'
                         : `Jalankan Proyek Sampingan (+${arfiPay})`}
@@ -1433,7 +1435,7 @@ export function VisualNovelDialogModal({
                           : 'bg-[#3D6582] hover:bg-[#30536C] text-white'
                       }`}
                     >
-                      <Briefcase className="w-4 h-4" />
+                      <Briefcase className="w-4 h-4 shrink-0" />
                       {workedGustavo
                         ? 'Bisnis Gustavo Sudah Selesai Hari Ini'
                         : `Kemitraan Bisnis & Investasi (+${gustavoPay})`}
@@ -1442,6 +1444,7 @@ export function VisualNovelDialogModal({
                 })()}
               </div>
             )}
+          </div>
           </div>
         </div>
       </div>

@@ -390,7 +390,7 @@ export interface ShopItem {
   category: 'makanan' | 'minuman' | 'bahan' | 'hadiah' | 'outfit' | 'furnitur';
   price: number;
   description: string;
-  vendor?: 'warteg' | 'warkop' | 'kafe' | 'toko' | 'kantin' | 'fotokopi' | 'pasar';
+  vendor?: 'warteg' | 'warkop' | 'kafe' | 'toko' | 'kantin' | 'fotokopi' | 'pasar' | 'klinik';
   source?: 'pasar' | 'online';
   imageUrl?: string;
   effects?: {
@@ -611,7 +611,12 @@ export interface GameState {
   attendedClassToday: boolean;
   workedToday: boolean;
   workedJobIdsToday: string[];
+  hasWorkedOnce?: boolean;
+  totalPartTimeShifts?: number;
+  totalOjolTrips?: number;
   ojolTripsToday?: number;
+  vitaminsBoughtToday?: number;
+  vitaminsUsedToday?: number;
   joggedToday?: boolean;
   joggingUnlocked?: boolean;
   joggingPlaysCount?: number;

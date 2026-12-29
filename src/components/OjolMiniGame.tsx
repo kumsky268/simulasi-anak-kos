@@ -67,6 +67,7 @@ interface OjolMiniGameProps {
   order: OjolOrder;
   onFinish: (result: OjolResult) => void;
   onCancel: () => void;
+  embedded?: boolean;
 }
 
 type ObstacleKind = 'pothole' | 'angkot' | 'motor';
@@ -110,7 +111,12 @@ export function createRandomOjolOrder(isRaining: boolean): OjolOrder {
  * Guaranteed at least 1 safe lane per obstacle wave, 1.0s blink invulnerability
  * on crash, full pointer/keyboard safety, and ref-guarded finish callback.
  */
-export function OjolMiniGame({ order, onFinish, onCancel }: OjolMiniGameProps) {
+export function OjolMiniGame({
+  order,
+  onFinish,
+  onCancel,
+  embedded = false,
+}: OjolMiniGameProps) {
   const diffKeyRef = useRef<OjolDifficulty>(
     order.difficulty ||
       (['normal', 'ramai', 'ekstrem'][Math.floor(Math.random() * 3)] as OjolDifficulty)
@@ -298,16 +304,10 @@ export function OjolMiniGame({ order, onFinish, onCancel }: OjolMiniGameProps) {
     : 0;
   const totalPreview = subtotalPreview + rainBonusPreview;
 
-  return (
-    <div
-      onPointerDown={(e) => e.stopPropagation()}
-      onClick={(e) => e.stopPropagation()}
-      onContextMenu={(e) => e.preventDefault()}
-      className="sak-mg-overlay absolute inset-0 z-[65] bg-[#140F0B]/88 backdrop-blur-xs flex items-center justify-center p-3 select-none touch-none"
-    >
-      <div className="sak-minigame-card sak-mg-ojol-card w-full max-w-[380px] rounded-3xl border-[3px] border-[#1F6E43] bg-[#FBF4E7] text-[#3B2618] shadow-2xl overflow-hidden flex flex-col">
+  const content = (
+    <>
         {/* Green Sanajek Header */}
-        <div className="sak-mg-header px-3.5 py-2.5 bg-[#1F8A4C] text-white flex items-center justify-between gap-2">
+        <div className="sak-mg-header px-3.5 py-2.5 bg-[#1F8A4C] text-white flex items-center justify-between gap-2 shrink-0">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <span className="font-display font-bold text-sm leading-tight truncate">
@@ -576,6 +576,22 @@ export function OjolMiniGame({ order, onFinish, onCancel }: OjolMiniGameProps) {
             </button>
           </div>
         </div>
+    </>
+  );
+
+  if (embedded) {
+    return content;
+  }
+
+  return (
+    <div
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
+      onContextMenu={(e) => e.preventDefault()}
+      className="sak-mg-overlay absolute inset-0 z-[65] bg-[#140F0B]/88 backdrop-blur-xs flex items-center justify-center p-3 select-none touch-none"
+    >
+      <div className="sak-minigame-card sak-mg-ojol-card w-full max-w-[380px] rounded-3xl border-[3px] border-[#1F6E43] bg-[#FBF4E7] text-[#3B2618] shadow-2xl overflow-hidden flex flex-col">
+        {content}
       </div>
     </div>
   );

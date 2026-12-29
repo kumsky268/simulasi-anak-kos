@@ -33,6 +33,7 @@ import { CharacterCreator } from './components/CharacterCreator';
 import { CityMinimapModal } from './components/CityMinimapModal';
 import { CreditsModal } from './components/CreditsModal';
 import { MosquitoMiniGame, type MosquitoResult } from './components/MosquitoMiniGame';
+import { MiniGameTutorialGate } from './components/MiniGameTutorialGate';
 import {
   createRandomOjolOrder,
   OjolMiniGame,
@@ -3170,18 +3171,34 @@ export default function App() {
             />
           )}
 
-          {/* Sanajek Narik Ojol 3-Lane Mini-Game */}
+          {/* Sanajek Narik Ojol 3-Lane Mini-Game with standard MiniGameTutorialGate */}
           {ojolOrder && (
-            <OjolMiniGame
-              order={ojolOrder.order}
-              onCancel={() => setOjolOrder(null)}
-              onFinish={(result) => {
-                const current = ojolOrder;
-                setOjolOrder(null);
-                gameStore.completeOjolShift(current.order, result);
-                gameStore.saveToStorage();
-              }}
-            />
+            <div
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => e.stopPropagation()}
+              onContextMenu={(e) => e.preventDefault()}
+              className="sak-mg-overlay absolute inset-0 z-[65] bg-[#140F0B]/88 backdrop-blur-xs flex items-center justify-center p-3 select-none touch-none"
+            >
+              <div className="sak-minigame-card sak-mg-ojol-card w-full max-w-[380px] rounded-3xl border-[3px] border-[#1F6E43] bg-[#FBF4E7] text-[#3B2618] shadow-2xl overflow-hidden flex flex-col">
+                <MiniGameTutorialGate
+                  tutorialId="ojol"
+                  tipsClassName="sak-mg-tips-top top-2.5 right-11"
+                  onCancel={() => setOjolOrder(null)}
+                >
+                  <OjolMiniGame
+                    embedded
+                    order={ojolOrder.order}
+                    onCancel={() => setOjolOrder(null)}
+                    onFinish={(result) => {
+                      const current = ojolOrder;
+                      setOjolOrder(null);
+                      gameStore.completeOjolShift(current.order, result);
+                      gameStore.saveToStorage();
+                    }}
+                  />
+                </MiniGameTutorialGate>
+              </div>
+            </div>
           )}
 
           {/* Adu Suit Jawa 3-Round Mini-Game */}

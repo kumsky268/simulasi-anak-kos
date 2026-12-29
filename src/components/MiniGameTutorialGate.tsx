@@ -17,6 +17,7 @@ export type MiniGameTutorialId =
   | 'kuliah_kom_notes'
   | 'barista'
   | 'warkop'
+  | 'ojol'
   | 'study'
   | 'project_work'
   | 'boga_kuliah'
@@ -179,21 +180,32 @@ export const MINIGAME_TUTORIALS: Record<MiniGameTutorialId, TutorialDef> = {
     title: 'Cara Main: Shift Barista',
     steps: [
       'Lihat kartu pesanan pelanggan di atas (urutan bahan dari kiri ke kanan).',
-      'Ketuk tombol bahan / topping tepat sesuai urutan pesanan.',
-      'Sajikan sebelum kesabaran pelanggan habis untuk tip bonus!',
+      'Ketuk 3 tombol bahan sesuai urutan lalu tekan Sajikan sebelum 45 detik habis.',
+      'Mulai pesanan #2 (Jam Sibuk), posisi bahan diacak tiap klik—salah bahan memotong -1 detik.',
     ],
-    tip: 'Selesai cepat & tanpa salah memberi bonus tip besar +35%!',
+    tip: 'Layani minimal 6 gelas untuk Grade A! Setelah tombol diacak ada jeda singkat anti salah pencet.',
   },
   warkop: {
     badge: 'Part-Time Warkop',
     emoji: '🍜',
     title: 'Cara Main: Asisten Warkop',
     steps: [
-      'Perhatikan pesanan pelanggan Bang Den yang muncul.',
-      'Pilih / racik bahan sesuai urutan pesanan dengan cekatan.',
-      'Kerjakan sebanyak mungkin sebelum waktu shift selesai!',
+      'Perhatikan kartu pesanan pelanggan Bang Den yang muncul di atas.',
+      'Pilih 3 bahan sesuai urutan lalu tekan Sajikan Pesanan dalam waktu 45 detik.',
+      'Mulai pesanan #2 (Mode Ramai), posisi bahan diacak tiap klik dengan jeda singkat anti misclick.',
     ],
-    tip: 'Catatan: selesai shift Warkop membuat badan lebih cepat berkeringat (Hygiene turun).',
+    tip: 'Layani minimal 6 pesanan untuk Grade A. Shift Warkop menurunkan Hygiene lebih cepat.',
+  },
+  ojol: {
+    badge: 'Sampingan · Narik Sanajek',
+    emoji: '🛵',
+    title: 'Cara Main: Narik Sanajek',
+    steps: [
+      'Pindah di antara 3 jalur aspal dengan tombol KIRI / KANAN, ketuk sisi jalan, atau tombol panah / A–D.',
+      'Hindari lubang jalan, angkot, dan motor lawan arah sambil ambil koin Tip Rp hingga tujuan tercapai.',
+      'Tiap tabrakan mengurangi bintang rating (★). Rating 4–5★, koin tip & cuaca hujan (+30%) menambah penghasilan!',
+    ],
+    tip: 'Tiap order butuh 15 Energi, memakan 45 menit, dan kuota maksimal 3 order per hari (06:00–22:00).',
   },
   study: {
     badge: 'Tugas & Skripsi',
@@ -372,6 +384,7 @@ function markTutorialSeen(id: MiniGameTutorialId) {
 interface GateProps {
   tutorialId: MiniGameTutorialId;
   onCancel?: () => void;
+  tipsClassName?: string;
   children: ReactNode;
 }
 
@@ -380,7 +393,12 @@ interface GateProps {
  * (before the mini-game mounts so the timer never drains while reading),
  * plus a subtle "?" button to reopen the guide anytime.
  */
-export function MiniGameTutorialGate({ tutorialId, onCancel, children }: GateProps) {
+export function MiniGameTutorialGate({
+  tutorialId,
+  onCancel,
+  tipsClassName = 'bottom-2 left-2',
+  children,
+}: GateProps) {
   const [showGuide, setShowGuide] = useState<boolean>(() => !hasSeenTutorial(tutorialId));
   const [startedOnce, setStartedOnce] = useState<boolean>(() => hasSeenTutorial(tutorialId));
 
@@ -395,7 +413,7 @@ export function MiniGameTutorialGate({ tutorialId, onCancel, children }: GatePro
 
   if (showGuide && !startedOnce) {
     return (
-      <div className="sak-mg-tut p-4 sm:p-5 bg-[#FBF4E7] text-[#4A2E1B] flex flex-col gap-3 max-h-[92dvh] overflow-hidden">
+      <div className="sak-mg-tut flex-1 min-h-0 p-4 sm:p-5 bg-[#FBF4E7] text-[#4A2E1B] flex flex-col gap-3 max-h-[92dvh] overflow-hidden">
         <div className="sak-mg-tut-header flex items-start justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="sak-mg-tut-emoji w-11 h-11 rounded-2xl bg-[#F4E2C4] border-2 border-[#C9A276] flex items-center justify-center text-2xl shrink-0">
@@ -470,7 +488,7 @@ export function MiniGameTutorialGate({ tutorialId, onCancel, children }: GatePro
         }}
         title="Cara Main"
         aria-label="Buka panduan cara main"
-        className="sak-mg-tips-btn absolute bottom-2 left-2 z-20 px-2 py-1 rounded-full bg-[#4A2E1B]/80 hover:bg-[#4A2E1B] text-[#FFF7E8] text-[10px] font-bold flex items-center gap-1 shadow-md border border-[#F5E1C0]/40 active:scale-95 transition-transform"
+        className={`sak-mg-tips-btn absolute z-20 px-2 py-1 rounded-full bg-[#4A2E1B]/80 hover:bg-[#4A2E1B] text-[#FFF7E8] text-[10px] font-bold flex items-center gap-1 shadow-md border border-[#F5E1C0]/40 active:scale-95 transition-transform ${tipsClassName}`}
       >
         <HelpCircle className="w-3 h-3" />
         <span>Tips</span>
@@ -483,7 +501,7 @@ export function MiniGameTutorialGate({ tutorialId, onCancel, children }: GatePro
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="sak-mg-tut-modal w-full max-w-[330px] rounded-2xl bg-[#FBF4E7] border-2 border-[#6D4832] p-4 shadow-2xl flex flex-col gap-3 text-[#4A2E1B]"
+            className="sak-mg-tut-modal w-full max-w-[330px] max-h-[88dvh] overflow-y-auto cozy-scroll rounded-2xl bg-[#FBF4E7] border-2 border-[#6D4832] p-4 shadow-2xl flex flex-col gap-3 text-[#4A2E1B]"
           >
             <div className="flex items-center gap-2">
               <span className="text-xl">{def.emoji}</span>

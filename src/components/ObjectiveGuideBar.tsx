@@ -558,6 +558,10 @@ export function ObjectiveGuideBar({
       (arr) => arr.length > 0
     );
     const hasWorkedOnce =
+      Boolean(state.hasWorkedOnce) ||
+      (state.totalPartTimeShifts || 0) > 0 ||
+      (state.totalOjolTrips || 0) > 0 ||
+      Boolean(state.currentJobId) ||
       state.workedToday ||
       state.careerTotalShifts > 0 ||
       (state.ojolTripsToday || 0) > 0 ||

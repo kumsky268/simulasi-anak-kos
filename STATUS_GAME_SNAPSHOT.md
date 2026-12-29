@@ -1,6 +1,6 @@
 # STATUS GAME SNAPSHOT — Simulasi Anak Kos
 
-> **Diperbarui:** 27 Desember 2026  
+> **Diperbarui:** 29 Desember 2026  
 > **Stack:** Vite 8 + React 19 + TypeScript + Phaser 4 + Tailwind v4 + Capacitor Android  
 > **Deploy Web:** Vercel (`https://simulasi-anak-kos.vercel.app`) — Early Access responsive Portrait & Landscape  
 > **Pembuat:** Nawasena Games — Arfi Mulya (`@arfimulya`)
@@ -94,7 +94,7 @@ src/
 | **Pingsan Kelelahan (`energy <= 0`) → Klinik** | `[JALAN]` | Transisi 3 fase ke Klinik 24 Jam (dr. Karin). Tarif `Rp100.000` dengan diskon afinitas (gratis jika pacar). Kekurangan jadi **Kasbon Klinik (`clinicDebtRemaining`)**, bisa dicicil/lunas via HP → Dompet. |
 | **Modular Kos Tier 1, 2, 3 + Dekorasi** | `[JALAN]` | Background kosong, furnitur bisa digeser/flip/simpan ke **Kardus Penyimpanan** (`StorageBoxModal.tsx`), isometric grid snap, reset layout. **Tidur dinamis mengikuti posisi & `flipX` kasur.** **Ruang Tamu Kos Tier 2** & **Lobby Kos Tier 3 (Lift)**. |
 | **5 Hewan Fisik Beranimasi** | `[JALAN]` | `oyen` (Gang Kos / Ruang Bersama saat hujan), `misty` (ikut Jessyln), `jago` (Gang Kos siang), `lovebird` (teras Warteg Pak Joko), `cupang` (**otomatis mengikuti meja belajar yang digeser**). |
-| **Mini-Games (10 jenis + Tutorial Gate)** | `[JALAN]` | **Barista**, **Warkop**, **Cooking**, **Mosquito**, **Ojol/Narik Sanajek**, **Jogging Bareng Ferry**, **Adu Suit Jawa**, **Kuliah IT/Manajemen**, **Kerja/Tugas Mingguan** + `MiniGameTutorialGate`. Semua sudah adaptif anti-scroll di mode landscape. |
+| **Mini-Games (10 jenis + Tutorial Gate)** | `[JALAN]` | **Barista**, **Warkop**, **Cooking**, **Mosquito**, **Ojol/Narik Sanajek** (terbungkus `MiniGameTutorialGate` standar), **Jogging Bareng Ferry**, **Adu Suit Jawa**, **Kuliah IT/Manajemen**, **Kerja/Tugas Mingguan**. Jam Sibuk Barista & Warkop tersinkron ke `STAT_BALANCE.rushMiniGame` (`45d`, acak tiap klik tetap aktif, anti-misclick lock `250ms`, penalti salah Barista `-1d`). |
 | **Fix Canvas Resize Landscape / Preview** | `[JALAN]` | `PhaserGameCanvas.tsx` memakai `game.scale.setParentSize(nextW, nextH)` + `ResizeObserver` + `orientationchange` agar peta tidak lagi terpotong setengah layar saat preview desktop/iframe atau rotasi Portrait ↔ Landscape. |
 | **Sistem UI Landscape Penuh (Mini-Game & Semua Modal)** | `[JALAN]` | Berlaku otomatis di HP landscape (`@media (orientation: landscape) and (max-height: 540px)`) maupun mode kunci landscape (`.sak-game-shell[data-orientation-mode="landscape"]`). Semua modal (`InteractionModals`, `PasarKaget`, `KosEvent`, `Animal`, `StorageBox`, `PauseMenu`, `CityMinimap`, `Credits`, `DailyChecklist`, `Smartphone`, Control Picker, Drop Out SP 3/3, Ending 8 Tahun) melebar ke layout 2 kolom/split dengan header & footer ringkas. |
 | **Peta Kota Interaktif (`CityMinimapModal`)** | `[JALAN]` | Denah lokal real-time (polling posisi pemain + pin portal/bangunan) + jaringan 5 distrik Kota Nawasena + direktori landmark; tampil di modal peta & tab Peta HP. |
@@ -122,12 +122,29 @@ src/
 Semua backward-compatible (fallback aman di `GameStore.loadFromStorage()`):
 - `hygiene`, `fridgeInventory`, `unlockedRecipes`, `storedFurniture`, `roomFanOn`, `roomLampOn`, `plantWateredDay`
 - `clinicDebtRemaining` (kasbon Klinik), `hospitalDebtRemaining` (cicilan RS Ibu)
-- `ojolTripsToday`, `joggedToday`, `joggingUnlocked`, `joggingPlaysCount`, `tidiedRoomToday`, `perfumeActiveToday`, `hasMiniFan`, `suitPlayedToday`, `studyHangoutToday`, `pasarKagetBoughtIds`
+- `ojolTripsToday`, `hasWorkedOnce`, `totalPartTimeShifts`, `totalOjolTrips` (permanen + backfill idempotent untuk Checklist Awal 6/6)
+- `vitaminsBoughtToday`, `vitaminsUsedToday` (batas beli & minum Vitamin Klinik `2/hari` di `STAT_BALANCE.klinikVitamin`, masuk Tas `vitamin_klinik`)
+- `joggedToday`, `joggingUnlocked`, `joggingPlaysCount`, `tidiedRoomToday`, `perfumeActiveToday`, `hasMiniFan`, `suitPlayedToday`, `studyHangoutToday`, `pasarKagetBoughtIds`
 - `catBond`, `catFedToday`, `mistyBond`, `mistyInteractedToday`, `jagoInteractedToday`, `hasCupang`, `cupangFedToday`, `lovebirdInteractedToday`, `catTreatCount`
 
 ---
 
-## 5. Changelog Terbaru (Sesi 27 Desember 2026)
+## 5. Changelog Terbaru (Sesi 29 Desember 2026)
+
+1. **Fix Checklist Awal Anak Kos Mentok di 5/6 + Backfill Save Lama (`GameStore.ts`, `ObjectiveGuideBar.tsx`, `types.ts`)**
+   - Menambahkan pelacakan permanen `hasWorkedOnce`, `totalPartTimeShifts`, dan `totalOjolTrips` yang ditandai di seluruh jalur kerja valid (`performJob` part-time/karier, `completeOjolShift`, dan `studyAtDesk` proyek magang) agar item #5 tidak lagi ter-reset saat pergantian hari.
+   - Menambahkan backfill idempotent saat `loadFromStorage()` yang membaca riwayat `currentJobId`, `careerTotalShifts`, `workedToday`, `workedJobIdsToday`, `ojolTripsToday`, `partnerArfiActive`, `partnerGustavoActive`, serta `dailyGoals` work selesai agar save lama yang mentok di 5/6 otomatis beres.
+2. **Balancing Jam Sibuk Barista & Warkop (`GameStore.ts`, `BaristaMiniGame.tsx`, `WarkopMiniGame.tsx`, `MiniGameTutorialGate.tsx`)**
+   - Memusatkan konfigurasi ke `STAT_BALANCE.rushMiniGame` dengan tetap mempertahankan pengacakan posisi bahan setiap klik mulai pesanan #2.
+   - Durasi shift diperpanjang `35d → 45d` (+28,6%), penalti salah Barista diringankan `-2d → -1d` (Warkop tetap `0d`), serta anti-misclick input lock `250ms` tepat setelah nampan diacak (`90ms` jeda tuang + `250ms` lock). Ambang Grade A (6–8) & S (9+) serta batas ekonomi tip tetap terjaga.
+3. **Wayfinding Organik Narik Sanajek & `MiniGameTutorialGate` Standar (`livingDialogue.json`, `LivingDialogueHelper.ts`, `InteractionModals.tsx`, `SmartphoneModal.tsx`, `MiniGameTutorialGate.tsx`, `OjolMiniGame.tsx`, `App.tsx`, `index.css`)**
+   - Menambahkan gumaman santai saat membuka Pangkalan Ojol / tab HP Sanajek sebelum unlock, serta rumor dialog kontekstual `ojolRumor` (hanya aktif saat `!storyFlags.ojol_unlocked`) pada NPC awal sekitar kos/kampus (`bang_den`, `kang_igap`, `bu_retno`, `rendi`) sesuai jadwal asli Kang Epat (`06:00–23:00` di `gang_kos`).
+   - Membungkus `OjolMiniGame` dengan komponen `MiniGameTutorialGate` standar (`tutorialId="ojol"`) dengan tata letak portrait & landscape rapi + posisi tombol `Tips` di header agar tidak menghalangi kontrol `KIRI / KANAN`.
+4. **Vitamin Klinik Masuk ke Tas / Inventori (`progression.json`, `GameStore.ts`, `InteractionModals.tsx`, `BackpackModal.tsx`, `ItemThumb.tsx`)**
+   - Menambahkan item `vitamin_klinik` (`Paket Vitamin & Elektrolit`, `Energi +45`, `Mood +14`) dengan batas beli & minum `2×/hari` (`STAT_BALANCE.klinikVitamin`).
+   - Pembelian vitamin di Klinik 24 Jam kini mengecek batas harian & kapasitas Tas sebelum memotong uang, menumpuk di `inventory` konsisten dengan sistem Tas, tidak langsung diminum, dan dapat diminum kapan saja dari `BackpackModal` (`Minum`) dengan ikon SVG khusus.
+
+### Sesi Sebelumnya (27 Desember 2026)
 
 1. **Fix Canvas Terpotong Setengah di Preview & Rotasi Landscape (`PhaserGameCanvas.tsx`)**
    - Mengganti `game.scale.resize()` menjadi `game.scale.setParentSize(nextW, nextH)` + `ResizeObserver` + reset inline `canvas.style.width/height` agar canvas Phaser selalu sinkron penuh dengan container saat masuk preview desktop/iframe atau berpindah orientasi Portrait ↔ Landscape.

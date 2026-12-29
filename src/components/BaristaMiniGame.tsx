@@ -9,7 +9,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { soundFX } from '../game/audio/SoundFX';
-import type { MiniGamePerformance } from '../game/state/GameStore';
+import { STAT_BALANCE, type MiniGamePerformance } from '../game/state/GameStore';
 import type { JobConfig } from '../game/types';
 
 export type BaristaIngredientId =
@@ -894,7 +894,12 @@ interface BaristaMiniGameProps {
 }
 
 export function BaristaMiniGame({ job, onFinish, onSkip, onCancel }: BaristaMiniGameProps) {
-  const SHIFT_SECONDS = 35;
+  const {
+    shiftSeconds: SHIFT_SECONDS,
+    baristaMistakePenaltySec: MISTAKE_PENALTY_SEC,
+    shuffleDelayMs: SHUFFLE_DELAY_MS,
+    shuffleInputLockMs: SHUFFLE_LOCK_MS,
+  } = STAT_BALANCE.rushMiniGame;
 
   const [currentOrder, setCurrentOrder] = useState<BaristaOrder>(() => pickNextOrder());
   const [orderNumber, setOrderNumber] = useState(1);
@@ -902,12 +907,13 @@ export function BaristaMiniGame({ job, onFinish, onSkip, onCancel }: BaristaMini
     shuffleBaristaTray(BARISTA_INGREDIENTS)
   );
   const [traySpinPulse, setTraySpinPulse] = useState(false);
+  const [trayLocked, setTrayLocked] = useState(false);
   const [penaltyFlash, setPenaltyFlash] = useState(false);
 
   const [cupLayers, setCupLayers] = useState<AddedCupLayer[]>([]);
   const [served, setServed] = useState(0);
   const [streak, setStreak] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(SHIFT_SECONDS);
+  const [timeLeft, setTimeLeft] = useState<number>(SHIFT_SECONDS);
   const [done, setDone] = useState(false);
 
   const [customerMood, setCustomerMood] = useState<CustomerMood>('waiting');
@@ -921,6 +927,8 @@ export function BaristaMiniGame({ job, onFinish, onSkip, onCancel }: BaristaMini
   const [statusNote, setStatusNote] = useState<string | null>(null);
 
   const layerUidRef = useRef(1);
+  const trayLockedRef = useRef(false);
+  const unlockTimerRef = useRef<number | null>(null);
   const timersRef = useRef<number[]>([]);
 
   const schedule = (fn: () => void, ms: number) => {
@@ -931,6 +939,9 @@ export function BaristaMiniGame({ job, onFinish, onSkip, onCancel }: BaristaMini
 
   useEffect(() => {
     return () => {
+      if (unlockTimerRef.current !== null) {
+        window.clearTimeout(unlockTimerRef.current);
+      }
       timersRef.current.forEach((id) => window.clearTimeout(id));
     };
   }, []);
@@ -977,14 +988,28 @@ export function BaristaMiniGame({ job, onFinish, onSkip, onCancel }: BaristaMini
     schedule(() => setShaking(false), 380);
   };
 
+  const engageTrayLock = (durationMs: number) => {
+    trayLockedRef.current = true;
+    setTrayLocked(true);
+    if (unlockTimerRef.current !== null) {
+      window.clearTimeout(unlockTimerRef.current);
+    }
+    unlockTimerRef.current = window.setTimeout(() => {
+      trayLockedRef.current = false;
+      setTrayLocked(false);
+      unlockTimerRef.current = null;
+    }, durationMs);
+  };
+
   const rotateTray = () => {
     setTrayItems((prev) => shuffleBaristaTray(prev));
     setTraySpinPulse(true);
-    schedule(() => setTraySpinPulse(false), 220);
+    engageTrayLock(SHUFFLE_LOCK_MS);
+    schedule(() => setTraySpinPulse(false), SHUFFLE_LOCK_MS);
   };
 
   const handleTapIngredient = (ingId: BaristaIngredientId) => {
-    if (done || servingAnim) return;
+    if (done || servingAnim || trayLockedRef.current) return;
     if (cupLayers.length >= 3) {
       soundFX.errorBuzz();
       triggerShake();
@@ -1021,7 +1046,9 @@ export function BaristaMiniGame({ job, onFinish, onSkip, onCancel }: BaristaMini
         setStatusNote(null);
         // Starting Order #2, scramble tray after every correct tap for Rush Hour challenge!
         if (shuffleOnEveryTap) {
-          schedule(() => rotateTray(), 110);
+          // Guard the brief pre-shuffle window too, then lock for SHUFFLE_LOCK_MS right after scramble
+          engageTrayLock(SHUFFLE_DELAY_MS + SHUFFLE_LOCK_MS);
+          schedule(() => rotateTray(), SHUFFLE_DELAY_MS);
         }
       }
     } else {
@@ -1029,11 +1056,15 @@ export function BaristaMiniGame({ job, onFinish, onSkip, onCancel }: BaristaMini
       triggerShake();
       setStreak(0);
       setCustomerMood('confused');
-      // Mistake penalty: -2 seconds in rush mode!
-      setTimeLeft((s) => Math.max(0, s - 2));
-      setPenaltyFlash(true);
-      schedule(() => setPenaltyFlash(false), 450);
-      setStatusNote(`Salah bahan (-2d)! Harusnya ${expectedStep}. Tekan Ulangi!`);
+      // Mistake penalty synced to STAT_BALANCE (-1s in rush mode)
+      if (MISTAKE_PENALTY_SEC > 0) {
+        setTimeLeft((s) => Math.max(0, s - MISTAKE_PENALTY_SEC));
+        setPenaltyFlash(true);
+        schedule(() => setPenaltyFlash(false), 450);
+      }
+      setStatusNote(
+        `Salah bahan (-${MISTAKE_PENALTY_SEC}d)! Harusnya ${expectedStep}. Tekan Ulangi!`
+      );
     }
   };
 
@@ -1233,7 +1264,9 @@ export function BaristaMiniGame({ job, onFinish, onSkip, onCancel }: BaristaMini
               <Clock className="w-3.5 h-3.5" />
               <span>{timeLeft}d</span>
               {penaltyFlash && (
-                <span className="ml-0.5 text-[10px] font-extrabold text-[#FFE5E0]">-2d</span>
+                <span className="ml-0.5 text-[10px] font-extrabold text-[#FFE5E0]">
+                  -{MISTAKE_PENALTY_SEC}d
+                </span>
               )}
             </div>
             <button
@@ -1382,9 +1415,9 @@ export function BaristaMiniGame({ job, onFinish, onSkip, onCancel }: BaristaMini
               ) : (
                 <span className="text-[10.5px] font-semibold text-[#FFF7E8]/95 drop-shadow-xs">
                   {shuffleOnEveryTap
-                    ? 'Jam Sibuk: posisi bahan berputar tiap klik · salah -2d!'
+                    ? `Jam Sibuk: posisi bahan berputar tiap klik · salah -${MISTAKE_PENALTY_SEC}d!`
                     : cupLayers.length === 0
-                      ? 'Tap bahan sesuai urutan resep (salah -2d)!'
+                      ? `Tap bahan sesuai urutan resep (salah -${MISTAKE_PENALTY_SEC}d)!`
                       : `Bahan di gelas: ${cupLayers.length}/3`}
                 </span>
               )}
@@ -1439,7 +1472,8 @@ export function BaristaMiniGame({ job, onFinish, onSkip, onCancel }: BaristaMini
             <div className="sak-mg-tray-grid grid grid-cols-3 gap-2">
               {trayItems.map((ing) => {
                 const isTapped = activeTileId === ing.id;
-                const isDisabled = cupLayers.length >= 3 || servingAnim;
+                const isCupDisabled = cupLayers.length >= 3 || servingAnim;
+                const isDisabled = isCupDisabled || trayLocked;
                 return (
                   <button
                     key={ing.id}
@@ -1449,9 +1483,11 @@ export function BaristaMiniGame({ job, onFinish, onSkip, onCancel }: BaristaMini
                     className={`sak-mg-tray-btn group relative flex flex-col items-center justify-center rounded-xl py-2 px-1.5 border-2 transition-all duration-150 ${
                       isTapped
                         ? 'scale-105 bg-[#FFF4D6] border-[#F5A623] ring-2 ring-[#F5A623]/60 shadow-md'
-                        : isDisabled
+                        : isCupDisabled
                           ? 'bg-[#EFE4D2]/80 border-[#4A2E1B]/25 opacity-60 cursor-not-allowed'
-                          : 'bg-[#FFF9EE] hover:bg-[#FFF3D8] hover:scale-105 active:scale-105 hover:border-[#F5A623] active:border-[#F5A623] border-[#D9BC96] border-b-[3px] border-b-[#B98D5A] shadow-sm'
+                          : trayLocked
+                            ? 'bg-[#FFF7E6] border-[#E0B87D] opacity-85 cursor-default'
+                            : 'bg-[#FFF9EE] hover:bg-[#FFF3D8] hover:scale-105 active:scale-105 hover:border-[#F5A623] active:border-[#F5A623] border-[#D9BC96] border-b-[3px] border-b-[#B98D5A] shadow-sm'
                     }`}
                   >
                     <img

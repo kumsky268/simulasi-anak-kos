@@ -27,6 +27,7 @@ import {
   OFFICE_START_HOUR,
   PROGRESSION,
   RECIPES,
+  STAT_BALANCE,
   getMaduraUtilityPrice,
   UTILITY_TOPUP_ITEMS,
 } from '../game/state/GameStore';
@@ -732,6 +733,11 @@ export function InteractionModals({
               </button>
               );
             })}
+            {!state.storyFlags?.ojol_unlocked && (
+              <div className="sak-modal-span-2 px-3.5 py-2.5 rounded-xl bg-[#F4EAD6] border border-[#C9B393]/60 text-[11px] text-[#6B4A34] leading-relaxed italic">
+                &ldquo;Katanya di pangkalan sini kadang ada motor nganggur yang bisa dipinjam buat narik Sanajek... tapi biasanya cuma dikasih ke yang udah kenal dekat sama orang lama pangkalan.&rdquo;
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -1064,7 +1070,16 @@ export function InteractionModals({
   if (modal.type === 'klinik_24_jam') {
     const vitCost = gameStore.getKlinikCost('vitamin');
     const checkupCost = gameStore.getKlinikCost('checkup');
-    const hasKarinDiscount = (state.affinity.karin || 0) >= 70;
+    const isKarinPartner = state.partnerNpcId === 'karin';
+    const hasKarinDiscount = !isKarinPartner && (state.affinity.karin || 0) >= 70;
+    const bagUsed = gameStore.getBagUsedCount();
+    const bagCap = gameStore.getBagCapacity();
+    const bagFull = bagUsed >= bagCap;
+    const vitCfg = STAT_BALANCE.klinikVitamin;
+    const vitBoughtToday = state.vitaminsBoughtToday || 0;
+    const vitRemaining = Math.max(0, vitCfg.maxBuyPerDay - vitBoughtToday);
+    const vitOwned = state.inventory[vitCfg.itemId] || 0;
+    const vitBlocked = vitRemaining <= 0 || bagFull;
     return (
       <div
         onPointerDown={(e) => e.stopPropagation()}
@@ -1079,7 +1094,7 @@ export function InteractionModals({
                 Klinik 24 Jam
               </h2>
               <p className="text-[11px] text-[#D8F3EC]">
-                Balai Kesehatan • Pulihkan stamina &amp; kesehatan anak kos
+                Balai Kesehatan • Tas {bagUsed}/{bagCap} barang
               </p>
             </div>
             <button onClick={onClose} className="w-8 h-8 rounded-full bg-black/20 flex items-center justify-center">
@@ -1088,27 +1103,51 @@ export function InteractionModals({
           </div>
 
           <div className="sak-modal-body sak-modal-grid-2 p-4 space-y-2.5">
-            {hasKarinDiscount && (
-              <div className="sak-modal-span-2 px-3 py-1.5 rounded-xl bg-[#E5F4EC] border border-[#3E8E7E]/40 text-[11px] font-bold text-[#256355]">
-                Perk Akrab dr. Karin aktif: Diskon -25% semua layanan klinik!
+            {isKarinPartner ? (
+              <div className="sak-modal-span-2 px-3 py-1.5 rounded-xl bg-[#FCEBF0] border border-[#D87A96]/40 text-[11px] font-bold text-[#8E2B49]">
+                Perawatan &amp; vitamin GRATIS khusus buat pacar dr. Karin!
               </div>
+            ) : (
+              hasKarinDiscount && (
+                <div className="sak-modal-span-2 px-3 py-1.5 rounded-xl bg-[#E5F4EC] border border-[#3E8E7E]/40 text-[11px] font-bold text-[#256355]">
+                  Perk Akrab dr. Karin aktif: Diskon -25% semua layanan klinik!
+                </div>
+              )
             )}
             <div className="p-3.5 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/15 flex items-center justify-between gap-3">
-              <div>
-                <p className="text-xs font-bold">Paket Vitamin &amp; Minuman Elektrolit</p>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <p className="text-xs font-bold">Paket Vitamin &amp; Elektrolit</p>
+                  <span className="px-1.5 py-0.5 rounded-md bg-[#E5F4EC] text-[#256355] text-[9.5px] font-bold">
+                    Masuk Tas
+                  </span>
+                </div>
                 <p className="text-[11px] text-[#7A543E] mt-0.5">
-                  Energi +45 · Mood +14 · 1 Jam
+                  Energi +{vitCfg.energyGain} · Mood +{vitCfg.moodGain} · Minum dari Tas
+                </p>
+                <p className="text-[10px] text-[#5F7B6C] font-semibold mt-0.5 tabular-nums">
+                  Sisa beli hari ini: {vitRemaining}/{vitCfg.maxBuyPerDay}
+                  {vitOwned > 0 ? ` · Di tas: ×${vitOwned}` : ''}
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => {
-                  const res = gameStore.visitKlinik('vitamin');
-                  if (res.ok) onClose();
-                  else gameStore.notify(res.message, 'warning');
+                  gameStore.visitKlinik('vitamin');
                 }}
-                className="px-3 py-2 rounded-lg bg-[#3E8E7E] hover:bg-[#327568] text-white text-xs font-bold tabular-nums shrink-0"
+                className={`px-3 py-2 rounded-lg text-xs font-bold tabular-nums shrink-0 transition-colors ${
+                  vitBlocked
+                    ? 'bg-[#C8B9A6] hover:bg-[#BCA993] text-[#5C4636]'
+                    : 'bg-[#3E8E7E] hover:bg-[#327568] text-white'
+                }`}
               >
-                {formatRupiah(vitCost)}
+                {vitRemaining <= 0
+                  ? 'Batas 2/2'
+                  : bagFull
+                    ? 'Tas Penuh'
+                    : vitCost === 0
+                      ? 'Gratis'
+                      : formatRupiah(vitCost)}
               </button>
             </div>
 
@@ -1116,10 +1155,11 @@ export function InteractionModals({
               <div>
                 <p className="text-xs font-bold">Periksa Dokter &amp; Infus Vitamin</p>
                 <p className="text-[11px] text-[#7A543E] mt-0.5">
-                  Energi Penuh 100 · Mood +30 · 1 Jam
+                  Langsung pulih · Energi Penuh 100 · Mood +30 · 1 Jam
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => {
                   const res = gameStore.visitKlinik('checkup');
                   if (res.ok) onClose();
@@ -1127,7 +1167,7 @@ export function InteractionModals({
                 }}
                 className="px-3 py-2 rounded-lg bg-[#C96B36] hover:bg-[#B45C2B] text-white text-xs font-bold tabular-nums shrink-0"
               >
-                {formatRupiah(checkupCost)}
+                {checkupCost === 0 ? 'Gratis' : formatRupiah(checkupCost)}
               </button>
             </div>
           </div>
@@ -1501,7 +1541,10 @@ export function InteractionModals({
       {
         id: 'print_tugas' as const,
         title: 'Print Warna & Jilid Mika Tugas',
-        desc: 'Mood +16 · Energi -4 · Akrab Pak Bambang +2 · 1 Jam',
+        desc: formatTextForMajor(
+          'Mood +16 · Energi -4 · Akrab Pak Bambang +2 · 1 Jam',
+          state.majorId
+        ),
         price: 12000,
         btnClass: 'bg-[#C96B36] hover:bg-[#B45C2B]',
       },

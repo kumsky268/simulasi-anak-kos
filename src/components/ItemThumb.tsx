@@ -63,6 +63,40 @@ export const ItemThumb: React.FC<ItemThumbProps> = ({
   className = '',
 }) => {
   const [failed, setFailed] = useState(false);
+
+  if (itemId === 'vitamin_klinik') {
+    return (
+      <div
+        className={`flex shrink-0 items-center justify-center rounded-xl border border-[#9AD2BE] bg-[#E8F6F1] p-1.5 shadow-[0_1px_2px_rgba(37,99,85,0.12)] ${sizeClass} ${className}`}
+        aria-label={name || 'Paket Vitamin & Elektrolit'}
+      >
+        <svg viewBox="0 0 40 40" className="h-full w-full" aria-hidden="true">
+          {/* Bottle cap */}
+          <rect x="13" y="4" width="14" height="5" rx="2" fill="#2E7D6B" stroke="#1C4F43" strokeWidth="1.5" />
+          {/* Bottle body */}
+          <rect x="10" y="9" width="20" height="26" rx="5" fill="#FFFDF8" stroke="#1C4F43" strokeWidth="1.7" />
+          {/* Electrolyte label band */}
+          <rect x="11.5" y="15" width="17" height="13" rx="2" fill="#3E8E7E" />
+          {/* Clinic cross */}
+          <rect x="18.3" y="17.5" width="3.4" height="8" rx="0.8" fill="#FFFDF8" />
+          <rect x="16" y="19.8" width="8" height="3.4" rx="0.8" fill="#FFFDF8" />
+          {/* Accent vitamin capsule */}
+          <rect
+            x="24"
+            y="25"
+            width="10"
+            height="5.5"
+            rx="2.75"
+            transform="rotate(-28 29 27.75)"
+            fill="#F59E0B"
+            stroke="#78350F"
+            strokeWidth="1.2"
+          />
+        </svg>
+      </div>
+    );
+  }
+
   const src = resolveItemImageUrl(itemId, imageUrl);
 
   if (src && !failed) {

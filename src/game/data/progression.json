@@ -518,6 +518,18 @@
       }
     },
     {
+      "id": "vitamin_klinik",
+      "name": "Paket Vitamin & Elektrolit",
+      "category": "minuman",
+      "vendor": "klinik",
+      "price": 25000,
+      "description": "Paket vitamin & minuman elektrolit dari Klinik 24 Jam. Tersimpan di Tas, minum kapan saja saat butuh stamina ekstra.",
+      "effects": {
+        "energy": 45,
+        "mood": 14
+      }
+    },
+    {
       "id": "bahan_mie",
       "name": "Mie Instan Mentah",
       "category": "bahan",

@@ -623,6 +623,13 @@
     font-size: 9.5px !important;
   }
 
+  .sak-mg-tips-btn.sak-mg-tips-top {
+    top: 7px !important;
+    right: 42px !important;
+    bottom: auto !important;
+    left: auto !important;
+  }
+
   /* 2-Column Split Body (Warkop, Barista) */
   .sak-mg-split-body {
     display: grid !important;
@@ -1703,6 +1710,13 @@
   left: 6px !important;
   padding: 2px 7px !important;
   font-size: 9.5px !important;
+}
+
+.sak-game-shell[data-orientation-mode="landscape"] .sak-mg-tips-btn.sak-mg-tips-top {
+  top: 7px !important;
+  right: 42px !important;
+  bottom: auto !important;
+  left: auto !important;
 }
 
 .sak-game-shell[data-orientation-mode="landscape"] .sak-mg-split-body {

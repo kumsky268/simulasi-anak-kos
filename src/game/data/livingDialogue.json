@@ -149,6 +149,23 @@
         ]
       }
     },
+    "ojolRumor": {
+      "default": [],
+      "byNpc": {
+        "bang_den": [
+          "Kemarin ada anak kos cerita dapat uang jajan lumayan dari narik Sanajek. Katanya sih pinjam motor sama abang ojol yang biasa mangkal di ujung gang dari pagi sampai malam—tapi ya harus kenal dekat dulu."
+        ],
+        "kang_igap": [
+          "Sering lihat mahasiswa sini nyambi narik Sanajek pas jam kosong kuliah. Dengar-dengar sih modal kenalan baik sama driver senior di pangkalan gang kos, soalnya dia mangkal di sana hampir seharian."
+        ],
+        "bu_retno": [
+          "Kalau lagi cari tambahan selain jaga warung, coba ngobrol santai di pangkalan depan gang, Nak. Abang ojol di situ orangnya baik—kalau udah akrab katanya suka minjemin motornya buat narik."
+        ],
+        "rendi": [
+          "Eh, katanya anak kos sebelah ada yang nyambi narik Sanajek padahal nggak punya motor lho. Rahasianya cuma rajin akrab sama abang ojol yang tiap pagi sampai malam nongkrong di depan gang!"
+        ]
+      }
+    },
     "major_it": {
       "default": [
         "Kuliah di **Teknik Informatika** ya? Kelihatannya padat banget tugasnya, tetap semangat ya!",
@@ -195,13 +212,20 @@
       ],
       "byNpc": {
         "bu_retno": [
-          "Ambil **Manajemen** ya, Nak? Bagus itu, nanti pasti pintar ngatur keuangan sama usaha sendiri. Ibu doakan sukses ya."
+          "Ambil **Manajemen** ya, Nak? Bagus itu, nanti pasti pintar ngatur keuangan sama usaha sendiri. Ibu doakan sukses ya.",
+          "Anak **Manajemen** biasanya rapi banget ya catat pengeluarannya. Jangan lupa tetap makan enak meski lagi hemat, Nak."
         ],
         "pak_joko": [
           "Wah anak **Manajemen**! Nanti kalau sudah jago, boleh tuh kasih masukan biar warteg Bapak makin ramai."
         ],
+        "pak_bambang": [
+          "Mahasiswa **Manajemen & Bisnis Digital** ya? Ingat, strategi bisnis yang hebat selalu dimulai dari kedisiplinan harian."
+        ],
         "pak_haji_dede": [
           "Kuliah **Manajemen** itu bagus, Nak. Dalam hidup sehari-hari pun kita memang perlu pintar mengatur waktu dan rezeki."
+        ],
+        "kang_epat": [
+          "Wah anak **Manajemen**! Kapan-kapan bantu hitungin dong strategi narik Sanajek biar bensin irit tapi orderan kencang, haha!"
         ],
         "bang_den": [
           "Anak **Manajemen** mampir nih! Kapan-kapan bantu hitungin strategi promo Warkop Bang Den dong, haha!"
@@ -211,6 +235,147 @@
         ],
         "rendi": [
           "Anak **Manajemen** nih! Pasti jago banget ngatur cashflow uang kos biar nggak habis di minggu kedua."
+        ],
+        "ferry": [
+          "Eh anak **Manajemen**! Ajarin dong cara bikin anggaran bulanan biar uang jajan nggak bocor terus buat ngopi!"
+        ],
+        "arfi": [
+          "Anak **Manajemen** ya? Keren tuh—kalau proyek jalan, paling butuh orang yang ngerti strategi pasar dan manajemen tim."
+        ],
+        "dimas": [
+          "Di **Manajemen & Bisnis Digital**, membaca data dengan jernih jauh lebih penting daripada sekadar nebak tren. Semangat terus ya."
+        ]
+      }
+    },
+    "major_komunikasi": {
+      "default": [
+        "Kuliah di **Ilmu Komunikasi** ya? Pantesan gaya ngobrolmu enak banget diikuti!",
+        "Anak **Komunikasi** ya? Pasti sering sibuk bikin naskah, presentasi, atau liputan kampus nih."
+      ],
+      "byNpc": {
+        "bu_retno": [
+          "Ambil **Ilmu Komunikasi** ya, Nak? Pantesan ramah banget kalau nyapa tetangga kos. Jangan sampai lupa makan kalau lagi sibuk nugas ya.",
+          "Kuliah **Komunikasi** itu kelihatannya aktif banget ya, Nak—sering keluar liputan atau diskusi. Jaga kesehatan suara dan badan ya!"
+        ],
+        "pak_joko": [
+          "Wah anak **Komunikasi**! Nanti kalau ada tugas bikin liputan kuliner, warteg Bapak siap banget masuk liputan, haha!"
+        ],
+        "pak_bambang": [
+          "Mahasiswa **Ilmu Komunikasi** ya? Ingat, komunikasi yang kuat selalu bertumpu pada riset yang jujur dan data yang akurat."
+        ],
+        "pak_haji_dede": [
+          "MasyaAllah, ambil **Ilmu Komunikasi** ya? Kata-kata yang baik itu membawa kesejukan—semoga ilmumu membawa manfaat luas, Nak."
+        ],
+        "kang_epat": [
+          "Wah anak **Komunikasi**! Pantesan ngobrolnya luwes banget. Kapan-kapan bikinin dong slogan kece buat pangkalan Sanajek, haha!"
+        ],
+        "bang_den": [
+          "Anak **Komunikasi** nih! Cocok banget nongkrong di warkop—banyak cerita warga yang bisa jadi bahan liputan!"
+        ],
+        "ci_popon": [
+          "Wah mahasiswa **Komunikasi**! Nanti bantu Ci Popon mikirin kalimat promo buat papan depan toko dong, hehehe."
+        ],
+        "rendi": [
+          "Anak **Komunikasi** nih! Gimana tugas naskah sama presentasi minggu ini, aman atau lagi kejar deadline revisi?"
+        ],
+        "ferry": [
+          "Eh anak **Komunikasi**! Ajarin dong tips biar nggak grogi pas presentasi di depan kelas!"
+        ],
+        "arfi": [
+          "Anak **Komunikasi** ya? Pas banget—proyek digital sebagus apa pun tetap butuh storytelling dan strategi media yang mantap."
+        ],
+        "dimas": [
+          "Di **Ilmu Komunikasi**, pesan yang jernih dan jujur selalu lebih ngena daripada kalimat yang sok rumit. Semangat terus ya."
+        ]
+      }
+    },
+    "major_tata_boga": {
+      "default": [
+        "Kuliah di **Tata Boga** ya? Wah, pasti jago banget meracik bumbu dan masakan enak nih!",
+        "Anak **Tata Boga** ya? Kelihatannya seru banget praktikum di Lab Dapur, tapi pasti capek juga berdiri lama!"
+      ],
+      "byNpc": {
+        "bu_retno": [
+          "Anak **Tata Boga** ya, Nak? Pantas kemarin pas kamu masak di dapur kos aromanya harum banget sampai teras! Jangan lupa istirahat ya.",
+          "Kuliah **Tata Boga** itu butuh ketelatenan ekstra ya, Nak. Kapan-kapan boleh dong Ibu diajarin trik bikin masakan biar makin sedap, hehe."
+        ],
+        "pak_joko": [
+          "Wah mahasiswa **Tata Boga**! Hebat lho—nanti kalau sempat, tukar ilmu resep sambal sama Bapak ya!"
+        ],
+        "pak_bambang": [
+          "Mahasiswa **Tata Boga** ya? Salam buat Bu Endang di Lab Dapur—aroma masakan praktikum kalian sering tercium sampai koridor!"
+        ],
+        "pak_haji_dede": [
+          "MasyaAllah, ambil **Tata Boga** ya? Memasak makanan yang halal dan lezat untuk orang lain itu ladang pahala yang indah, Nak."
+        ],
+        "kang_epat": [
+          "Wah anak **Tata Boga**! Pantesan bawaannya selalu harum rempah! Kalau nanti buka kedai kuliner, biar Akang yang jadi langganan pertama ya, haha!"
+        ],
+        "bang_den": [
+          "Anak **Tata Boga** mampir nih! Kapan-kapan ajarin Bang Den bikin camilan pendamping kopi yang laris manis dong!"
+        ],
+        "ci_popon": [
+          "Wah anak **Tata Boga**! Kalau butuh bumbu segar, tepung, atau bahan dapur buat latihan masak, mampir aja ke toko Ci Popon ya!"
+        ],
+        "rendi": [
+          "Anak **Tata Boga** nih! Kalau lagi ada sisa hasil praktikum masakan di kampus, jangan lupa bagi-bagi ke kamar sebelah ya, hehe!"
+        ],
+        "ferry": [
+          "Eh anak **Tata Boga**! Beneran nggak sih rahasia masakan enak itu cuma di tingkat api sama sabar nunggu bumbunya matang?"
+        ],
+        "arfi": [
+          "Keren banget ambil **Tata Boga**! Industri kuliner kreatif sekarang lagi berkembang pesat—apalagi kalau dipadukan sama branding yang kuat."
+        ],
+        "dimas": [
+          "Mahasiswa **Tata Boga** ya? Presisi takaran dan timing di dapur itu nggak kalah teliti sama kerja di lab, lho. Semangat terus ya!"
+        ],
+        "endang": [
+          "Bagaimana latihan masaknya minggu ini, Nak? Ingat, kebersihan meja kerja dan ketepatan api itu kunci utama anak **Tata Boga**."
+        ]
+      }
+    },
+    "major_seni_desain": {
+      "default": [
+        "Kuliah di **Seni Rupa & Desain** ya? Keren banget—pasti matamu jeli banget soal warna dan komposisi!",
+        "Anak **Seni Rupa & Desain** ya? Semangat terus berkarya, tapi jangan lupa istirahatkan mata dan tanganmu ya."
+      ],
+      "byNpc": {
+        "bu_retno": [
+          "Anak **Seni Rupa & Desain** ya, Nak? Pantesan kamar kosmu kelihatan rapi dan estetik! Jangan sampai lupa makan gara-gara keasyikan bikin karya ya.",
+          "Kuliah **Seni & Desain** itu kelihatannya seru tapi bikin peras ide terus ya, Nak. Sempatkan istirahat biar nggak capek."
+        ],
+        "pak_joko": [
+          "Wah mahasiswa **Seni Rupa & Desain**! Kapan-kapan boleh tuh bantu gambarin papan menu warteg Bapak biar makin menarik!"
+        ],
+        "pak_bambang": [
+          "Mahasiswa **Seni Rupa & Desain** ya? Salam buat Pak Gunawan di studio—karya pameran kalian di kampus selalu bikin suasana jadi hidup."
+        ],
+        "pak_haji_dede": [
+          "MasyaAllah, ambil **Seni Rupa & Desain** ya? Keindahan karya yang lahir dari hati yang tenang selalu membawa kebaikan, semoga berkah ya, Nak."
+        ],
+        "kang_epat": [
+          "Wah anak **Seni Rupa & Desain**! Pantesan seleranya estetik banget! Kapan-kapan bantu desainin stiker keren buat helm Sanajekku dong, haha!"
+        ],
+        "bang_den": [
+          "Anak **Seni & Desain** mampir nih! Warkop Bang Den cocok banget buat cari inspirasi sketsa sambil ngopi santai."
+        ],
+        "ci_popon": [
+          "Wah mahasiswa **Seni Rupa & Desain**! Pasti jago banget milih warna dan tata letak—kapan-kapan kasih saran buat display toko Ci Popon ya!"
+        ],
+        "rendi": [
+          "Anak **Seni Rupa & Desain** nih! Lagi kebut proyek ilustrasi atau lagi nyari inspirasi warna buat tugas studio?"
+        ],
+        "ferry": [
+          "Eh anak **Seni & Desain**! Keren banget sih bisa gambar dan ngedesain—nanti kalau aku bikin logo tim lari, boleh konsultasi dong!"
+        ],
+        "arfi": [
+          "Wah anak **Seni Rupa & Desain**! Di proyek kreatif, desainer yang punya rasa visual kuat itu selalu dicari banget—kapan-kapan kolaborasi yuk!"
+        ],
+        "dimas": [
+          "Mahasiswa **Seni Rupa & Desain** ya? Keren—perpaduan rasa estetika dan disiplin revisi itu bakal bikin portofoliomu menonjol banget."
+        ],
+        "gunawan": [
+          "Bagaimana eksplorasi warna dan sketsamu hari ini? Ingat, di **Seni Rupa & Desain**, kepekaan rasa tumbuh dari latihan yang sabar."
         ]
       }
     }

@@ -68,11 +68,15 @@ export function pickContextualBanter(
     { key: 'lateNight', active: state.hour >= 21 || state.hour <= 4 },
     { key: 'tired', active: state.energy <= 25 },
     {
+      key: 'ojolRumor',
+      active: !state.storyFlags?.ojol_unlocked && Math.random() < 0.5,
+    },
+    {
       key: 'partnerTease',
       active: Boolean(state.partnerNpcId && state.partnerNpcId !== npcId),
     },
     {
-      key: state.majorId === 'manajemen' ? 'major_manajemen' : 'major_it',
+      key: `major_${state.majorId || 'it'}`,
       active: true,
     },
   ];

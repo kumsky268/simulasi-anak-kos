@@ -567,6 +567,8 @@ export function formatTextForMajor(text: string, majorId?: MajorId): string {
     const isBoga = majorId === 'tata_boga';
     const full = isBoga ? 'S1 Tata Boga' : 'S1 Seni Rupa & Desain';
     const plain = isBoga ? 'Tata Boga' : 'Seni Rupa & Desain';
+    const lecturer = isBoga ? 'Bu Endang' : 'Pak Gunawan';
+    const roomName = isBoga ? 'Lab Dapur Kampus' : 'Studio Seni & Desain';
     return text
       .replace(/Prodi S1 Teknik Informatika/gi, `Prodi ${full}`)
       .replace(/S1 Teknik Informatika \(IT\)/gi, full)
@@ -574,19 +576,89 @@ export function formatTextForMajor(text: string, majorId?: MajorId): string {
       .replace(/Sarjana Teknik Informatika/gi, `Sarjana ${plain}`)
       .replace(/Teknik Informatika/gi, plain)
       .replace(/\bS1 TI\b/g, isBoga ? 'S1 Tata Boga' : 'S1 Seni & Desain')
+      .replace(/Ruang Kelas Teori/gi, roomName)
+      .replace(
+        /Saya Pak Bambang, dosen wali Anda\./gi,
+        `Saya Pak Bambang, dosen di kampus ini. Untuk jadwal dan praktik ${plain}, kamu banyak dibimbing ${lecturer}.`
+      )
+      .replace(/kelas Pak Bambang/gi, `kelas ${lecturer}`)
+      .replace(/tugas Pak Bambang/gi, `tugas ${lecturer}`)
+      .replace(/dari Pak Bambang/gi, `dari ${lecturer}`)
+      .replace(/Akrab Pak Bambang/gi, `Akrab ${lecturer}`)
+      .replace(/bimbingan Pak Bambang/gi, `bimbingan ${lecturer}`)
       .replace(/Kuliah IT/g, `Kuliah ${plain}`)
       .replace(/kuliah IT/g, `kuliah ${plain}`)
+      .replace(/Kuliah komputer/g, `Kuliah ${plain}`)
+      .replace(/kuliah komputer/g, `kuliah ${plain}`)
       .replace(/jurusan IT/gi, `jurusan ${plain}`)
       .replace(/Dosen Praktikum IT/g, isBoga ? 'Dosen Praktikum Kuliner' : 'Dosen Praktikum Studio')
+      .replace(/dosen praktikum IT/g, isBoga ? 'dosen praktikum kuliner' : 'dosen praktikum studio')
       .replace(/praktikum IT/gi, `praktikum ${plain}`)
       .replace(/Senior IT/gi, isBoga ? 'Senior Kuliner' : 'Senior Desain')
       .replace(/kerja di kantor IT/gi, isBoga ? 'kerja di dapur profesional' : 'kerja di agensi kreatif')
       .replace(/kantor IT/gi, isBoga ? 'dapur profesional' : 'agensi kreatif')
+      .replace(/tim IT kami/gi, isBoga ? 'tim dapur & kuliner kami' : 'tim desain & kreatif kami')
       .replace(/tim IT/gi, isBoga ? 'tim dapur' : 'tim kreatif')
       .replace(/Karier IT/gi, isBoga ? 'Karier Kuliner' : 'Karier Kreatif')
       .replace(/magang IT/gi, isBoga ? 'magang dapur' : 'magang desain')
       .replace(/Angkatan Pejuang Kode/gi, isBoga ? 'Angkatan Dapur Nawasena' : 'Angkatan Kreator Nawasena')
-      .replace(/perang sama bug/gi, isBoga ? 'perang sama api kompor' : 'perang sama revisi klien')
+      .replace(/perang sama bug/gi, isBoga ? 'perang sama api kompor' : 'perang sama revisi desain')
+      .replace(
+        /30 repo praktikum yang lupa nge-push file config/gi,
+        isBoga
+          ? '30 berkas laporan resep praktikum yang lupa dicatat takarannya'
+          : '30 berkas portofolio praktikum yang lupa dilampirkan file sumbernya'
+      )
+      .replace(
+        /baca stack trace-nya/gi,
+        isBoga ? 'cek urutan resep dan takarannya pelan-pelan' : 'cek komposisi dan detail karyanya pelan-pelan'
+      )
+      .replace(
+        /kode yang gampang dibaca tim jauh lebih berharga daripada kode sok ribet/gi,
+        isBoga
+          ? 'resep yang jelas dan konsisten jauh lebih berharga daripada teknik sok ribet'
+          : 'desain yang komunikatif dan rapi jauh lebih berharga daripada gaya sok ribet'
+      )
+      .replace(
+        /bukan cuma teknis kodenya/gi,
+        isBoga ? 'termasuk selera pasar dan penyajiannya' : 'termasuk sudut pandang klien dan audiensnya'
+      )
+      .replace(
+        /kendala teknis di sprint/gi,
+        isBoga ? 'kendala di jadwal produksi dapur' : 'kendala di jadwal produksi desain'
+      )
+      .replace(
+        /alur tiket sprint/gi,
+        isBoga ? 'alur pembagian tugas tim' : 'alur brief & revisi proyek'
+      )
+      .replace(
+        /hambatan sprint/gi,
+        isBoga ? 'hambatan produksi tim' : 'hambatan brief & revisi'
+      )
+      .replace(
+        /info soal sprint/gi,
+        isBoga ? 'info soal jadwal kerja tim' : 'info soal brief proyek tim'
+      )
+      .replace(
+        /proyek sampingan desain & sistem/gi,
+        isBoga ? 'proyek sampingan kuliner & katering' : 'proyek sampingan ilustrasi & branding'
+      )
+      .replace(
+        /bug program nggak ketemu sampai subuh/gi,
+        isBoga ? 'eksperimen resep praktikum nggak ketemu pasnya sampai subuh' : 'revisi sketsa dan warna karya nggak ketemu pasnya sampai subuh'
+      )
+      .replace(
+        /Semua programmer pasti pernah lewat fase itu/gi,
+        isBoga ? 'Semua pejuang dapur pasti pernah lewat fase itu' : 'Semua perajin karya pasti pernah lewat fase itu'
+      )
+      .replace(
+        /error kode dan logika/gi,
+        isBoga ? 'resep gagal dan takaran praktikum' : 'revisi karya dan komposisi visual'
+      )
+      .replace(
+        /satu "bug" di kepalaku sendiri/gi,
+        isBoga ? 'satu "resep rahasia" di kepalaku sendiri' : 'satu "sketsa" di kepalaku sendiri'
+      )
       .replace(/Progres coding/gi, isBoga ? 'Progres praktik dapur' : 'Progres karya')
       .replace(/latihan coding/gi, isBoga ? 'latihan masak' : 'latihan menggambar')
       .replace(/ngoding/gi, isBoga ? 'masak' : 'berkarya')
@@ -599,7 +671,6 @@ export function formatTextForMajor(text: string, majorId?: MajorId): string {
       .replace(/Pendamping Repo/gi, 'Pendamping Tugas Akhir')
       .replace(/jago debugging/gi, isBoga ? 'jago olah dapur' : 'jago olah warna')
       .replace(/debugging/gi, isBoga ? 'koreksi resep' : 'koreksi karya')
-      .replace(/Pak Bambang/gi, isBoga ? 'Bu Endang' : 'Pak Gunawan')
       .replace(/anak IT/gi, isBoga ? 'anak Tata Boga' : 'anak Seni');
   }
 
@@ -613,6 +684,8 @@ export function formatTextForMajor(text: string, majorId?: MajorId): string {
       .replace(/\bS1 TI\b/g, 'S1 Komunikasi')
       .replace(/Kuliah IT/g, 'Kuliah Komunikasi')
       .replace(/kuliah IT/g, 'kuliah Komunikasi')
+      .replace(/Kuliah komputer/g, 'Kuliah Komunikasi')
+      .replace(/kuliah komputer/g, 'kuliah Komunikasi')
       .replace(/jurusan IT/gi, 'jurusan Ilmu Komunikasi')
       .replace(/Dosen Praktikum IT/g, 'Dosen Praktikum Media')
       .replace(/dosen praktikum IT/g, 'dosen praktikum media')
@@ -641,6 +714,16 @@ export function formatTextForMajor(text: string, majorId?: MajorId): string {
       .replace(/hambatan sprint/gi, 'hambatan produksi media')
       .replace(/info soal sprint/gi, 'info soal jadwal konten')
       .replace(/proyek sampingan desain & sistem/gi, 'proyek sampingan konten & PR')
+      .replace(
+        /bug program nggak ketemu sampai subuh/gi,
+        'naskah liputan dan revisi angle nggak ketemu pasnya sampai subuh'
+      )
+      .replace(
+        /Semua programmer pasti pernah lewat fase itu/gi,
+        'Semua praktisi media pasti pernah lewat fase itu'
+      )
+      .replace(/error kode dan logika/gi, 'revisi naskah dan strategi pesan')
+      .replace(/satu "bug" di kepalaku sendiri/gi, 'satu "headline" di kepalaku sendiri')
       .replace(/Progres coding/gi, 'Progres penulisan naskah')
       .replace(/latihan coding/gi, 'latihan menulis & siaran')
       .replace(/commit rutin/gi, 'simpan draf rutin')
@@ -663,6 +746,8 @@ export function formatTextForMajor(text: string, majorId?: MajorId): string {
     .replace(/\bS1 TI\b/g, 'S1 Manajemen')
     .replace(/Kuliah IT/g, 'Kuliah Manajemen')
     .replace(/kuliah IT/g, 'kuliah Manajemen')
+    .replace(/Kuliah komputer/g, 'Kuliah Manajemen')
+    .replace(/kuliah komputer/g, 'kuliah Manajemen')
     .replace(/jurusan IT/gi, 'jurusan Manajemen')
     .replace(/Dosen Praktikum IT/g, 'Dosen Praktikum Bisnis')
     .replace(/dosen praktikum IT/g, 'dosen praktikum bisnis')
@@ -691,6 +776,16 @@ export function formatTextForMajor(text: string, majorId?: MajorId): string {
     .replace(/hambatan sprint/gi, 'hambatan target tim')
     .replace(/info soal sprint/gi, 'info soal proyek tim')
     .replace(/proyek sampingan desain & sistem/gi, 'proyek sampingan branding & bisnis')
+    .replace(
+      /bug program nggak ketemu sampai subuh/gi,
+      'laporan keuangan studi kasus nggak balance sampai subuh'
+    )
+    .replace(
+      /Semua programmer pasti pernah lewat fase itu/gi,
+      'Semua analis bisnis pasti pernah lewat fase itu'
+    )
+    .replace(/error kode dan logika/gi, 'analisis data dan strategi bisnis')
+    .replace(/satu "bug" di kepalaku sendiri/gi, 'satu "anomali" di kepalaku sendiri')
     .replace(/Progres coding/gi, 'Progres studi kasus')
     .replace(/latihan coding/gi, 'latihan olah data & presentasi')
     .replace(/commit rutin/gi, 'backup file rutin')
@@ -778,6 +873,21 @@ export const STAT_BALANCE = {
     wakeBrokePenalty: -5, // bangun tanggal tua (money < 15000)
     cookPerfectBonus: 6, // bonus ekstra untuk masak perfect
     cookBurntPenalty: -4, // penalti ekstra untuk masak gosong
+  },
+  rushMiniGame: {
+    shiftSeconds: 45, // diperpanjang dari 35d -> 45d (+28.6%) agar adil di layar sentuh saat Jam Sibuk
+    baristaMistakePenaltySec: 1, // diringankan dari -2d -> -1d agar 1 misclick tidak langsung gagalkan Grade A
+    warkopMistakePenaltySec: 0, // Warkop tetap tanpa penalti detik (hanya reset streak & ulangi)
+    shuffleDelayMs: 90, // jeda singkat visual tuang sebelum nampan diacak
+    shuffleInputLockMs: 250, // anti-misclick lock tepat setelah tombol bahan diacak
+  },
+  klinikVitamin: {
+    itemId: 'vitamin_klinik',
+    basePrice: 25000,
+    energyGain: 45,
+    moodGain: 14,
+    maxBuyPerDay: 2, // cegah penimbunan berlebih (termasuk saat gratis pacar dr. Karin)
+    maxUsePerDay: 2, // cegah spam vitamin untuk bypass tidur/kelelahan
   },
 } as const;
 
@@ -1136,7 +1246,12 @@ export function createInitialGameState(
     attendedClassToday: false,
     workedToday: false,
     workedJobIdsToday: [],
+    hasWorkedOnce: false,
+    totalPartTimeShifts: 0,
+    totalOjolTrips: 0,
     ojolTripsToday: 0,
+    vitaminsBoughtToday: 0,
+    vitaminsUsedToday: 0,
     prayedToday: false,
     talkedToday: {},
     giftedToday: {},
@@ -1441,7 +1556,7 @@ class GameStore {
           parsed.phase || 1,
           migratedMajorId
         );
-      } else if (migratedMajorId === 'manajemen') {
+      } else if (migratedMajorId !== 'it') {
         parsed.dailyGoals = parsed.dailyGoals.map((g) => ({
           ...g,
           title: formatTextForMajor(g.title, migratedMajorId),
@@ -1646,6 +1761,49 @@ class GameStore {
         : parsed.workedToday && parsed.currentJobId
           ? [parsed.currentJobId]
           : [];
+      parsed.vitaminsBoughtToday =
+        typeof parsed.vitaminsBoughtToday === 'number' && !Number.isNaN(parsed.vitaminsBoughtToday)
+          ? Math.max(0, Math.floor(parsed.vitaminsBoughtToday))
+          : 0;
+      parsed.vitaminsUsedToday =
+        typeof parsed.vitaminsUsedToday === 'number' && !Number.isNaN(parsed.vitaminsUsedToday)
+          ? Math.max(0, Math.floor(parsed.vitaminsUsedToday))
+          : 0;
+
+      // Idempotent backfill for Checklist Awal Anak Kos ("Coba kerja part-time atau narik Sanajek")
+      // Saves stuck at 5/6 after day rollover automatically recover from persistent history signals.
+      const prevPartTime =
+        typeof parsed.totalPartTimeShifts === 'number' && !Number.isNaN(parsed.totalPartTimeShifts)
+          ? Math.max(0, Math.floor(parsed.totalPartTimeShifts))
+          : 0;
+      const prevOjol =
+        typeof parsed.totalOjolTrips === 'number' && !Number.isNaN(parsed.totalOjolTrips)
+          ? Math.max(0, Math.floor(parsed.totalOjolTrips))
+          : 0;
+      const hasHistoricalPartTime = Boolean(
+        (parsed.currentJobId && parsed.currentJobId !== 'karir_profesional') ||
+          parsed.partnerArfiActive ||
+          parsed.partnerGustavoActive ||
+          (parsed.workedJobIdsToday || []).some((id) => id !== 'karir_profesional') ||
+          (parsed.workedToday && parsed.careerTotalShifts === 0)
+      );
+      parsed.totalPartTimeShifts = Math.max(prevPartTime, hasHistoricalPartTime ? 1 : 0);
+      parsed.totalOjolTrips = Math.max(prevOjol, parsed.ojolTripsToday || 0);
+      const inferredWorkedOnce = Boolean(
+        parsed.hasWorkedOnce ||
+          parsed.totalPartTimeShifts > 0 ||
+          parsed.totalOjolTrips > 0 ||
+          (parsed.careerTotalShifts || 0) > 0 ||
+          parsed.currentJobId ||
+          parsed.workedToday ||
+          (parsed.workedJobIdsToday || []).length > 0 ||
+          (parsed.ojolTripsToday || 0) > 0 ||
+          parsed.partnerArfiActive ||
+          parsed.partnerGustavoActive ||
+          (Array.isArray(parsed.dailyGoals) &&
+            parsed.dailyGoals.some((g) => g.kind === 'work' && g.completed))
+      );
+      parsed.hasWorkedOnce = inferredWorkedOnce;
 
       return parsed;
     } catch {
@@ -2700,6 +2858,8 @@ class GameStore {
       nextState.workedToday = false;
       nextState.workedJobIdsToday = [];
       nextState.ojolTripsToday = 0;
+      nextState.vitaminsBoughtToday = 0;
+      nextState.vitaminsUsedToday = 0;
       nextState.joggedToday = false;
       nextState.tidiedRoomToday = false;
       nextState.perfumeActiveToday = false;
@@ -3537,7 +3697,7 @@ class GameStore {
         s.messages = [
           {
             id: `wa_missed_assign_${newMonth}_${Date.now()}`,
-            npcId: 'pak_bambang',
+            npcId: getMajorDef(s.majorId).lecturerNpcId,
             sender: 'npc' as const,
             text: `Pengingat akademik: "${s.weeklyAssignmentTitle}" minggu lalu belum selesai 100%. Minggu ini jangan lupa kerjakan di Lab Komputer atau Laptop kos ya!`,
             timestamp: `Bln ${newMonth} • Sen • 07:00`,
@@ -3577,7 +3737,7 @@ class GameStore {
           s.messages = [
             {
               id: `wa_ukt_sp_${newMonth}_${Date.now()}`,
-              npcId: 'pak_bambang',
+              npcId: getMajorDef(s.majorId).lecturerNpcId,
               sender: 'npc' as const,
               text: `Perhatian: Tunggakan UKT (${formatRupiah(s.uktDueAmount || 0)}) melewati masa tenggang. Status akademikmu kini SP ${nextWarn}/3. Segera cicil atau lunasi di tab Profil HP!`,
               timestamp: `Bln ${newMonth} • Sen • 07:00`,
@@ -4153,7 +4313,7 @@ class GameStore {
         nextLastBilled = nextSemesterNum;
         nextScholarship = eligibleScholarship;
         this.pushWasapMessage({
-          npcId: 'pak_bambang',
+          npcId: getMajorDef(this.state.majorId).lecturerNpcId,
           sender: 'npc',
           emergency: true,
           text: eligibleScholarship
@@ -4186,7 +4346,7 @@ class GameStore {
       };
       this.notify('Semester 8 dimulai! Alur Skripsi resmi terbuka di Laptop & Lab Komputer.', 'info');
       this.pushWasapMessage({
-        npcId: 'pak_bambang',
+        npcId: getMajorDef(this.state.majorId).lecturerNpcId,
         sender: 'npc',
         text: `Selamat memasuki Semester 8, ${this.state.playerName}! Saatnya menyusun Skripsi. Kerjakan progres skripsi di Laptop kos / Lab Komputer dan lakukan Bimbingan denganku atau Mas Dimas.`,
       });
@@ -4201,7 +4361,7 @@ class GameStore {
         'success'
       );
       this.pushWasapMessage({
-        npcId: 'pak_bambang',
+        npcId: getMajorDef(this.state.majorId).lecturerNpcId,
         sender: 'npc',
         text: `Selamat ${this.state.playerName}, kamu resmi naik ke Semester 4 (Fase 2) dengan IPK sementara ${nextIpk.toFixed(2)}! Sekarang kamu bisa mulai magang & lanjutkan hingga Semester 8.`,
       });
@@ -4213,7 +4373,7 @@ class GameStore {
       const semIps = calculateIpk(semGrades);
       soundFX.fanfare();
       this.pushWasapMessage({
-        npcId: 'pak_bambang',
+        npcId: getMajorDef(this.state.majorId).lecturerNpcId,
         sender: 'npc',
         text: `UAS Semester ${completedSemNumber} selesai! IPS Semester ${completedSemNumber}: ${semIps.toFixed(2)} · IPK Kumulatif: ${nextIpk.toFixed(2)}. Semangat memasuki Semester ${completedSemNumber + 1}!`,
       });
@@ -4249,7 +4409,7 @@ class GameStore {
         'success'
       );
       this.pushWasapMessage({
-        npcId: 'pak_bambang',
+        npcId: getMajorDef(this.state.majorId).lecturerNpcId,
         sender: 'npc',
         text: `Selamat atas kelulusan ${activeMajorLabel} setelah 8 Semester penuh, ${this.state.playerName}! IPK akhir Anda ${nextIpk.toFixed(2)} (${pred.title}).${giftNote}${salaryNote}`,
       });
@@ -4366,7 +4526,10 @@ class GameStore {
         money: this.state.money + magangPay,
         workedToday: true,
         workedJobIdsToday: nextWorked,
+        hasWorkedOnce: true,
+        totalPartTimeShifts: (this.state.totalPartTimeShifts || 0) + 1,
       };
+      this.markDailyGoalComplete('work');
       soundFX.coin();
       this.notify(
         `Tugas & proyek magang di ${laptopCfg.name} selesai! +${formatRupiah(magangPay)}`,
@@ -4537,6 +4700,7 @@ class GameStore {
         mood: this.clampStat(this.state.mood + job.moodDelta + perfMood),
         workedToday: true,
         workedJobIdsToday: nextWorkedIds,
+        hasWorkedOnce: true,
         currentJobId: job.id,
         careerTotalShifts: nextShifts,
         careerKpiAvg: nextKpiAvg,
@@ -4626,6 +4790,8 @@ class GameStore {
       internetQuota: nextQuotaAfterJob,
       workedToday: true,
       workedJobIdsToday: nextWorkedIds,
+      hasWorkedOnce: true,
+      totalPartTimeShifts: (this.state.totalPartTimeShifts || 0) + 1,
       currentJobId: job.id,
       partnerArfiActive: this.state.partnerArfiActive || job.id === 'proyek_arfi',
       partnerGustavoActive: this.state.partnerGustavoActive || job.id === 'bisnis_gustavo',
@@ -4854,29 +5020,64 @@ class GameStore {
 
   public visitKlinik(service: 'vitamin' | 'checkup'): { ok: boolean; message: string } {
     const cost = this.getKlinikCost(service);
-    if (this.state.money < cost) {
-      return { ok: false, message: `Uang tidak cukup (butuh ${formatRupiah(cost)}).` };
-    }
-    const energyGain = service === 'checkup' ? 100 : 45;
-    const moodGain = service === 'checkup' ? 30 : 14;
-    this.state = {
-      ...this.state,
-      money: this.state.money - cost,
-      energy: this.clampStat(service === 'checkup' ? 100 : this.state.energy + energyGain),
-      mood: this.clampStat(this.state.mood + moodGain),
-    };
-    this.advanceTime(1, { skipDecay: true });
-    soundFX.heart();
     const discountNote =
       this.state.partnerNpcId === 'karin'
         ? ' (Gratis Pacar dr. Karin!)'
         : (this.state.affinity.karin || 0) >= 70
           ? ' (Diskon dr. Karin -25%)'
           : '';
-    const msg =
-      service === 'checkup'
-        ? `Periksa kesehatan & infus vitamin selesai${discountNote}! Energi penuh 100 & Mood +30.`
-        : `Beli paket vitamin anak kos${discountNote}! Energi +45 & Mood +14.`;
+
+    if (service === 'vitamin') {
+      const cfg = STAT_BALANCE.klinikVitamin;
+      const boughtToday = this.state.vitaminsBoughtToday || 0;
+      if (boughtToday >= cfg.maxBuyPerDay) {
+        soundFX.errorBuzz();
+        const msg = `Batas beli vitamin harian sudah tercapai (${boughtToday}/${cfg.maxBuyPerDay}). Besok lagi ya!`;
+        this.notify(msg, 'warning');
+        return { ok: false, message: msg };
+      }
+      if (this.isBagFull(1)) {
+        soundFX.errorBuzz();
+        const msg = `Tas penuh (${this.getBagUsedCount()}/${this.getBagCapacity()})! Kosongkan tas atau upgrade Tas di KosMart sebelum beli vitamin.`;
+        this.notify(msg, 'warning');
+        return { ok: false, message: msg };
+      }
+      if (this.state.money < cost) {
+        soundFX.errorBuzz();
+        const msg = `Uang tidak cukup (butuh ${formatRupiah(cost)}).`;
+        this.notify(msg, 'warning');
+        return { ok: false, message: msg };
+      }
+      const nextQty = (this.state.inventory[cfg.itemId] || 0) + 1;
+      this.state = {
+        ...this.state,
+        money: this.state.money - cost,
+        inventory: {
+          ...this.state.inventory,
+          [cfg.itemId]: nextQty,
+        },
+        vitaminsBoughtToday: boughtToday + 1,
+      };
+      soundFX.coin();
+      const msg = `Paket Vitamin & Elektrolit masuk ke Tas (${this.getBagUsedCount()}/${this.getBagCapacity()})${discountNote}! Minum lewat Tas saat butuh stamina.`;
+      this.notify(msg, 'success');
+      this.emit();
+      return { ok: true, message: msg };
+    }
+
+    if (this.state.money < cost) {
+      return { ok: false, message: `Uang tidak cukup (butuh ${formatRupiah(cost)}).` };
+    }
+    const moodGain = 30;
+    this.state = {
+      ...this.state,
+      money: this.state.money - cost,
+      energy: this.clampStat(100),
+      mood: this.clampStat(this.state.mood + moodGain),
+    };
+    this.advanceTime(1, { skipDecay: true });
+    soundFX.heart();
+    const msg = `Periksa kesehatan & infus vitamin selesai${discountNote}! Energi penuh 100 & Mood +30.`;
     this.notify(msg, 'success');
     return { ok: true, message: msg };
   }
@@ -5026,9 +5227,9 @@ class GameStore {
         cost: 12000,
         moodGain: 16,
         energyCost: 4,
-        npcId: 'pak_bambang',
+        npcId: getMajorDef(this.state.majorId).lecturerNpcId,
         affinityGain: 2,
-        msg: 'Print warna & jilid mika laporan selesai rapi! Mood +16, Akrab Pak Bambang +2.',
+        msg: `Print warna & jilid mika laporan selesai rapi! Mood +16, Akrab ${getMajorDef(this.state.majorId).lecturerName} +2.`,
       },
       cetak_cv: {
         cost: 18000,
@@ -6543,7 +6744,9 @@ class GameStore {
     this.emit();
   }
 
-  public doThesisGuidance(npcId: 'pak_bambang' | 'dimas'): { ok: boolean; message: string } {
+  public doThesisGuidance(
+    npcId: 'pak_bambang' | 'dimas' | 'endang' | 'gunawan'
+  ): { ok: boolean; message: string } {
     if (this.state.graduated || !this.state.thesisStage || this.state.thesisStage === 'locked') {
       return { ok: false, message: 'Skripsi belum terbuka.' };
     }
@@ -6554,7 +6757,14 @@ class GameStore {
     const gain = ACADEMIC_CONFIG.thesis.guidanceProgress;
     const nextProg = Math.min(100, (this.state.thesisProgress || 0) + gain);
     const nextStage = getThesisStageFromProgress(nextProg);
-    const npcName = npcId === 'dimas' ? 'Mas Dimas' : 'Pak Bambang';
+    const npcName =
+      npcId === 'dimas'
+        ? 'Mas Dimas'
+        : npcId === 'endang'
+          ? 'Bu Endang'
+          : npcId === 'gunawan'
+            ? 'Pak Gunawan'
+            : 'Pak Bambang';
     this.state = {
       ...this.state,
       thesisProgress: nextProg,
@@ -6796,6 +7006,7 @@ class GameStore {
   }
 
   public isFridgeCompatibleItem(item: ShopItem): boolean {
+    if (item.id === STAT_BALANCE.klinikVitamin.itemId) return false;
     if (item.category === 'makanan' || item.category === 'minuman' || item.category === 'bahan') {
       return true;
     }
@@ -6840,27 +7051,53 @@ class GameStore {
   public consumeItemFromBag(itemId: string): { ok: boolean; message: string } {
     const item = PROGRESSION.shopItems.find((i) => i.id === itemId);
     if (!item || !this.isConsumableFromBag(item)) {
-      return { ok: false, message: 'Barang ini tidak bisa langsung dimakan.' };
+      return { ok: false, message: 'Barang ini tidak bisa langsung dikonsumsi.' };
     }
     const owned = this.state.inventory[itemId] || 0;
     if (owned <= 0) {
       return { ok: false, message: `${item.name} tidak ada di tas.` };
     }
+    const isKlinikVitamin = itemId === STAT_BALANCE.klinikVitamin.itemId;
+    if (isKlinikVitamin) {
+      const usedToday = this.state.vitaminsUsedToday || 0;
+      const maxUse = STAT_BALANCE.klinikVitamin.maxUsePerDay;
+      if (usedToday >= maxUse) {
+        soundFX.errorBuzz();
+        const msg = `Batas minum vitamin hari ini sudah maksimal (${usedToday}/${maxUse}). Istirahat dulu biar tetap sehat!`;
+        return { ok: false, message: msg };
+      }
+    }
     const nextInv = { ...this.state.inventory, [itemId]: owned - 1 };
     if (nextInv[itemId] <= 0) delete nextInv[itemId];
     const eff = this.getEdibleEffects(item);
+    const nextVitUsed = isKlinikVitamin
+      ? (this.state.vitaminsUsedToday || 0) + 1
+      : this.state.vitaminsUsedToday || 0;
     this.state = {
       ...this.state,
       inventory: nextInv,
       hunger: this.clampStat(this.state.hunger + eff.hunger),
       energy: this.clampStat(this.state.energy + eff.energy),
       mood: this.clampStat(this.state.mood + eff.mood),
+      ...(isKlinikVitamin ? { vitaminsUsedToday: nextVitUsed } : {}),
     };
+    if (isKlinikVitamin) {
+      soundFX.heart();
+      const effectParts = [
+        eff.energy ? `Energi +${eff.energy}` : '',
+        eff.mood ? `Mood +${eff.mood}` : '',
+      ].filter(Boolean);
+      const msg = `Minum ${item.name}! ${effectParts.join(' · ')} (${nextVitUsed}/${STAT_BALANCE.klinikVitamin.maxUsePerDay} hari ini).`;
+      this.notify(msg, 'success');
+      this.emit();
+      return { ok: true, message: msg };
+    }
     this.markDailyGoalComplete('eat_meal');
     soundFX.coin();
-    this.notify(`Menikmati ${item.name} dari tas!`, 'success');
+    const verb = item.category === 'minuman' ? 'Minum' : 'Menikmati';
+    this.notify(`${verb} ${item.name} dari tas!`, 'success');
     this.emit();
-    return { ok: true, message: `Menikmati ${item.name}!` };
+    return { ok: true, message: `${verb} ${item.name}!` };
   }
 
   public storeItemInFridge(itemId: string): { ok: boolean; message: string } {
@@ -7226,6 +7463,8 @@ class GameStore {
         ...this.state,
         money: this.state.money + totalPay,
         ojolTripsToday: (this.state.ojolTripsToday || 0) + 1,
+        totalOjolTrips: (this.state.totalOjolTrips || 0) + 1,
+        hasWorkedOnce: true,
         energy: this.clampStat(this.state.energy - ojolEnergyCost),
         hygiene: this.clampStat(curHygiene - hygieneDrop),
         mood: this.clampStat(this.state.mood + moodDelta),

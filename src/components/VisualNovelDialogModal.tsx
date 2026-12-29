@@ -987,7 +987,9 @@ export function VisualNovelDialogModal({
                     onClick={() => handleSelectMicroChoice(opt)}
                     className="sak-vn-choice-btn w-full min-h-[46px] px-4 py-2.5 rounded-2xl bg-[#FAF3E6] hover:bg-[#FFF8EC] active:scale-[0.98] border-2 border-[#4A2E1B] text-[#3B2314] text-xs sm:text-[13px] font-bold text-left shadow-lg flex items-center justify-between gap-2 transition-all"
                   >
-                    <span className="leading-snug">{opt.label}</span>
+                    <span className="leading-snug">
+                      {formatTextForMajor(opt.label, state.majorId)}
+                    </span>
                     <ChevronRight className="w-4 h-4 text-[#C96A2B] shrink-0" />
                   </button>
                 ))}
@@ -1145,7 +1147,9 @@ export function VisualNovelDialogModal({
                   </button>
                 )}
 
-                {(npc.id === 'pak_bambang' || npc.id === 'dimas') &&
+                {(npc.id === getActiveClassroomConfig(state.majorId).lecturerNpcId ||
+                  npc.id === 'pak_bambang' ||
+                  npc.id === 'dimas') &&
                   !state.graduated &&
                   state.thesisStage &&
                   state.thesisStage !== 'locked' &&
@@ -1154,7 +1158,7 @@ export function VisualNovelDialogModal({
                       type="button"
                       onClick={() => {
                         const res = gameStore.doThesisGuidance(
-                          npc.id as 'pak_bambang' | 'dimas'
+                          npc.id as 'pak_bambang' | 'dimas' | 'endang' | 'gunawan'
                         );
                         setFreeText(res.message);
                         setFreeMood(res.ok ? 'happy' : 'normal');

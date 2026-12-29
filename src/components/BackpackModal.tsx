@@ -9,7 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import { soundFX } from '../game/audio/SoundFX';
-import { gameStore, PROGRESSION } from '../game/state/GameStore';
+import { gameStore, PROGRESSION, STAT_BALANCE } from '../game/state/GameStore';
 import type { GameState, ShopItem } from '../game/types';
 import { ItemThumb } from './ItemThumb';
 
@@ -117,11 +117,14 @@ export function BackpackModal({ open, state, onClose, onOpenUpgradeBag }: Props)
     .filter((e) => e.category === 'bahan')
     .reduce((s, e) => s + e.qty, 0);
 
-  const badgeLabel = (cat: BagEntry['category']) => {
-    if (cat === 'hadiah') return { text: 'Hadiah', cls: 'bg-[#FFF1F3] text-[#9A334B] border-[#E7B5C0]' };
-    if (cat === 'makanan' || cat === 'minuman')
+  const badgeLabel = (entry: BagEntry) => {
+    if (entry.id === STAT_BALANCE.klinikVitamin.itemId) {
+      return { text: 'Vitamin', cls: 'bg-[#E5F4EC] text-[#256355] border-[#9AD2BE]' };
+    }
+    if (entry.category === 'hadiah') return { text: 'Hadiah', cls: 'bg-[#FFF1F3] text-[#9A334B] border-[#E7B5C0]' };
+    if (entry.category === 'makanan' || entry.category === 'minuman')
       return { text: 'Bungkusan', cls: 'bg-[#FFF5E2] text-[#9A5B14] border-[#E5C992]' };
-    if (cat === 'bahan') return { text: 'Bahan Masak', cls: 'bg-[#EBF5EE] text-[#2F6143] border-[#BBD9C4]' };
+    if (entry.category === 'bahan') return { text: 'Bahan Masak', cls: 'bg-[#EBF5EE] text-[#2F6143] border-[#BBD9C4]' };
     return { text: 'Barang', cls: 'bg-[#EFE6D6] text-[#6D4832] border-[#D6C1A6]' };
   };
 
@@ -132,11 +135,11 @@ export function BackpackModal({ open, state, onClose, onOpenUpgradeBag }: Props)
         e.stopPropagation();
         onClose();
       }}
-      className="fixed inset-0 z-[80] bg-[#1E140E]/65 backdrop-blur-[2px] flex items-center justify-center p-3"
+      className="fixed inset-0 z-[80] bg-[#1E140E]/65 backdrop-blur-[2px] flex items-center justify-center p-2.5 sm:p-3"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md max-h-[82dvh] flex flex-col bg-[#FBF4E7] border-2 border-[#6D4832] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]"
+        className="w-full max-w-md max-h-[90dvh] flex flex-col bg-[#FBF4E7] border-2 border-[#6D4832] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]"
       >
         {/* Header */}
         <div className="px-4 py-3 bg-[#6D4832] text-[#FFF8EC] flex items-center justify-between gap-2 shrink-0">
@@ -266,8 +269,19 @@ export function BackpackModal({ open, state, onClose, onOpenUpgradeBag }: Props)
             </div>
           ) : (
             filtered.map((entry) => {
-              const badge = badgeLabel(entry.category);
+              const badge = badgeLabel(entry);
               const isEdible = entry.category === 'makanan' || entry.category === 'minuman';
+              const isVitamin = entry.id === STAT_BALANCE.klinikVitamin.itemId;
+              const vitUsedToday = state.vitaminsUsedToday || 0;
+              const vitMaxUse = STAT_BALANCE.klinikVitamin.maxUsePerDay;
+              const vitLimitReached = isVitamin && vitUsedToday >= vitMaxUse;
+              const effectParts = entry.effects
+                ? [
+                    entry.effects.hunger ? `Lapar +${entry.effects.hunger}` : '',
+                    entry.effects.energy ? `Energi +${entry.effects.energy}` : '',
+                    entry.effects.mood ? `Mood +${entry.effects.mood}` : '',
+                  ].filter(Boolean)
+                : [];
               return (
                 <div
                   key={entry.id}
@@ -294,11 +308,10 @@ export function BackpackModal({ open, state, onClose, onOpenUpgradeBag }: Props)
                         {badge.text}
                       </span>
                     </div>
-                    {isEdible && entry.effects ? (
+                    {isEdible && effectParts.length > 0 ? (
                       <p className="text-[10.5px] font-semibold text-[#4E7A5B] mt-0.5">
-                        {entry.effects.hunger ? `Lapar +${entry.effects.hunger} ` : ''}
-                        {entry.effects.energy ? `· Energi +${entry.effects.energy} ` : ''}
-                        {entry.effects.mood ? `· Mood +${entry.effects.mood}` : ''}
+                        {effectParts.join(' · ')}
+                        {isVitamin ? ` · Pakai ${vitUsedToday}/${vitMaxUse} hari ini` : ''}
                       </p>
                     ) : (
                       <p className="text-[10.5px] text-[#7A543E] leading-snug mt-0.5">
@@ -313,9 +326,19 @@ export function BackpackModal({ open, state, onClose, onOpenUpgradeBag }: Props)
                         const res = gameStore.consumeItemFromBag(entry.id);
                         if (!res.ok) gameStore.notify(res.message, 'warning');
                       }}
-                      className="px-2.5 py-1.5 rounded-lg bg-[#C96B36] hover:bg-[#B45C2B] text-white text-[11px] font-bold shrink-0"
+                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold shrink-0 transition-colors ${
+                        vitLimitReached
+                          ? 'bg-[#C8B9A6] hover:bg-[#BCA993] text-[#5C4636]'
+                          : isVitamin
+                            ? 'bg-[#3E8E7E] hover:bg-[#327568] text-white'
+                            : 'bg-[#C96B36] hover:bg-[#B45C2B] text-white'
+                      }`}
                     >
-                      Makan
+                      {vitLimitReached
+                        ? `Batas ${vitMaxUse}/${vitMaxUse}`
+                        : entry.category === 'minuman'
+                          ? 'Minum'
+                          : 'Makan'}
                     </button>
                   )}
                 </div>

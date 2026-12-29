@@ -1132,6 +1132,19 @@ export function SmartphoneModal({
                           );
                         })}
                       </div>
+
+                      {!state.storyFlags?.ojol_unlocked ? (
+                        <div className="p-3 rounded-2xl bg-[#F6EEDC] border border-[#C9B393]/60 text-[11px] text-[#6B4A34] leading-relaxed italic">
+                          &ldquo;Lowongan mitra driver di aplikasi lagi penuh... dengar-dengar anak kos sini biasanya bisa mulai narik kalau udah kenal dekat sama driver lama di sekitar pangkalan gang.&rdquo;
+                        </div>
+                      ) : (
+                        <div className="p-2.5 rounded-2xl bg-[#EAF5EE] border border-[#1F8A4C]/30 text-[11px] text-[#1F6E43] font-semibold flex items-center justify-between gap-2">
+                          <span>🛵 Mitra Pinjaman Kang Epat</span>
+                          <span className="tabular-nums font-bold">
+                            Sisa {Math.max(0, 3 - (state.ojolTripsToday || 0))}/3 hari ini
+                          </span>
+                        </div>
+                      )}
                     </div>
                   );
                 })()}
@@ -2062,13 +2075,10 @@ export function SmartphoneModal({
                         {PROGRESSION.phases[state.phase - 1].title}
                       </span>
                       <span className="text-[11px] font-bold text-[#4E7A5B]">
-                        {state.graduated
-                          ? state.majorId === 'manajemen'
-                            ? 'Sarjana S1 Manajemen'
-                            : 'Sarjana S1 TI'
-                          : state.majorId === 'manajemen'
-                            ? 'Mahasiswa S1 Manajemen'
-                            : 'Mahasiswa S1 TI'}
+                        {formatTextForMajor(
+                          state.graduated ? 'Sarjana S1 TI' : 'Mahasiswa S1 TI',
+                          state.majorId
+                        )}
                       </span>
                     </div>
                     <p className="text-[11px] text-[#5C3D2B]">

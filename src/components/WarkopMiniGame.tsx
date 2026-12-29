@@ -9,7 +9,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { soundFX } from '../game/audio/SoundFX';
-import type { MiniGamePerformance } from '../game/state/GameStore';
+import { STAT_BALANCE, type MiniGamePerformance } from '../game/state/GameStore';
 import type { JobConfig } from '../game/types';
 
 export type WarkopIngredientId =
@@ -754,7 +754,11 @@ interface WarkopMiniGameProps {
 }
 
 export function WarkopMiniGame({ job, onFinish, onSkip, onCancel }: WarkopMiniGameProps) {
-  const SHIFT_SECONDS = 35;
+  const {
+    shiftSeconds: SHIFT_SECONDS,
+    shuffleDelayMs: SHUFFLE_DELAY_MS,
+    shuffleInputLockMs: SHUFFLE_LOCK_MS,
+  } = STAT_BALANCE.rushMiniGame;
 
   const [currentOrder, setCurrentOrder] = useState<WarkopOrder>(() => pickNextWarkopOrder());
   const [orderNumber, setOrderNumber] = useState(1);
@@ -762,11 +766,12 @@ export function WarkopMiniGame({ job, onFinish, onSkip, onCancel }: WarkopMiniGa
     shuffleTrayItems(WARKOP_INGREDIENTS)
   );
   const [traySpinPulse, setTraySpinPulse] = useState(false);
+  const [trayLocked, setTrayLocked] = useState(false);
 
   const [platedItems, setPlatedItems] = useState<PlatedItem[]>([]);
   const [served, setServed] = useState(0);
   const [streak, setStreak] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(SHIFT_SECONDS);
+  const [timeLeft, setTimeLeft] = useState<number>(SHIFT_SECONDS);
   const [done, setDone] = useState(false);
 
   const [patronMood, setPatronMood] = useState<PatronMood>('waiting');
@@ -778,6 +783,8 @@ export function WarkopMiniGame({ job, onFinish, onSkip, onCancel }: WarkopMiniGa
   const [statusNote, setStatusNote] = useState<string | null>(null);
 
   const uidRef = useRef(1);
+  const trayLockedRef = useRef(false);
+  const unlockTimerRef = useRef<number | null>(null);
   const timersRef = useRef<number[]>([]);
 
   const schedule = (fn: () => void, ms: number) => {
@@ -788,6 +795,9 @@ export function WarkopMiniGame({ job, onFinish, onSkip, onCancel }: WarkopMiniGa
 
   useEffect(() => {
     return () => {
+      if (unlockTimerRef.current !== null) {
+        window.clearTimeout(unlockTimerRef.current);
+      }
       timersRef.current.forEach((id) => window.clearTimeout(id));
     };
   }, []);
@@ -831,14 +841,28 @@ export function WarkopMiniGame({ job, onFinish, onSkip, onCancel }: WarkopMiniGa
     schedule(() => setShaking(false), 380);
   };
 
+  const engageTrayLock = (durationMs: number) => {
+    trayLockedRef.current = true;
+    setTrayLocked(true);
+    if (unlockTimerRef.current !== null) {
+      window.clearTimeout(unlockTimerRef.current);
+    }
+    unlockTimerRef.current = window.setTimeout(() => {
+      trayLockedRef.current = false;
+      setTrayLocked(false);
+      unlockTimerRef.current = null;
+    }, durationMs);
+  };
+
   const rotateTray = () => {
     setTrayItems((prev) => shuffleTrayItems(prev));
     setTraySpinPulse(true);
-    schedule(() => setTraySpinPulse(false), 220);
+    engageTrayLock(SHUFFLE_LOCK_MS);
+    schedule(() => setTraySpinPulse(false), SHUFFLE_LOCK_MS);
   };
 
   const handleTapIngredient = (ingId: WarkopIngredientId) => {
-    if (done || servingAnim) return;
+    if (done || servingAnim || trayLockedRef.current) return;
     if (platedItems.length >= 3) {
       soundFX.errorBuzz();
       triggerShake();
@@ -870,7 +894,8 @@ export function WarkopMiniGame({ job, onFinish, onSkip, onCancel }: WarkopMiniGa
         setStatusNote(null);
         // From Order #2 onward, scramble tray positions after every correct step for extra challenge!
         if (shuffleOnEveryTap) {
-          schedule(() => rotateTray(), 110);
+          engageTrayLock(SHUFFLE_DELAY_MS + SHUFFLE_LOCK_MS);
+          schedule(() => rotateTray(), SHUFFLE_DELAY_MS);
         }
       }
     } else {
@@ -1268,7 +1293,8 @@ export function WarkopMiniGame({ job, onFinish, onSkip, onCancel }: WarkopMiniGa
             <div className="sak-mg-tray-grid grid grid-cols-3 gap-2">
               {trayItems.map((ing) => {
                 const isTapped = activeTileId === ing.id;
-                const isDisabled = platedItems.length >= 3 || servingAnim;
+                const isPlateDisabled = platedItems.length >= 3 || servingAnim;
+                const isDisabled = isPlateDisabled || trayLocked;
                 return (
                   <button
                     key={ing.id}
@@ -1278,9 +1304,11 @@ export function WarkopMiniGame({ job, onFinish, onSkip, onCancel }: WarkopMiniGa
                     className={`sak-mg-tray-btn group relative flex flex-col items-center justify-center rounded-xl py-2 px-1 border-2 transition-all duration-150 ${
                       isTapped
                         ? 'scale-105 bg-[#FFF4D6] border-[#F5A623] ring-2 ring-[#F5A623]/60 shadow-md'
-                        : isDisabled
+                        : isPlateDisabled
                           ? 'bg-[#EFE4D2]/80 border-[#4A2E1B]/25 opacity-60 cursor-not-allowed'
-                          : 'bg-[#FFF9EE] hover:bg-[#FFF3D8] hover:scale-105 active:scale-105 hover:border-[#F5A623] active:border-[#F5A623] border-[#D9BC96] border-b-[3px] border-b-[#B98D5A] shadow-sm'
+                          : trayLocked
+                            ? 'bg-[#FFF7E6] border-[#E0B87D] opacity-85 cursor-default'
+                            : 'bg-[#FFF9EE] hover:bg-[#FFF3D8] hover:scale-105 active:scale-105 hover:border-[#F5A623] active:border-[#F5A623] border-[#D9BC96] border-b-[3px] border-b-[#B98D5A] shadow-sm'
                     }`}
                   >
                     <img

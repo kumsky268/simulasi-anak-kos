@@ -18,6 +18,7 @@ import type { MicroChoiceEntry, MicroChoiceOption } from '../game/systems/Living
 import { getNpcConfessionNodeId, getNpcStoryProgress } from '../game/systems/NpcStorySystem';
 import {
   DATE_SPOTS,
+  filterDialoguesForLocation,
   formatRupiah,
   formatTextForMajor,
   gameStore,
@@ -29,6 +30,7 @@ import {
   isNaturalRainActive,
   PROGRESSION,
   resolveGenderText,
+  resolveNpcIntroNodeId,
 } from '../game/state/GameStore';
 import type {
   DialogueChoice,
@@ -158,15 +160,16 @@ export function VisualNovelDialogModal({
   onStartJobMiniGame,
 }: Props) {
   const npc = npcId ? getNpcById(npcId) : undefined;
+  const resolvedIntroNodeId = resolveNpcIntroNodeId(npc, state.location);
   const shouldPlayIntro = Boolean(
     !initialNodeId &&
       npc &&
-      npc.introNodeId &&
+      resolvedIntroNodeId &&
       !gameStore.hasMetNpc(npc.id) &&
-      getDialogueNode(npc.introNodeId)
+      getDialogueNode(resolvedIntroNodeId)
   );
 
-  const startingNodeId = initialNodeId || (shouldPlayIntro ? npc?.introNodeId : undefined) || null;
+  const startingNodeId = initialNodeId || (shouldPlayIntro ? resolvedIntroNodeId : undefined) || null;
 
   const [activeNodeId, setActiveNodeId] = useState<string | null>(startingNodeId);
   const [lineIdx, setLineIdx] = useState(0);
@@ -245,16 +248,20 @@ export function VisualNovelDialogModal({
       let mood: DialogueMood = isNight ? 'tired' : 'normal';
       let greeting = `Halo, ${state.playerName}! Ada yang mau diobrolin?`;
 
-      if (isNight && npc.dialogues.night && npc.dialogues.night.length > 0) {
-        const entry = npc.dialogues.night[0];
+      const nightEntries = isNight
+        ? filterDialoguesForLocation(npc.dialogues.night, state.location)
+        : [];
+      const partnerEntries =
+        state.partnerNpcId === npc.id
+          ? filterDialoguesForLocation(npc.dialogues.pacaran, state.location)
+          : [];
+
+      if (nightEntries.length > 0) {
+        const entry = nightEntries[0];
         greeting = resolveGenderText(entry, state.appearance.gender);
         mood = typeof entry !== 'string' && entry.expression ? entry.expression : 'tired';
-      } else if (
-        state.partnerNpcId === npc.id &&
-        npc.dialogues.pacaran &&
-        npc.dialogues.pacaran.length > 0
-      ) {
-        const entry = npc.dialogues.pacaran[0];
+      } else if (partnerEntries.length > 0) {
+        const entry = partnerEntries[0];
         greeting = resolveGenderText(entry, state.appearance.gender);
         mood = typeof entry !== 'string' && entry.expression ? entry.expression : 'happy';
       } else if (npc.id === 'pak_bambang' && !state.graduated) {

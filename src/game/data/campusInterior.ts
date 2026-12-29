@@ -251,6 +251,9 @@ export function getDosenDoorContent(state: GameState): CampusPopupContent {
  */
 export function getPakBambangLateGreeting(state: GameState): string | null {
   if (state.graduated || state.classesAttended === 0 || state.hour < 8 || state.hour >= 13) return null;
+  if (state.dayOfWeek < 1 || state.dayOfWeek > 4) return null;
+  if (state.location !== 'campus_classroom' && state.location !== 'kampus') return null;
+  if (getActiveClassroomConfig(state.majorId).lecturerNpcId !== 'pak_bambang') return null;
   const { lateMinutes } = calculateLateness(state.hour, state.minute);
   if (lateMinutes <= 0) return null;
 

@@ -1008,6 +1008,46 @@ export function getNpcActiveSlot(
   );
 }
 
+export function resolveNpcIntroNodeId(
+  npc: NpcConfig | undefined,
+  location: LocationId
+): string | undefined {
+  if (!npc) return undefined;
+  const byLoc = npc.introNodeByLocation?.[location];
+  if (byLoc && getDialogueNode(byLoc)) return byLoc;
+  if (npc.introPrimaryLocations && npc.introPrimaryLocations.length > 0) {
+    if (npc.introPrimaryLocations.includes(location)) {
+      return npc.introNodeId;
+    }
+    if (npc.offLocationIntroNodeId && getDialogueNode(npc.offLocationIntroNodeId)) {
+      return npc.offLocationIntroNodeId;
+    }
+  }
+  return npc.introNodeId;
+}
+
+export function isDialogueEntryAllowedAtLocation(
+  entry: NpcDialogueEntry,
+  location: LocationId
+): boolean {
+  if (typeof entry === 'string') return true;
+  if (entry.locations && entry.locations.length > 0 && !entry.locations.includes(location)) {
+    return false;
+  }
+  if (entry.excludeLocations && entry.excludeLocations.includes(location)) {
+    return false;
+  }
+  return true;
+}
+
+export function filterDialoguesForLocation(
+  entries: NpcDialogueEntry[] | undefined,
+  location: LocationId
+): NpcDialogueEntry[] {
+  if (!entries || entries.length === 0) return [];
+  return entries.filter((entry) => isDialogueEntryAllowedAtLocation(entry, location));
+}
+
 export const MAX_AFFINITY_GAINS_PER_DAY = 2;
 
 export function getNpcsInLocation(
@@ -5452,7 +5492,7 @@ class GameStore {
     }
 
     const isPartner = this.state.partnerNpcId === npcId;
-    const basePool: NpcDialogueEntry[] =
+    const rawBasePool: NpcDialogueEntry[] =
       isPartner && npc.dialogues.pacaran && npc.dialogues.pacaran.length > 0
         ? npc.dialogues.pacaran
         : level === 'Akrab'
@@ -5460,10 +5500,13 @@ class GameStore {
           : level === 'Teman'
             ? npc.dialogues.teman
             : npc.dialogues.kenalan;
+    const locBasePool = filterDialoguesForLocation(rawBasePool, this.state.location);
+    const basePool: NpcDialogueEntry[] = locBasePool.length > 0 ? locBasePool : rawBasePool;
+    const locNightPool = isNight
+      ? filterDialoguesForLocation(npc.dialogues.night, this.state.location)
+      : [];
     const pool: NpcDialogueEntry[] =
-      isNight && npc.dialogues.night && npc.dialogues.night.length > 0
-        ? [...npc.dialogues.night, ...basePool]
-        : basePool;
+      locNightPool.length > 0 ? [...locNightPool, ...basePool] : basePool;
 
     const playerGender = this.state.appearance.gender;
     const getEntryText = (entry: NpcDialogueEntry) => resolveGenderText(entry, playerGender);

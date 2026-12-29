@@ -4405,6 +4405,389 @@
       "effects": {
         "setFlag": "seen_classroom_orientation"
       }
+    },
+    "pak_bambang_intro_warteg": {
+      "id": "pak_bambang_intro_warteg",
+      "speaker": "Dosen",
+      "npcId": "pak_bambang",
+      "mood": "normal",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        "Eh, kebetulan ketemu di Warteg Pak Joko. Anda mahasiswa baru Prodi S1 Teknik Informatika di Nawasena University, ya? Pilihan makanannya hemat tapi tetap bergizi."
+      ],
+      "nextNodeId": "pak_bambang_intro_2"
+    },
+    "pak_bambang_intro_kafe": {
+      "id": "pak_bambang_intro_kafe",
+      "speaker": "Dosen",
+      "npcId": "pak_bambang",
+      "mood": "normal",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        "Wah, ketemu di Kafe Kopi Senja juga. Anda mahasiswa baru Prodi S1 Teknik Informatika di Nawasena University? Saya juga sering membaca jurnal sambil ngopi sore di sini."
+      ],
+      "nextNodeId": "pak_bambang_intro_2"
+    },
+    "pak_bambang_intro_warkop": {
+      "id": "pak_bambang_intro_warkop",
+      "speaker": "Dosen",
+      "npcId": "pak_bambang",
+      "mood": "normal",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        "Lho, kebetulan sekali ketemu di Warkop Bang Den. Anda mahasiswa baru Prodi S1 Teknik Informatika di Nawasena University, bukan? Sesekali ngopi santai memang bagus untuk menyegarkan pikiran."
+      ],
+      "nextNodeId": "pak_bambang_intro_2"
+    },
+    "pak_bambang_intro_masjid": {
+      "id": "pak_bambang_intro_masjid",
+      "speaker": "Dosen",
+      "npcId": "pak_bambang",
+      "mood": "happy",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        "Assalamualaikum. Senang melihat mahasiswa rajin mampir ke Masjid Jami. Anda mahasiswa baru Prodi S1 Teknik Informatika di Nawasena University, ya?"
+      ],
+      "nextNodeId": "pak_bambang_intro_2"
+    },
+    "pak_bambang_intro_offsite": {
+      "id": "pak_bambang_intro_offsite",
+      "speaker": "Dosen",
+      "npcId": "pak_bambang",
+      "mood": "normal",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        "Eh, kebetulan bertemu di luar kampus. Anda mahasiswa baru Prodi S1 Teknik Informatika di Nawasena University, ya? Senang melihat Anda sudah mulai mengenal lingkungan sekitar."
+      ],
+      "nextNodeId": "pak_bambang_intro_2"
+    },
+    "dimas_intro_warteg": {
+      "id": "dimas_intro_warteg",
+      "speaker": "Dosen Praktikum IT",
+      "npcId": "dimas",
+      "mood": "happy",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        {
+          "text": "Eh, kebetulan ketemu di Warteg Pak Joko! Muka baru dari Nawasena University ya? Lagi isi bahan bakar sebelum lanjut nugas?",
+          "byGender": {
+            "cowok": "Eh, kebetulan ketemu di Warteg Pak Joko! Muka baru dari Nawasena University ya? Lagi isi bahan bakar sebelum lanjut nugas?",
+            "cewek": "Hai, kebetulan ketemu di Warteg Pak Joko! Mahasiswi baru Nawasena University ya? Lagi isi tenaga sebelum lanjut nugas?"
+          }
+        }
+      ],
+      "choices": [
+        {
+          "label": "Iya Mas! Boleh sekalian kenalan buat bimbingan praktikum nanti?",
+          "nextNodeId": "dimas_intro_offsite_eager",
+          "effects": {
+            "affinityDelta": 5,
+            "moodDelta": 4
+          }
+        },
+        {
+          "label": "Lagi cari makan siang santai aja sambil kenal lingkungan sekitar.",
+          "nextNodeId": "dimas_intro_offsite_chill",
+          "effects": {
+            "affinityDelta": 3
+          }
+        }
+      ]
+    },
+    "dimas_intro_warkop": {
+      "id": "dimas_intro_warkop",
+      "speaker": "Dosen Praktikum IT",
+      "npcId": "dimas",
+      "mood": "happy",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        {
+          "text": "Eh, ketemu di Warkop Bang Den juga! Anak baru Nawasena University ya? Kopi sini emang paling pas buat nemenin nyari ide atau debugging!",
+          "byGender": {
+            "cowok": "Eh, ketemu di Warkop Bang Den juga! Anak baru Nawasena University ya? Kopi sini emang paling pas buat nemenin nyari ide atau debugging!",
+            "cewek": "Hai, ketemu di Warkop Bang Den juga! Mahasiswi baru Nawasena University ya? Suasana sini memang enak buat santai sambil nugas!"
+          }
+        }
+      ],
+      "choices": [
+        {
+          "label": "Bener banget Mas! Boleh sekalian minta bimbingan praktikum nanti?",
+          "nextNodeId": "dimas_intro_offsite_eager",
+          "effects": {
+            "affinityDelta": 5,
+            "moodDelta": 4
+          }
+        },
+        {
+          "label": "Lagi santai nyicip kopi warkop dulu biar akrab sama sekitar.",
+          "nextNodeId": "dimas_intro_offsite_chill",
+          "effects": {
+            "affinityDelta": 3
+          }
+        }
+      ]
+    },
+    "dimas_intro_kafe": {
+      "id": "dimas_intro_kafe",
+      "speaker": "Dosen Praktikum IT",
+      "npcId": "dimas",
+      "mood": "normal",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        {
+          "text": "Eh, muka baru dari Nawasena University ya? Kafe Kopi Senja emang spot favoritku buat ngopi sambil oprek proyek di luar jam lab.",
+          "byGender": {
+            "cowok": "Eh, muka baru dari Nawasena University ya? Kafe Kopi Senja emang spot favoritku buat ngopi sambil oprek proyek di luar jam lab.",
+            "cewek": "Hai, mahasiswi baru Nawasena University ya? Kafe Kopi Senja memang spot favoritku buat ngopi sambil oprek proyek di luar jam lab."
+          }
+        }
+      ],
+      "choices": [
+        {
+          "label": "Keren Mas! Boleh sekalian kenalan buat bimbingan praktikum nanti?",
+          "nextNodeId": "dimas_intro_offsite_eager",
+          "effects": {
+            "affinityDelta": 5,
+            "moodDelta": 4
+          }
+        },
+        {
+          "label": "Lagi mampir ngopi santai sambil lihat suasana sekitar kafe.",
+          "nextNodeId": "dimas_intro_offsite_chill",
+          "effects": {
+            "affinityDelta": 3
+          }
+        }
+      ]
+    },
+    "dimas_intro_offsite": {
+      "id": "dimas_intro_offsite",
+      "speaker": "Dosen Praktikum IT",
+      "npcId": "dimas",
+      "mood": "normal",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        {
+          "text": "Eh, kebetulan ketemu di luar kampus! Muka baru dari Nawasena University ya?",
+          "byGender": {
+            "cowok": "Eh, kebetulan ketemu di luar kampus! Muka baru dari Nawasena University ya?",
+            "cewek": "Hai, kebetulan ketemu di luar kampus! Mahasiswi baru dari Nawasena University ya?"
+          }
+        }
+      ],
+      "choices": [
+        {
+          "label": "Betul Mas! Boleh sekalian kenalan buat bimbingan praktikum nanti?",
+          "nextNodeId": "dimas_intro_offsite_eager",
+          "effects": {
+            "affinityDelta": 5,
+            "moodDelta": 4
+          }
+        },
+        {
+          "label": "Iya Mas, lagi jalan-jalan santai kenalan sama lingkungan sekitar.",
+          "nextNodeId": "dimas_intro_offsite_chill",
+          "effects": {
+            "affinityDelta": 3
+          }
+        }
+      ]
+    },
+    "dimas_intro_offsite_eager": {
+      "id": "dimas_intro_offsite_eager",
+      "speaker": "Mas Dimas",
+      "npcId": "dimas",
+      "mood": "happy",
+      "isIntro": true,
+      "revealName": true,
+      "lines": [
+        "Haha, semangat gitu dong! Panggil aja Mas Dimas, dosen praktikum di Lab Komputer Nawasena University. Senin–Kamis siang sampai sore aku standby di lab. Kalau ada tugas atau kode error, bawa kopi hitam terus kita bedah bareng!"
+      ]
+    },
+    "dimas_intro_offsite_chill": {
+      "id": "dimas_intro_offsite_chill",
+      "speaker": "Mas Dimas",
+      "npcId": "dimas",
+      "mood": "normal",
+      "isIntro": true,
+      "revealName": true,
+      "lines": [
+        "Santai banget. Kenalin, aku Mas Dimas, dosen praktikum IT di Lab Komputer kampus. Kalau butuh bantuan praktikum atau revisi proyek, mampir aja ke lab Senin–Kamis!"
+      ]
+    },
+    "hendra_intro_offsite": {
+      "id": "hendra_intro_offsite",
+      "speaker": "Manajer Kantor",
+      "npcId": "hendra",
+      "mood": "normal",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        "Selamat siang. Kebetulan bertemu di luar jam kantor. Kamu mahasiswa Nawasena University yang sedang bersantai di sekitar sini?"
+      ],
+      "choices": [
+        {
+          "label": "Betul Pak! Saya juga ingin kenal dunia kerja sejak dini biar siap pas lulus nanti.",
+          "nextNodeId": "hendra_intro_offsite_impressed",
+          "effects": {
+            "affinityDelta": 5,
+            "moodDelta": 4
+          }
+        },
+        {
+          "label": "Salam kenal Pak, kebetulan lagi mampir cari suasana santai.",
+          "nextNodeId": "hendra_intro_formal",
+          "effects": {
+            "affinityDelta": 3
+          }
+        }
+      ]
+    },
+    "hendra_intro_offsite_impressed": {
+      "id": "hendra_intro_offsite_impressed",
+      "speaker": "Pak Hendra",
+      "npcId": "hendra",
+      "mood": "happy",
+      "isIntro": true,
+      "revealName": true,
+      "lines": [
+        "Inisiatif yang bagus! Saya Pak Hendra, manajer operasional di Nawa Corp. Jaga kedisiplinan dan terus asah kemampuanmu—kalau nanti bergabung di Nawa Corp, performa dan kariermu bakal cepat melesat."
+      ]
+    },
+    "tania_intro_offsite": {
+      "id": "tania_intro_offsite",
+      "speaker": "Rekan Kerja Kantor",
+      "npcId": "tania",
+      "mood": "happy",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        "Haii! Lho, kamu rekan baru di Nawa Corp kan? Kebetulan banget ketemu di luar kantor—lagi cari kopi atau jalan santai juga?"
+      ],
+      "choices": [
+        {
+          "label": "Haha iya nih! Mohon bantuannya di kantor nanti ya, aku traktir es kopi!",
+          "nextNodeId": "tania_intro_cheerful",
+          "effects": {
+            "affinityDelta": 5,
+            "moodDelta": 5
+          }
+        },
+        {
+          "label": "Halo! Iya lagi santai bentar, senang bisa kenal di luar jam kantor.",
+          "nextNodeId": "tania_intro_offsite_friendly",
+          "effects": {
+            "affinityDelta": 3
+          }
+        }
+      ]
+    },
+    "tania_intro_offsite_friendly": {
+      "id": "tania_intro_offsite_friendly",
+      "speaker": "Tania",
+      "npcId": "tania",
+      "mood": "happy",
+      "isIntro": true,
+      "revealName": true,
+      "lines": [
+        "Salam kenal juga! Aku Tania, rekan satu timmu di Nawa Corp. Nanti kalau sudah di kantor dan butuh info soal sprint atau tempat makan siang enak, tanya aku aja!"
+      ]
+    },
+    "lia_intro_offsite": {
+      "id": "lia_intro_offsite",
+      "speaker": "Mahasiswi",
+      "npcId": "lia",
+      "mood": "happy",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        "Hai! Eh, kamu penghuni baru di Kos Bu Retno kan? Kebetulan banget ketemu di luar kosan—lagi cari suasana segar juga ya?"
+      ],
+      "nextNodeId": "lia_intro_2"
+    },
+    "rendi_intro_offsite": {
+      "id": "rendi_intro_offsite",
+      "speaker": "Mahasiswa",
+      "npcId": "rendi",
+      "mood": "happy",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        {
+          "text": "Eh bro, kamu penghuni baru di Kos Bu Retno juga kan? Kebetulan banget ketemu di sini!",
+          "byGender": {
+            "cowok": "Eh bro, kamu penghuni baru di Kos Bu Retno juga kan? Kebetulan banget ketemu di sini!",
+            "cewek": "Hai! Kamu penghuni baru di Kos Bu Retno juga kan? Kebetulan banget ketemu di sini!"
+          }
+        }
+      ],
+      "nextNodeId": "rendi_intro_offsite_2"
+    },
+    "rendi_intro_offsite_2": {
+      "id": "rendi_intro_offsite_2",
+      "speaker": "Rendi",
+      "npcId": "rendi",
+      "mood": "normal",
+      "isIntro": true,
+      "revealName": true,
+      "lines": [
+        {
+          "text": "Gue Rendi, satu jurusan Teknik Informatika di Nawasena University. Kalau kelas pagi, berangkat bareng dari kosan aja!",
+          "byGender": {
+            "cowok": "Gue Rendi, satu jurusan Teknik Informatika di Nawasena University. Kalau kelas pagi, berangkat bareng dari kosan aja!",
+            "cewek": "Kenalin, aku Rendi, satu jurusan Teknik Informatika di Nawasena University. Kalau kelas pagi, kita berangkat bareng dari kosan aja ya!"
+          }
+        }
+      ],
+      "choices": [
+        {
+          "label": "Mantap Ren! Nanti ajarin trik survive kuliah IT ya.",
+          "nextNodeId": "rendi_intro_friendly",
+          "effects": {
+            "affinityDelta": 10,
+            "moodDelta": 5
+          }
+        },
+        {
+          "label": "Salam kenal, Ren! Nanti kita ngobrol lagi ya.",
+          "nextNodeId": "rendi_intro_casual",
+          "effects": {
+            "affinityDelta": 4
+          }
+        }
+      ]
+    },
+    "ci_popon_intro_offsite": {
+      "id": "ci_popon_intro_offsite",
+      "speaker": "Ibu Kos",
+      "npcId": "ci_popon",
+      "mood": "normal",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        "Hai! Selamat datang di Kos Eksklusif Ci Popon ya. Penghuni baru atau lagi lihat-lihat ruang bersama?"
+      ],
+      "nextNodeId": "ci_popon_intro_offsite_2"
+    },
+    "ci_popon_intro_offsite_2": {
+      "id": "ci_popon_intro_offsite_2",
+      "speaker": "Ci Popon",
+      "npcId": "ci_popon",
+      "mood": "happy",
+      "isIntro": true,
+      "revealName": true,
+      "lines": [
+        "Kenalkan, Ci Popon, pemilik Kos Eksklusif ini. Kamar di sini sudah ber-AC plus WiFi Kosan gratis—kalau butuh apa-apa, langsung bilang Ci ya!"
+      ]
     }
   }
 }

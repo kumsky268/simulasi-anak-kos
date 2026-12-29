@@ -6,6 +6,8 @@
       "role": "Teman Satu Jurusan • Kos Bu Retno",
       "roleLabel": "Mahasiswa",
       "introNodeId": "rendi_intro",
+      "introPrimaryLocations": ["gang_kos"],
+      "offLocationIntroNodeId": "rendi_intro_offsite",
       "romanceable": true,
       "group": "kos_tier1",
       "bio": "Teman seperjuangan sejak semester awal. Santai dan solider, walau suka panik mendekati deadline tugas.",
@@ -221,6 +223,8 @@
       "role": "Anak Outdoor • Kos Bu Retno",
       "roleLabel": "Mahasiswi",
       "introNodeId": "lia_intro",
+      "introPrimaryLocations": ["gang_kos"],
+      "offLocationIntroNodeId": "lia_intro_offsite",
       "romanceable": true,
       "group": "kos_tier1",
       "bio": "Energik, mandiri, dan hobi mendaki gunung. Selalu punya cerita seru soal alam dan gaya hidup aktif.",
@@ -334,7 +338,8 @@
         "kenalan": [
           {
             "text": "Halo! Baru ngekos di sini? Pagi-pagi udara gang ini enak lho buat stretching.",
-            "expression": "happy"
+            "expression": "happy",
+            "locations": ["gang_kos"]
           },
           {
             "text": "Kalau mau jalan pagi, jalur taman belakang Kafe Kopi Senja paling sejuk.",
@@ -526,7 +531,11 @@
         ],
         "teman": [
           "Senang lihat kamu rajin masuk kelas reguler. Nanti kalau sudah pindah ke Kos Ci Popon, kita tetanggaan!",
-          "Menu kopi susu di kafe ini enak banget buat balikin fokus habis kuliah."
+          {
+            "text": "Menu kopi susu di kafe ini enak banget buat balikin fokus habis kuliah.",
+            "locations": ["kafe"]
+          },
+          "Kalau lagi jenuh baca materi, pindah suasana sebentar biasanya bikin fokus cepat balik lagi."
         ],
         "akrab": [
           {
@@ -1124,6 +1133,14 @@
             "byGender": {
               "cowok": "Eh, anak kelas reguler masih di kampus jam segini? Gue Arfi, ambil kelas karyawan habis pulang kantor.",
               "cewek": "Hai, masih di kampus jam segini? Aku Arfi, ambil kelas karyawan habis pulang kantor."
+            },
+            "locations": ["kampus", "campus_classroom", "campus_hallway", "campus_lab", "campus_tata_boga", "campus_seni"]
+          },
+          {
+            "text": "Lagi santai habis beres kegiatan? Gue Arfi, biasanya bolak-balik kantor sama kelas karyawan.",
+            "byGender": {
+              "cowok": "Lagi santai habis beres kegiatan? Gue Arfi, biasanya bolak-balik kantor sama kelas karyawan.",
+              "cewek": "Lagi santai habis beres kegiatan? Aku Arfi, biasanya bolak-balik kantor sama kelas karyawan."
             }
           },
           "Kuliah sambil kerja emang capek, tapi manajemen waktu yang rapi bikin semuanya keburu kok."
@@ -1372,6 +1389,14 @@
       "role": "Dosen Wali • Kampus",
       "roleLabel": "Dosen",
       "introNodeId": "pak_bambang_intro",
+      "introPrimaryLocations": ["kampus", "campus_classroom", "campus_hallway", "campus_lab", "campus_tata_boga", "campus_seni"],
+      "introNodeByLocation": {
+        "warteg": "pak_bambang_intro_warteg",
+        "kafe": "pak_bambang_intro_kafe",
+        "warkop": "pak_bambang_intro_warkop",
+        "masjid": "pak_bambang_intro_masjid"
+      },
+      "offLocationIntroNodeId": "pak_bambang_intro_offsite",
       "group": "publik",
       "bio": "Berwibawa, tegas, namun sangat suportif membimbing akademik mahasiswa dari semester awal hingga kelulusan.",
       "favoriteGifts": [
@@ -1489,7 +1514,8 @@
         "kenalan": [
           {
             "text": "Selamat datang di kampus. Kelas reguler berjalan Senin sampai Kamis pagi–siang. Jaga presensi Anda.",
-            "expression": "neutral"
+            "expression": "neutral",
+            "locations": ["kampus", "campus_classroom", "campus_hallway", "campus_lab", "campus_tata_boga", "campus_seni"]
           },
           {
             "text": "Bekerja paruh waktu boleh saja, asal kewajiban kuliah tidak terbengkalai.",
@@ -1789,7 +1815,8 @@
           },
           {
             "text": "Di warkop ini semua cerita gang kumpul—dari gosip kos sampai info loker part-time.",
-            "expression": "neutral"
+            "expression": "neutral",
+            "locations": ["warkop"]
           },
           {
             "text": "Hufft... semalam ramai banget sampai jam dua, mata masih agak sepet nih.",
@@ -1799,7 +1826,8 @@
         "teman": [
           {
             "text": "Eh tau nggak? Si Arfi tuh tiap malam jam 6 ke atas kuliah kelas karyawan, habis itu suka ngopi di sini.",
-            "expression": "neutral"
+            "expression": "neutral",
+            "locations": ["warkop"]
           },
           {
             "text": "Kalau duit mepet tapi Energi drop, kopi warkop Abang paling ramah kantong!",
@@ -1813,7 +1841,8 @@
         "akrab": [
           {
             "text": "Khusus sobat warkop, Abang kasih diskon 25% tiap kali jajan di sini. Gas terus kuliahnya!",
-            "expression": "happy"
+            "expression": "happy",
+            "locations": ["warkop"]
           },
           {
             "text": "Kafe Kopi Senja lagi sering cari barista part-time tuh, lumayan banget buat nabung pindah kos!",
@@ -1889,6 +1918,8 @@
       "role": "Ibu Kos • Kos Eksklusif",
       "roleLabel": "Ibu Kos",
       "introNodeId": "ci_popon_intro",
+      "introPrimaryLocations": ["area_kafe"],
+      "offLocationIntroNodeId": "ci_popon_intro_offsite",
       "group": "kos_tier2",
       "bio": "Pemilik Kos Ci Popon yang rapi, blak-blakan, dan peduli kenyamanan penghuni. Fasilitas WiFi gratis selalu dijaga kencang.",
       "favoriteGifts": [
@@ -2182,6 +2213,13 @@
       "role": "Dosen Praktikum IT • Lab Komputer",
       "roleLabel": "Dosen Praktikum IT",
       "introNodeId": "dimas_intro",
+      "introPrimaryLocations": ["campus_lab", "kampus", "campus_hallway", "campus_classroom"],
+      "introNodeByLocation": {
+        "warteg": "dimas_intro_warteg",
+        "warkop": "dimas_intro_warkop",
+        "kafe": "dimas_intro_kafe"
+      },
+      "offLocationIntroNodeId": "dimas_intro_offsite",
       "romanceable": true,
       "group": "publik",
       "bio": "Dosen praktikum Teknik Informatika berambut gondrong ikat yang santai, jago debugging, dan selalu sedia kopi hitam di lab.",
@@ -2292,7 +2330,8 @@
               "cowok": "Santai aja di lab, bro. Kalau kodenya error merah semua, tarik napas dulu baru baca stack trace-nya.",
               "cewek": "Santai aja di lab ya. Kalau kodenya error merah semua, tarik napas dulu—nanti kita cek pelan-pelan bareng."
             },
-            "expression": "neutral"
+            "expression": "neutral",
+            "locations": ["campus_lab"]
           },
           {
             "text": "Kopi hitam + gorengan itu bahan bakar resmi anak IT biar logika nggak ngadat.",
@@ -2314,7 +2353,8 @@
           },
           {
             "text": "Ac lab dingin banget ya, tapi justru enak buat fokus ngerjain proyek.",
-            "expression": "tired"
+            "expression": "tired",
+            "locations": ["campus_lab"]
           }
         ],
         "akrab": [
@@ -2332,23 +2372,31 @@
               "cowok": "Kapan pun revisi tugas akhir bikin mumet, bawa aja laptopmu ke sini. Kita bedah bareng sambil ngopi.",
               "cewek": "Kapan pun revisi tugas akhir bikin kamu mumet, bawa aja laptopmu ke sini. Aku siapin kopi hangat terus kita bedah bareng."
             },
-            "expression": "happy"
+            "expression": "happy",
+            "excludeLocations": ["warteg"]
           }
         ],
         "night": [
           {
             "text": "Lab udah mau tutup, jangan sampai ketiduran di depan monitor ya.",
+            "expression": "tired",
+            "locations": ["campus_lab"]
+          },
+          {
+            "text": "Malam-malam masih semangat aja nih! Ngopi secukupnya, jangan sampai lupa istirahat ya.",
             "expression": "tired"
           }
         ],
         "pacaran": [
           {
             "text": "Hai, mampir ke lab mau nugas atau kangen sama aku nih? Haha, dua-duanya boleh banget kok!",
-            "expression": "happy"
+            "expression": "happy",
+            "locations": ["campus_lab"]
           },
           {
             "text": "Kopi hitam di pojok lab tetap hangat, tapi jujur yang paling bikin hari-hariku hangat ya kehadiran kamu.",
-            "expression": "happy"
+            "expression": "happy",
+            "locations": ["campus_lab"]
           },
           {
             "text": "Kalau revisi atau tugas mingguan lagi bikin pusing, sini duduk di sebelahku—kita beresin pelan-pelan bareng.",
@@ -2367,6 +2415,8 @@
       "role": "Manajer Kantor • Nawa Corp",
       "roleLabel": "Manajer Kantor",
       "introNodeId": "hendra_intro",
+      "introPrimaryLocations": ["area_kantor", "kantor", "kantor_boss", "kantor_workspace"],
+      "offLocationIntroNodeId": "hendra_intro_offsite",
       "group": "publik",
       "bio": "Manajer operasional yang tegas namun suportif terhadap anak muda yang disiplin dan berinisiatif tinggi.",
       "favoriteGifts": [
@@ -2534,7 +2584,8 @@
         "kenalan": [
           {
             "text": "Selamat datang di Nawa Corp. Di sini ketepatan waktu dan kualitas deliverables sangat kami hargai.",
-            "expression": "neutral"
+            "expression": "neutral",
+            "locations": ["area_kantor", "kantor", "kantor_boss", "kantor_workspace"]
           },
           {
             "text": "Kalau ada kendala teknis di sprint, langsung eskalasi lebih awal—jangan tunggu mendekati deadline.",
@@ -2572,6 +2623,11 @@
         "night": [
           {
             "text": "Sudah jam pulang kantor. Matikan monitor dan istirahat yang cukup buat besok.",
+            "expression": "tired",
+            "locations": ["area_kantor", "kantor", "kantor_boss", "kantor_workspace"]
+          },
+          {
+            "text": "Sudah malam, pastikan kamu tetap jaga ritme istirahat supaya besok tetap prima.",
             "expression": "tired"
           }
         ]
@@ -2583,6 +2639,8 @@
       "role": "Rekan Kerja • Nawa Corp",
       "roleLabel": "Rekan Kerja Kantor",
       "introNodeId": "tania_intro",
+      "introPrimaryLocations": ["kantor_workspace", "kantor", "area_kantor", "kantor_boss"],
+      "offLocationIntroNodeId": "tania_intro_offsite",
       "romanceable": true,
       "minPhase": 3,
       "group": "publik",
@@ -2668,7 +2726,8 @@
         "kenalan": [
           {
             "text": "Hai! Anak baru di tim ya? Tenang aja, ritme kantor sini seru kok asal kopinya aman!",
-            "expression": "happy"
+            "expression": "happy",
+            "locations": ["kantor_workspace", "kantor", "area_kantor", "kantor_boss"]
           },
           {
             "text": "Kalau bingung alur tiket sprint atau mau cari makan siang bareng, colek aku aja ya.",
@@ -2714,6 +2773,11 @@
         "night": [
           {
             "text": "Akhirnya jam pulang! Jangan lembur sendirian ya, yuk pulang bareng.",
+            "expression": "tired",
+            "locations": ["kantor_workspace", "kantor", "area_kantor", "kantor_boss"]
+          },
+          {
+            "text": "Malam-malam gini paling enak santai bentar habis seharian kerja. Jangan pulang kemalaman ya!",
             "expression": "tired"
           }
         ],

@@ -348,6 +348,8 @@ export type NpcDialogueEntry =
       cowok?: string;
       cewek?: string;
       expression?: NpcExpression;
+      locations?: LocationId[];
+      excludeLocations?: LocationId[];
     };
 
 export interface NpcConfig {
@@ -356,6 +358,9 @@ export interface NpcConfig {
   role: string;
   roleLabel?: string;
   introNodeId?: string;
+  introPrimaryLocations?: LocationId[];
+  introNodeByLocation?: Partial<Record<LocationId, string>>;
+  offLocationIntroNodeId?: string;
   romanceable?: boolean;
   minPhase?: LifePhase;
   group: 'kos_tier1' | 'kos_tier2' | 'kos_tier3' | 'khusus' | 'publik';

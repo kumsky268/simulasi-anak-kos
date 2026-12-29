@@ -143,6 +143,9 @@ Semua backward-compatible (fallback aman di `GameStore.loadFromStorage()`):
 4. **Vitamin Klinik Masuk ke Tas / Inventori (`progression.json`, `GameStore.ts`, `InteractionModals.tsx`, `BackpackModal.tsx`, `ItemThumb.tsx`)**
    - Menambahkan item `vitamin_klinik` (`Paket Vitamin & Elektrolit`, `Energi +45`, `Mood +14`) dengan batas beli & minum `2×/hari` (`STAT_BALANCE.klinikVitamin`).
    - Pembelian vitamin di Klinik 24 Jam kini mengecek batas harian & kapasitas Tas sebelum memotong uang, menumpuk di `inventory` konsisten dengan sistem Tas, tidak langsung diminum, dan dapat diminum kapan saja dari `BackpackModal` (`Minum`) dengan ikon SVG khusus.
+5. **Dialog NPC Sadar Lokasi / Location-Aware (`types.ts`, `GameStore.ts`, `VisualNovelDialogModal.tsx`, `campusInterior.ts`, `npcs.json`, `dialogues.json`, `livingDialogue.json`)**
+   - Menambahkan dukungan `introPrimaryLocations`, `introNodeByLocation`, dan `offLocationIntroNodeId` pada `NpcConfig` serta helper `resolveNpcIntroNodeId()` agar perkenalan pertama (`KENALAN BARU`) tetap memakai dialog asli di lokasi utama dan beralih ke versi natural di luar lokasi (seperti Warteg/Warkop/Kafe/Masjid) sambil menjaga seluruh side-effect (`revealName`, `markNpcMet`, pilihan & afinitas) tetap identik.
+   - Menambahkan filter opsional `locations` / `excludeLocations` pada `NpcDialogueEntry` beserta `filterDialoguesForLocation()` untuk sapaan pembuka (`greeting`, termasuk `night`/`pacaran` serta sapaan terlambat Pak Bambang khusus Senin–Kamis di area kampus & prodi yang diampu) dan dialog `Ngobrol` reguler pada 10 NPC berpindah lokasi (`pak_bambang`, `dimas`, `hendra`, `tania`, `bang_den`, `arfi`, `lia`, `dinda`, `rendi`, `ci_popon`) dengan fallback netral.
 
 ### Sesi Sebelumnya (27 Desember 2026)
 

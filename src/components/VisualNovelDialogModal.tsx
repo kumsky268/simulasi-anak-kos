@@ -15,6 +15,10 @@ import { playCutscene } from '../game/cutscene/CutsceneController';
 import { getPakBambangLateGreeting } from '../game/data/campusInterior';
 import { ItemThumb } from './ItemThumb';
 import type { MicroChoiceEntry, MicroChoiceOption } from '../game/systems/LivingDialogueHelper';
+import type {
+  ResolvedConversationChoice,
+  ResolvedNpcConversation,
+} from '../game/systems/NpcConversationSystem';
 import { getNpcConfessionNodeId, getNpcStoryProgress } from '../game/systems/NpcStorySystem';
 import {
   DATE_SPOTS,
@@ -184,6 +188,8 @@ export function VisualNovelDialogModal({
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [confirmBreakup, setConfirmBreakup] = useState(false);
   const [activeMicroChoice, setActiveMicroChoice] = useState<MicroChoiceEntry | null>(null);
+  const [activeConversation, setActiveConversation] = useState<ResolvedNpcConversation | null>(null);
+  const [convLineIdx, setConvLineIdx] = useState(0);
 
   // Typewriter state
   const [visibleChars, setVisibleChars] = useState(0);
@@ -241,6 +247,8 @@ export function VisualNovelDialogModal({
     setShowDatePicker(false);
     setConfirmBreakup(false);
     setActiveMicroChoice(null);
+    setActiveConversation(null);
+    setConvLineIdx(0);
     setLastTalkLine(null);
 
     if (npc) {
@@ -434,6 +442,16 @@ export function VisualNovelDialogModal({
     lineIdx >= nodeLines.length - 1 &&
     visibleChoices.length > 0;
 
+  const hasMoreConvLines = Boolean(
+    !activeNode && activeConversation && convLineIdx + 1 < activeConversation.lines.length
+  );
+  const isWaitingForConversationChoice = Boolean(
+    !activeNode &&
+      activeConversation?.choices &&
+      activeConversation.choices.length > 0 &&
+      !hasMoreConvLines
+  );
+
   const finishStructuredSequence = useCallback(
     (completedNode: DialogueNode | null) => {
       const introNpcId = completedNode?.npcId || npc?.id;
@@ -516,7 +534,13 @@ export function VisualNovelDialogModal({
         return;
       }
       if (!activeNode) {
-        // In free-talk mode, tapping the dialogue box cycles a new talk line if user wants
+        if (activeConversation && convLineIdx + 1 < activeConversation.lines.length) {
+          soundFX.tap();
+          const nextIdx = convLineIdx + 1;
+          setConvLineIdx(nextIdx);
+          setFreeText(activeConversation.lines[nextIdx]);
+          return;
+        }
         return;
       }
       if (isWaitingForChoice) {
@@ -540,6 +564,8 @@ export function VisualNovelDialogModal({
       plainText.length,
       stopTypewriter,
       activeNode,
+      activeConversation,
+      convLineIdx,
       isWaitingForChoice,
       lineIdx,
       nodeLines.length,
@@ -606,6 +632,8 @@ export function VisualNovelDialogModal({
       setActiveNodeId(null);
       setShowGiftList(false);
       setShowDatePicker(false);
+      setActiveConversation(null);
+      setConvLineIdx(0);
       if (detail.microChoice) {
         setActiveMicroChoice(detail.microChoice);
         setFreeText(detail.microChoice.prompt);
@@ -645,6 +673,29 @@ export function VisualNovelDialogModal({
     }
   };
 
+  const handleSelectConversationChoice = (choice: ResolvedConversationChoice) => {
+    if (!npc) return;
+    soundFX.tap();
+    const out = gameStore.applyConversationChoiceOutcome(npc.id, choice);
+    setActiveConversation(null);
+    setConvLineIdx(0);
+    setLastTalkLine(choice.reply);
+    setFreeText(choice.reply);
+    setFreeMood(choice.replyExpression);
+    setPortraitStage(0);
+    setExprTick((t) => t + 1);
+    if (out.affinityApplied > 0 || choice.affinityDelta > 0) {
+      spawnEmote('❤️');
+      triggerPortraitReaction('hop');
+    } else if (choice.affinityDelta < 0) {
+      spawnEmote('💧');
+      triggerPortraitReaction('shake');
+    } else if (choice.replyExpression === 'happy') {
+      spawnEmote('✨');
+      triggerPortraitReaction('hop');
+    }
+  };
+
   const handleTalk = () => {
     if (!npc) return;
     const res = gameStore.talkToNpc(npc.id, lastTalkLine);
@@ -652,6 +703,8 @@ export function VisualNovelDialogModal({
       setShowGiftList(false);
       setShowDatePicker(false);
       setActiveMicroChoice(null);
+      setActiveConversation(null);
+      setConvLineIdx(0);
       window.dispatchEvent(
         new CustomEvent('sak-open-dialogue-node', {
           detail: { nodeId: res.triggerNodeId, npcId: npc.id },
@@ -662,6 +715,8 @@ export function VisualNovelDialogModal({
     if (res.microChoice) {
       setShowGiftList(false);
       setShowDatePicker(false);
+      setActiveConversation(null);
+      setConvLineIdx(0);
       setActiveMicroChoice(res.microChoice);
       setFreeText(res.microChoice.prompt);
       setFreeMood(res.microChoice.expression);
@@ -669,7 +724,30 @@ export function VisualNovelDialogModal({
       setExprTick((t) => t + 1);
       return;
     }
+    if (
+      res.conversation &&
+      ((res.conversation.choices && res.conversation.choices.length > 0) ||
+        res.conversation.lines.length > 1)
+    ) {
+      setShowGiftList(false);
+      setShowDatePicker(false);
+      setConfirmBreakup(false);
+      setActiveMicroChoice(null);
+      setActiveConversation(res.conversation);
+      setConvLineIdx(0);
+      setLastTalkLine(res.conversation.lines[0]);
+      setFreeText(res.conversation.lines[0]);
+      setFreeMood(res.conversation.expression);
+      setPortraitStage(0);
+      setExprTick((t) => t + 1);
+      if (res.bonusText) {
+        gameStore.notify(res.bonusText, 'info');
+      }
+      return;
+    }
     setActiveMicroChoice(null);
+    setActiveConversation(null);
+    setConvLineIdx(0);
     setLastTalkLine(res.line);
     setFreeText(res.line);
     setFreeMood(res.expression);
@@ -691,6 +769,8 @@ export function VisualNovelDialogModal({
   const handleGift = (itemId: string) => {
     if (!npc) return;
     const res = gameStore.giveGiftToNpc(npc.id, itemId);
+    setActiveConversation(null);
+    setConvLineIdx(0);
     setFreeText(res.reaction.replace(/^"|"$/g, ''));
     setFreeMood(res.expression);
     setPortraitStage(0);
@@ -958,7 +1038,7 @@ export function VisualNovelDialogModal({
               <p className="whitespace-pre-line">{renderEmphasisSlice(parsedText.segments, visibleChars)}</p>
 
               {/* Animated Continue / Skip Indicator */}
-              {activeNode && !isWaitingForChoice && (
+              {((activeNode && !isWaitingForChoice) || hasMoreConvLines) && (
                 <div className="mt-1.5 flex justify-end">
                   <button
                     type="button"
@@ -979,12 +1059,44 @@ export function VisualNovelDialogModal({
                   </button>
                 </div>
               )}
-              {!activeNode && !isTyping && (
+              {!activeNode && !hasMoreConvLines && !isTyping && (
                 <div className="mt-1 flex justify-end pointer-events-none" aria-hidden="true">
                   <span className="w-2 h-2 rounded-full bg-[#C96A2B]/75 animate-pulse" />
                 </div>
               )}
             </div>
+
+            {/* Interactive Question / Debate Choices (3 opsi balasan MC, aman di portrait & landscape) */}
+            {!activeNode &&
+              isWaitingForConversationChoice &&
+              activeConversation?.choices &&
+              !isTyping && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 px-1">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#EFE3D2] border border-[#D4BEA0] px-2 py-0.5 text-[10px] font-bold text-[#6E472B]">
+                      {activeConversation.type === 'debate' ? '⚡ Topik Debat' : '💬 Pertanyaan'}
+                    </span>
+                    <span className="text-[10px] font-semibold text-[#8A674D]">
+                      Pilih balasanmu
+                    </span>
+                  </div>
+                  <div className="sak-vn-micro-choices space-y-1.5 pb-0.5 max-h-[36dvh] overflow-y-auto cozy-scroll pr-0.5">
+                    {activeConversation.choices.map((opt, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => handleSelectConversationChoice(opt)}
+                        className="sak-vn-choice-btn w-full min-h-[42px] px-3.5 py-2 rounded-2xl bg-[#FAF3E6] hover:bg-[#FFF8EC] active:scale-[0.98] border-2 border-[#4A2E1B] text-[#3B2314] text-xs sm:text-[13px] font-bold text-left shadow-sm flex items-center justify-between gap-2 transition-all"
+                      >
+                        <span className="min-w-0 flex-1 break-words leading-snug">
+                          {formatTextForMajor(opt.label, state.majorId)}
+                        </span>
+                        <ChevronRight className="w-4 h-4 text-[#C96A2B] shrink-0" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
 
             {/* Micro-Choice Harian (2 tombol pilihan dinamis Lapis 2) */}
             {!activeNode && activeMicroChoice && !isTyping && (
@@ -996,7 +1108,7 @@ export function VisualNovelDialogModal({
                     onClick={() => handleSelectMicroChoice(opt)}
                     className="sak-vn-choice-btn w-full min-h-[46px] px-4 py-2.5 rounded-2xl bg-[#FAF3E6] hover:bg-[#FFF8EC] active:scale-[0.98] border-2 border-[#4A2E1B] text-[#3B2314] text-xs sm:text-[13px] font-bold text-left shadow-lg flex items-center justify-between gap-2 transition-all"
                   >
-                    <span className="leading-snug">
+                    <span className="min-w-0 flex-1 break-words leading-snug">
                       {formatTextForMajor(opt.label, state.majorId)}
                     </span>
                     <ChevronRight className="w-4 h-4 text-[#C96A2B] shrink-0" />
@@ -1006,7 +1118,11 @@ export function VisualNovelDialogModal({
             )}
 
             {/* Free-Talk Action Buttons (only shown outside structured intro/story nodes) */}
-            {!activeNode && npc && !activeMicroChoice && (
+            {!activeNode &&
+              npc &&
+              !activeMicroChoice &&
+              !isWaitingForConversationChoice &&
+              !hasMoreConvLines && (
               <div className="sak-vn-actions space-y-2">
                 <div className="sak-vn-primary-row grid grid-cols-2 gap-2">
                   {(() => {

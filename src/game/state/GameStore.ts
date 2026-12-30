@@ -16,6 +16,12 @@ import {
   canTriggerRetnoCareMoment,
   pickPendingNpcStoryEvent,
 } from '../systems/NpcStorySystem';
+import {
+  hasRichConversationBank,
+  pickNextNpcConversation,
+  type ResolvedConversationChoice,
+  type ResolvedNpcConversation,
+} from '../systems/NpcConversationSystem';
 import type {
   ActiveInteraction,
   AffinityLevel,
@@ -1302,6 +1308,7 @@ export function createInitialGameState(
     activeKosEventBadge: null,
     kosEventTriggeredToday: false,
     seenKosEventIds: [],
+    seenDialogueIds: {},
     affinity,
     partnerNpcId: null,
     datingDays: 0,
@@ -1608,6 +1615,23 @@ class GameStore {
       parsed.activeKosEventBadge = null;
       parsed.kosEventTriggeredToday = Boolean(parsed.kosEventTriggeredToday);
       parsed.seenKosEventIds = Array.isArray(parsed.seenKosEventIds) ? parsed.seenKosEventIds : [];
+      if (
+        parsed.seenDialogueIds &&
+        typeof parsed.seenDialogueIds === 'object' &&
+        !Array.isArray(parsed.seenDialogueIds)
+      ) {
+        const normalizedSeen: Record<string, string[]> = {};
+        for (const [npcKey, ids] of Object.entries(parsed.seenDialogueIds)) {
+          if (Array.isArray(ids)) {
+            normalizedSeen[npcKey] = ids
+              .filter((item): item is string => typeof item === 'string' && item.length > 0)
+              .slice(-80);
+          }
+        }
+        parsed.seenDialogueIds = normalizedSeen;
+      } else {
+        parsed.seenDialogueIds = {};
+      }
 
       // Migrate academic major, 8-semester structure & IPK history cleanly for existing saves
       parsed.major = PLAYER_MAJOR;
@@ -5331,6 +5355,7 @@ class GameStore {
     expression: NpcExpression;
     triggerNodeId?: string;
     microChoice?: MicroChoiceEntry;
+    conversation?: ResolvedNpcConversation;
     isContextual?: boolean;
   } {
     const npc = getNpcById(npcId);
@@ -5430,10 +5455,11 @@ class GameStore {
     }
 
     const alreadyTalked = Boolean(this.state.talkedToday[npcId]);
+    const hasRichBank = hasRichConversationBank(npcId);
 
     // Lapis 2 — Obrolan Harian Hidup (prioritas di bawah hygiene < 15, intro, resep & ojol unlock)
-    // 1) Micro-Choice Harian (~35% peluang, maks 1x per NPC per hari)
-    if (!this.microChoiceDoneToday.has(npcId) && Math.random() < 0.35) {
+    // 1) Micro-Choice Harian (~35% peluang, maks 1x per NPC per hari) untuk NPC tanpa bank percakapan khusus
+    if (!hasRichBank && !this.microChoiceDoneToday.has(npcId) && Math.random() < 0.35) {
       const microChoice = pickMicroChoice(npcId);
       if (microChoice) {
         this.microChoiceDoneToday.add(npcId);
@@ -5450,6 +5476,44 @@ class GameStore {
           microChoice,
         };
       }
+    }
+
+    const isNight = this.state.hour >= 21 || this.state.hour < 5;
+    const isPartner = this.state.partnerNpcId === npcId;
+    const prevLevel = getAffinityLevel(prevScore);
+
+    // Pilih percakapan data-driven (sadar gender MC vs NPC, sadar lokasi, dan anti-ulang persisten)
+    const { conversation, nextSeenForNpc } = pickNextNpcConversation({
+      npc,
+      state: this.state,
+      affinityScore: prevScore,
+      affinityLevel: prevLevel,
+      isNight,
+      isPartner,
+      defaultExpression: isNight ? 'tired' : 'happy',
+      lastLine: lastLine || undefined,
+    });
+    const nextSeenDialogueIds: Record<string, string[]> = {
+      ...(this.state.seenDialogueIds || {}),
+      [npcId]: nextSeenForNpc,
+    };
+
+    // Jika entri terpilih adalah pertanyaan / debat interaktif (punya pilihan balasan MC),
+    // efek afinitas/mood/energi akan diterapkan saat pemain memilih balasan agar tidak ganda.
+    if (conversation.choices && conversation.choices.length > 0) {
+      this.state = {
+        ...this.state,
+        talkedToday: { ...this.state.talkedToday, [npcId]: true },
+        seenDialogueIds: nextSeenDialogueIds,
+      };
+      this.markDailyGoalComplete('hangout_npc', npcId);
+      this.emit();
+      return {
+        line: conversation.lines[0],
+        affinityGain: 0,
+        expression: conversation.expression,
+        conversation,
+      };
     }
 
     const nextAffinityMap = { ...this.state.affinity };
@@ -5471,12 +5535,11 @@ class GameStore {
     const canGainAffinity = !affRes.capped;
     const nextScore = nextAffinityMap[npcId] || prevScore;
     const level = getAffinityLevel(nextScore);
-    const isNight = this.state.hour >= 21 || this.state.hour < 5;
 
-    // 2) Contextual Banter (~45% peluang) sesuai situasi hidup pemain
+    // 2) Contextual Banter sesuai situasi hidup pemain (peluang lebih ringan untuk NPC ber-bank khusus)
     let isContextual = false;
     let contextualLine: string | null = null;
-    if (Math.random() < 0.45) {
+    if (Math.random() < (hasRichBank ? 0.2 : 0.45)) {
       const partnerName = this.state.partnerNpcId
         ? getNpcById(this.state.partnerNpcId)?.name
         : undefined;
@@ -5491,46 +5554,15 @@ class GameStore {
       }
     }
 
-    const isPartner = this.state.partnerNpcId === npcId;
-    const rawBasePool: NpcDialogueEntry[] =
-      isPartner && npc.dialogues.pacaran && npc.dialogues.pacaran.length > 0
-        ? npc.dialogues.pacaran
-        : level === 'Akrab'
-          ? npc.dialogues.akrab
-          : level === 'Teman'
-            ? npc.dialogues.teman
-            : npc.dialogues.kenalan;
-    const locBasePool = filterDialoguesForLocation(rawBasePool, this.state.location);
-    const basePool: NpcDialogueEntry[] = locBasePool.length > 0 ? locBasePool : rawBasePool;
-    const locNightPool = isNight
-      ? filterDialoguesForLocation(npc.dialogues.night, this.state.location)
-      : [];
-    const pool: NpcDialogueEntry[] =
-      locNightPool.length > 0 ? [...locNightPool, ...basePool] : basePool;
-
-    const playerGender = this.state.appearance.gender;
-    const getEntryText = (entry: NpcDialogueEntry) => resolveGenderText(entry, playerGender);
-
-    const nonRepeatingPool =
-      lastLine && pool.length > 1
-        ? pool.filter((e) => getEntryText(e) !== lastLine.replace(/^"|"$/g, ''))
-        : pool;
-    const chosenPool = nonRepeatingPool.length > 0 ? nonRepeatingPool : pool;
-    const picked = chosenPool[Math.floor(Math.random() * chosenPool.length)];
-    const line = contextualLine || getEntryText(picked);
+    const line = contextualLine || conversation.lines[0];
     const expression: NpcExpression = isContextual
       ? isNight
         ? 'tired'
-        : this.state.partnerNpcId === npcId
+        : isPartner
           ? 'happy'
           : 'neutral'
-      : typeof picked !== 'string' && picked.expression
-        ? picked.expression
-        : isNight
-          ? 'tired'
-          : gain > 0
-            ? 'happy'
-            : 'neutral';
+      : conversation.expression ||
+        (isNight ? 'tired' : gain > 0 ? 'happy' : 'neutral');
 
     let moodGain = alreadyTalked ? 2 : 7;
     let energyGain = 0;
@@ -5562,6 +5594,7 @@ class GameStore {
       talkedToday: { ...this.state.talkedToday, [npcId]: true },
       affinityGainsToday: nextGainsToday,
       affinity: nextAffinityMap,
+      seenDialogueIds: isContextual ? this.state.seenDialogueIds || {} : nextSeenDialogueIds,
     };
 
     this.markDailyGoalComplete('hangout_npc', npcId);
@@ -5573,7 +5606,56 @@ class GameStore {
       soundFX.heart();
     }
     this.emit();
-    return { line, affinityGain: gain, bonusText, expression, isContextual };
+    return {
+      line,
+      affinityGain: gain,
+      bonusText,
+      expression,
+      conversation: isContextual ? undefined : conversation,
+      isContextual,
+    };
+  }
+
+  public applyConversationChoiceOutcome(npcId: string, choice: ResolvedConversationChoice) {
+    const npc = getNpcById(npcId);
+    const prevScore = this.state.affinity[npcId] || 0;
+    const nextAffinityMap = { ...this.state.affinity };
+    const nextGainsToday = { ...(this.state.affinityGainsToday || {}) };
+    const currentHygiene = typeof this.state.hygiene === 'number' ? this.state.hygiene : 100;
+    const rawDelta =
+      currentHygiene < 40 && choice.affinityDelta > 0
+        ? Math.max(1, Math.floor(choice.affinityDelta * 0.5))
+        : choice.affinityDelta;
+
+    const affRes =
+      rawDelta !== 0
+        ? this.applyAffinityDeltaWithCap(nextAffinityMap, nextGainsToday, npcId, rawDelta)
+        : { applied: 0, capped: false };
+    const nextScore = nextAffinityMap[npcId] || prevScore;
+    const nextMood = this.clampStat(this.state.mood + (choice.moodDelta || 0));
+    const nextEnergy = this.clampStat(this.state.energy + (choice.energyDelta || 0));
+
+    this.state = {
+      ...this.state,
+      mood: nextMood,
+      energy: nextEnergy,
+      affinity: nextAffinityMap,
+      affinityGainsToday: nextGainsToday,
+    };
+
+    if (npc && prevScore < 70 && nextScore >= 70) {
+      soundFX.fanfare();
+      this.notify(`Kamu sekarang Akrab dengan ${npc.name}! Perk aktif: ${npc.perkTitle}`, 'success');
+    } else if (affRes.applied > 0) {
+      soundFX.heart();
+    }
+    this.emit();
+    return {
+      affinityApplied: affRes.applied,
+      moodDelta: choice.moodDelta || 0,
+      energyDelta: choice.energyDelta || 0,
+      capped: affRes.capped,
+    };
   }
 
   public applyMicroChoiceOutcome(npcId: string, option: MicroChoiceOption) {
@@ -7969,19 +8051,34 @@ class GameStore {
     this.emit();
   }
 
-  public completeJogging(outcome: 'win' | 'lose' | 'quick'): { ok: boolean; message: string } {
+  public completeJogging(
+    outcome: 'win' | 'lose' | 'tie' | 'quick',
+    returnContext?: { location?: LocationId; spawn?: { x: number; y: number } | null }
+  ): { ok: boolean; message: string } {
+    if (this.state.joggedToday) {
+      return { ok: false, message: 'Kamu sudah jogging pagi hari ini.' };
+    }
     const curHygiene = typeof this.state.hygiene === 'number' ? this.state.hygiene : 100;
-    const moodGain = outcome === 'win' ? 10 : outcome === 'quick' ? 7 : 5;
-    const affRaw = outcome === 'win' ? 4 : 2;
+    const moodGain =
+      outcome === 'win' ? 10 : outcome === 'tie' ? 8 : outcome === 'quick' ? 7 : 5;
+    const affRaw = outcome === 'win' ? 4 : outcome === 'tie' ? 3 : 2;
     const nextAff = { ...this.state.affinity };
     const nextGains = { ...(this.state.affinityGainsToday || {}) };
     const affRes = this.applyAffinityDeltaWithCap(nextAff, nextGains, 'ferry', affRaw);
     const metSet = new Set(this.state.metNpcs || []);
     metSet.add('ferry');
 
+    const fallbackLoc = this.state.location || this.getActiveKosLocation();
+    const desiredLocation: LocationId =
+      returnContext?.location && LOCATIONS[returnContext.location]
+        ? returnContext.location
+        : fallbackLoc;
+    const needsLocationRestore = desiredLocation !== this.state.location;
+
     const updated = this.advanceMinutesWithoutDecay(
       {
         ...this.state,
+        location: desiredLocation,
         energy: this.clampStat(this.state.energy - 10),
         hygiene: this.clampStat(curHygiene - 14),
         mood: this.clampStat(this.state.mood + moodGain),
@@ -7995,15 +8092,20 @@ class GameStore {
       30
     );
     this.state = updated;
+    if (needsLocationRestore) {
+      this.pendingSpawn = returnContext?.spawn ? { ...returnContext.spawn } : null;
+    }
     const label =
       outcome === 'win'
         ? 'Menang sprint bareng Ferry!'
-        : outcome === 'quick'
-          ? 'Jogging cepat selesai!'
-          : 'Jogging pagi selesai!';
+        : outcome === 'tie'
+          ? 'Seri foto finish bareng Ferry!'
+          : outcome === 'quick'
+            ? 'Jogging cepat selesai!'
+            : 'Jogging pagi selesai!';
     const msg = `${label} (+${moodGain} Mood, +${affRes.applied} Afinitas · Buff Energi -20% aktif! 🏃)`;
     this.notify(msg, 'success');
-    this.emit('time');
+    this.emit(needsLocationRestore ? 'location' : 'time');
     return { ok: true, message: msg };
   }
 

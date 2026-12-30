@@ -5,7 +5,10 @@ import type { CharacterAppearance } from '../game/types';
 import { ChibiPreviewCanvas } from './ChibiPreviewCanvas';
 import { SpriteSheetPreview } from './SpriteSheetPreview';
 
+export type JoggingOutcome = 'win' | 'lose' | 'tie';
+
 export interface JoggingResult {
+  outcome: JoggingOutcome;
   wonSprint: boolean;
   score: number;
   waterCollected: number;
@@ -31,7 +34,13 @@ interface JogEntity {
 const PHASE1_SECONDS = 14.0;
 const PHASE2_SECONDS = 4.0;
 const TOTAL_SECONDS = PHASE1_SECONDS + PHASE2_SECONDS;
-const PLAYER_X = 24; // % from left
+const PHASE1_PLAYER_X = 24; // % from left during Phase 1
+const PHASE1_FERRY_X = 40; // % from left during Phase 1
+const FINISH_LINE_X = 65; // % from left when sprint reaches finish
+const TRACK_START_X = 16; // % from left at 0% sprint progress
+const FERRY_SPRINT_RATE = 21.0; // %/s (12 -> 96 in 4.0s)
+const PLAYER_TAP_GAIN = 6.8; // % per tap
+const TIE_EPSILON = 1.5; // % difference treated as photo-finish tie
 const GRAVITY = 210; // % height / s^2 (crisp arc, ~0.88s hang time)
 const JUMP_VEL = 92; // % height / s (~20.2% max height — cleanly clears obstacles!)
 
@@ -42,6 +51,42 @@ const FERRY_BUBBLES = [
   'Mantap, langkahnya stabil!',
 ];
 
+function sprintProgressToTrackX(progress: number): number {
+  const clamped = Math.max(0, Math.min(100, progress));
+  return TRACK_START_X + (clamped / 100) * (FINISH_LINE_X - TRACK_START_X);
+}
+
+function getFinalFinishPose(outcome: JoggingOutcome): {
+  playerX: number;
+  ferryX: number;
+  playerBottom: number;
+  ferryBottom: number;
+} {
+  if (outcome === 'win') {
+    return {
+      playerX: 81,
+      ferryX: 44,
+      playerBottom: 8,
+      ferryBottom: 9,
+    };
+  }
+  if (outcome === 'lose') {
+    return {
+      playerX: 44,
+      ferryX: 81,
+      playerBottom: 9,
+      ferryBottom: 8,
+    };
+  }
+  // Photo-finish tie: both straddle just across the 65% finish line on distinct vertical lanes
+  return {
+    playerX: 72,
+    ferryX: 70,
+    playerBottom: 6,
+    ferryBottom: 20,
+  };
+}
+
 export function JoggingMiniGame({
   playerAppearance,
   onFinish,
@@ -51,9 +96,11 @@ export function JoggingMiniGame({
   const [timeLeft, setTimeLeft] = useState(TOTAL_SECONDS);
   const [bgScrollPx, setBgScrollPx] = useState(0);
   const [bgFailed, setBgFailed] = useState(false);
+  const [playerX, setPlayerX] = useState(PHASE1_PLAYER_X);
   const [playerY, setPlayerY] = useState(0); // jump elevation %
   const [ferryY, setFerryY] = useState(0);
-  const [ferryX, setFerryX] = useState(40); // % from left
+  const [ferryX, setFerryX] = useState(PHASE1_FERRY_X);
+  const [finishLineX, setFinishLineX] = useState(96);
   const [strideBob, setStrideBob] = useState(0); // px running bounce
   const [stumble, setStumble] = useState(false);
   const [entities, setEntities] = useState<JogEntity[]>([]);
@@ -65,12 +112,13 @@ export function JoggingMiniGame({
   const [result, setResult] = useState<JoggingResult | null>(null);
   const [portraitFailed, setPortraitFailed] = useState(false);
 
+  const playerXRef = useRef(PHASE1_PLAYER_X);
   const playerYRef = useRef(0);
   const playerVelRef = useRef(0);
   const jumpBufferRef = useRef(0);
   const ferryYRef = useRef(0);
   const ferryVelRef = useRef(0);
-  const ferryXRef = useRef(40);
+  const ferryXRef = useRef(PHASE1_FERRY_X);
   const stumbleTimerRef = useRef(0);
   const elapsedRef = useRef(0);
   const scrollRef = useRef(0);
@@ -84,6 +132,7 @@ export function JoggingMiniGame({
   const sprintPlayerRef = useRef(0);
   const sprintFerryRef = useRef(0);
   const finishedRef = useRef(false);
+  const finishSubmittedRef = useRef(false);
   const rafRef = useRef<number | null>(null);
   const lastFrameRef = useRef<number | null>(null);
   const onFinishRef = useRef(onFinish);
@@ -101,7 +150,7 @@ export function JoggingMiniGame({
         jumpBufferRef.current = 0.14;
       }
     } else {
-      sprintPlayerRef.current = Math.min(100, sprintPlayerRef.current + 6.5);
+      sprintPlayerRef.current = Math.min(100, sprintPlayerRef.current + PLAYER_TAP_GAIN);
       setSprintPlayer(sprintPlayerRef.current);
       soundFX.playJogSprintTap();
     }
@@ -111,6 +160,7 @@ export function JoggingMiniGame({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.code === 'Space' || e.code === 'ArrowUp') {
         e.preventDefault();
+        e.stopPropagation();
         triggerActionTap();
       }
     };
@@ -120,6 +170,38 @@ export function JoggingMiniGame({
 
   useEffect(() => {
     const obsPool: ObstacleKind[] = ['puddle', 'cat', 'bump'];
+
+    const concludeSprint = (outcome: JoggingOutcome) => {
+      finishedRef.current = true;
+      const pose = getFinalFinishPose(outcome);
+      playerXRef.current = pose.playerX;
+      ferryXRef.current = pose.ferryX;
+      playerYRef.current = 0;
+      ferryYRef.current = 0;
+      playerVelRef.current = 0;
+      ferryVelRef.current = 0;
+
+      setPlayerX(pose.playerX);
+      setFerryX(pose.ferryX);
+      setPlayerY(0);
+      setFerryY(0);
+      setFinishLineX(FINISH_LINE_X);
+      setStrideBob(0);
+      setStumble(false);
+      setTimeLeft(0);
+
+      const wonSprint = outcome === 'win';
+      const bonusScore = outcome === 'win' ? 300 : outcome === 'tie' ? 200 : 100;
+      const score = Math.max(0, waterRef.current * 150 + bonusScore - hitsRef.current * 60);
+      soundFX.playJogFinish(outcome !== 'lose');
+      setResult({
+        outcome,
+        wonSprint,
+        score,
+        waterCollected: waterRef.current,
+        hits: hitsRef.current,
+      });
+    };
 
     const step = (now: number) => {
       if (finishedRef.current) return;
@@ -138,8 +220,10 @@ export function JoggingMiniGame({
         setPhase(2);
         entitiesRef.current = [];
         setEntities([]);
-        setBubble('Woi, gerbang kos udah kelihatan—yang nyampe belakangan kalah!');
-        sprintPlayerRef.current = Math.min(24, waterRef.current * 4);
+        setBubble('Woi, garis finish udah kelihatan—yang nyampe belakangan kalah!');
+        // Clean Phase 1 run rewards a fair head start in Phase 2 instead of overriding a Phase 2 loss
+        const cleanStartBonus = hitsRef.current === 0 ? 8 : hitsRef.current === 1 ? 4 : 0;
+        sprintPlayerRef.current = Math.min(28, waterRef.current * 4 + cleanStartBonus);
         sprintFerryRef.current = 12;
         setSprintPlayer(sprintPlayerRef.current);
         setSprintFerry(sprintFerryRef.current);
@@ -225,14 +309,14 @@ export function JoggingMiniGame({
 
           // Water pickup check (floating along jump arc)
           if (ent.kind === 'water') {
-            if (Math.abs(nx - PLAYER_X) < 8.5 && playerYRef.current > 5) {
+            if (Math.abs(nx - PHASE1_PLAYER_X) < 8.5 && playerYRef.current > 5) {
               waterRef.current += 1;
               setWaterCount(waterRef.current);
               soundFX.playJogPickup();
               continue;
             }
           } else if (!ent.hit && stumbleTimerRef.current <= 0) {
-            if (Math.abs(nx - PLAYER_X) < 5.5 && playerYRef.current < 7.5) {
+            if (Math.abs(nx - PHASE1_PLAYER_X) < 5.5 && playerYRef.current < 7.5) {
               ent.hit = true;
               hitsRef.current += 1;
               setHits(hitsRef.current);
@@ -246,29 +330,42 @@ export function JoggingMiniGame({
         entitiesRef.current = nextList;
         setEntities(nextList);
       } else {
-        // Phase 2: Adu Sprint!
-        sprintFerryRef.current = Math.min(100, sprintFerryRef.current + 21.5 * dt);
+        // Phase 2: Adu Sprint — both runners advance directly according to their sprint progress
+        sprintFerryRef.current = Math.min(100, sprintFerryRef.current + FERRY_SPRINT_RATE * dt);
         setSprintFerry(sprintFerryRef.current);
-        const targetFerryX = 28 + (sprintFerryRef.current - sprintPlayerRef.current) * 0.28;
-        ferryXRef.current = Math.max(16, Math.min(72, targetFerryX));
+
+        const p2Elapsed = Math.max(0, t - PHASE1_SECONDS);
+        const p2Ratio = Math.min(1, p2Elapsed / PHASE2_SECONDS);
+        const blend = Math.min(1, p2Elapsed / 0.45);
+
+        const targetPlayerX = sprintProgressToTrackX(sprintPlayerRef.current);
+        const targetFerryX = sprintProgressToTrackX(sprintFerryRef.current);
+        playerXRef.current = PHASE1_PLAYER_X + (targetPlayerX - PHASE1_PLAYER_X) * blend;
+        ferryXRef.current = PHASE1_FERRY_X + (targetFerryX - PHASE1_FERRY_X) * blend;
+        setPlayerX(playerXRef.current);
         setFerryX(ferryXRef.current);
+
+        const liveFinishX = 96 - p2Ratio * (96 - FINISH_LINE_X);
+        setFinishLineX(liveFinishX);
+
+        // Immediate photo-finish when either runner hits 100% on the sprint bar
+        if (sprintPlayerRef.current >= 100 || sprintFerryRef.current >= 100) {
+          const outcome: JoggingOutcome =
+            sprintPlayerRef.current >= 100 && sprintFerryRef.current >= 100
+              ? 'tie'
+              : sprintPlayerRef.current >= 100
+                ? 'win'
+                : 'lose';
+          concludeSprint(outcome);
+          return;
+        }
       }
 
       if (remaining <= 0) {
-        finishedRef.current = true;
-        const wonSprint =
-          sprintPlayerRef.current >= sprintFerryRef.current || hitsRef.current <= 1;
-        const score = Math.max(
-          0,
-          waterRef.current * 150 + (wonSprint ? 300 : 100) - hitsRef.current * 60
-        );
-        soundFX.playJogFinish(wonSprint);
-        setResult({
-          wonSprint,
-          score,
-          waterCollected: waterRef.current,
-          hits: hitsRef.current,
-        });
+        const diff = sprintPlayerRef.current - sprintFerryRef.current;
+        const outcome: JoggingOutcome =
+          Math.abs(diff) <= TIE_EPSILON ? 'tie' : diff > 0 ? 'win' : 'lose';
+        concludeSprint(outcome);
         return;
       }
 
@@ -281,9 +378,25 @@ export function JoggingMiniGame({
     };
   }, []);
 
-  const wonOutcome = result?.wonSprint ?? false;
+  const outcome = result?.outcome ?? null;
+  const finishPose = outcome ? getFinalFinishPose(outcome) : null;
+  const renderedPlayerX = finishPose ? finishPose.playerX : playerX;
+  const renderedFerryX = finishPose ? finishPose.ferryX : ferryX;
+  const renderedPlayerBottom = finishPose ? finishPose.playerBottom : 8 + playerY;
+  const renderedFerryBottom = finishPose ? finishPose.ferryBottom : 8 + ferryY;
+  const playerZClass = outcome === 'lose' ? 'z-10' : 'z-20';
+  const ferryZClass = outcome === 'lose' ? 'z-20' : 'z-10';
+
   const tileWidth = 512;
   const offset = bgScrollPx % (tileWidth * 2);
+
+  const handleConfirmFinish = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!result || finishSubmittedRef.current) return;
+    finishSubmittedRef.current = true;
+    onFinishRef.current(result);
+  };
 
   return (
     <div
@@ -297,7 +410,11 @@ export function JoggingMiniGame({
         <div className="sak-mg-header px-4 py-2.5 bg-gradient-to-r from-[#2E6E54] to-[#42926F] text-white flex items-center justify-between gap-2">
           <div className="min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-wider text-[#D2F5E5]">
-              {phase === 1 ? 'Fase 1 · Lari & Lompat' : 'Fase 2 · ADU SPRINT!'}
+              {result
+                ? 'Hasil Adu Sprint'
+                : phase === 1
+                  ? 'Fase 1 · Lari & Lompat'
+                  : 'Fase 2 · ADU SPRINT!'}
             </p>
             <h2 className="font-display font-bold text-sm leading-tight truncate">
               🏃 Jogging Pagi Bareng Ferry
@@ -309,7 +426,7 @@ export function JoggingMiniGame({
             </span>
             <span
               className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold tabular-nums ${
-                phase === 2 ? 'bg-[#E0463A] animate-pulse' : 'bg-black/30'
+                phase === 2 && !result ? 'bg-[#E0463A] animate-pulse' : 'bg-black/30'
               }`}
             >
               {timeLeft.toFixed(1)}d
@@ -317,7 +434,10 @@ export function JoggingMiniGame({
             {!result && (
               <button
                 type="button"
-                onClick={onCancel}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onCancel();
+                }}
                 className="w-7 h-7 rounded-full bg-black/20 hover:bg-black/35 flex items-center justify-center"
                 aria-label="Batal"
               >
@@ -389,11 +509,32 @@ export function JoggingMiniGame({
             <div className="pointer-events-none absolute bottom-0 inset-x-0 h-[22%] bg-[#4D4B4A] border-t-4 border-[#9A958E]" />
           )}
 
-          {/* Ferry Speech Bubble */}
+          {/* Ferry Speech Bubble during active run */}
           {bubble && !result && (
             <div className="pointer-events-none absolute top-3 left-3 right-3 flex justify-center z-20">
               <div className="px-3 py-1 rounded-2xl bg-[#FFFDF8]/95 border-2 border-[#6D4832]/60 text-[11px] font-bold text-[#4A2E1B] shadow-md text-center">
                 <span className="text-[#C96B36]">Ferry:</span> {bubble}
+              </div>
+            </div>
+          )}
+
+          {/* Result Banner inside Arena for instant 1-second readability */}
+          {outcome && (
+            <div className="pointer-events-none absolute top-2.5 inset-x-3 flex justify-center z-30">
+              <div
+                className={`px-3 py-1 rounded-full border-2 text-[11px] font-extrabold shadow-md ${
+                  outcome === 'win'
+                    ? 'bg-[#2E6E54]/95 border-[#FCE277] text-white'
+                    : outcome === 'tie'
+                      ? 'bg-[#4A2E1B]/95 border-[#FCE277] text-[#FFF6DC]'
+                      : 'bg-[#C96B36]/95 border-[#FFF0D8] text-white'
+                }`}
+              >
+                {outcome === 'win'
+                  ? '🏆 KAMU LEBIH DULU LEWAT GARIS FINISH!'
+                  : outcome === 'tie'
+                    ? '🤝 SERI FOTO FINISH!'
+                    : '🏁 FERRY LEBIH DULU LEWAT GARIS FINISH!'}
               </div>
             </div>
           )}
@@ -424,32 +565,52 @@ export function JoggingMiniGame({
             );
           })}
 
-          {/* Finish Gate on Phase 2 */}
+          {/* Finish Gate & Asphalt Line on Phase 2 & Result */}
           {phase === 2 && (
             <div
-              style={{ right: `${Math.max(4, (timeLeft / PHASE2_SECONDS) * 26)}%`, bottom: '6%' }}
-              className="pointer-events-none absolute flex flex-col items-center z-10"
+              style={{ left: `${finishLineX}%`, bottom: '5%' }}
+              className={`pointer-events-none absolute -translate-x-1/2 flex flex-col items-center z-[15] ${
+                result ? 'transition-[left] duration-500 ease-out' : ''
+              }`}
             >
-              <span className="px-1.5 py-0.5 rounded bg-[#C96B36] text-white text-[9px] font-extrabold shadow">
+              <span className="px-1.5 py-0.5 rounded bg-[#C96B36] border border-[#FFF4DC] text-white text-[9px] font-extrabold tracking-wider shadow">
                 FINISH
               </span>
-              <div className="w-2 h-16 bg-repeating-linear-gradient bg-white border border-[#4A2E1B]" />
+              <div className="w-2.5 h-16 bg-[repeating-linear-gradient(180deg,#4A2E1B_0_5px,#FFFDF8_5px_10px)] border border-[#4A2E1B] shadow-sm" />
+              <div className="w-3 h-4 -mt-1 bg-white/85 border-x border-[#4A2E1B]/50 -skew-x-12" />
             </div>
           )}
 
-          {/* Ferry Sprite (running beside/ahead with forward jog lean & dust puff) */}
+          {/* Ferry Sprite */}
           <div
             style={{
-              left: `${ferryX}%`,
-              bottom: `${8 + ferryY}%`,
+              left: `${renderedFerryX}%`,
+              bottom: `${renderedFerryBottom}%`,
             }}
-            className="pointer-events-none absolute -translate-x-1/2 z-10 flex flex-col items-center"
+            className={`pointer-events-none absolute -translate-x-1/2 ${ferryZClass} flex flex-col items-center ${
+              result ? 'transition-[left,bottom] duration-500 ease-out' : ''
+            }`}
           >
+            {outcome && (
+              <span
+                className={`mb-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold leading-none shadow border whitespace-nowrap ${
+                  outcome === 'lose'
+                    ? 'bg-[#C96B36] text-white border-[#FCE277]'
+                    : outcome === 'tie'
+                      ? 'bg-[#FFF5DF]/95 text-[#6D4832] border-[#C96B36] -translate-x-4'
+                      : 'bg-[#FFF5DF]/90 text-[#6D4832] border-[#6D4832]/40'
+                }`}
+              >
+                {outcome === 'lose' ? '👑 FERRY' : 'FERRY'}
+              </span>
+            )}
             <div
               style={{
-                transform: `translateY(${ferryY <= 0.5 ? -strideBob : 0}px) rotate(${
-                  ferryY > 1 ? -5 : phase === 2 ? 10 : 6
-                }deg)`,
+                transform: result
+                  ? 'none'
+                  : `translateY(${ferryY <= 0.5 ? -strideBob : 0}px) rotate(${
+                      ferryY > 1 ? -5 : phase === 2 ? 10 : 6
+                    }deg)`,
               }}
               className="relative flex items-end"
             >
@@ -472,21 +633,36 @@ export function JoggingMiniGame({
             />
           </div>
 
-          {/* Player Real 3-Layer Paper Doll Sprite (matched to Ferry's exact height) */}
+          {/* Player Real 3-Layer Paper Doll Sprite */}
           <div
             style={{
-              left: `${PLAYER_X}%`,
-              bottom: `${8 + playerY}%`,
+              left: `${renderedPlayerX}%`,
+              bottom: `${renderedPlayerBottom}%`,
             }}
-            className={`pointer-events-none absolute -translate-x-1/2 z-20 flex flex-col items-center ${
+            className={`pointer-events-none absolute -translate-x-1/2 ${playerZClass} flex flex-col items-center ${
               stumble ? 'opacity-50 animate-barista-shake' : ''
-            }`}
+            } ${result ? 'transition-[left,bottom] duration-500 ease-out' : ''}`}
           >
+            {outcome && (
+              <span
+                className={`mb-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold leading-none shadow border whitespace-nowrap ${
+                  outcome === 'win'
+                    ? 'bg-[#2E6E54] text-white border-[#FCE277]'
+                    : outcome === 'tie'
+                      ? 'bg-[#2E6E54]/95 text-white border-[#FCE277] translate-x-4'
+                      : 'bg-[#FFF5DF]/90 text-[#4A2E1B] border-[#6D4832]/40'
+                }`}
+              >
+                {outcome === 'win' ? '👑 KAMU' : 'KAMU'}
+              </span>
+            )}
             <div
               style={{
-                transform: `translateY(${playerY <= 0.5 ? -strideBob : 0}px) rotate(${
-                  playerY > 1 ? -7 : phase === 2 ? 11 : 7
-                }deg)`,
+                transform: result
+                  ? 'none'
+                  : `translateY(${playerY <= 0.5 ? -strideBob : 0}px) rotate(${
+                      playerY > 1 ? -7 : phase === 2 ? 11 : 7
+                    }deg)`,
               }}
               className="relative w-[68px] h-[72px] flex items-end justify-center overflow-visible"
             >
@@ -527,7 +703,9 @@ export function JoggingMiniGame({
               <div className="w-14 h-14 rounded-2xl bg-[#E9D4B5] border-2 border-[#6D4832] overflow-hidden shrink-0 flex items-center justify-center font-display font-bold text-lg text-[#4A2E1B]">
                 {!portraitFailed ? (
                   <img
-                    src={`/assets/characters/portraits/ferry_${wonOutcome ? 'happy' : 'neutral'}.png`}
+                    src={`/assets/characters/portraits/ferry_${
+                      result.outcome === 'lose' ? 'neutral' : 'happy'
+                    }.png`}
                     alt="Ferry"
                     onError={() => setPortraitFailed(true)}
                     className="w-full h-full object-cover object-top"
@@ -538,12 +716,18 @@ export function JoggingMiniGame({
               </div>
               <div className="min-w-0">
                 <h3 className="font-display font-extrabold text-base text-[#4A2E1B]">
-                  {wonOutcome ? 'Menang Sprint! 🎉' : 'Kalah Tipis! 😄'}
+                  {result.outcome === 'win'
+                    ? 'Menang Sprint! 🎉'
+                    : result.outcome === 'tie'
+                      ? 'Seri Foto Finish! 🤝'
+                      : 'Kalah Tipis! 😄'}
                 </h3>
                 <p className="text-[11px] text-[#7A543E]">
-                  {wonOutcome
+                  {result.outcome === 'win'
                     ? 'Ferry ngaku kalah: "Gila, napas lu kuat banget bro!"'
-                    : 'Ferry ketawa: "Lumayan bro, besok rematch lagi ya!"'}
+                    : result.outcome === 'tie'
+                      ? 'Ferry ngos-ngosan: "Wih imbang tipis banget, lu makin kenceng bro!"'
+                      : 'Ferry ketawa: "Lumayan bro, besok rematch lagi ya!"'}
                 </p>
               </div>
             </div>
@@ -560,14 +744,19 @@ export function JoggingMiniGame({
               <div className="p-2 rounded-xl bg-[#EBF6EE] border border-[#4E7A5B]/30">
                 <div className="text-[9.5px] text-[#3E6A4C]">Bonus</div>
                 <div className="text-[11px] font-extrabold text-[#244D32]">
-                  {wonOutcome ? '+10M · +4A' : '+5M · +2A'}
+                  {result.outcome === 'win'
+                    ? '+10M · +4A'
+                    : result.outcome === 'tie'
+                      ? '+8M · +3A'
+                      : '+5M · +2A'}
                 </div>
               </div>
             </div>
 
             <button
               type="button"
-              onClick={() => onFinishRef.current(result)}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={handleConfirmFinish}
               className="w-full py-2.5 px-5 rounded-2xl bg-[#2E6E54] hover:bg-[#235843] text-white font-display font-bold text-sm shadow-md"
             >
               Selesai

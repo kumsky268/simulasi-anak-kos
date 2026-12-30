@@ -19,6 +19,11 @@ export interface PhaserBridge {
   resumeGame: () => void;
   returnToTitle: () => void;
   getPlayerPosition: () => { x: number; y: number } | null;
+  syncAfterJogging: (
+    pos?: { x: number; y: number } | null,
+    keepFerry?: boolean,
+    outcome?: 'win' | 'lose' | 'tie'
+  ) => void;
 }
 
 interface Props {
@@ -346,6 +351,8 @@ export function PhaserGameCanvas({
       resumeGame,
       returnToTitle,
       getPlayerPosition: () => worldScene.getPlayerPosition(),
+      syncAfterJogging: (pos, keepFerry, outcome) =>
+        worldScene.syncAfterJogging(pos, keepFerry, outcome),
     });
 
     return () => {

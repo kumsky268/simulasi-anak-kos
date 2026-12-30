@@ -72,7 +72,7 @@ import {
   playCutscene,
   registerCutsceneHandler,
 } from './game/cutscene/CutsceneController';
-import type { ActiveInteraction, CgCutsceneGroup } from './game/types';
+import type { ActiveInteraction, CgCutsceneGroup, LocationId } from './game/types';
 import {
   getClassroomBlackboardContent,
   getDimasLabContent,
@@ -185,6 +185,10 @@ export default function App() {
   const [pasarKagetOpen, setPasarKagetOpen] = useState(false);
   const [activeAnimalId, setActiveAnimalId] = useState<AnimalId | null>(null);
   const [joggingOpen, setJoggingOpen] = useState(false);
+  const joggingReturnRef = useRef<{
+    locationId: LocationId;
+    pos: { x: number; y: number } | null;
+  } | null>(null);
   const [sanajekTransition, setSanajekTransition] = useState<string | null>(null);
   const [activityBanner, setActivityBanner] = useState<{
     kind: 'sleep' | 'study';
@@ -476,6 +480,13 @@ export default function App() {
         gameStore.completeBangDenPassOut();
       } else if (detail?.action === 'start_jogging_from_intro') {
         if (gameStore.state.energy >= 15 && !gameStore.state.joggedToday) {
+          joggingReturnRef.current = {
+            locationId: gameStore.state.location,
+            pos: bridgeRef.current?.getPlayerPosition() ?? null,
+          };
+          gameStore.worldInputLocked = true;
+          bridgeRef.current?.setJoystickVector({ x: 0, y: 0 });
+          setActiveModal(null);
           setJoggingOpen(true);
         } else {
           gameStore.notify(
@@ -504,6 +515,12 @@ export default function App() {
       setSuitNpc({ id: found?.id || npcId, name: found?.name || 'Rendi' });
     };
     const onStartJogging = () => {
+      joggingReturnRef.current = {
+        locationId: gameStore.state.location,
+        pos: bridgeRef.current?.getPlayerPosition() ?? null,
+      };
+      gameStore.worldInputLocked = true;
+      bridgeRef.current?.setJoystickVector({ x: 0, y: 0 });
       setActiveModal(null);
       setJoggingOpen(true);
     };
@@ -699,6 +716,13 @@ export default function App() {
     wardrobeOpen ||
     Boolean(activeModal) ||
     Boolean(miniGame) ||
+    Boolean(mosquitoGame) ||
+    Boolean(ojolOrder) ||
+    Boolean(suitNpc) ||
+    joggingOpen ||
+    pasarKagetOpen ||
+    Boolean(activeAnimalId) ||
+    Boolean(sanajekTransition) ||
     Boolean(activityBanner) ||
     showingKosEvent;
 
@@ -1579,6 +1603,17 @@ export default function App() {
         if (e.key === 'Escape') setMiniGame(null);
         return;
       }
+      if (
+        joggingOpen ||
+        Boolean(ojolOrder) ||
+        Boolean(suitNpc) ||
+        Boolean(mosquitoGame) ||
+        pasarKagetOpen ||
+        Boolean(activeAnimalId) ||
+        Boolean(sanajekTransition)
+      ) {
+        return;
+      }
       if (e.key === 'p' || e.key === 'P') {
         if (!phoneOpen && !wardrobeOpen && !activeModal && !phoneTutorialActive) {
           e.preventDefault();
@@ -1680,7 +1715,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [screenMode, isPaused, activeCutscene, storyBusy, phoneTutorialActive, state.started, phoneOpen, bagOpen, guideOpen, phoneInitial.tab, wardrobeOpen, activeModal, miniGame, handleActionPress]);
+  }, [screenMode, isPaused, activeCutscene, storyBusy, phoneTutorialActive, state.started, phoneOpen, bagOpen, guideOpen, phoneInitial.tab, wardrobeOpen, activeModal, miniGame, joggingOpen, ojolOrder, suitNpc, mosquitoGame, pasarKagetOpen, activeAnimalId, sanajekTransition, handleActionPress]);
 
   const toggleMute = () => {
     const nextMuted = !muted;
@@ -2487,7 +2522,7 @@ export default function App() {
                 className={`sak-bottom-bar pointer-events-none absolute left-2.5 right-2.5 z-20 flex flex-col gap-2 transition-opacity ${isPaused || storyBusy ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
               >
                 {/* Right-Aligned Context Action Buttons (full screen width available, never clipped) */}
-                {!decorMode && !activityBanner && !miniGame && !showingKosEvent && (activeInteraction || secondaryInteraction) && (
+                {!decorMode && !activityBanner && !miniGame && !joggingOpen && !ojolOrder && !suitNpc && !mosquitoGame && !showingKosEvent && (activeInteraction || secondaryInteraction) && (
                   <div className="sak-action-stack pointer-events-none w-full flex flex-col items-end gap-1.5">
                     {/* Secondary Interaction Button when both a doorway & NPC/animal/furniture are in range */}
                     {secondaryInteraction && (() => {
@@ -2590,7 +2625,7 @@ export default function App() {
                 )}
 
                 {/* Bottom Row: Single-Line 44px Quick Utility Dock (HP, Tas, Misi, Kontrol, Dekor/Kardus) */}
-                {!activityBanner && !miniGame && (
+                {!activityBanner && !miniGame && !joggingOpen && !ojolOrder && !suitNpc && !mosquitoGame && (
                   <div className="sak-utility-dock pointer-events-auto relative flex items-center gap-1.5 flex-nowrap max-w-full">
                     {/* Opening Phone Tutorial Coach-Mark Tooltip */}
                     {phoneTutorialActive && !phoneOpen && (
@@ -3219,11 +3254,29 @@ export default function App() {
           {joggingOpen && (
             <JoggingMiniGame
               playerAppearance={state.appearance}
-              onCancel={() => setJoggingOpen(false)}
-              onFinish={(res) => {
+              onCancel={() => {
+                const ret = joggingReturnRef.current;
+                joggingReturnRef.current = null;
+                gameStore.inputCooldownUntilMs = Date.now() + 320;
                 setJoggingOpen(false);
-                gameStore.completeJogging(res.wonSprint || res.hits <= 1 ? 'win' : 'lose');
-                gameStore.saveToStorage();
+                if (ret?.locationId && ret.locationId !== gameStore.state.location) {
+                  gameStore.travelTo(ret.locationId, ret.pos || undefined);
+                } else if (ret?.pos) {
+                  bridgeRef.current?.syncAfterJogging(ret.pos, false);
+                }
+              }}
+              onFinish={(res) => {
+                const ret = joggingReturnRef.current;
+                joggingReturnRef.current = null;
+                gameStore.inputCooldownUntilMs = Date.now() + 360;
+                setJoggingOpen(false);
+                gameStore.completeJogging(
+                  res.outcome,
+                  ret ? { location: ret.locationId, spawn: ret.pos } : undefined
+                );
+                window.setTimeout(() => {
+                  bridgeRef.current?.syncAfterJogging(ret?.pos, true, res.outcome);
+                }, 40);
               }}
             />
           )}

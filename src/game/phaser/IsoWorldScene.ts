@@ -670,6 +670,81 @@ export class IsoWorldScene extends Phaser.Scene {
     return { x: this.player.x, y: this.player.y };
   }
 
+  public syncAfterJogging(
+    pos?: { x: number; y: number } | null,
+    keepFerry = false,
+    outcome?: 'win' | 'lose' | 'tie'
+  ) {
+    this.clearTapTarget();
+    this.joystickVec = { x: 0, y: 0 };
+    if (!this.sys?.isActive() || !this.player?.active) return;
+
+    if (pos) {
+      let targetX = pos.x;
+      let targetY = pos.y;
+      if (!this.canMoveTo(targetX, targetY)) {
+        let resolved = false;
+        for (let r = 14; r <= 120 && !resolved; r += 14) {
+          for (let a = 0; a < 12; a++) {
+            const rad = (a * Math.PI * 2) / 12;
+            const nx = Math.round(pos.x + Math.cos(rad) * r);
+            const ny = Math.round(pos.y + Math.sin(rad) * r);
+            if (this.canMoveTo(nx, ny)) {
+              targetX = nx;
+              targetY = ny;
+              resolved = true;
+              break;
+            }
+          }
+        }
+      }
+      if (Math.hypot(this.player.x - targetX, this.player.y - targetY) > 6) {
+        this.player.setPosition(targetX, targetY);
+        this.player.setDepth(targetY);
+      }
+    }
+
+    if (keepFerry) {
+      let ferry = this.renderedNpcs.find((n) => n.id === 'ferry') || null;
+      if (!ferry) {
+        let fx = this.player.x + 56;
+        let fy = this.player.y + 8;
+        if (!this.canMoveTo(fx, fy)) {
+          for (const [ox, oy] of [
+            [56, 8],
+            [-56, 8],
+            [0, 56],
+            [0, -56],
+            [44, 44],
+            [-44, 44],
+          ]) {
+            if (this.canMoveTo(this.player.x + ox, this.player.y + oy)) {
+              fx = this.player.x + ox;
+              fy = this.player.y + oy;
+              break;
+            }
+          }
+        }
+        ferry = this.ensureStoryNpc('ferry', fx, fy, 'down_left');
+        if (ferry) {
+          ferry.storyLocked = false;
+        }
+      }
+      if (ferry) {
+        ferry.char.setFacingFromVector(this.player.x - ferry.x, this.player.y - ferry.y);
+        if (outcome) {
+          const postBubble =
+            outcome === 'win'
+              ? 'Gila, napas lu kuat banget bro!'
+              : outcome === 'tie'
+                ? 'Wih foto finish tipis banget!'
+                : 'Mantap larinya, besok rematch lagi ya!';
+          ferry.char.showBubble(postBubble, 2800);
+        }
+      }
+    }
+  }
+
   private clearTapTarget() {
     this.tapTarget = null;
     this.tapStuckMs = 0;

@@ -1,0 +1,2155 @@
+{
+  "byNpc": {
+    "gustavo": [
+      {
+        "id": "gustavo_chat_same_1",
+        "audience": "same_gender",
+        "type": "chat",
+        "expression": "neutral",
+        "lines": [
+          "Bro, rahasia paling underrated pas masih kuliah itu mulai nyisihin 10% uang masuk. Kecil sekarang, tapi kebiasaan itu yang bikin lu beda 5 tahun lagi."
+        ]
+      },
+      {
+        "id": "gustavo_chat_same_2",
+        "audience": "same_gender",
+        "type": "chat",
+        "locations": ["kafe"],
+        "expression": "happy",
+        "lines": [
+          "Kopi di sini emang nggak semurah warkop, bro. Tapi anggap aja biaya meja buat baca peluang bisnis—kadang satu obrolan bagus ROI-nya ratusan kali lipat."
+        ]
+      },
+      {
+        "id": "gustavo_chat_same_3",
+        "audience": "same_gender",
+        "type": "chat",
+        "expression": "neutral",
+        "lines": [
+          "Jangan cuma andelin satu keran pemasukan, bro. Begitu cashflow bulanan udah aman, langsung cari aset atau skill yang bisa kerja waktu lu lagi tidur."
+        ]
+      },
+      {
+        "id": "gustavo_chat_opp_1",
+        "audience": "opposite_gender",
+        "type": "chat",
+        "expression": "happy",
+        "lines": [
+          "Kalau kamu itu saham, jelas masuk kategori blue-chip—tenang, solid, dan bikin orang betah pegang buat jangka panjang."
+        ]
+      },
+      {
+        "id": "gustavo_chat_opp_2",
+        "audience": "opposite_gender",
+        "type": "chat",
+        "locations": ["kafe"],
+        "expression": "happy",
+        "lines": [
+          "Biasanya saya ke Kafe Senja buat cek grafik portofolio. Tapi sore ini, return paling menarik kayaknya justru duduk ngobrol di depan saya."
+        ]
+      },
+      {
+        "id": "gustavo_chat_opp_3",
+        "audience": "opposite_gender",
+        "type": "chat",
+        "expression": "happy",
+        "lines": [
+          "Saya percaya banget sama efek compounding. Makin sering kita ketemu santai begini, makin besar nilainya di hati—eh, maksud saya di jadwal harian saya."
+        ]
+      },
+      {
+        "id": "gustavo_q_windfall",
+        "audience": "any",
+        "type": "question",
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Tes insting bisnis dikit nih, bro. Misal sore ini lu tiba-tiba dapet bonus bersih Rp1 juta di luar uang bulanan, langkah pertama lu apa?",
+            "cewek": "Boleh saya tes gaya finansial kamu dikit? Misal sore ini tiba-tiba dapat bonus Rp1 juta di luar uang bulanan, kamu apain dulu?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Pisahin 70% buat dana darurat & modal, sisanya santai.",
+            "reply": {
+              "cowok": "Nah, itu baru pola pikir partner bisnis! Dana darurat aman dulu, baru ekspansi. Kapan-kapan kita bedah portofolio bareng.",
+              "cewek": "Disiplin tapi tetap tahu cara apresiasi diri sendiri. Kombinasi langka lho—makin yakin saya kamu punya masa depan cerah."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "debate",
+            "label": "Putar semuanya langsung buat modal usaha berisiko tinggi!",
+            "reply": {
+              "cowok": "Agresif banget, bro! High risk high return emang seru, tapi inget ya—jangan taruh semua telur di satu keranjang kalau belum ada bantalan.",
+              "cewek": "Berani juga ternyata. Saya suka nyalinya, cuma sebagai orang yang peduli... tetap sisakan sedikit bantalan aman ya biar nggak pusing."
+            },
+            "replyExpression": "neutral",
+            "effects": { "affinityDelta": 3, "moodDelta": 2 }
+          },
+          {
+            "stance": "playful",
+            "label": "Traktir makan enak dulu, mikir investasinya besok aja!",
+            "reply": {
+              "cowok": "Haha, jujur amat bro! Nggak salah sih jaga mood, asal jangan tiap minggu 'besok aja' ya—nanti inflasi yang ketawa duluan.",
+              "cewek": "Haha, fair enough! Anggap saja investasi kesehatan mental. Tapi kalau lagi traktir diri sendiri di kafe, jangan lupa ajak saya juga."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 2, "moodDelta": 6 }
+          }
+        ]
+      },
+      {
+        "id": "gustavo_q_coffee_roi",
+        "audience": "any",
+        "type": "question",
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Menurut lu, bro: beli kopi kafe buat networking itu pengeluaran boros atau justru investasi relasi yang masuk akal?",
+            "cewek": "Menurut kamu, keluar uang buat ngopi santai di tempat nyaman itu termasuk boros, atau investasi buat relasi dan suasana hati?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Investasi relasi, asal tetap masuk budget bulanan.",
+            "reply": {
+              "cowok": "Setuju 100%, bro. Bukan soal harga kopinya, tapi siapa yang duduk semeja sama lu dan batas budget-nya tetap terkontrol.",
+              "cewek": "Jawaban yang elegan. Terukur tapi tetap menikmati hidup—apalagi kalau teman ngobrolnya cocok, nilainya nggak bisa dihitung rupiah."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 3 }
+          },
+          {
+            "stance": "debate",
+            "label": "Mending seduh kopi sachet di kos, sisanya ditabung!",
+            "reply": {
+              "cowok": "Klasik aliran hemat ekstrem! Bagus buat jaga kas, bro, tapi jangan sampai kelewat nutup diri—kadang proyek gede lahir dari obrolan santai.",
+              "cewek": "Wah, super hemat! Saya respect sama kontrol dirimu, cuma sesekali nggak apa-apa kok kasih ruang buat santai bareng di luar."
+            },
+            "replyExpression": "neutral",
+            "effects": { "affinityDelta": 2, "moodDelta": 2 }
+          },
+          {
+            "stance": "playful",
+            "label": "Tergantung—kalau ada yang nraktir jelas ROI-nya tak terhingga!",
+            "reply": {
+              "cowok": "Hahaha, mental negosiator sejati nih! Oke, kalau nanti kita closing proyek bareng, kopi pertama gue yang tanggung.",
+              "cewek": "Haha, cerdas banget hitung-hitungannya. Kalau begitu kapan-kapan biar saya yang jadi sponsor kopimu, deal?"
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 3, "moodDelta": 5 }
+          }
+        ]
+      },
+      {
+        "id": "gustavo_debate_debt",
+        "audience": "any",
+        "type": "debate",
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Debat cepat, bro: gue pegang prinsip utang produktif buat aset itu alat akselerasi, bukan musuh. Lu tim anti-utang 100% atau tim leverage?",
+            "cewek": "Kita debat ringan yuk: menurut saya utang produktif buat aset itu sah-sah aja asal terukur. Kamu setuju atau tim anti-utang garis keras?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Setuju, utang produktif oke asal arus kas jelas.",
+            "reply": {
+              "cowok": "Nah, nyambung banget! Utang konsumtif itu racun, tapi leverage yang ketutup cashflow itu mesin pertumbuhan. Enak nih diskusi sama lu.",
+              "cewek": "Wah, cara pandangmu matang banget. Kalau paham bedanya utang konsumtif dan produktif sejak muda, peluang suksesmu jauh lebih lebar."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 3 }
+          },
+          {
+            "stance": "debate",
+            "label": "Nggak setuju—tidur nyenyak tanpa cicilan itu aset termahal!",
+            "reply": {
+              "cowok": "Poin yang kuat, bro! Peace of mind emang nggak ada di laporan laba rugi, tapi nilainya nyata. Gue suka argumen lu yang tegas.",
+              "cewek": "Fair point! Ketenangan tidur memang nggak bisa dibeli pakai bunga bank. Suka deh lihat kamu mantap pegang prinsip sendiri."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 3, "moodDelta": 4 }
+          },
+          {
+            "stance": "playful",
+            "label": "Utang paling bahaya tuh utang janji nongkrong yang nggak cair!",
+            "reply": {
+              "cowok": "Hahaha, bener juga bro! Kalau itu sih bunganya bukan persenan, tapi dicoret dari grup tongkrongan.",
+              "cewek": "Haha, kena banget! Tenang aja, kalau soal janji ketemu kamu, saya selalu usahakan bayar lunas tepat waktu."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 3, "moodDelta": 5 }
+          }
+        ]
+      },
+      {
+        "id": "gustavo_debate_frugal",
+        "audience": "any",
+        "type": "debate",
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Satu lagi buat adu argumen, bro: lebih bener hidup super irit di umur 20-an demi pensiun dini, atau tetap nikmatin hidup asal rutin nabung?",
+            "cewek": "Satu debat lagi ya: menurutmu lebih bijak hidup super ketat demi cepat kaya, atau tetap menikmati masa muda sambil pelan-pelan investasi?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Seimbang aja—nabung rutin jalan, hidup juga tetap dinikmati.",
+            "reply": {
+              "cowok": "Spot on, bro. Investasi itu maraton, bukan sprint sampai burnout. Kalau strateginya realistis, jauh lebih konsisten dijalanin.",
+              "cewek": "Sepakat. Saldo tumbuh itu penting, tapi kenangan masa muda nggak bisa dibeli ulang di pasar sekunder, kan?"
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "debate",
+            "label": "Kencengin irit sekarang biar bebas finansial lebih cepat!",
+            "reply": {
+              "cowok": "Disiplin besi! Asal jangan lupa jaga kesehatan ya bro—biaya rumah sakit bisa ngapus hasil hemat bertahun-tahun dalam semalam.",
+              "cewek": "Ambisimu keren banget, jujur saya kagum. Tapi janji jangan sampai pelit sama kesehatan dan kebahagiaan diri sendiri ya."
+            },
+            "replyExpression": "neutral",
+            "effects": { "affinityDelta": 3, "moodDelta": 2 }
+          },
+          {
+            "stance": "playful",
+            "label": "Cari pemasukan lebih gede aja biar nggak usah milih!",
+            "reply": {
+              "cowok": "Hahaha, jawaban paling benar di buku bisnis! Naikin income batasnya tak terhingga, sedangkan hemat ada mentoknya. Mantap bro!",
+              "cewek": "Haha, out of the box banget! Memang daripada cuma potong pengeluaran, memperbesar kapasitas penghasilan jauh lebih elegan."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 5 }
+          }
+        ]
+      }
+    ],
+    "lia": [
+      {
+        "id": "lia_chat_same_1",
+        "audience": "same_gender",
+        "type": "chat",
+        "expression": "happy",
+        "lines": [
+          "Hidup anak kos udah ribet sama tugas, minimal baju sama sepatu jangan ikut nyiksa deh. Aku tim kaos adem + sneakers anti-ribet garis keras!"
+        ]
+      },
+      {
+        "id": "lia_chat_same_2",
+        "audience": "same_gender",
+        "type": "chat",
+        "locations": ["gang_kos"],
+        "expression": "happy",
+        "lines": [
+          "Eh, kapan-kapan pagi-pagi kita jalan santai bareng yuk! Nggak usah dandan ribet, yang penting kena angin segar biar kepala nggak sumpek."
+        ]
+      },
+      {
+        "id": "lia_chat_same_3",
+        "audience": "same_gender",
+        "type": "chat",
+        "locations": ["kafe", "area_kafe"],
+        "expression": "neutral",
+        "lines": [
+          "Kalau lagi capek sama drama kampus atau kerjaan, duduk santai di sini sambil minum dingin lumayan bikin napas balik panjang lagi ya."
+        ]
+      },
+      {
+        "id": "lia_chat_opp_1",
+        "audience": "opposite_gender",
+        "type": "chat",
+        "expression": "happy",
+        "lines": [
+          "Woi bro, muka lu kayak orang baru kalah adu sprint sama tangga kosan. Kurang kena matahari pagi ya?"
+        ]
+      },
+      {
+        "id": "lia_chat_opp_2",
+        "audience": "opposite_gender",
+        "type": "chat",
+        "locations": ["gang_kos"],
+        "expression": "happy",
+        "lines": [
+          "Gue udah muter taman dua kali, eh lu baru muncul di gang. Ayolah bro, jangan kalah stamina sama gue dong, haha!"
+        ]
+      },
+      {
+        "id": "lia_chat_opp_3",
+        "audience": "opposite_gender",
+        "type": "chat",
+        "locations": ["kafe", "area_kafe"],
+        "expression": "happy",
+        "lines": [
+          "Eh nongol juga di daerah sini! Gaya udah keren, tapi kuat nggak kalau gue ajak jalan kaki pulang tanpa ojol?"
+        ]
+      },
+      {
+        "id": "lia_q_recharge",
+        "audience": "any",
+        "type": "question",
+        "expression": "happy",
+        "lines": [
+          {
+            "cowok": "Eh bro, nanya dong—kalau otak lu udah ngebul gara-gara deadline, cara paling cepet bikin mood balik lu ngapain?",
+            "cewek": "Eh, kalau otakmu udah ngebul banget gara-gara tugas dan rutinitas, cara recharge paling ampuh versimu tuh apa sih?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Keluar hirup udara segar atau jalan santai bentar.",
+            "reply": {
+              "cowok": "Nah, sefrekuensi! Ternyata lu bukan kaum rebahan total ya, bro. Kapan-kapan ikut gue jalan pagi beneran deh!",
+              "cewek": "Tuh kan, paling bener emang kena angin luar! Nggak perlu jauh-jauh, jalan santai 15 menit aja kepala langsung enteng."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 5 }
+          },
+          {
+            "stance": "debate",
+            "label": "Tarik selimut, matiin lampu, tidur panjang di kos!",
+            "reply": {
+              "cowok": "Yaelah, ketebak banget jawaban anak rumahan! Haha tapi serius, kalau emang kurang tidur ya jangan dipaksa keluar juga sih.",
+              "cewek": "Hahaha anti-ribet banget! Jujur sih kalau badan udah remuk, tidur pules di kamar emang nggak ada obatnya."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 3, "moodDelta": 4, "energyDelta": 3 }
+          },
+          {
+            "stance": "playful",
+            "label": "Jajan makanan enak dulu, masalah hidup urusan nanti!",
+            "reply": {
+              "cowok": "Hahaha logika perut kenyang dulu ya bro! Boleh sih, asal habis makan jangan langsung mager total.",
+              "cewek": "Haha valid banget sih! Perut kenyang itu 50% solusi hidup, sisanya baru dipikirin sambil jalan."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 3, "moodDelta": 6 }
+          }
+        ]
+      },
+      {
+        "id": "lia_q_trip_style",
+        "audience": "any",
+        "type": "question",
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Misal minggu depan tiba-tiba libur panjang, lu tipe yang bikin jadwal rapi per jam atau tipe asal masukin baju ke ransel langsung cabut?",
+            "cewek": "Misal tiba-tiba dapat libur panjang nih, kamu tipe yang bikin itinerary rapi per jam atau tipe masukin baju ke ransel terus langsung jalan?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Spontan aja! Ransel siap, langsung gas lihat situasi.",
+            "reply": {
+              "cowok": "Gasss! Gue suka gaya nggak ribet kayak gitu, bro. Biasanya momen paling seru malah yang nggak direncanain!",
+              "cewek": "Fix cocok jadi partner jalan! Nggak pakai ribet debat jadwal, yang penting bawa air minum sama sepatu enak."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "debate",
+            "label": "Tetap butuh rencana dasar biar nggak nyasar & boros.",
+            "reply": {
+              "cowok": "Bener juga sih bro, minimal tau rute pulang sama ongkosnya. Yaudah nanti lu bagian atur peta, gue bagian jalan paling depan!",
+              "cewek": "Iya juga sih, biar aman dan nggak kebablasan keluar duit. Bagus tuh, kita bisa saling nutupin—kamu rapi, aku bagian gerak cepat!"
+            },
+            "replyExpression": "neutral",
+            "effects": { "affinityDelta": 3, "moodDelta": 3 }
+          },
+          {
+            "stance": "playful",
+            "label": "Tipe yang semangat bikin rencana, ujungnya batal di grup!",
+            "reply": {
+              "cowok": "Hahaha penyakit kronis anak kuliahan! Kalau sama gue nggak bakal wacana bro, pagi-pagi udah gue gedor pintu kosan lu!",
+              "cewek": "Hahaha terlalu relate! Tenang aja, kalau sama aku dijamin nggak wacana—minimal banget kita jadi jajan sore bareng."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 3, "moodDelta": 6 }
+          }
+        ]
+      },
+      {
+        "id": "lia_debate_healing",
+        "audience": "any",
+        "type": "debate",
+        "expression": "happy",
+        "lines": [
+          {
+            "cowok": "Adu argumen yuk, bro: healing paling bener itu naik gunung walau betis pegel, bukan staycation di kamar ber-AC. Berani bantah?",
+            "cewek": "Debat santai yuk: menurutku healing paling puas itu kena alam bebas walau agak capek, jauh lebih berasa daripada staycation di kamar AC!"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Setuju! Pemandangan alam itu ngalahin AC kamar.",
+            "reply": {
+              "cowok": "Mantap, bro! Capeknya di kaki tapi kepala langsung bersih dari stres. Besok-besok awas jangan minta gendong pas nanjak ya, haha!",
+              "cewek": "YES! Pas sampai puncak terus angin adem lewat, semua penat seminggu tuh langsung luntur. Kapan-kapan wajib bareng!"
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 5 }
+          },
+          {
+            "stance": "debate",
+            "label": "Nggak setuju—staycation adem itu nol keringat & anti pegel!",
+            "reply": {
+              "cowok": "Hahaha lemah nih bro! Tapi jujur sih, habis turun gunung gue juga paling kangen kasur empuk sama kipas adem.",
+              "cewek": "Haha oke, argumen diterima! Nggak semua orang mau pulang healing malah pijit betis. Fair banget, sesekali santai di ruang adem juga enak."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 3, "moodDelta": 4 }
+          },
+          {
+            "stance": "playful",
+            "label": "Kompromi: camping di taman deket kafe biar deket kopi!",
+            "reply": {
+              "cowok": "Hahaha jenius juga ide lu bro! Dapat udara luar, tapi kalau kehausan tinggal jalan lima langkah beli es kopi.",
+              "cewek": "Hahaha itu sih solusi paling cerdas! Dapat sejuknya pohon, tapi kamar mandi sama es kopi tetap aman terjangkau."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 5 }
+          }
+        ]
+      },
+      {
+        "id": "lia_debate_walk_vs_ojol",
+        "audience": "any",
+        "type": "debate",
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Debat anak kos nih, bro: jarak nanggung 15 menit mending jalan kaki biar sehat & hemat, atau langsung pesan ojol? Lu tim mana?",
+            "cewek": "Debat penting anak kos: kalau jaraknya nanggung sekitar 15 menit, kamu tim jalan kaki sekalian olahraga atau langsung pesan ojol?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Tim jalan kaki! Hemat ongkos plus badan ikut gerak.",
+            "reply": {
+              "cowok": "Nah gini dong bro, dompet aman dengkul juga kuat! Lumayan banget ongkosnya bisa dialihin buat gorengan sore.",
+              "cewek": "Bestie sevisi! Jalan 15 menit sambil dengerin lagu tuh rasanya cepet banget, tau-tau udah nyampe plus ongkos aman."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "debate",
+            "label": "Tim ojol—hemat waktu & sampai tujuan nggak keringetan!",
+            "reply": {
+              "cowok": "Alasan klasik biar rambut nggak lepek ya bro? Haha tapi kalau lagi mepet kelas atau panas terik, gue akui ojol emang penyelamat.",
+              "cewek": "Fair banget sih! Apalagi kalau siang bolong matahari lagi galak atau lagi buru-buru masuk kelas, naik ojol paling masuk akal."
+            },
+            "replyExpression": "neutral",
+            "effects": { "affinityDelta": 3, "moodDelta": 3 }
+          },
+          {
+            "stance": "playful",
+            "label": "Berangkat naik ojol, pulangnya jalan kaki biar imbang!",
+            "reply": {
+              "cowok": "Hahaha cari aman banget lu bro! Tapi masuk akal sih—pagi nggak telat, sore santai sambil liat jajanan pinggir jalan.",
+              "cewek": "Haha pinter banget komprominya! Berangkat rapi nggak telat, pulang sore santai sambil cuci mata."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 3, "moodDelta": 5 }
+          }
+        ]
+      }
+    ],
+    "rendi": [
+      {
+        "id": "rendi_chat_same_1",
+        "audience": "same_gender",
+        "type": "chat",
+        "expression": "tired",
+        "lines": [
+          "Bro, semalam niatnya cuma 1 match sebelum tidur, eh malah kena lose streak 4 kali. Sekarang nyawa gue rasanya masih ketinggalan di lobby game."
+        ]
+      },
+      {
+        "id": "rendi_chat_same_2",
+        "audience": "same_gender",
+        "type": "chat",
+        "expression": "happy",
+        "lines": [
+          "Kalau nanti sore lu kosong, kabarin ya bro! Butuh tank atau support yang bener nih—main solo ketemu tim acak bikin darah tinggi, padahal gue cuma mau santai."
+        ]
+      },
+      {
+        "id": "rendi_chat_opp_1",
+        "audience": "opposite_gender",
+        "type": "chat",
+        "expression": "neutral",
+        "lines": [
+          "Eh—hai! Rambutku nggak kelihatan kayak baru bangun tidur kan? Tadi cuma... rebahan strategis 10 menit sambil mikirin tugas kok, serius!"
+        ]
+      },
+      {
+        "id": "rendi_chat_opp_2",
+        "audience": "opposite_gender",
+        "type": "chat",
+        "expression": "tired",
+        "lines": [
+          "Aduh, jangan liat riwayat match game-ku hari ini ya. Lagi kena lag parah, bukan gara-gara jagoanmu ini turun rank... eh, maksudku, emang sinyalnya lagi jelek!"
+        ]
+      },
+      {
+        "id": "rendi_chat_loc_warkop",
+        "audience": "any",
+        "type": "chat",
+        "locations": ["warkop"],
+        "expression": "happy",
+        "lines": [
+          {
+            "cowok": "Surga dunia tuh duduk di pojokan Warkop Bang Den: WiFi kenceng, kopi panas ada, dan nggak ada yang nyuruh lipat baju. Fix betah sampai malam, bro!",
+            "cewek": "WiFi di Warkop Bang Den tuh paling stabil buat santai habis kelas. Kalau kamu lagi pengin istirahat sambil ngemil gorengan hangat, duduk sini aja."
+          }
+        ]
+      },
+      {
+        "id": "rendi_chat_loc_kos",
+        "audience": "any",
+        "type": "chat",
+        "locations": ["gang_kos"],
+        "expression": "tired",
+        "lines": [
+          {
+            "cowok": "Jujur bro, gravitasi kasur di Kos Bu Retno tuh dua kali lipat lebih kuat dari luar angkasa. Keluar gang kos aja udah berasa pencapaian harian!",
+            "cewek": "Hehe, baru keluar gerbang Kos Bu Retno nih. Sebenarnya kamar agak berantakan dikit, tapi begitu lihat kamu lewat langsung semangat deh buat produktif!"
+          }
+        ]
+      },
+      {
+        "id": "rendi_q_push_rank",
+        "audience": "any",
+        "type": "question",
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Situasi darurat gamer, bro: jam 1 malam lu lagi lose streak 3 kali padahal besok pagi ada kelas. Gas 1 match sampai menang, atau nyerah tidur?",
+            "cewek": "Kalau lagi main game santai malem-malem terus kalah 3 kali beruntun, kamu tipe yang penasaran gas 1 ronde lagi atau langsung matiin HP buat tidur?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Haram tidur dalam keadaan kalah! Gas 1 match lagi sampai menang.",
+            "reply": {
+              "cowok": "NAH! Itu baru jiwa pejuang mabar sejati, bro! Urusan ngantuk besok pagi bisa diakalin pakai kopi sachet dua bungkus, haha!",
+              "cewek": "Haha, ternyata kamu punya jiwa kompetitif juga ya! Kapan-kapan mabar yuk, janji deh aku main serius biar nggak bikin kamu ikut kalah."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 5 }
+          },
+          {
+            "stance": "debate",
+            "label": "Mending tidur, kalah 3x itu tanda otak butuh istirahat.",
+            "reply": {
+              "cowok": "Duh, bener banget sih bro... tiap gue maksa match ke-4 biasanya malah makin anjlok. Oke deh, nanti malem gue coba dengerin suara akal sehat lu.",
+              "cewek": "Iya juga sih... makasih udah diingetin! Padahal tadi aku hampir sok kuat mau balas dendam semalaman, untung kamu lebih bijak."
+            },
+            "replyExpression": "neutral",
+            "effects": { "affinityDelta": 3, "moodDelta": 3 }
+          },
+          {
+            "stance": "playful",
+            "label": "Pindah ke mode lawan bot biar menang gampang terus tidur nyenyak!",
+            "reply": {
+              "cowok": "Hahaha jenius banget trik lu bro! Harga diri tetap utuh, tidur pun pules tanpa dendam kesumat. Besok langsung gue praktekin!",
+              "cewek": "Haha cerdas banget idenya! Menang gampang, hati senang, nggak pakai begadang. Boleh juga nih buat nyelametin gengsiku nanti malam!"
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 6 }
+          }
+        ]
+      },
+      {
+        "id": "rendi_q_mager_sunday",
+        "audience": "any",
+        "type": "question",
+        "expression": "happy",
+        "lines": [
+          {
+            "cowok": "Bro, bayangin hari Minggu tanpa tugas dan uang makan aman. Ritual mager paling nikmat versi lu ngapain aja?",
+            "cewek": "Kalau lagi hari libur bebas tugas dan bebas jadwal, cara santai paling enak versimu biasanya ngapain? Siapa tahu aku bisa niru biar nggak gabut."
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Rebahan seharian sambil maraton game & cemilan di sebelah kasur.",
+            "reply": {
+              "cowok": "Fix satu aliran kita, bro! Kipas angin nyala, cemilan di jangkauan tangan, nggak perlu jalan jauh—hidup nggak usah dibikin ribet.",
+              "cewek": "Wah, ternyata kamu juga suka mode rebahan santai ya! Kirain cuma aku yang hobi ngumpulin cemilan di samping kasur tiap Minggu, hehe."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 5 }
+          },
+          {
+            "stance": "debate",
+            "label": "Tetap beres-beres kamar & nyuci baju dulu baru santai tenang.",
+            "reply": {
+              "cowok": "Waduh, rajin amat bro! Tumpukan bajuku di pojokan kamar langsung merasa tersindir nih. Yaudah deh, nanti sore aku coba nyicil beresin.",
+              "cewek": "Eh—iya bener banget! Sebenarnya aku juga... suka beres-beres kok, cuma lagi nunggu mood aja. Abis ini aku langsung rapihin kamar deh!"
+            },
+            "replyExpression": "neutral",
+            "effects": { "affinityDelta": 3, "moodDelta": 2 }
+          },
+          {
+            "stance": "playful",
+            "label": "Niatnya produktif dari pagi, ujungnya cuma bengong sampai sore!",
+            "reply": {
+              "cowok": "Hahaha terlalu akurat bro! Pegang HP niat cek jam doang, tau-tau udah adzan Maghrib dan belum mandi. Klasik anak kos!",
+              "cewek": "Hahaha untung nggak cuma aku yang begitu! Rasanya baru kedip sebentar, eh tahu-tahu langit udah sore aja."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 3, "moodDelta": 6 }
+          }
+        ]
+      },
+      {
+        "id": "rendi_debate_alarm",
+        "audience": "any",
+        "type": "debate",
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Debat pagi anak kos, bro: pasang 7 alarm selang 5 menit itu taktik anti-telat terbaik, bukan tanda pemalas. Lu tim mana?",
+            "cewek": "Menurutmu pasang 6–7 alarm jarak 5 menit itu strategi pintar biar nggak kebablasan, atau malah bikin tidur makin nggak nyenyak?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Setuju! Alarm 1 buat kaget, alarm ke-5 baru nyawa kumpul.",
+            "reply": {
+              "cowok": "Tuh kan, lu paham sainsnya bro! Alarm pertama tuh cuma pemanasan, baru alarm kelima yang beneran nyuruh kaki turun dari kasur.",
+              "cewek": "Nah akhirnya ada yang ngerti strategiku! Soalnya bangun mendadak sekali bunyi tuh bikin kaget, butuh transisi pelan-pelan kan."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "debate",
+            "label": "Nggak efektif! Satu alarm aja lalu langsung bangun biar segar.",
+            "reply": {
+              "cowok": "Serem amat disiplin lu bro! Kalau gue pasang cuma satu alarm, yang ada gue matiin sambil merem lalu bangun pas kelas udah bubar.",
+              "cewek": "Hebat banget kamu bisa langsung bangun sekali bunyi! Ajarin dong rahasianya—soalnya aku sering kalah duel sama tombol snooze, hehe."
+            },
+            "replyExpression": "neutral",
+            "effects": { "affinityDelta": 3, "moodDelta": 3 }
+          },
+          {
+            "stance": "playful",
+            "label": "Yang paling ampuh tuh alarm suara Bu Retno ngetok pintu!",
+            "reply": {
+              "cowok": "Hahaha kalau itu sih 100% langsung melek bro! Sekali ketokan pintu kosan, rasa kantuk langsung kabur tanpa perlu kopi.",
+              "cewek": "Hahaha bener banget! Nggak ada nada dering HP di dunia yang sanggup ngalahin efek kaget ketokan pintu ibu kos pagi-pagi."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 5 }
+          }
+        ]
+      },
+      {
+        "id": "rendi_debate_game_chill",
+        "audience": "any",
+        "type": "debate",
+        "expression": "happy",
+        "lines": [
+          {
+            "cowok": "Adu opini nih, bro: main game tiap hari itu obat stres paling murah buat anak kos, bukan buang-buang waktu. Setuju nggak?",
+            "cewek": "Kalau aku bilang main game sebentar tiap hari itu cara paling santai buat lepas penat kuliah tanpa keluar duit banyak, kamu setuju nggak?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Setuju! Asal tahu waktu, main game ampuh banget balikin mood.",
+            "reply": {
+              "cowok": "Mantap bro! Daripada keluar duit mahal buat healing, mabar sejam sambil ketawa-ketawa udah cukup bikin kepala adem lagi.",
+              "cewek": "Senang deh kamu nggak langsung ngecap main game itu jelek! Janji deh, aku tetap atur waktu biar tugas nggak keteteran."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "debate",
+            "label": "Rawan kebablasan sih—seringnya niat 1 jam jadi lupa makan & tugas.",
+            "reply": {
+              "cowok": "Aduh, kok pas banget nyindir gue sih bro... Iya deh, emang sering lupa waktu kalau udah asyik. Bagus juga punya temen yang ngerem.",
+              "cewek": "Uhuk... ketahuan banget ya kebiasaanku? Oke deh, mulai sekarang aku pasang timer kalau main biar nggak lupa makan dan nugas."
+            },
+            "replyExpression": "tired",
+            "effects": { "affinityDelta": 3, "moodDelta": 2 }
+          },
+          {
+            "stance": "playful",
+            "label": "Tergantung—kalau menang jadi obat stres, kalau kalah nambah stres!",
+            "reply": {
+              "cowok": "Hahaha fakta keras yang menyakitkan, bro! Niatnya mau santai, malah emosi liat temen setim jalan-jalan nggak jelas di map.",
+              "cewek": "Hahaha kena banget! Makanya kalau lagi kalah beruntun aku suka pura-pura santai aja biar nggak kelihatan panik di depanmu."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 5 }
+          }
+        ]
+      }
+    ],
+    "dinda": [
+      {
+        "id": "dinda_chat_same_1",
+        "audience": "same_gender",
+        "type": "chat",
+        "expression": "happy",
+        "lines": [
+          "Eh, aku baru nemu takaran matcha latte rumahan yang pas banget—bubuknya diayak dulu terus pakai sedikit susu oat hangat, aromanya langsung menenangkan banget!"
+        ]
+      },
+      {
+        "id": "dinda_chat_same_2",
+        "audience": "same_gender",
+        "type": "chat",
+        "expression": "happy",
+        "lines": [
+          "Kalau hari lagi berat dan capek, pegang segelas es matcha dingin sambil cerita pelan-pelan sama teman tuh rasanya langsung adem lagi ya. Kamu hari ini aman kan?"
+        ]
+      },
+      {
+        "id": "dinda_chat_opp_1",
+        "audience": "opposite_gender",
+        "type": "chat",
+        "expression": "happy",
+        "lines": [
+          "Halo, kelihatannya kamu cukup sibuk hari ini ya? Jangan lupa ambil jeda sebentar—kalau mau, kapan-kapan aku rekomendasikan matcha yang lembut dan nggak terlalu manis."
+        ]
+      },
+      {
+        "id": "dinda_chat_opp_2",
+        "audience": "opposite_gender",
+        "type": "chat",
+        "expression": "neutral",
+        "lines": [
+          "Aku selalu suka suasana tenang saat minum matcha sore-sore. Kalau kamu lagi penat sama rutinitas kampus, bilang aja ya—aku senang kok kalau bisa bantu dengarkan."
+        ]
+      },
+      {
+        "id": "dinda_chat_loc_kafe",
+        "audience": "any",
+        "type": "chat",
+        "locations": ["kafe"],
+        "expression": "happy",
+        "lines": [
+          {
+            "cowok": "Kebetulan ketemu di Kafe Kopi Senja! Aku paling suka duduk dekat jendela sini sambil pesan es matcha latte—cahayanya hangat dan bikin fokus baca catatan.",
+            "cewek": "Eh ketemu di Kafe Kopi Senja! Menu matcha di sini menurutku paling pas manisnya, nggak nutupin wangi daun tehnya. Yuk duduk bareng kalau kamu lagi santai!"
+          }
+        ]
+      },
+      {
+        "id": "dinda_chat_loc_kampus",
+        "audience": "any",
+        "type": "chat",
+        "locations": ["kampus"],
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Habis kelas rasanya kepala agak penuh ya. Aku baru saja merapikan ringkasan materi hari ini—kalau kamu butuh pinjam catatan, bilang saja ya.",
+            "cewek": "Fiuh, kelas hari ini lumayan padat ya! Untung aku bawa botol matcha dingin di tas, habis ini kayaknya enak banget mampir sebentar buat tarik napas."
+          }
+        ]
+      },
+      {
+        "id": "dinda_q_matcha_taste",
+        "audience": "any",
+        "type": "question",
+        "expression": "happy",
+        "lines": [
+          {
+            "cowok": "Boleh tanya seleramu? Kalau mencicipi matcha latte, kamu lebih nyaman dengan rasa yang creamy manis lembut atau yang agak pahit wangi daun teh asli?",
+            "cewek": "Eh, tim matcha garis keras mau nanya nih! Kamu lebih suka racikan matcha yang pahit-earthy khas Jepang atau yang creamy manis lembut?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Yang sedikit pahit-earthy! Wangi teh hijaunya jauh lebih kerasa.",
+            "reply": {
+              "cowok": "Wah, seleramu ternyata peka sekali! Betul, rasa pahit halusnya justru yang bikin tenang dan nggak cepat enek. Senang ternyata kita sepaham.",
+              "cewek": "YES! Akhirnya ketemu yang ngerti kenikmatan matcha autentik! Kalau terlalu manis tuh wangi tehnya jadi ketutup, kan?"
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "debate",
+            "label": "Yang creamy manis lembut—biar lebih ramah di lidah.",
+            "reply": {
+              "cowok": "Pilihan yang nyaman banget kok! Memang buat yang baru akrab sama matcha, versi creamy manis jauh lebih bersahabat dan cocok buat naikin mood.",
+              "cewek": "Gemes, versi comfort drink banget ya! Nggak salah kok, pas lagi butuh mood booster cepat, matcha creamy manis emang paling menenangkan."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 3, "moodDelta": 4 }
+          },
+          {
+            "stance": "playful",
+            "label": "Asal nggak rasa rumput halaman, semua jenis matcha aku sikat!",
+            "reply": {
+              "cowok": "Haha, banyak yang bilang begitu kalau baru pertama coba! Tenang, kalau bubuknya bagus dan takaran airnya pas, rasanya lembut banget kok.",
+              "cewek": "Hahaha itu komentar klasik orang yang trauma matcha murah! Nanti aku bikinin yang kualitas bagus biar kamu lupa sama 'rasa rumput' itu."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 3, "moodDelta": 5 }
+          }
+        ]
+      },
+      {
+        "id": "dinda_q_study_spot",
+        "audience": "any",
+        "type": "question",
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Kalau kamu sedang mengerjakan tugas yang butuh konsentrasi tinggi, biasanya lebih efektif di suasana kafe yang hangat atau tenang sendiri di kamar kos?",
+            "cewek": "Kalau lagi kejar tugas yang butuh fokus penuh, kamu lebih betah nugas di sudut kafe sambil minum matcha atau menyepi tenang di kamar kos?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Di kafe—suasananya hangat dan bikin nggak gampang tergoda tidur.",
+            "reply": {
+              "cowok": "Sama persis! Di kafe ada rasa semangat karena melihat orang lain juga fokus bekerja, apalagi ditemani segelas minuman hangat.",
+              "cewek": "Setuju banget! Kalau di kamar kos, godaan kasur tuh terlalu kuat, haha. Kapan-kapan kita nugas bareng di Kafe Kopi Senja yuk!"
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "debate",
+            "label": "Di kamar kos aja, lebih hening dan bebas atur posisi duduk.",
+            "reply": {
+              "cowok": "Masuk akal banget, apalagi kalau materinya butuh ketenangan total tanpa suara musik. Yang penting pencahayaan mejamu tetap nyaman ya.",
+              "cewek": "Iya juga sih, di kamar sendiri lebih hemat dan nggak perlu bawa-bawa banyak barang. Asal jangan sampai ketiduran di atas buku catatan ya!"
+            },
+            "replyExpression": "neutral",
+            "effects": { "affinityDelta": 3, "moodDelta": 3 }
+          },
+          {
+            "stance": "playful",
+            "label": "Di mana aja asal ada teman diskusi biar nggak bengong sendirian!",
+            "reply": {
+              "cowok": "Wah, boleh banget! Kalau nanti kamu butuh teman diskusi atau sekadar teman duduk biar nggak jenuh, kabari aku saja ya.",
+              "cewek": "Aww, aku juga paling semangat kalau ada teman seperjuangan! Sambil diskusi pelan-pelan, tugas berat biasanya jadi terasa lebih ringan."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 5 }
+          }
+        ]
+      },
+      {
+        "id": "dinda_debate_matcha_vs_coffee",
+        "audience": "any",
+        "type": "debate",
+        "expression": "happy",
+        "lines": [
+          {
+            "cowok": "Boleh kita berdiskusi ringan? Menurutku matcha lebih unggul dari kopi untuk belajar karena fokusnya tenang dan nggak bikin jantung berdebar. Pendapatmu?",
+            "cewek": "Debat sopan yuk! Menurutku buat nemenin belajar lama, matcha jelas menang dari kopi karena bikin fokus adem tanpa deg-degan. Kamu setuju?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Setuju! Efek kafein matcha lebih halus dan nggak bikin gelisah.",
+            "reply": {
+              "cowok": "Senang sekali kamu sependapat! Memang kandungan L-theanine di matcha bikin kita tetap terjaga dengan perasaan yang tenang.",
+              "cewek": "Tuh kan! Fokusnya awet, lambung juga jauh lebih nyaman daripada minum kopi keras waktu perut kosong. Tim matcha menang telak!"
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "debate",
+            "label": "Kalau ngantuk berat, tendangan kopi hitam tetap susah diganti!",
+            "reply": {
+              "cowok": "Haha, poin yang adil sekali! Untuk kondisi darurat kantuk berat, aroma kopi memang langsung membangunkan—asal jangan terlalu malam ya.",
+              "cewek": "Fair banget sih! Kalau mata udah benar-benar 5 watt, kopi emang penyelamat darurat. Tapi kalau buat hari normal, tetap kasih kesempatan buat matcha ya!"
+            },
+            "replyExpression": "neutral",
+            "effects": { "affinityDelta": 3, "moodDelta": 3 }
+          },
+          {
+            "stance": "playful",
+            "label": "Kenapa milih kalau bisa dirty matcha—kopi plus matcha sekalian!",
+            "reply": {
+              "cowok": "Wah, ide yang manis dan diplomatis! Perpaduan pahit espresso dan wangi matcha itu sebenarnya unik banget kalau takarannya seimbang.",
+              "cewek": "Haha solusi damai terbaik! Dirty matcha tuh emang enak banget buat kamu yang butuh melek tapi tetap pengin wangi teh hijau."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 5 }
+          }
+        ]
+      },
+      {
+        "id": "dinda_debate_handwritten",
+        "audience": "any",
+        "type": "debate",
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Satu topik diskusi lagi ya: menurutku mencatat kuliah dengan tulisan tangan jauh lebih nempel di ingatan daripada mengetik di laptop. Kamu tim yang mana?",
+            "cewek": "Debat anak kuliahan yuk: catatan tulis tangan yang rapi pakai spidol warna tuh jauh lebih nempel di otak daripada ketikan laptop. Setuju nggak?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Setuju! Nulis tangan bikin otak ikut merangkum, bukan asal salin.",
+            "reply": {
+              "cowok": "Benar sekali! Saat menulis pelan-pelan, kita otomatis menyaring inti materinya. Rasanya juga lebih puas saat membalik halaman catatan sendiri.",
+              "cewek": "Sefrekuensi banget! Plus saat belajar ulang pakai catatan rapi sambil minum matcha, materinya kerasa jauh lebih ramah buat dibaca."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "debate",
+            "label": "Ketik di laptop lebih cepat, gampang dicari, dan anti hilang!",
+            "reply": {
+              "cowok": "Argumen yang sangat praktis! Apalagi kalau dosen menjelaskan cepat, mengetik memang jauh lebih efisien dan rapi dicadangkan.",
+              "cewek": "Bener juga sih, fitur pencarian di laptop emang ngebantu banget pas mepet ujian. Aku aja kadang foto catatanku biar aman di HP, hehe."
+            },
+            "replyExpression": "neutral",
+            "effects": { "affinityDelta": 3, "moodDelta": 3 }
+          },
+          {
+            "stance": "playful",
+            "label": "Tulis tangan di kertas, lalu difoto—yang penting rapi di galeri!",
+            "reply": {
+              "cowok": "Haha, perpaduan yang cerdas! Yang penting setelah difoto tetap sempat dibaca lagi sebelum ujian ya, jangan tenggelam di galeri.",
+              "cewek": "Hahaha jujur banget! Asal nggak cuma jadi pajangan galeri di antara foto makanan, cara hybrid itu praktis juga lho."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 3, "moodDelta": 5 }
+          }
+        ]
+      }
+    ],
+    "karin": [
+      {
+        "id": "karin_chat_same_1",
+        "audience": "same_gender",
+        "type": "chat",
+        "expression": "happy",
+        "lines": [
+          "Hei, sini lihat dulu—kantong matamu agak kelihatan lho. Malam ini janji sama aku ya, skincare singkat, minum air hangat, lalu tidur lebih awal sebelum lewat jam 11."
+        ]
+      },
+      {
+        "id": "karin_chat_same_2",
+        "audience": "same_gender",
+        "type": "chat",
+        "expression": "happy",
+        "lines": [
+          "Self-care itu bukan cuma hal mahal kok. Berani bilang 'cukup dulu hari ini', mandi air bersih, dan jaga mood tetap hangat itu udah bentuk sayang paling hebat ke dirimu."
+        ]
+      },
+      {
+        "id": "karin_chat_opp_1",
+        "audience": "opposite_gender",
+        "type": "chat",
+        "expression": "neutral",
+        "lines": [
+          "Coba ngaku dulu: hari ini udah makan nasi beneran berapa kali? Jangan kebiasaan cuma diganjal kopi sama gorengan terus sok bilang 'masih kuat' ya."
+        ]
+      },
+      {
+        "id": "karin_chat_opp_2",
+        "audience": "opposite_gender",
+        "type": "chat",
+        "expression": "happy",
+        "lines": [
+          "Maaf ya kalau aku terdengar agak bawel, tapi lihat kamu capek habis begadang tuh bikin khawatir. Tubuhmu bukan mesin—kasih jatah istirahat yang layak malam ini, oke?"
+        ]
+      },
+      {
+        "id": "karin_chat_loc_klinik_1",
+        "audience": "any",
+        "type": "chat",
+        "locations": ["klinik"],
+        "expression": "tired",
+        "lines": [
+          {
+            "cowok": "Barusan di Klinik 24 Jam ada mahasiswa masuk angin parah gara-gara telat makan dua hari. Kamu jangan ikutan bandel ya—kalau mulai pusing, langsung mampir sini.",
+            "cewek": "Hari ini di Klinik 24 Jam banyak banget anak kos tumbang gara-gara kecapekan dan kurang minum. Kamu jangan sampai begitu ya, selalu bawa air putih ke mana-mana."
+          }
+        ]
+      },
+      {
+        "id": "karin_chat_loc_klinik_2",
+        "audience": "any",
+        "type": "chat",
+        "locations": ["klinik"],
+        "expression": "happy",
+        "lines": [
+          {
+            "cowok": "Shift panjang di Klinik 24 Jam emang melelahkan, tapi aku paling lega kalau kamu mampir cuma buat sapa dan beli vitamin—bukan karena demam tinggi.",
+            "cewek": "Walau jaga di Klinik 24 Jam kadang padat sampai malam, lihat kamu datang dengan wajah segar dan sehat begini rasanya ikut tenang banget."
+          }
+        ]
+      },
+      {
+        "id": "karin_q_sleep_check",
+        "audience": "any",
+        "type": "question",
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Pemeriksaan jujur dari dr. Karin: semalam tidurmu beneran cukup di atas 6 jam, atau masih nekat begadang sambil lihat layar sampai larut?",
+            "cewek": "Check-in singkat yuk, jangan bohong sama aku: semalam kamu tidur beneran nyenyak di atas 6 jam, atau kepikiran tugas sampai larut malam?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Aman dok! Semalam tidur cukup dan bangun jauh lebih segar.",
+            "reply": {
+              "cowok": "Nah, gini dong! Lega banget dengarnya. Pertahankan polanya ya, biar imunitasmu kuat menghadapi jadwal kuliah dan kerja.",
+              "cewek": "Pintar banget! Kelihatan kok dari auramu hari ini lebih cerah. Terus jaga ritme tidurmu ya, aku bangga sama kamu."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "debate",
+            "label": "Jujur masih begadang sih, habis kegiatannya lagi padat banget.",
+            "reply": {
+              "cowok": "Tuh kan ketahuan! Aku nggak marah kok, cuma khawatir. Malam ini bayar utang tidurmu lebih cepat ya, jangan nunggu tumbang dulu.",
+              "cewek": "Duh, peluk jauh dulu deh. Aku paham banget rasanya dikejar jadwal, tapi malam ini jangan lupa matiin layar 30 menit sebelum tidur ya."
+            },
+            "replyExpression": "tired",
+            "effects": { "affinityDelta": 3, "moodDelta": 3 }
+          },
+          {
+            "stance": "playful",
+            "label": "Tidur 4 jam malam plus tidur siang 2 jam, total 6 jam sah kan dok?",
+            "reply": {
+              "cowok": "Haha, pintar banget nawar jam tidur kayak nawar di pasar! Power nap boleh, tapi tidur malam tanpa putus tetap nggak tergantikan ya.",
+              "cewek": "Hahaha lucu banget hitung-hitungannya! Power nap itu bonus bagus, tapi malam ini tetap usahakan tidur utuh biar kulit dan mood ikut pulih ya."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 5 }
+          }
+        ]
+      },
+      {
+        "id": "karin_q_skip_habit",
+        "audience": "any",
+        "type": "question",
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Kalau hari lagi super sibuk, kebiasaan sehat apa yang paling sering kamu lewati duluan? Biar aku tahu mana yang harus paling sering kuingatkan.",
+            "cewek": "Kalau lagi sibuk banget, kebiasaan self-care apa yang paling sering kelupaan kamu lakukan? Sini cerita biar bisa saling ngingetin."
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Sering lupa makan tepat waktu sampai perut perih duluan.",
+            "reply": {
+              "cowok": "Awas asam lambung naik lho! Minimal simpan roti atau cemilan sehat di tas, jangan biarkan perut kosong berjam-jam. Janji ya?",
+              "cewek": "Jangan sampai maag kambuh ya! Coba pasang pengingat jam makan di HP dan selalu sedia cemilan ringan di tas biar perut aman."
+            },
+            "replyExpression": "neutral",
+            "effects": { "affinityDelta": 4, "moodDelta": 3 }
+          },
+          {
+            "stance": "debate",
+            "label": "Kurang minum air putih, baru ingat kalau tenggorokan udah kering.",
+            "reply": {
+              "cowok": "Kalau udah haus itu tandanya tubuh mulai dehidrasi ringan lho. Taruh botol minum tepat di sebelah mejamu biar otomatis sering teguk.",
+              "cewek": "Sama kayak banyak pasienku! Coba pakai tumbler favorit yang selalu kelihatan di meja—kulit jadi lembap, kepala juga nggak gampang pusing."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "playful",
+            "label": "Lupa istirahat—tapi kalau diingetin dr. Karin pasti langsung patuh!",
+            "reply": {
+              "cowok": "Haha, bisa aja ngelesnya! Oke, aku pegang janjimu ya—mulai hari ini aku nggak bakal sungkan cerewet soal jam istirahatmu.",
+              "cewek": "Haha manis banget jawabannya! Oke deal, anggap aku alarm pengingat pribadi biar kamu nggak lupa sayang sama diri sendiri."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 5 }
+          }
+        ]
+      },
+      {
+        "id": "karin_debate_coffee_sleep",
+        "audience": "any",
+        "type": "debate",
+        "locations": ["klinik"],
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Debat sehat di klinik nih: minum kopi dobel buat nutupin ngantuk itu cuma ngutang energi ke tubuh, bukan solusi. Berani bantah dokter?",
+            "cewek": "Debat ringan yuk: pakai kopi dobel buat nutupin kurang tidur itu cuma bikin badan makin capek besoknya, jauh kalah sama tidur cukup. Setuju?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Setuju dok! Kafein cuma nutup sinyal capek, bukan memulihkan badan.",
+            "reply": {
+              "cowok": "Tepat 100%! Kafein cuma memblokir rasa kantuk sementara, lalu tagihannya datang sekaligus saat efeknya habis. Pintar banget pasien satu ini.",
+              "cewek": "Betul banget! Nggak ada suplemen atau kopi di klinik ini yang bisa menandingi kualitas pemulihan dari tidur malam yang nyenyak."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "debate",
+            "label": "Tapi saat deadline mepet, kopi emang penyelamat sementara!",
+            "reply": {
+              "cowok": "Aku akui kadang situasi memang kepepet. Boleh kok secangkir kopi di pagi atau siang, asal jangan lewat sore dan tetap diimbangi air putih ya.",
+              "cewek": "Fair point! Aku sendiri juga kadang butuh kopi hangat pas shift jaga panjang. Kuncinya tahu batas dan jangan jadikan kebiasaan tiap hari ya."
+            },
+            "replyExpression": "neutral",
+            "effects": { "affinityDelta": 3, "moodDelta": 3 }
+          },
+          {
+            "stance": "playful",
+            "label": "Gimana kalau minum vitamin klinik sambil rebahan? Menang semua!",
+            "reply": {
+              "cowok": "Hahaha kalau itu sih resep favoritku! Nutrisi masuk, tubuh istirahat—besok paginya dijamin bangun jauh lebih bertenaga.",
+              "cewek": "Hahaha itu baru kombinasi juara! Vitamin bantu pulihkan stamina, istirahat bikin mood balik ceria. Setuju banget sama rencanamu!"
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 5, "energyDelta": 2 }
+          }
+        ]
+      },
+      {
+        "id": "karin_debate_push_through",
+        "audience": "any",
+        "type": "debate",
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Adu prinsip nih: pas badan baru mulai meriang tipis, lebih bijak langsung rem istirahat sehari penuh atau tetap dipaksa kerja biar cepat kelar?",
+            "cewek": "Menurutmu pas badan baru kasih sinyal pegal dan meriang tipis, lebih bener langsung ambil jeda istirahat atau tetap dipaksa jalan sampai selesai?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Langsung rem istirahat! Sehari rehat jauh lebih murah dari seminggu sakit.",
+            "reply": {
+              "cowok": "Duh, adem banget dengarnya! Kebanyakan orang baru mau berhenti pas udah ambruk, padahal mencegah dari awal jauh lebih cerdas.",
+              "cewek": "Setuju sekali! Mendengarkan sinyal tubuh sejak awal itu bukan tanda lemah, justru cara paling bijak menjaga kesehatan jangka panjang."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "debate",
+            "label": "Selesaikan yang paling mendesak dulu, baru langsung tidur total.",
+            "reply": {
+              "cowok": "Oke, kompromi yang realistis asal benar-benar cuma yang wajib saja ya—habis itu langsung makan hangat, minum vitamin, dan tidur tanpa nawar!",
+              "cewek": "Boleh sih kalau memang ada tanggung jawab mendesak, tapi janji cuma kerjakan prioritas terpenting lalu langsung istirahat penuh ya."
+            },
+            "replyExpression": "neutral",
+            "effects": { "affinityDelta": 3, "moodDelta": 3 }
+          },
+          {
+            "stance": "playful",
+            "label": "Mampir Klinik 24 Jam dulu biar bisa lihat senyum dr. Karin sambil cek!",
+            "reply": {
+              "cowok": "Eh—haha, bisa aja kamu! Boleh mampir kapan saja buat cek kesehatan, tapi aku tetap lebih senang lihat kamu datang dalam kondisi bugar ya.",
+              "cewek": "Hahaha manis banget sih! Pintuku di klinik selalu terbuka buat kamu, baik buat konsultasi serius maupun sekadar butuh tempat tarik napas."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 6 }
+          }
+        ]
+      }
+    ],
+    "jessyln": [
+      {
+        "id": "jessyln_chat_same_1",
+        "audience": "same_gender",
+        "type": "chat",
+        "expression": "happy",
+        "lines": [
+          "Eh! Kemarin temanku bilang mau bikin 'capsule wardrobe', aku kira baju yang bisa dilipat masuk kapsul obat! Ternyata maksudnya koleksi baju minimalis yang gampang dipaduin, hihi."
+        ]
+      },
+      {
+        "id": "jessyln_chat_same_2",
+        "audience": "same_gender",
+        "type": "chat",
+        "expression": "happy",
+        "lines": [
+          "Aku baru nemu cardigan krem super gemes waktu thrifting! Warna earth-tone tuh ajaib banget—dipakai sama rok atau celana apa pun langsung kelihatan niat dandan."
+        ]
+      },
+      {
+        "id": "jessyln_chat_opp_1",
+        "audience": "opposite_gender",
+        "type": "chat",
+        "expression": "neutral",
+        "lines": [
+          "Eh, warna bajumu hari ini lucu deh—kalem gitu! Tapi... kemejanya emang model kusut estetik dari sananya, atau tadi keburu-buru lupa disetrika ya? Aku nanya beneran lho!"
+        ]
+      },
+      {
+        "id": "jessyln_chat_opp_2",
+        "audience": "opposite_gender",
+        "type": "chat",
+        "expression": "happy",
+        "lines": [
+          "Tadi ada yang muji outfit-ku 'tajam banget', aku langsung panik ngecek takut ada peniti ketinggalan! Eh ternyata maksudnya keren ya... hehe, telat nyambungnya."
+        ]
+      },
+      {
+        "id": "jessyln_chat_loc_kafe",
+        "audience": "any",
+        "type": "chat",
+        "locations": ["kafe"],
+        "expression": "happy",
+        "lines": [
+          {
+            "cowok": "Lampu kuning di Kafe Senja tuh bikin tekstur jaket kelihatan mahal banget! Coba kamu geser dikit ke dekat jendela—eh, beneran langsung kayak foto majalah!",
+            "cewek": "Pencahayaan Kafe Senja selalu bikin warna outfit earth-tone jadi makin lembut. Kalau kamu lagi pakai baju favorit, wajib banget foto OOTD di sudut dekat jendela!"
+          }
+        ]
+      },
+      {
+        "id": "jessyln_chat_loc_area_kafe",
+        "audience": "any",
+        "type": "chat",
+        "locations": ["area_kafe"],
+        "expression": "happy",
+        "lines": [
+          {
+            "cowok": "Jalan sore di Jalan Kafe tuh seru banget buat liat-liat gaya baju orang lewat! Kadang aku sampai lupa tujuan awal gara-gara kepikiran palet warna sepatu orang, hihi.",
+            "cewek": "Kalau lagi muter-muter di area kafe sini, aku suka banget ngamatin gaya layering orang-orang. Kadang ide mix-and-match buat baju thrifting-ku muncul mendadak di jalan!"
+          }
+        ]
+      },
+      {
+        "id": "jessyln_q_thrift_hunt",
+        "audience": "any",
+        "type": "question",
+        "expression": "happy",
+        "lines": [
+          {
+            "cowok": "Misal lagi thrifting, kamu nemu jaket modelnya keren banget dan pas di bahu, tapi kancingnya hilang satu. Kamu tetap beli buat dijahit, atau skip cari yang mulus?",
+            "cewek": "Eh nanya dong! Kalau pas thrifting nemu outer lucu banget dan murah, tapi kancingnya kurang satu, kamu tetap angkut buat dipermak atau skip aja?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Tetap angkut! Kancing gampang diganti, potongan pas itu langka.",
+            "reply": {
+              "cowok": "Wah, ternyata kamu ngerti ilmu thrifting juga! Bener banget, malah kancing barunya bisa dipilih yang unik biar jaketnya cuma ada satu di dunia!",
+              "cewek": "YAY! Sama banget pikiranku! Kadang justru setelah diganti kancing kayu yang lucu, jaketnya malah kelihatan jauh lebih mahal dari harga aslinya."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 5 }
+          },
+          {
+            "stance": "debate",
+            "label": "Skip aja deh, takutnya udah dibeli malah males jahit dan nganggur.",
+            "reply": {
+              "cowok": "Eh... kok itu mirip banget sama rokku di lemari yang belum dijahit dari bulan lalu ya? Hihi, bener juga sih kalau lagi sibuk suka lupa.",
+              "cewek": "Waduh, kena sindir halus nih! Aku punya dua blus thrifting di lemari yang masih nunggu jarum benang... oke deh, besok beneran aku beresin!"
+            },
+            "replyExpression": "neutral",
+            "effects": { "affinityDelta": 3, "moodDelta": 4 }
+          },
+          {
+            "stance": "playful",
+            "label": "Beli aja lalu dipakai terbuka tanpa dikancing—beres tanpa jahit!",
+            "reply": {
+              "cowok": "Hah—tunggu, sebentar... OH IYA YA! Kenapa aku nggak kepikiran dipakai jadi outer terbuka aja?! Kamu pinter banget sih soal styling!",
+              "cewek": "Eh iya juga ya! Dipakai jadi outer layering santai malah nggak kelihatan kancingnya hilang! Wah, trik anti-ribet yang jenius nih!"
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 6 }
+          }
+        ]
+      },
+      {
+        "id": "jessyln_q_rush_outfit",
+        "audience": "any",
+        "type": "question",
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Kalau bangun kesiangan dan cuma punya 2 menit buat milih baju, kamu langsung ambil setelan aman hitam-putih atau asal sambar apa yang paling atas di lemari?",
+            "cewek": "Kalau lagi mepet waktu banget sebelum keluar, jurus penyelamatmu pakai outfit aman serba netral atau nekat tabrak warna sesuai mood pagi itu?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Warna netral hitam, putih, atau krem—pasti aman dan cepat rapi.",
+            "reply": {
+              "cowok": "Setuju banget! Warna netral tuh nggak pernah gagal, bahkan kalau sepatunya beda warna pun tetap kelihatan bersih dan niat.",
+              "cewek": "Palet netral emang pahlawan kesiangan! Tinggal tambah satu tas atau aksesori kecil, langsung kelihatan siap difoto."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "debate",
+            "label": "Asal sambar yang paling atas di tumpukan, yang penting bersih!",
+            "reply": {
+              "cowok": "Hah, beneran nggak dicek dulu warnanya nyambung apa nggak? Wah, nyalimu gede banget—aku bisa berdiri 10 menit cuma buat milih warna kaus kaki, hihi.",
+              "cewek": "Haha santai banget! Tapi lucu juga sih, kadang kombinasi nggak sengaja malah jadi gaya unik yang nggak pernah kepikiran sebelumnya."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 3, "moodDelta": 5 }
+          },
+          {
+            "stance": "playful",
+            "label": "Pakai jaket keren buat nutupin kaus dalam yang seadanya!",
+            "reply": {
+              "cowok": "Ooh! Jadi jaket itu semacam 'mode penyamaran' ya? Hihi, jujur itu trik paling jenius sih—yang penting luarnya rapi dan warnanya cocok!",
+              "cewek": "Hihi rahasia dunia fashion terbongkar! Outer bagus tuh emang senjata pamungkas, dalamnya kaus polos biasa pun langsung naik kelas."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 5 }
+          }
+        ]
+      },
+      {
+        "id": "jessyln_debate_thrift_vs_brand",
+        "audience": "any",
+        "type": "debate",
+        "expression": "happy",
+        "lines": [
+          {
+            "cowok": "Kita debat fashion dikit ya! Menurutku baju thrifting murah yang potongannya pas di badan jauh lebih keren daripada baju mahal tapi kedodoran. Setuju nggak?",
+            "cewek": "Debat seru yuk: baju thrifting puluhan ribu yang cutting-nya pas di badan jelas menang telak dibanding baju branded mahal tapi nggak cocok bentuknya!"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Setuju! Potongan pas dan percaya diri jauh lebih penting dari merek.",
+            "reply": {
+              "cowok": "YES! Akhirnya ada yang sepaham! Nggak ada yang lihat label harga di dalam kerah kok, yang orang lihat itu jatuhnya baju di badanmu.",
+              "cewek": "Fix bestie fashion! Kalau cutting-nya pas dan warnanya cocok sama kulit, baju thrifting pun bakal dikira koleksi butik."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 5 }
+          },
+          {
+            "stance": "debate",
+            "label": "Baju bermerek mahal biasanya bahannya jauh lebih awet dan adem.",
+            "reply": {
+              "cowok": "Oh iya juga ya... kalau bahannya gampang melar pas dicuci juga sayang sih. Berarti paling enak thrifting baju bermerek yang bahannya masih tebal!",
+              "cewek": "Bener juga sih, kualitas kain itu bikin beda banget pas dipakai seharian. Nah, makanya cari barang branded di tempat thrifting itu jackpot sejati!"
+            },
+            "replyExpression": "neutral",
+            "effects": { "affinityDelta": 3, "moodDelta": 3 }
+          },
+          {
+            "stance": "playful",
+            "label": "Baju kedodoran bukannya sekarang lagi tren disebut 'oversized' ya?",
+            "reply": {
+              "cowok": "Eh—tunggu sebentar... iya ya?! Oversized emang lucu sih kalau ditata rapi, hehe. Aku barusan debat sama tren yang aku pakai sendiri dong!",
+              "cewek": "Hahaha aduh aku lupa aku sendiri suka pakai sweater oversized! Beda tipis ya antara oversized estetik sama pinjam baju kakak, hihi."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 6 }
+          }
+        ]
+      },
+      {
+        "id": "jessyln_debate_comfort_style",
+        "audience": "any",
+        "type": "debate",
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Debat lagi yuk! Demi tampil estetik maksimal, wajar nggak sih sedikit gerah pakai jaket berlapis, atau kenyamanan tetap harga mati?",
+            "cewek": "Jujur-jujuran yuk: demi outfit super estetik, kamu tim 'rela agak ribet dikit asal foto bagus' atau tim 'nyaman dulu, gaya belakangan'?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Sesekali rela agak ribet dikit—kalau outfit bagus, mood ikut naik!",
+            "reply": {
+              "cowok": "Tuh kan! Pas lihat pantulan diri sendiri rapi di kaca kafe, rasa gerahnya langsung lupa! Asal nggak sampai kepanasan di tengah terik ya.",
+              "cewek": "Bener banget! Efek psikologis pakai baju favorit tuh nyata—langkah langsung lebih pede walau harus bawa kipas lipat kecil di tas, hihi."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "debate",
+            "label": "Kenyamanan harga mati! Kalau gerah dan risih, aura kerennya hilang.",
+            "reply": {
+              "cowok": "Wah, dalem juga kalimatmu! Bener sih, kalau mukanya cemberut kepanasan, baju sebagus apa pun jadi nggak kelihatan santai.",
+              "cewek": "Setuju juga sih! Untungnya sekarang banyak bahan linen dan katun yang adem tapi tetap kelihatan rapi dan estetik banget."
+            },
+            "replyExpression": "neutral",
+            "effects": { "affinityDelta": 3, "moodDelta": 3 }
+          },
+          {
+            "stance": "playful",
+            "label": "Pakai outfit berlapisnya pas sudah masuk ruangan ber-AC aja!",
+            "reply": {
+              "cowok": "Oh! Bawa jaket di tas terus baru dipakai pas udah di kafe? Hihi, itu curang yang pintar banget—estetik dapat, keringat nol!",
+              "cewek": "Hihi taktik ninja fashion! Di jalan adem, masuk kafe langsung pasang cardigan dan jadi paling estetik di ruangan."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 5 }
+          }
+        ]
+      }
+    ],
+    "arfi": [
+      {
+        "id": "arfi_chat_same_1",
+        "audience": "same_gender",
+        "type": "chat",
+        "expression": "neutral",
+        "lines": [
+          "Inget satu hal, bro: gaji pertama bisa lo kejar kapan aja, tapi nama baik dan ucapan yang bisa dipegang itu cuma dibangun sekali. Jaga baik-baik."
+        ]
+      },
+      {
+        "id": "arfi_chat_same_2",
+        "audience": "same_gender",
+        "type": "chat",
+        "expression": "neutral",
+        "lines": [
+          "Gue nggak banyak cerita soal masa lalu sebelum kerja di sini. Cukup tau aja—gue nggak pernah lupa siapa yang tetep berdiri di samping gue pas lagi di bawah."
+        ]
+      },
+      {
+        "id": "arfi_chat_opp_1",
+        "audience": "opposite_gender",
+        "type": "chat",
+        "expression": "neutral",
+        "lines": [
+          "Kelihatan lagi banyak yang kamu pikirkan. Nggak perlu buru-buru cerita semuanya—tapi ingat, orang baik bukan berarti harus selalu mengiyakan semua permintaan orang lain."
+        ]
+      },
+      {
+        "id": "arfi_chat_opp_2",
+        "audience": "opposite_gender",
+        "type": "chat",
+        "expression": "happy",
+        "lines": [
+          "Jangan pulang terlalu larut sendirian kalau lagi capek. Dunia kerja itu panjang; menjaga diri sendiri tetap utuh jauh lebih penting daripada memuaskan semua ekspektasi."
+        ]
+      },
+      {
+        "id": "arfi_chat_loc_warkop",
+        "audience": "any",
+        "type": "chat",
+        "locations": ["warkop"],
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Habis kantor lanjut kelas malam, duduk sebentar di Warkop Bang Den sambil pegang kopi hitam tuh bikin kepala balik jernih. Kadang diam lebih banyak ngajarin daripada debat.",
+            "cewek": "Warkop Bang Den ini tempat paling jujur buat menutup hari. Nggak perlu pasang topeng kantor—cukup kopi hangat, suasana santai, lalu siap melangkah lagi besok."
+          }
+        ]
+      },
+      {
+        "id": "arfi_chat_loc_kantor",
+        "audience": "any",
+        "type": "chat",
+        "locations": ["kantor_workspace"],
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Di ruang kerja Nawa Corp ini, lo bakal cepat bedain mana yang beneran ngerjain sesuatu dan mana yang cuma paling kenceng ngomong. Fokus jadi yang pertama, bro.",
+            "cewek": "Ritme ruang kerja Nawa Corp memang cepat. Kalau ada hal yang bikin kamu ragu atau terasa janggal di tim, tanyakan saja—aku selalu sempat mendengar."
+          }
+        ]
+      },
+      {
+        "id": "arfi_q_loyal_vs_jump",
+        "audience": "any",
+        "type": "question",
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Pertanyaan lapangan, bro. Misal ada tawaran gaji lebih tinggi, tapi tim yang ngangkat lo dari nol lagi di masa tersulit. Lo langsung lompat atau beresin amanah dulu?",
+            "cewek": "Boleh aku dengar prinsipmu? Misal ada tawaran lebih besar, tapi tim yang dulu menolongmu sedang menghadapi krisis—kamu langsung pindah atau tuntaskan tanggung jawab dulu?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Beresin amanah dan pastikan transisi aman dulu baru melangkah.",
+            "reply": {
+              "cowok": "Gue respect jawaban itu. Profesional nggak berarti nggak punya hati—orang yang pamit dengan cara terhormat selalu punya pintu terbuka di mana-mana.",
+              "cewek": "Jawaban yang matang. Menuntaskan amanah tanpa merugikan diri sendiri itu tanda karakter kuat—aku senang melihat prinsipmu sejelas itu."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 3 }
+          },
+          {
+            "stance": "debate",
+            "label": "Langsung ambil tawaran lebih baik—karier tetap tanggung jawab sendiri.",
+            "reply": {
+              "cowok": "Pragmatis. Di dunia kerja gue paham alasan itu, bro. Asal jangan sampai membakar jembatan saat pergi—dunia profesional lebih sempit dari yang lo kira.",
+              "cewek": "Realistis, dan aku menghargai kejujuranmu. Menjaga masa depan sendiri memang hakmu—pastikan saja kamu berpamitan dengan rapi dan tenang."
+            },
+            "replyExpression": "neutral",
+            "effects": { "affinityDelta": 3, "moodDelta": 2 }
+          },
+          {
+            "stance": "playful",
+            "label": "Nego tempat baru buat nunggu sebulan sambil minta kenaikan di sini!",
+            "reply": {
+              "cowok": "Haha, tenang tapi taktis. Nggak banyak yang berani mikir dua langkah kayak gitu. Kalau negosiasi lo rapi, dua-duanya malah makin hormat sama lo.",
+              "cewek": "Haha, ternyata strategismu tajam juga. Selama komunikasinya jujur dan transparan, langkah seperti itu justru menunjukkan nilai dirimu."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          }
+        ]
+      },
+      {
+        "id": "arfi_q_credit_stolen",
+        "audience": "any",
+        "type": "question",
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Satu lagi buat tes mental, bro: kalau kerja keras lo berhasil tapi orang lain yang ambil panggung pujiannya, lo langsung konfrontasi atau diam tapi simpan bukti?",
+            "cewek": "Jika suatu hari hasil kerja kerasmu diklaim orang lain di depan atasan, kamu tipe yang langsung meluruskan saat itu juga atau memilih langkah tenang di balik layar?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Tetap tenang, kumpulkan bukti rapi, lalu luruskan secara profesional.",
+            "reply": {
+              "cowok": "Dingin dan tepat sasaran. Emosi di depan umum cuma bikin fokus bergeser dari fakta. Data yang rapi selalu bicara lebih keras daripada suara tinggi.",
+              "cewek": "Tepat sekali. Ketenangan yang dibekali bukti kuat jauh lebih disegani daripada kemarahan sesaat. Kamu punya insting yang bagus."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 3 }
+          },
+          {
+            "stance": "debate",
+            "label": "Langsung tegaskan di tempat dengan sopan biar nggak jadi kebiasaan!",
+            "reply": {
+              "cowok": "Tegas. Kadang batas memang harus digaris sejak hari pertama biar orang nggak ngelunjak. Selama nada bicara lo tetap terkendali, itu langkah berani.",
+              "cewek": "Aku suka ketegasanmu. Memasang batasan sejak awal dengan cara sopan itu melindungi dirimu sendiri dari dimanfaatkan berulang kali."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "playful",
+            "label": "Biarkan dia maju presentasi—nanti pas ditanya detail pasti ketahuan!",
+            "reply": {
+              "cowok": "Haha, taktik klasik orang berpengalaman. Orang yang cuma nyomot hasil nggak pernah siap jawab pertanyaan teknis. Cukup duduk santai dan lihat sendiri.",
+              "cewek": "Haha, tajam juga cara pikirmu. Memang pada akhirnya, yang benar-benar mengerjakan selalu paling menguasai detailnya."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 3, "moodDelta": 5 }
+          }
+        ]
+      },
+      {
+        "id": "arfi_debate_talent_trust",
+        "audience": "any",
+        "type": "debate",
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Debat singkat, bro: di proyek nyata, gue bakal selalu pilih partner yang 100% bisa dipercaya daripada si paling jenius tapi angin-anginan. Lu sepakat?",
+            "cewek": "Menurutmu mana yang lebih berharga dalam kerja tim jangka panjang: rekan yang mungkin biasa saja tapi selalu menepati janji, atau yang jenius tapi sulit ditebak?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Setuju! Skill bisa dilatih, tapi integritas dan loyalitas itu langka.",
+            "reply": {
+              "cowok": "Selesai diskusi. Di saat proyek mepet dan tekanan naik, yang lo butuhin itu punggung yang bisa diandalkan, bukan ego yang gampang kabur.",
+              "cewek": "Sependapat. Keahlian teknis selalu bisa diasah bersama, tapi rasa aman karena tahu rekan kita menepati kata-katanya itu tak ternilai."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 3 }
+          },
+          {
+            "stance": "debate",
+            "label": "Kalau masalahnya super sulit, tetap butuh si jenius buat buka jalan!",
+            "reply": {
+              "cowok": "Ada benarnya buat terobosan awal, bro. Tapi tanpa orang konsisten yang menjaga sistemnya tetap jalan, terobosan itu cuma jadi wacana seminggu.",
+              "cewek": "Sudut pandang yang tajam. Untuk gebrakan awal memang perlu keahlian khusus, selama ada struktur tim yang menjaga komitmennya tetap rapi."
+            },
+            "replyExpression": "neutral",
+            "effects": { "affinityDelta": 3, "moodDelta": 3 }
+          },
+          {
+            "stance": "playful",
+            "label": "Kenapa nggak jadi keduanya—pintar sekaligus bisa dipercaya!",
+            "reply": {
+              "cowok": "Haha, standar tinggi. Gue suka itu—dan kalau lo terus konsisten kayak sekarang, gue rasa lo udah di jalur buat jadi tipe yang langka itu.",
+              "cewek": "Haha, jawaban penuh percaya diri. Pertahankan keseimbangan itu—orang yang cerdas sekaligus tulus selalu sulit digantikan."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          }
+        ]
+      },
+      {
+        "id": "arfi_debate_silent_moves",
+        "audience": "any",
+        "type": "debate",
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Satu prinsip yang sering bikin debat, bro: rencana besar lebih baik disimpan diam-diam sampai hasil bicara, bukan diumbar dulu. Lo tim mana?",
+            "cewek": "Ada dua aliran soal target hidup: membagikannya ke banyak orang biar terpacu, atau menjaganya dalam diam sampai terwujud. Kamu lebih condong ke mana?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Simpan dalam diam—biar hasil nyata yang bicara sendiri nanti.",
+            "reply": {
+              "cowok": "Sejalan. Terlalu cepat pamer rencana sering bikin otak puas duluan sebelum kerjaan selesai. Bergerak tenang jauh lebih aman dari gangguan.",
+              "cewek": "Aku juga memilih jalan itu. Ketenangan saat berproses membuat kita fokus pada kualitas, bukan sibuk mengurus komentar orang lain."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 3 }
+          },
+          {
+            "stance": "debate",
+            "label": "Cerita ke lingkaran dekat itu bagus biar dapat masukan dan dukungan!",
+            "reply": {
+              "cowok": "Kuncinya di kata 'lingkaran dekat', bro. Punya 1–2 orang yang beneran peduli buat kasih kritik jujur itu emas—asal pilih orangnya jangan sembarangan.",
+              "cewek": "Betul, selama kamu sangat selektif memilih siapa yang mendengar. Masukan tulus dari orang yang tepat memang bisa memangkas banyak kesalahan."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "playful",
+            "label": "Rahasiakan prosesnya, tapi pas berhasil traktir kopi satu tongkrongan!",
+            "reply": {
+              "cowok": "Haha, deal yang adil. Kerja dalam sunyi, rayakan secukupnya bareng orang yang ikut berjuang. Kopi hitam gue udah siap nunggu kabar baik lo.",
+              "cewek": "Haha, gaya perayaan yang hangat. Kalau hari itu tiba, aku dengan senang hati ikut merayakan keberhasilanmu."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 3, "moodDelta": 5 }
+          }
+        ]
+      }
+    ],
+    "dimas": [
+      {
+        "id": "dimas_chat_same_1",
+        "audience": "same_gender",
+        "type": "chat",
+        "expression": "neutral",
+        "lines": [
+          "Ngurus masa depan itu mirip ngerawat pohon, bro, bukan nyalain kembang api. Awalnya pelan nggak kelihatan wah, tapi akarnya yang nentuin kuat nggaknya kena angin."
+        ]
+      },
+      {
+        "id": "dimas_chat_same_2",
+        "audience": "same_gender",
+        "type": "chat",
+        "expression": "happy",
+        "lines": [
+          "Kalau lagi mentok sama tugas atau kerjaan, mundur dua langkah dulu. Sama kayak nyari bug—makin panik dipelototin dari jarak sejengkal, makin nggak ketemu."
+        ]
+      },
+      {
+        "id": "dimas_chat_opp_1",
+        "audience": "opposite_gender",
+        "type": "chat",
+        "expression": "happy",
+        "lines": [
+          "Senang lihat kamu selalu bawa rasa ingin tahu yang sehat. Di kelas maupun di luar, sudut pandang yang tenang dan teliti seperti itu biasanya menghasilkan solusi paling rapi."
+        ]
+      },
+      {
+        "id": "dimas_chat_opp_2",
+        "audience": "opposite_gender",
+        "type": "chat",
+        "expression": "neutral",
+        "lines": [
+          "Setiap orang punya ritme belajar sendiri, nggak harus selalu ikut kecepatan orang lain. Yang penting paham ke mana arahmu dan tetap nyaman menjalaninya."
+        ]
+      },
+      {
+        "id": "dimas_chat_loc_lab",
+        "audience": "any",
+        "type": "chat",
+        "locations": ["campus_lab"],
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Di Lab Komputer ini ada satu hukum tak tertulis, bro: makin pede nggak pencet Ctrl+S, makin besar peluang komputer mendadak restart pas mepet deadline.",
+            "cewek": "AC Lab Komputer hari ini lumayan dingin ya. Kalau ada bagian materi atau praktikum yang terasa membingungkan, santai saja—kita bisa bedah pelan-pelan di sini."
+          }
+        ]
+      },
+      {
+        "id": "dimas_chat_loc_warkop",
+        "audience": "any",
+        "type": "chat",
+        "locations": ["warkop"],
+        "expression": "happy",
+        "lines": [
+          {
+            "cowok": "Begitu duduk di Warkop Bang Den, topi dosen gue copot dulu bro. Kopi hitam hangat di sini sering lebih ampuh meluruskan logika daripada ruang rapat ber-AC.",
+            "cewek": "Di luar kampus begini enaknya ngobrol santai aja, nggak usah terlalu formal. Warkop Bang Den ini tempat favoritku buat rehat sambil mikir jernih habis ngajar."
+          }
+        ]
+      },
+      {
+        "id": "dimas_q_stuck_problem",
+        "audience": "any",
+        "type": "question",
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Kalau lagi ketemu masalah buntu yang udah sejam dipikirin tapi nggak ketemu ujungnya, cara andalan lu buat mecahin kebuntuan apa, bro?",
+            "cewek": "Boleh tukar cara berpikir? Kalau kamu sedang buntu menghadapi satu persoalan rumit, kebiasaan apa yang paling sering membantumu menemukan jalan keluar?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Tinggalin sebentar buat jalan atau minum, lalu lihat lagi dengan segar.",
+            "reply": {
+              "cowok": "Klasik tapi paling ampuh! Otak kita itu tetap bekerja di latar belakang pas istirahat—sering banget jawabannya muncul justru pas lagi bikin kopi.",
+              "cewek": "Cara yang sangat sehat dan efektif. Memberi jeda sejenak sering membuat pola yang sebelumnya tertutup jadi langsung terlihat jelas."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "debate",
+            "label": "Pecah masalah besar jadi langkah-langkah kecil dan uji satu per satu.",
+            "reply": {
+              "cowok": "Divide and conquer! Pendekatan paling terukur—begitu masalah raksasa dipecah jadi tiga hal kecil, rasa paniknya otomatis turun setengah.",
+              "cewek": "Sistematis sekali! Mengurai masalah besar menjadi bagian kecil memang cara paling tenang agar kita tidak kewalahan."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 3 }
+          },
+          {
+            "stance": "playful",
+            "label": "Jelasin masalahnya keras-keras ke benda mati sampai sadar sendiri!",
+            "reply": {
+              "cowok": "Hahaha, rubber duck debugging sejati! Di lab gue sering liat mahasiswa ngomong sama botol minum lalu tiba-tiba teriak 'OH KETEMU!'. Ampuh banget!",
+              "cewek": "Haha, di dunia teknik itu malah teknik terkenal—rubber duck debugging! Begitu kita menyusun kata untuk menjelaskan masalah, jawabannya sering muncul sendiri."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 5 }
+          }
+        ]
+      },
+      {
+        "id": "dimas_q_deep_vs_wide",
+        "audience": "any",
+        "type": "question",
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Buat jangka panjang 5 tahun ke depan, menurut lu lebih mantap jadi spesialis super dalam di satu bidang, atau generalis yang ngerti banyak hal?",
+            "cewek": "Menurut pandanganmu, di era yang cepat berubah sekarang, lebih kuat mendalami satu keahlian sampai akarnya atau menguasai banyak bidang sekaligus?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Kuasai satu fondasi super dalam, sambil paham konteks bidang lain.",
+            "reply": {
+              "cowok": "T-shaped skill! Punya satu akar kuat biar nggak gampang digantikan, tapi tetap nyambung diajak diskusi lintas bidang. Pilihan cerdas, bro.",
+              "cewek": "Sangat seimbang! Pendekatan seperti itu membuatmu punya keahlian inti yang kokoh sekaligus fleksibel saat berkolaborasi dengan tim berbeda."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "debate",
+            "label": "Serba bisa dulu biar gampang beradaptasi ke peluang apa pun!",
+            "reply": {
+              "cowok": "Bagus banget buat fase eksplorasi di usia muda, bro. Nanti begitu ketemu satu bidang yang paling bikin lu lupa waktu, tinggal perdalam di situ.",
+              "cewek": "Masuk akal sekali, apalagi di fase awal membangun karier. Mencoba banyak sudut pandang membantu kita tahu mana yang benar-benar cocok."
+            },
+            "replyExpression": "neutral",
+            "effects": { "affinityDelta": 3, "moodDelta": 3 }
+          },
+          {
+            "stance": "playful",
+            "label": "Spesialis satu hal dulu: jago bertahan hidup di akhir bulan!",
+            "reply": {
+              "cowok": "Hahaha, skill paling krusial anak kos yang nggak ada SKS-nya! Kalau manajemen hidup sehari-hari aja rapi, skill lain biasanya ikut gampang dikejar.",
+              "cewek": "Haha, keahlian paling realistis ya! Jujur, mengelola waktu dan kebutuhan harian dengan tenang itu fondasi penting sebelum hal-hal besar lainnya."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 3, "moodDelta": 5 }
+          }
+        ]
+      },
+      {
+        "id": "dimas_debate_basics_vs_tools",
+        "audience": "any",
+        "type": "debate",
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Diskusi ringan, bro: alat canggih memang bikin kerja cepat, tapi orang yang paham konsep dasarnya selalu lebih tahan banting pas alatnya error. Setuju?",
+            "cewek": "Bagaimana pendapatmu soal ini: alat serba otomatis memang mempercepat kerja, tapi pemahaman dasar tetap penentu utama saat terjadi masalah tak terduga?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Setuju! Alat terus berganti, tapi logika dasar selalu kepakai.",
+            "reply": {
+              "cowok": "Tepat. Alat hari ini bisa usang dalam tiga tahun, tapi pemahaman fondasi bikin lu cepat kuasai alat baru apa pun yang muncul nanti.",
+              "cewek": "Sependapat. Ketika dasarnya kuat, teknologi canggih justru jadi pengungkit luar biasa—bukan sesuatu yang bikin kita panik saat macet."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 3 }
+          },
+          {
+            "stance": "debate",
+            "label": "Di lapangan yang penting hasil cepat, kuasai alatnya dulu aja!",
+            "reply": {
+              "cowok": "Valid buat kejar momentum awal, bro. Asal pelan-pelan tetap lu buka 'kap mesinnya' biar ngerti cara kerjanya, bukan cuma pencet tombol.",
+              "cewek": "Sudut pandang yang sangat praktis. Memulai dari praktik memakai alat memang cepat memberi hasil, lalu teori dasarnya bisa menyusul sambil jalan."
+            },
+            "replyExpression": "neutral",
+            "effects": { "affinityDelta": 3, "moodDelta": 3 }
+          },
+          {
+            "stance": "playful",
+            "label": "Alat tercanggih sedunia tetap secangkir kopi hitam biar otak nyala!",
+            "reply": {
+              "cowok": "Hahaha, kalau itu sih hukum alam yang nggak bisa dibantah! Kopi hitam memang compiler terbaik buat pikiran yang lagi ngantuk.",
+              "cewek": "Haha, susah dibantah kalau yang itu! Secangkir minuman hangat memang sering jadi pemicu fokus terbaik sebelum mulai bekerja."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 5 }
+          }
+        ]
+      },
+      {
+        "id": "dimas_debate_ship_vs_perfect",
+        "audience": "any",
+        "type": "debate",
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Satu debat klasik lagi, bro: lebih baik ngerilis karya yang cukup solid tepat waktu lalu dipoles bertahap, atau tahan sampai sempurna walau molor?",
+            "cewek": "Kalau menurutmu sendiri, lebih bijak menyelesaikan karya tepat waktu lalu menyempurnakannya bertahap, atau menahannya sampai benar-benar sempurna?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Selesaikan tepat waktu lalu iterasi—yang selesai selalu mengalahkan wacana.",
+            "reply": {
+              "cowok": "Nah, itu pola pikir praktisi! Karya yang sudah jalan dan dapat umpan balik nyata selalu berkembang lebih cepat daripada konsep sempurna di kepala.",
+              "cewek": "Tepat sekali. Umpan balik dari versi pertama biasanya jauh lebih berharga daripada berlama-lama menebak kesempurnaan sendirian."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "debate",
+            "label": "Kualitas tetap utama—jangan sampai buru-buru malah bikin malu.",
+            "reply": {
+              "cowok": "Bener juga, bro! Kuncinya tahu batas 'cukup solid'—jangan asal jadi, tapi juga jangan terjebak memoles hal kecil sampai lupa deadline.",
+              "cewek": "Menjaga standar kualitas itu penting sekali. Selama kita tetap punya batas waktu yang jelas, teliti sejak awal justru menghemat banyak revisi."
+            },
+            "replyExpression": "neutral",
+            "effects": { "affinityDelta": 3, "moodDelta": 3 }
+          },
+          {
+            "stance": "playful",
+            "label": "Rilis versi 1.0 dulu, kalau ada kurang tinggal bilang 'fitur mendatang'!",
+            "reply": {
+              "cowok": "Hahaha, kalimat sakti anak industri nih! Asal beneran dibikin pembaruannya ya bro, jangan cuma jadi janji manis di catatan rilis.",
+              "cewek": "Haha, trik diplomatis yang seru! Asalkan tetap dicatat rapi untuk perbaikan berikutnya, cara santai seperti itu bikin proses kerja jauh lebih ringan."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 3, "moodDelta": 5 }
+          }
+        ]
+      }
+    ],
+    "tania": [
+      {
+        "id": "tania_chat_same_1",
+        "audience": "same_gender",
+        "type": "chat",
+        "expression": "tired",
+        "lines": [
+          "Jujur ya, kadang umur 20-an tuh bikin napas pendek—lihat orang seumuran udah pencapaian sana-sini, aku langsung nambah daftar target sendiri sampai lupa istirahat."
+        ]
+      },
+      {
+        "id": "tania_chat_same_2",
+        "audience": "same_gender",
+        "type": "chat",
+        "expression": "happy",
+        "lines": [
+          "Suka deh ngobrol sama kamu, rasanya kayak punya partner seumuran buat saling dorong naik level! Ayo kita rapihin jadwal minggu ini biar semua target tembus tanpa drama."
+        ]
+      },
+      {
+        "id": "tania_chat_opp_1",
+        "audience": "opposite_gender",
+        "type": "chat",
+        "expression": "neutral",
+        "lines": [
+          "To-do list kamu hari ini udah beres berapa persen? Jangan bilang baru setengah ya—aku udah selesain tiga target pagi ini, yuk jangan mau kalah ritme dong!"
+        ]
+      },
+      {
+        "id": "tania_chat_opp_2",
+        "audience": "opposite_gender",
+        "type": "chat",
+        "expression": "happy",
+        "lines": [
+          "Eh—tunggu, kamu beneran nyuruh aku berhenti ngecek revisi dan istirahat dulu? ...Aneh juga ada yang berani motong jadwalku. Ya sudah, lima menit aja ya!"
+        ]
+      },
+      {
+        "id": "tania_chat_loc_kantor",
+        "audience": "any",
+        "type": "chat",
+        "locations": ["kantor_workspace"],
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Di ruang kerja Nawa Corp ini aku paling alergi lihat tiket sprint setengah jadi. Kalau kerja sama aku, rapiin dari awal ya—biar revisi klien nggak numpuk sore!",
+            "cewek": "Checklist sprint di Nawa Corp hari ini padat banget! Tadi sempat panik dikit pas klien ubah jadwal mendadak, untung tabelku udah rapi dari pagi."
+          }
+        ]
+      },
+      {
+        "id": "tania_chat_loc_kafe",
+        "audience": "any",
+        "type": "chat",
+        "locations": ["kafe"],
+        "expression": "tired",
+        "lines": [
+          {
+            "cowok": "Niatnya ke Kafe Senja cuma beli es kopi susu sama croissant buat rehat, eh tanganku malah buka catatan target minggu depan lagi. Jangan ketawain aku ya!",
+            "cewek": "Penyelamatku habis kerja keras tuh es kopi susu plus croissant di Kafe Senja. Kadang otakku masih muter mikirin target, tapi duduk sini bikin agak lega."
+          }
+        ]
+      },
+      {
+        "id": "tania_q_plan_derail",
+        "audience": "any",
+        "type": "question",
+        "expression": "tired",
+        "lines": [
+          {
+            "cowok": "Jujur aja: kalau jadwal yang udah kamu susun rapi per jam tiba-tiba buyar gara-gara satu hal mendadak, kamu masih bisa santai atau langsung panik dalam hati?",
+            "cewek": "Aku penasaran deh—kalau rencana harian yang udah kamu tata super rapi mendadak meleset gara-gara hal tak terduga, reaksimu gimana?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Sempat panik bentar, lalu cepat susun ulang prioritas paling penting.",
+            "reply": {
+              "cowok": "Nah, sama! Aku kelihatan tenang di luar, padahal dalam hati udah bikin rencana B sama C. Lumayan juga ternyata ritme kerja kita cocok.",
+              "cewek": "Lega banget bukan cuma aku yang diam-diam deg-degan kalau jadwal geser! Emang paling bener langsung potong hal kecil dan fokus ke inti."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "debate",
+            "label": "Santai aja—jadwal itu cuma panduan, bukan aturan mati yang bikin stres.",
+            "reply": {
+              "cowok": "Tch, gampang banget kamu ngomongnya! ...Tapi jujur, aku agak iri sih kamu bisa setenang itu. Kapan-kapan ajarin caranya nggak tegang deh.",
+              "cewek": "Aduh, aku butuh banget mental setenang itu! Kadang aku emang terlalu keras ke diri sendiri padahal dunia nggak kiamat cuma gara-gara telat 15 menit."
+            },
+            "replyExpression": "neutral",
+            "effects": { "affinityDelta": 3, "moodDelta": 4 }
+          },
+          {
+            "stance": "playful",
+            "label": "Tarik napas, beli es kopi susu & croissant dulu, baru atur ulang!",
+            "reply": {
+              "cowok": "Eh—kok kamu hafal banget resep daruratku?! Oke, poin buat kamu... emang susah panik kalau mulut lagi sibuk makan croissant hangat.",
+              "cewek": "Hahaha kamu baca pikiranku ya?! Gula dari croissant sama es kopi susu tuh resmi jadi tombol reset paling ampuh buat kepalaku!"
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 6 }
+          }
+        ]
+      },
+      {
+        "id": "tania_q_twenties_pressure",
+        "audience": "any",
+        "type": "question",
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Sesama pejuang umur 20-an nih: pas lihat orang seumuran kita kariernya kelihatan ngebut banget, kamu jadi makin kompetitif atau malah ikut kepikiran?",
+            "cewek": "Pernah nggak sih, pas lihat teman seumuran kayaknya udah serba mapan, kamu jadi semangat ngebut atau diam-diam overthinking soal kecepatan dirimu sendiri?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Jujur sempat cemas, tapi aku ubah jadi bahan bakar buat rapiin langkah.",
+            "reply": {
+              "cowok": "Respect! Nggak gengsi ngakuin cemas tapi tetap eksekusi. Bagus tuh, kita sparring sehat aja biar sama-sama berkembang.",
+              "cewek": "Persis banget sama yang aku rasain! Overthinking dikit wajar, yang penting besoknya kita tetap bangun dan beresin satu target nyata."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "debate",
+            "label": "Nggak usah dibandingin—tiap orang mulai dari garis start yang beda.",
+            "reply": {
+              "cowok": "...Oke, kalimatmu barusan kena banget. Aku sering lupa kalau terlalu sibuk ngejar standar orang lain malah bikin capek sendiri. Makasih ya.",
+              "cewek": "Duh, aku perlu tempel kalimat itu di mejaku! Bener banget, kadang aku lupa apresiasi progresku sendiri karena sibuk lihat lintasan orang lain."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 5 }
+          },
+          {
+            "stance": "playful",
+            "label": "Yang penting kita nggak kalah dari versi diri kita bulan lalu—plus tidur cukup!",
+            "reply": {
+              "cowok": "Haha, standar realistis tapi menohok! Soal tidur cukup itu nyindir aku kan? Ya sudah, malam ini aku coba tutup laptop sebelum tengah malam.",
+              "cewek": "Haha setuju banget! Kompetisi paling sehat emang sama diri sendiri—dan bonus tidur cukup biar besok nggak keliyengan di kantor."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 5 }
+          }
+        ]
+      },
+      {
+        "id": "tania_debate_high_standard",
+        "audience": "any",
+        "type": "debate",
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Debat cepat yuk: menurutku kalau ngerjain sesuatu setengah-setengah, mending nggak usah sekalian! Kamu setuju atau bakal bilang aku kelewat perfeksionis?",
+            "cewek": "Debat jujur nih: punya standar tinggi itu bukan ribet, tapi bentuk hormat ke kerjaan sendiri—alergi banget sama hasil asal-asalan. Kamu sepakat?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Setuju! Kalau udah komitmen mengerjakan, kasih hasil paling rapi.",
+            "reply": {
+              "cowok": "Nah, itu baru partner kerja selevel! Nggak perlu revisi bolak-balik kalau sejak awal udah niat beres tuntas. Oke, skor kamu naik di mataku!",
+              "cewek": "Sefrekuensi banget! Rasanya puas banget kan pas ngirim hasil kerja yang bersih tanpa celah—biar capeknya terbayar lunas."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "debate",
+            "label": "Terlalu perfeksionis di hal kecil bikin energi habis sebelum garis akhir!",
+            "reply": {
+              "cowok": "Hmph... sialnya argumenmu ada benarnya juga. Kemarin aku begadang cuma gara-gara merapikan font presentasi yang hampir nggak kelihatan.",
+              "cewek": "Aduh, kena banget! Aku sering banget kehabisan tenaga di detail kecil sampai pundak pegal semua. Harus belajar bedain mana yang krusial ya."
+            },
+            "replyExpression": "tired",
+            "effects": { "affinityDelta": 3, "moodDelta": 3 }
+          },
+          {
+            "stance": "playful",
+            "label": "Standar tinggi wajib—tapi standar istirahat dan jajan juga harus sama tingginya!",
+            "reply": {
+              "cowok": "Eh... haha, oke aku kalah debat kali ini! Deal deh, habis target minggu ini beres 100%, kita cari croissant paling enak buat hadiah.",
+              "cewek": "Hahaha aturan hidup terbaik! Kerja maksimal, reward-nya juga harus kualitas nomor satu—biar nggak burnout di tengah jalan!"
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 6 }
+          }
+        ]
+      },
+      {
+        "id": "tania_debate_rest_guilt",
+        "audience": "any",
+        "type": "debate",
+        "expression": "tired",
+        "lines": [
+          {
+            "cowok": "Adu argumen terakhir: berhenti istirahat padahal target harian belum 100% beres itu malah bikin gelisah, atau justru bikin otak lebih tajam besoknya?",
+            "cewek": "Menurutmu kalau kerjaan belum 100% beres tapi badan udah drop, memaksa sampai tuntas itu disiplin atau justru merusak hasil kerjamu sendiri?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Istirahat bikin tajam! Kerja pas otak lelah cuma bikin banyak salah.",
+            "reply": {
+              "cowok": "...Iya sih, pas aku paksain lembur kemarin, besoknya malah ada salah hitung kecil yang bikin malu. Oke deh, kali ini aku nurut saranmu.",
+              "cewek": "Bener banget, ujungnya malah dua kali kerja gara-gara kurang fokus. Makasih ya udah ingetin—kadang aku butuh orang yang berani ngerem aku."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4, "energyDelta": 2 }
+          },
+          {
+            "stance": "debate",
+            "label": "Tuntaskan sampai selesai dulu baru tidur tenang tanpa beban pikiran!",
+            "reply": {
+              "cowok": "Hahaha ternyata kamu sama keras kepalanya sama aku! Yaudah, tapi kita pasang batas maksimal jam 10 malam ya—lewat itu wajib berhenti!",
+              "cewek": "Aduh, susah banget kan tidur kalau masih ada satu kotak checklist belum dicentang! Tapi janji jangan sampai tiap hari begadang ya kita."
+            },
+            "replyExpression": "neutral",
+            "effects": { "affinityDelta": 3, "moodDelta": 3 }
+          },
+          {
+            "stance": "playful",
+            "label": "Tulis 'istirahat 30 menit' di to-do list biar kamu senang nyentangnya!",
+            "reply": {
+              "cowok": "Eh—tunggu, kok ide itu beneran masuk akal buat otakku?! Haha, menyebalkan tapi jenius... oke, aku masukin ke jadwalku sekarang.",
+              "cewek": "Hahaha jenius banget hack psikologisnya! Kalau istirahat resmi jadi item di checklist, aku nggak bakal merasa bersalah buat rebahan!"
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 6 }
+          }
+        ]
+      }
+    ]
+  }
+}

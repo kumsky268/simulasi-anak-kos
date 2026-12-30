@@ -340,16 +340,54 @@ export interface DialogueNode {
   skippable?: boolean;
 }
 
+export type DialogueAudience = 'same_gender' | 'opposite_gender' | 'any';
+export type NpcDialogueType = 'chat' | 'question' | 'debate';
+
+export interface NpcDialogueChoiceEffect {
+  affinityDelta?: number;
+  moodDelta?: number;
+  energyDelta?: number;
+}
+
+export interface NpcDialogueChoice {
+  label: GenderTextEntry;
+  reply: GenderTextEntry;
+  replyExpression?: NpcExpression;
+  stance?: 'agree' | 'debate' | 'playful';
+  effects?: NpcDialogueChoiceEffect;
+  affinityDelta?: number;
+  moodDelta?: number;
+  energyDelta?: number;
+}
+
+export interface NpcConversationEntry {
+  id: string;
+  audience?: DialogueAudience;
+  type?: NpcDialogueType;
+  locations?: LocationId[];
+  excludeLocations?: LocationId[];
+  minAffinity?: number;
+  expression?: NpcExpression;
+  lines: GenderTextEntry[];
+  choices?: NpcDialogueChoice[];
+}
+
 export type NpcDialogueEntry =
   | string
   | {
+      id?: string;
+      audience?: DialogueAudience;
+      type?: NpcDialogueType;
       text?: string;
+      lines?: GenderTextEntry[];
       byGender?: Partial<Record<Gender, string>>;
       cowok?: string;
       cewek?: string;
       expression?: NpcExpression;
       locations?: LocationId[];
       excludeLocations?: LocationId[];
+      minAffinity?: number;
+      choices?: NpcDialogueChoice[];
     };
 
 export interface NpcConfig {
@@ -651,6 +689,8 @@ export interface GameState {
   activeKosEventBadge: { id: string; title: string; summary: string } | null;
   kosEventTriggeredToday: boolean;
   seenKosEventIds: string[];
+  /** Per-NPC list of seen dialogue IDs for anti-repeat conversation selection */
+  seenDialogueIds?: Record<string, string[]>;
   // Social & inventory
   affinity: Record<string, number>;
   mentorAffinity?: Record<string, number>;

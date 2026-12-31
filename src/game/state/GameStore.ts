@@ -7935,39 +7935,55 @@ class GameStore {
   }
 
   public upgradeKosTier(targetTier: KosTier): { ok: boolean; message: string } {
-    if (targetTier <= this.state.kosTier) {
-      return { ok: false, message: 'Kamu sudah menempati tier kos ini atau lebih tinggi.' };
+    if (targetTier === this.state.kosTier) {
+      return { ok: false, message: 'Kamu sudah menempati kos ini.' };
     }
     const cfg = PROGRESSION.kosTiers.find((k) => k.tier === targetTier);
     if (!cfg) return { ok: false, message: 'Tier kos tidak valid.' };
+    const isMovingBack = targetTier < this.state.kosTier;
     if (targetTier === 3 && !this.state.graduated) {
       return { ok: false, message: 'Cave (Tier 3) terbuka setelah lulus kuliah (Fase 3)!' };
     }
-    if (this.getBankBalance() < cfg.moveInCost) {
+    const fee = isMovingBack ? 0 : cfg.moveInCost;
+    if (fee > 0 && this.getBankBalance() < fee) {
       return {
         ok: false,
-        message: this.formatBankInsufficientMessage(cfg.moveInCost, `pindah ke ${cfg.name}`),
+        message: this.formatBankInsufficientMessage(fee, `pindah ke ${cfg.name}`),
       };
     }
 
-    const nextPhase = Math.max(this.state.phase, targetTier === 2 ? 2 : 3) as 1 | 2 | 3;
-    const wp = this.buildWalletPatch(this.state, 'bank', -cfg.moveInCost, `Pindah Kos: ${cfg.name}`);
+    const nextPhase = isMovingBack
+      ? this.state.phase
+      : (Math.max(this.state.phase, targetTier === 2 ? 2 : 3) as 1 | 2 | 3);
+    const wp =
+      fee > 0
+        ? this.buildWalletPatch(this.state, 'bank', -fee, `Pindah Kos: ${cfg.name}`)
+        : {};
     this.state = {
       ...this.state,
       ...wp,
       kosTier: targetTier,
       phase: nextPhase,
-      mood: 100,
+      mood: isMovingBack ? this.clampStat(this.state.mood + 10) : 100,
       location: cfg.locationId,
       electricityToken: hasIncludedElectricity(targetTier) ? 100 : this.state.electricityToken,
     };
     this.pendingSpawn = null;
     soundFX.fanfare();
-    this.notify(`Selamat pindah ke ${cfg.name}!`, 'success');
+    this.notify(
+      isMovingBack
+        ? `Berhasil pindah kembali ke ${cfg.name}!`
+        : `Selamat pindah ke ${cfg.name}!`,
+      'success'
+    );
     this.pushWasapMessage({
       npcId: 'bu_retno',
       sender: 'npc',
-      text: `Wah selamat menempati ${cfg.name}, ${this.state.playerName}! Ibu ikut bangga lihat kemajuanmu!`,
+      text: isMovingBack
+        ? targetTier === 1
+          ? `Alhamdulillah, balik ngekos lagi di sini ya, ${this.state.playerName}! Kamarmu selalu Ibu siapin buat kamu.`
+          : `Oh kamu pindah ke ${cfg.name} ya, ${this.state.playerName}? Semoga makin betah ya, Nak!`
+        : `Wah selamat menempati ${cfg.name}, ${this.state.playerName}! Ibu ikut bangga lihat kemajuanmu!`,
     });
     this.emit('location');
     return { ok: true, message: `Berhasil pindah ke ${cfg.name}!` };

@@ -2573,7 +2573,7 @@ export function SmartphoneModal({
                                   : 'Akses 24 Jam'}
                               </p>
                             </div>
-                            {!isCurrent && !isLower && (
+                            {!isCurrent && (
                               <button
                                 type="button"
                                 disabled={needsGrad}
@@ -2585,12 +2585,16 @@ export function SmartphoneModal({
                                 className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap ${
                                   needsGrad
                                     ? 'bg-[#C9B8A3] text-[#7A6A5B]'
-                                    : 'bg-[#C96B36] hover:bg-[#B45C2B] text-white'
+                                    : isLower
+                                      ? 'bg-[#4E7A5B] hover:bg-[#3F654B] text-white'
+                                      : 'bg-[#C96B36] hover:bg-[#B45C2B] text-white'
                                 }`}
                               >
                                 {needsGrad
                                   ? 'Lulus Dulu'
-                                  : `Pindah (${formatRupiah(tier.moveInCost)})`}
+                                  : isLower
+                                    ? 'Pindah Balik (Gratis)'
+                                    : `Pindah (${formatRupiah(tier.moveInCost)})`}
                               </button>
                             )}
                           </div>

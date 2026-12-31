@@ -1987,7 +1987,11 @@ export class IsoWorldScene extends Phaser.Scene {
         const dx = this.player.x - found.sprite.x;
         const dy = this.player.y - found.sprite.y;
         const dist = Math.hypot(dx, dy) || 1;
-        const stepDist = Math.min(72, Math.max(24, dist - 22));
+        const stepDist = Math.min(64, Math.max(0, dist - 48));
+        if (stepDist <= 4) {
+          found.chasing = false;
+          return;
+        }
         const tx = found.sprite.x + (dx / dist) * stepDist;
         const ty = found.sprite.y + (dy / dist) * stepDist;
         this.tweens.add({
@@ -5553,18 +5557,28 @@ export class IsoWorldScene extends Phaser.Scene {
       const scale = displayHeight / Math.max(1, sprite.height);
       sprite.setScale(scale);
       sprite.setDepth(y);
-      // Balanced mobile tap hitbox so animals near doorways (e.g. Oyen near Kos door) never swallow door clicks
-      const pad = Math.round(14 / Math.max(0.05, scale));
+      // Tight tap hitbox so animals never swallow clicks meant for nearby NPCs, doors, or furniture
+      const pad = Math.round(4 / Math.max(0.05, scale));
       sprite.setInteractive(
         new Phaser.Geom.Rectangle(-pad, -pad, sprite.width + pad * 2, sprite.height + pad * 2),
         Phaser.Geom.Rectangle.Contains
       );
       sprite.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
         if (gameStore.worldInputLocked || gameStore.storyBusy) return;
+        const wx = pointer.worldX;
+        const wy = pointer.worldY;
         const tappedDoorway = this.currentLoc?.portals.some(
-          (p) => Math.hypot(pointer.worldX - p.x, pointer.worldY - p.y) < 42
+          (p) => Math.hypot(wx - p.x, wy - p.y) < Math.max(46, p.radius * 0.78)
         );
         if (tappedDoorway) return;
+        const tappedNpc = this.renderedNpcs.some(
+          (n) => Math.hypot(wx - n.x, wy - (n.y - 26)) < 48
+        );
+        if (tappedNpc) return;
+        const tappedFurniture = this.renderedFurniture.some(
+          (f) => f.data.action && Math.hypot(wx - f.data.x, wy - f.data.y) < 42
+        );
+        if (tappedFurniture) return;
         pointer.event?.stopPropagation?.();
         soundFX.tap();
         window.dispatchEvent(new CustomEvent('sak-open-animal', { detail: { animalId: id } }));
@@ -5592,15 +5606,15 @@ export class IsoWorldScene extends Phaser.Scene {
 
     // 1. Oyen: Gang Kos when clear, Ruang Bersama when raining
     if (loc === 'gang_kos' && !raining) {
-      addAnimal('oyen', 415, 360, 46, 'walk', 30);
+      addAnimal('oyen', 415, 360, 46, 'walk', 28);
     } else if (loc === 'kos_tier1_common' && raining) {
-      addAnimal('oyen', 296, 598, 50, 'walk', 26);
+      addAnimal('oyen', 296, 598, 50, 'walk', 24);
     }
 
-    // 2. Misty: always accompanies Jessyln wherever she is in the current map
+    // 2. Misty: always accompanies Jessyln with comfortable side spacing so she doesn't block dialogs
     const jessyln = this.renderedNpcs.find((n) => n.id === 'jessyln');
     if (jessyln) {
-      addAnimal('misty', jessyln.x + 38, jessyln.y + 10, 52, 'walk', 26);
+      addAnimal('misty', jessyln.x + 56, jessyln.y + 14, 52, 'walk', 22);
     }
 
     // 3. Si Jago: Gang Kos near Warteg Pak Joko (06:00–17:30)
@@ -5756,10 +5770,29 @@ export class IsoWorldScene extends Phaser.Scene {
       if (a.targetX === null || a.targetY === null) {
         a.pauseTimerMs -= delta;
         if (a.pauseTimerMs <= 0) {
-          const angle = Math.random() * Math.PI * 2;
-          const rad = 10 + Math.random() * a.wanderRadius;
-          a.targetX = a.anchorX + Math.cos(angle) * rad;
-          a.targetY = a.anchorY + Math.sin(angle) * rad * 0.65;
+          let chosenX: number | null = null;
+          let chosenY: number | null = null;
+          for (let attempt = 0; attempt < 6; attempt++) {
+            const angle = Math.random() * Math.PI * 2;
+            const rad = 10 + Math.random() * a.wanderRadius;
+            const cx = a.anchorX + Math.cos(angle) * rad;
+            const cy = a.anchorY + Math.sin(angle) * rad * 0.65;
+            const nearNpc = this.renderedNpcs.some((n) => Math.hypot(cx - n.x, cy - n.y) < 52);
+            const nearPortal = this.currentLoc?.portals.some(
+              (p) => Math.hypot(cx - p.x, cy - p.y) < Math.max(58, p.radius + 12)
+            );
+            if (!nearNpc && !nearPortal) {
+              chosenX = cx;
+              chosenY = cy;
+              break;
+            }
+          }
+          if (chosenX !== null && chosenY !== null) {
+            a.targetX = chosenX;
+            a.targetY = chosenY;
+          } else {
+            a.pauseTimerMs = 1500 + Math.random() * 1500;
+          }
         }
         continue;
       }
@@ -6475,6 +6508,7 @@ export class IsoWorldScene extends Phaser.Scene {
       }
     }
 
+    let bestAnimal: { score: number; dist: number; interaction: ActiveInteraction } | null = null;
     const ANIMAL_LABELS: Record<RenderedAnimal['id'], string> = {
       oyen: '🐱 Oyen si Kucing Kosan',
       misty: '🐈 Misty (Kucing Jessyln)',
@@ -6485,10 +6519,10 @@ export class IsoWorldScene extends Phaser.Scene {
     for (const a of this.renderedAnimals) {
       if (!a.sprite?.active) continue;
       const d = Math.hypot(px - a.sprite.x, py - a.sprite.y);
-      const radius = a.id === 'cupang' || a.id === 'lovebird' ? 105 : 86;
+      const radius = a.id === 'cupang' || a.id === 'lovebird' ? 90 : 58;
       const effectiveScore = d + facingBonus(a.sprite.x, a.sprite.y);
-      if (d < radius && (!bestOther || effectiveScore < bestOther.score)) {
-        bestOther = {
+      if (d < radius && (!bestAnimal || effectiveScore < bestAnimal.score)) {
+        bestAnimal = {
           score: effectiveScore,
           dist: d,
           interaction: {
@@ -6503,18 +6537,18 @@ export class IsoWorldScene extends Phaser.Scene {
       }
     }
 
-    if (bestPortal && bestOther) {
-      // Both a doorway and an NPC/animal/furniture are in range: show BOTH as separate buttons!
-      // Primary goes to doorway if closer/aligned (slight -8 preference so doors feel effortless)
-      if (bestPortal.score - 8 <= bestOther.score) {
-        gameStore.setActiveInteraction(bestPortal.interaction, bestOther.interaction);
+    // Priority 1: Portals, NPCs, and interactive furniture. Priority 2: Pet animals.
+    const secondaryTarget = bestOther ?? bestAnimal;
+    if (bestPortal && secondaryTarget) {
+      if (secondaryTarget.interaction.kind === 'animal' || bestPortal.score - 8 <= secondaryTarget.score) {
+        gameStore.setActiveInteraction(bestPortal.interaction, secondaryTarget.interaction);
       } else {
-        gameStore.setActiveInteraction(bestOther.interaction, bestPortal.interaction);
+        gameStore.setActiveInteraction(secondaryTarget.interaction, bestPortal.interaction);
       }
     } else if (bestPortal) {
       gameStore.setActiveInteraction(bestPortal.interaction, null);
-    } else if (bestOther) {
-      gameStore.setActiveInteraction(bestOther.interaction, null);
+    } else if (secondaryTarget) {
+      gameStore.setActiveInteraction(secondaryTarget.interaction, null);
     } else {
       gameStore.setActiveInteraction(null, null);
     }

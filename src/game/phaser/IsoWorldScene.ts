@@ -4,6 +4,7 @@ import {
   ensureLocationInteriorBgs,
   ensureLocationMapAssets,
   getInteriorBgDef,
+  getSpriteBaseOriginX,
   pruneUnusedInteriorBgTextures,
 } from '../art/CustomAssetLoader';
 import { shouldCapDprToOne } from '../../utils/browserEnv';
@@ -206,8 +207,15 @@ export class IsoWorldScene extends Phaser.Scene {
   private decorHintText: Phaser.GameObjects.Text | null = null;
   private decorGridGraphics: Phaser.GameObjects.Graphics | null = null;
   private mapEditorActive = false;
+  private mapEditorMode: 'sprites' | 'walk' | 'blocked' | 'portals' = 'sprites';
   private mapEditorSelectedUid: string | null = null;
+  private mapEditorSelectedPolyIdx = 0;
+  private mapEditorSelectedVertexIdx = 0;
+  private mapEditorSelectedBlockedIdx = 0;
+  private mapEditorSelectedPortalId: string | null = null;
   private mapEditorOverlayGfx: Phaser.GameObjects.Graphics | null = null;
+  private mapEditorHandles: Phaser.GameObjects.GameObject[] = [];
+  private mapEditorOriginals = new Map<string, string>();
   private renderedFurniture: RenderedFurnitureItem[] = [];
   private renderedCustomSprites: RenderedCustomSprite[] = [];
   private renderedUpgradeSprites: Phaser.GameObjects.Image[] = [];
@@ -589,14 +597,9 @@ export class IsoWorldScene extends Phaser.Scene {
     const startLoc = LOCATIONS[state.location] || LOCATIONS.gang_kos;
 
     if (startLoc.bgTextureKey && !this.textures.exists(startLoc.bgTextureKey)) {
-      const canReuseTitleBg =
-        startLoc.bgTextureKey === 'bg_art_map_gang_kos' &&
-        this.textures.exists('title_bg_gang_kos');
-      if (!canReuseTitleBg) {
-        const bgDef = getInteriorBgDef(startLoc.bgTextureKey);
-        if (bgDef) {
-          this.load.image(bgDef.key, bgDef.url);
-        }
+      const bgDef = getInteriorBgDef(startLoc.bgTextureKey);
+      if (bgDef) {
+        this.load.image(bgDef.key, bgDef.url);
       }
     }
 
@@ -1402,14 +1405,35 @@ export class IsoWorldScene extends Phaser.Scene {
     if (import.meta.env.DEV) {
       (window as unknown as Record<string, unknown>).sakMapEditor = {
         toggle: (on?: boolean) => this.setMapEditorActive(on ?? !this.mapEditorActive),
+        setMode: (mode: 'sprites' | 'walk' | 'blocked' | 'portals') => this.setMapEditorMode(mode),
         select: (uid: string) => this.selectMapSprite(uid),
         nudge: (patch: Parameters<IsoWorldScene['updateSelectedMapSprite']>[0]) =>
           this.updateSelectedMapSprite(patch),
-        copyJson: () => {
-          const json = this.getMapEditorExportJson();
-          console.log('[sakMapEditor customSprites JSON]\n' + json);
+        selectWalkPoly: (idx: number) => this.selectWalkPolygon(idx),
+        selectWalkVertex: (idx: number) => this.selectWalkVertex(idx),
+        nudgeWalkVertex: (dx: number, dy: number) => this.nudgeWalkVertex(dx, dy),
+        addWalkVertex: () => this.addWalkVertex(),
+        deleteWalkVertex: () => this.deleteWalkVertex(),
+        addWalkPolygon: () => this.addWalkPolygon(),
+        deleteWalkPolygon: () => this.deleteWalkPolygon(),
+        selectBlocked: (idx: number) => this.selectBlockedZone(idx),
+        nudgeBlocked: (patch: { dx?: number; dy?: number; drx?: number; dry?: number }) =>
+          this.nudgeBlockedZone(patch),
+        addBlocked: () => this.addBlockedZone(),
+        deleteBlocked: () => this.deleteBlockedZone(),
+        selectPortal: (id: string) => this.selectPortal(id),
+        nudgePortal: (patch: { dx?: number; dy?: number; dr?: number }) => this.nudgePortal(patch),
+        resetLocation: () => this.resetMapEditorLocation(),
+        copyJson: (scope: 'all' | 'active' = 'all') => {
+          const json = this.getMapEditorExportJson(scope);
+          console.log(`[sakMapEditor ${this.currentLoc?.id} (${scope}) JSON]\n` + json);
           navigator.clipboard?.writeText(json).catch(() => {});
-          gameStore.notify('JSON customSprites disalin ke clipboard! 📋', 'success');
+          gameStore.notify(
+            scope === 'all'
+              ? `JSON map ${this.currentLoc?.id} disalin ke clipboard! 📋`
+              : `JSON ${this.mapEditorMode} disalin ke clipboard! 📋`,
+            'success'
+          );
           return json;
         },
       };
@@ -1441,27 +1465,81 @@ export class IsoWorldScene extends Phaser.Scene {
       soundFX.tap();
     };
 
+    const selectFromEditorHandle = (obj: Phaser.GameObjects.GameObject): boolean => {
+      const meta = obj.getData('editorHandle') as
+        | { kind: 'walkVertex'; polyIdx: number; vIdx: number }
+        | { kind: 'blocked' | 'blockedRx' | 'blockedRy'; idx: number }
+        | { kind: 'portal' | 'portalRadius'; id: string }
+        | undefined;
+      if (!meta) return false;
+      if (meta.kind === 'walkVertex') {
+        const changedPoly = this.mapEditorSelectedPolyIdx !== meta.polyIdx;
+        this.mapEditorSelectedPolyIdx = meta.polyIdx;
+        this.mapEditorSelectedVertexIdx = meta.vIdx;
+        if (changedPoly) {
+          this.rebuildMapEditorHandles();
+        } else {
+          this.syncMapEditorHandleStyles();
+        }
+        this.drawMapEditorGraphics();
+        this.emitMapEditorState();
+        return true;
+      }
+      if (meta.kind === 'blocked' || meta.kind === 'blockedRx' || meta.kind === 'blockedRy') {
+        const changed = this.mapEditorSelectedBlockedIdx !== meta.idx;
+        this.mapEditorSelectedBlockedIdx = meta.idx;
+        if (changed) {
+          this.rebuildMapEditorHandles();
+        } else {
+          this.syncMapEditorHandleStyles();
+        }
+        this.drawMapEditorGraphics();
+        this.emitMapEditorState();
+        return true;
+      }
+      if (meta.kind === 'portal' || meta.kind === 'portalRadius') {
+        const changed = this.mapEditorSelectedPortalId !== meta.id;
+        this.mapEditorSelectedPortalId = meta.id;
+        if (changed) {
+          this.rebuildMapEditorHandles();
+        } else {
+          this.syncMapEditorHandleStyles();
+        }
+        this.drawMapEditorGraphics();
+        this.emitMapEditorState();
+        return true;
+      }
+      return false;
+    };
+
     this.input.on('gameobjectdown', (_pointer: Phaser.Input.Pointer, obj: Phaser.GameObjects.GameObject) => {
       if (!this.mapEditorActive) return;
-      const cs = this.renderedCustomSprites.find((c) => c.sprite === obj);
-      if (cs) {
-        this.mapEditorSelectedUid = cs.data.uid;
-        this.renderMapEditorOverlay();
-        this.emitMapEditorState();
-      }
-    });
-
-    this.input.on('dragstart', (_pointer: Phaser.Input.Pointer, obj: Phaser.GameObjects.Image) => {
-      if (this.mapEditorActive) {
+      if (selectFromEditorHandle(obj)) return;
+      if (this.mapEditorMode === 'sprites') {
         const cs = this.renderedCustomSprites.find((c) => c.sprite === obj);
         if (cs) {
           this.mapEditorSelectedUid = cs.data.uid;
-          this.renderMapEditorOverlay();
+          this.drawMapEditorGraphics();
           this.emitMapEditorState();
+        }
+      }
+    });
+
+    this.input.on('dragstart', (_pointer: Phaser.Input.Pointer, obj: Phaser.GameObjects.GameObject) => {
+      if (this.mapEditorActive) {
+        if (selectFromEditorHandle(obj)) return;
+        if (this.mapEditorMode === 'sprites') {
+          const cs = this.renderedCustomSprites.find((c) => c.sprite === obj);
+          if (cs) {
+            this.mapEditorSelectedUid = cs.data.uid;
+            this.drawMapEditorGraphics();
+            this.emitMapEditorState();
+          }
         }
         return;
       }
       if (!gameStore.decorMode || !this.currentLoc.isEditable) return;
+      if (!(obj instanceof Phaser.GameObjects.Image)) return;
       dragStartPos.set(obj, { x: obj.x, y: obj.y });
       didDragSprite.delete(obj);
       const item = this.renderedFurniture.find((f) => f.sprite === obj);
@@ -1472,19 +1550,113 @@ export class IsoWorldScene extends Phaser.Scene {
 
     this.input.on(
       'drag',
-      (_pointer: Phaser.Input.Pointer, obj: Phaser.GameObjects.Image, dragX: number, dragY: number) => {
+      (_pointer: Phaser.Input.Pointer, obj: Phaser.GameObjects.GameObject, dragX: number, dragY: number) => {
         if (this.mapEditorActive) {
-          const cs = this.renderedCustomSprites.find((c) => c.sprite === obj);
-          if (!cs) return;
-          cs.data.x = Math.round(dragX);
-          cs.data.y = Math.round(dragY);
-          obj.setPosition(cs.data.x, cs.data.y);
-          obj.setDepth(cs.data.y + (cs.data.depthOffset || 0));
-          this.renderMapEditorOverlay();
-          this.emitMapEditorState();
+          const meta = obj.getData('editorHandle') as
+            | { kind: 'walkVertex'; polyIdx: number; vIdx: number }
+            | { kind: 'blocked' | 'blockedRx' | 'blockedRy'; idx: number }
+            | { kind: 'portal' | 'portalRadius'; id: string }
+            | undefined;
+
+          if (meta) {
+            const rx = Math.round(Phaser.Math.Clamp(dragX, 0, this.currentLoc.width));
+            const ry = Math.round(Phaser.Math.Clamp(dragY, 0, this.currentLoc.height));
+            if (meta.kind === 'walkVertex') {
+              const polys = this.ensureWalkPolygons();
+              const poly = polys[meta.polyIdx];
+              if (poly && poly[meta.vIdx]) {
+                poly[meta.vIdx].x = rx;
+                poly[meta.vIdx].y = ry;
+                this.syncPrimaryWalkPolygon();
+                if (obj instanceof Phaser.GameObjects.Arc) obj.setPosition(rx, ry);
+                const lbl = obj.getData('editorLabel') as Phaser.GameObjects.Text | undefined;
+                if (lbl) lbl.setPosition(rx, ry - 15);
+                this.drawMapEditorGraphics();
+                this.saveMapEditorOverride();
+                this.emitMapEditorState();
+              }
+              return;
+            }
+            if (meta.kind === 'blocked') {
+              const z = this.currentLoc.blockedZones?.[meta.idx];
+              if (z) {
+                z.x = rx;
+                z.y = ry;
+                if (obj instanceof Phaser.GameObjects.Arc) obj.setPosition(rx, ry);
+                this.syncActiveAuxiliaryHandles();
+                this.drawMapEditorGraphics();
+                this.saveMapEditorOverride();
+                this.emitMapEditorState();
+              }
+              return;
+            }
+            if (meta.kind === 'blockedRx') {
+              const z = this.currentLoc.blockedZones?.[meta.idx];
+              if (z) {
+                z.rx = Math.max(10, Math.round(Math.abs(rx - z.x)));
+                if (obj instanceof Phaser.GameObjects.Arc) obj.setPosition(z.x + z.rx, z.y);
+                this.drawMapEditorGraphics();
+                this.saveMapEditorOverride();
+                this.emitMapEditorState();
+              }
+              return;
+            }
+            if (meta.kind === 'blockedRy') {
+              const z = this.currentLoc.blockedZones?.[meta.idx];
+              if (z) {
+                z.ry = Math.max(8, Math.round(Math.abs(ry - z.y)));
+                if (obj instanceof Phaser.GameObjects.Arc) obj.setPosition(z.x, z.y + z.ry);
+                this.drawMapEditorGraphics();
+                this.saveMapEditorOverride();
+                this.emitMapEditorState();
+              }
+              return;
+            }
+            if (meta.kind === 'portal') {
+              const portal = this.currentLoc.portals.find((p) => p.id === meta.id);
+              if (portal) {
+                portal.x = rx;
+                portal.y = ry;
+                if (obj instanceof Phaser.GameObjects.Arc) obj.setPosition(rx, ry);
+                const lbl = obj.getData('editorLabel') as Phaser.GameObjects.Text | undefined;
+                if (lbl) lbl.setPosition(rx, ry - 18);
+                this.syncActiveAuxiliaryHandles();
+                this.drawMapEditorGraphics();
+                this.saveMapEditorOverride();
+                this.emitMapEditorState();
+              }
+              return;
+            }
+            if (meta.kind === 'portalRadius') {
+              const portal = this.currentLoc.portals.find((p) => p.id === meta.id);
+              if (portal) {
+                portal.radius = Math.max(18, Math.round(Math.hypot(rx - portal.x, ry - portal.y)));
+                if (obj instanceof Phaser.GameObjects.Arc) obj.setPosition(portal.x + portal.radius, portal.y);
+                this.drawMapEditorGraphics();
+                this.saveMapEditorOverride();
+                this.emitMapEditorState();
+              }
+              return;
+            }
+          }
+
+          if (this.mapEditorMode === 'sprites') {
+            const cs = this.renderedCustomSprites.find((c) => c.sprite === obj);
+            if (!cs) return;
+            cs.data.x = Math.round(dragX);
+            cs.data.y = Math.round(dragY);
+            if (obj instanceof Phaser.GameObjects.Image) {
+              obj.setPosition(cs.data.x, cs.data.y);
+              obj.setDepth(cs.data.y + (cs.data.depthOffset || 0));
+            }
+            this.drawMapEditorGraphics();
+            this.saveMapEditorOverride();
+            this.emitMapEditorState();
+          }
           return;
         }
         if (!gameStore.decorMode || !this.currentLoc.isEditable) return;
+        if (!(obj instanceof Phaser.GameObjects.Image)) return;
         const item = this.renderedFurniture.find((f) => f.sprite === obj);
         if (!item || !item.data.movable) return;
 
@@ -1535,8 +1707,16 @@ export class IsoWorldScene extends Phaser.Scene {
       }
     );
 
-    this.input.on('dragend', (_pointer: Phaser.Input.Pointer, obj: Phaser.GameObjects.Image) => {
+    this.input.on('dragend', (_pointer: Phaser.Input.Pointer, obj: Phaser.GameObjects.GameObject) => {
+      if (this.mapEditorActive) {
+        const meta = obj.getData('editorHandle') as { kind?: string } | undefined;
+        if (meta && (meta.kind === 'portal' || meta.kind === 'portalRadius')) {
+          this.rebuildZoneSigns();
+        }
+        return;
+      }
       if (!gameStore.decorMode || !this.currentLoc.isEditable) return;
+      if (!(obj instanceof Phaser.GameObjects.Image)) return;
       const item = this.renderedFurniture.find((f) => f.sprite === obj);
       if (!item) return;
       const roomKey = this.currentLoc.id as 'kos_tier1' | 'kos_tier2' | 'kos_tier3';
@@ -2227,16 +2407,10 @@ export class IsoWorldScene extends Phaser.Scene {
     this.ambientMotes.forEach((m) => m.node.destroy());
     this.ambientMotes = [];
     this.ambientModeKey = '';
+    this.clearMapEditorOverlay();
   }
 
   private getEffectiveBgKey(loc: LocationConfig): string | undefined {
-    if (
-      loc.bgTextureKey === 'bg_art_map_gang_kos' &&
-      !this.textures.exists('bg_art_map_gang_kos') &&
-      this.textures.exists('title_bg_gang_kos')
-    ) {
-      return 'title_bg_gang_kos';
-    }
     return loc.bgTextureKey;
   }
 
@@ -2300,6 +2474,10 @@ export class IsoWorldScene extends Phaser.Scene {
     const loc = LOCATIONS[state.location] || LOCATIONS.gang_kos;
     const prevLocId = this.currentLoc?.id;
     this.currentLoc = loc;
+    if (import.meta.env.DEV) {
+      this.captureMapEditorOriginal(loc);
+      this.applyMapEditorOverrideIfAny(loc);
+    }
 
     // On iOS / in-app WebViews, release previously visited room background canvases
     // so WebKit's strict canvas backing-store RAM limit never triggers a silent page reload.
@@ -2450,6 +2628,11 @@ export class IsoWorldScene extends Phaser.Scene {
     this.updateDayNightTint(true);
     this.updateDecorBanner();
     this.checkOpeningStoryTriggers(spawn);
+    if (this.mapEditorActive) {
+      this.ensureMapEditorSelections();
+      this.renderMapEditorOverlay();
+      this.emitMapEditorState();
+    }
   }
 
   private getCurrentNpcScale(): number {
@@ -3171,8 +3354,16 @@ export class IsoWorldScene extends Phaser.Scene {
 
     placements.forEach((item) => {
       if (!this.textures.exists(item.textureKey)) return;
-      const sprite = this.add.image(item.x, item.y, item.textureKey).setOrigin(0.5, 1);
-      const scale = item.displayWidth / Math.max(1, sprite.width);
+      const isOutdoorPole =
+        item.textureKey.startsWith('prop_lamp_') || item.textureKey === 'prop_tiang_listrik';
+      const isOutdoorTree = item.textureKey.startsWith('prop_pohon_');
+      const isOutdoorPot = item.textureKey.startsWith('prop_pot_');
+      const useAutoBaseOrigin = isOutdoorPole || isOutdoorTree || isOutdoorPot;
+      const originX = item.originX ?? (useAutoBaseOrigin ? getSpriteBaseOriginX(item.textureKey) : 0.5);
+      const sprite = this.add.image(item.x, item.y, item.textureKey).setOrigin(originX, 1);
+      const scale = item.displayHeight
+        ? item.displayHeight / Math.max(1, sprite.height)
+        : item.displayWidth / Math.max(1, sprite.width);
       sprite.setScale(scale);
       sprite.setDepth(item.y + (item.depthOffset || 0));
 
@@ -3195,6 +3386,26 @@ export class IsoWorldScene extends Phaser.Scene {
             .ellipse(item.x - 4, shadowCenterY + 2, baseW * 0.88, baseH * 0.84, 0x432b19, 0.22)
             .setDepth(1.4);
           shadows.push(outerShadow, contactShadow);
+        } else if (isOutdoorPole) {
+          const sw = item.textureKey === 'prop_tiang_listrik' ? 24 : 20;
+          const sh = item.textureKey === 'prop_tiang_listrik' ? 10 : 8;
+          const propShadow = this.add
+            .ellipse(item.x, item.y - 2, sw, sh, 0x3d2818, 0.28)
+            .setDepth(1.5);
+          shadows.push(propShadow);
+        } else if (isOutdoorTree) {
+          const canopyShadow = this.add
+            .ellipse(item.x + 8, item.y - 4, 74, 30, 0x3b2616, 0.2)
+            .setDepth(1.3);
+          const trunkShadow = this.add
+            .ellipse(item.x, item.y - 2, 26, 11, 0x3d2818, 0.26)
+            .setDepth(1.5);
+          shadows.push(canopyShadow, trunkShadow);
+        } else if (isOutdoorPot) {
+          const potShadow = this.add
+            .ellipse(item.x, item.y - 3, 30, 12, 0x3d2818, 0.26)
+            .setDepth(1.5);
+          shadows.push(potShadow);
         } else {
           const sw = Math.max(22, item.displayWidth * 0.82);
           const sh = Math.max(10, sw * 0.36);
@@ -3207,14 +3418,33 @@ export class IsoWorldScene extends Phaser.Scene {
 
       let nightGlow: Phaser.GameObjects.Arc | undefined;
       if (item.glowAtNight) {
-        const lampHeadY = item.y - sprite.displayHeight * 0.78;
+        let lampHeadX = item.x + 6;
+        let lampHeadY = item.y - sprite.displayHeight * 0.78;
+        let glowRadius = 38;
+        if (item.textureKey === 'prop_lamp_modern_r') {
+          lampHeadX = item.x + sprite.displayWidth * (1 - originX) * 0.84;
+          lampHeadY = item.y - sprite.displayHeight * 0.9;
+          glowRadius = 42;
+        } else if (item.textureKey === 'prop_lamp_modern_l') {
+          lampHeadX = item.x - sprite.displayWidth * originX * 0.84;
+          lampHeadY = item.y - sprite.displayHeight * 0.9;
+          glowRadius = 42;
+        } else if (item.textureKey === 'prop_lamp_classic') {
+          lampHeadX = item.x;
+          lampHeadY = item.y - sprite.displayHeight * 0.82;
+          glowRadius = 40;
+        } else if (item.textureKey === 'prop_tiang_listrik') {
+          lampHeadX = item.x + sprite.displayWidth * (1 - originX) * 0.78;
+          lampHeadY = item.y - sprite.displayHeight * 0.74;
+          glowRadius = 44;
+        }
         nightGlow = this.add
-          .circle(item.x + 6, lampHeadY, 38, 0xffd97d, 0)
-          .setDepth(item.y + 4)
+          .circle(lampHeadX, lampHeadY, glowRadius, 0xffd97d, 0)
+          .setDepth(item.y + 8)
           .setBlendMode(Phaser.BlendModes.ADD);
       }
 
-      if (this.mapEditorActive) {
+      if (this.mapEditorActive && this.mapEditorMode === 'sprites') {
         sprite.setInteractive({ draggable: true, useHandCursor: true });
         this.input.setDraggable(sprite);
       }
@@ -3222,23 +3452,212 @@ export class IsoWorldScene extends Phaser.Scene {
       this.renderedCustomSprites.push({ data: item, sprite, shadows, nightGlow });
     });
 
+    if (this.nightOverlay && this.renderedCustomSprites.length > 0) {
+      this.updateDayNightTint(true);
+    }
+
     this.renderMapEditorOverlay();
+  }
+
+  private getMapEditorOverridesStore(): Record<string, Record<string, unknown>> {
+    try {
+      const raw = localStorage.getItem('sak_dev_map_overrides_v1');
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
+  private captureMapEditorOriginal(loc: LocationConfig) {
+    if (this.mapEditorOriginals.has(loc.id)) return;
+    this.mapEditorOriginals.set(
+      loc.id,
+      JSON.stringify({
+        walkPolygon: loc.walkPolygon,
+        walkPolygons: loc.walkPolygons,
+        blockedZones: loc.blockedZones,
+        portals: loc.portals,
+        customSprites: loc.customSprites,
+      })
+    );
+  }
+
+  private applyMapEditorOverrideIfAny(loc: LocationConfig) {
+    const store = this.getMapEditorOverridesStore();
+    const ov = store[loc.id] as Partial<LocationConfig> | undefined;
+    if (!ov) return;
+    if (Array.isArray(ov.walkPolygon)) {
+      loc.walkPolygon = ov.walkPolygon.map((p) => ({ x: p.x, y: p.y }));
+    }
+    if (Array.isArray(ov.walkPolygons)) {
+      loc.walkPolygons = ov.walkPolygons.map((poly) => poly.map((p) => ({ x: p.x, y: p.y })));
+    }
+    if (Array.isArray(ov.blockedZones)) {
+      loc.blockedZones = ov.blockedZones.map((z) => ({ x: z.x, y: z.y, rx: z.rx, ry: z.ry }));
+    }
+    if (Array.isArray(ov.portals)) {
+      for (const savedPortal of ov.portals) {
+        const target = loc.portals.find((p) => p.id === savedPortal.id);
+        if (target) {
+          target.x = savedPortal.x;
+          target.y = savedPortal.y;
+          target.radius = savedPortal.radius;
+        }
+      }
+    }
+    if (Array.isArray(ov.customSprites) && loc.customSprites) {
+      for (const savedSprite of ov.customSprites) {
+        const target = loc.customSprites.find((c) => c.uid === savedSprite.uid);
+        if (target) {
+          target.x = savedSprite.x;
+          target.y = savedSprite.y;
+          target.displayWidth = savedSprite.displayWidth;
+          if (savedSprite.displayHeight !== undefined) target.displayHeight = savedSprite.displayHeight;
+          if (savedSprite.depthOffset !== undefined) target.depthOffset = savedSprite.depthOffset;
+          target.footprint = savedSprite.footprint ? { ...savedSprite.footprint } : undefined;
+        }
+      }
+    }
+  }
+
+  private saveMapEditorOverride() {
+    if (!import.meta.env.DEV || !this.currentLoc) return;
+    try {
+      const store = this.getMapEditorOverridesStore();
+      store[this.currentLoc.id] = {
+        walkPolygon: this.currentLoc.walkPolygon,
+        walkPolygons: this.currentLoc.walkPolygons,
+        blockedZones: this.currentLoc.blockedZones || [],
+        portals: this.currentLoc.portals.map((p) => ({
+          id: p.id,
+          x: p.x,
+          y: p.y,
+          radius: p.radius,
+        })),
+        customSprites: this.currentLoc.customSprites || [],
+      };
+      localStorage.setItem('sak_dev_map_overrides_v1', JSON.stringify(store));
+    } catch {
+      // ignore storage quota errors
+    }
+  }
+
+  public resetMapEditorLocation() {
+    if (!this.currentLoc) return;
+    const origRaw = this.mapEditorOriginals.get(this.currentLoc.id);
+    if (origRaw) {
+      try {
+        const orig = JSON.parse(origRaw) as Partial<LocationConfig>;
+        if (orig.walkPolygon) this.currentLoc.walkPolygon = orig.walkPolygon;
+        this.currentLoc.walkPolygons = orig.walkPolygons;
+        this.currentLoc.blockedZones = orig.blockedZones;
+        if (orig.portals) {
+          this.currentLoc.portals.splice(0, this.currentLoc.portals.length, ...orig.portals);
+        }
+        if (orig.customSprites) {
+          this.currentLoc.customSprites = orig.customSprites;
+        }
+      } catch {
+        // ignore parse errors
+      }
+    }
+    try {
+      const store = this.getMapEditorOverridesStore();
+      delete store[this.currentLoc.id];
+      localStorage.setItem('sak_dev_map_overrides_v1', JSON.stringify(store));
+    } catch {
+      // ignore
+    }
+    this.ensureMapEditorSelections();
+    this.rebuildCustomSprites();
+    this.rebuildZoneSigns();
+    this.renderMapEditorOverlay();
+    this.emitMapEditorState();
+    gameStore.notify(`Reset edit lokal untuk ${this.currentLoc.id} selesai.`, 'info');
+  }
+
+  private ensureWalkPolygons(): Array<Array<{ x: number; y: number }>> {
+    if (!this.currentLoc.walkPolygons || this.currentLoc.walkPolygons.length === 0) {
+      const base = this.currentLoc.walkPolygon?.length
+        ? this.currentLoc.walkPolygon.map((p) => ({ x: Math.round(p.x), y: Math.round(p.y) }))
+        : [
+            { x: 120, y: 120 },
+            { x: Math.max(240, this.currentLoc.width - 120), y: 120 },
+            { x: Math.max(240, this.currentLoc.width - 120), y: Math.max(240, this.currentLoc.height - 120) },
+            { x: 120, y: Math.max(240, this.currentLoc.height - 120) },
+          ];
+      this.currentLoc.walkPolygons = [base];
+    }
+    return this.currentLoc.walkPolygons;
+  }
+
+  private syncPrimaryWalkPolygon() {
+    if (this.currentLoc.walkPolygons && this.currentLoc.walkPolygons.length > 0) {
+      this.currentLoc.walkPolygon = this.currentLoc.walkPolygons[0].map((p) => ({ x: p.x, y: p.y }));
+    }
+  }
+
+  private ensureMapEditorSelections() {
+    const sprites = this.currentLoc.customSprites || [];
+    if (this.mapEditorMode === 'sprites' && sprites.length === 0) {
+      this.mapEditorMode = 'walk';
+    }
+    if (sprites.length > 0) {
+      if (!this.mapEditorSelectedUid || !sprites.some((s) => s.uid === this.mapEditorSelectedUid)) {
+        this.mapEditorSelectedUid = sprites[0].uid;
+      }
+    } else {
+      this.mapEditorSelectedUid = null;
+    }
+
+    const polys = this.currentLoc.walkPolygons?.length
+      ? this.currentLoc.walkPolygons
+      : this.currentLoc.walkPolygon?.length
+        ? [this.currentLoc.walkPolygon]
+        : [];
+    if (this.mapEditorSelectedPolyIdx >= polys.length) this.mapEditorSelectedPolyIdx = 0;
+    const activePoly = polys[this.mapEditorSelectedPolyIdx] || [];
+    if (this.mapEditorSelectedVertexIdx >= activePoly.length) this.mapEditorSelectedVertexIdx = 0;
+
+    const blocked = this.currentLoc.blockedZones || [];
+    if (this.mapEditorSelectedBlockedIdx >= blocked.length) {
+      this.mapEditorSelectedBlockedIdx = Math.max(0, blocked.length - 1);
+    }
+
+    const portals = this.currentLoc.portals || [];
+    if (portals.length > 0) {
+      if (!this.mapEditorSelectedPortalId || !portals.some((p) => p.id === this.mapEditorSelectedPortalId)) {
+        this.mapEditorSelectedPortalId = portals[0].id;
+      }
+    } else {
+      this.mapEditorSelectedPortalId = null;
+    }
   }
 
   public setMapEditorActive(active: boolean) {
     this.mapEditorActive = active;
     if (!active) {
-      this.mapEditorSelectedUid = null;
-    } else if (!this.mapEditorSelectedUid && this.currentLoc.customSprites?.length) {
-      this.mapEditorSelectedUid = this.currentLoc.customSprites[0].uid;
+      this.clearMapEditorOverlay();
+    } else {
+      this.ensureMapEditorSelections();
     }
+    this.rebuildCustomSprites();
+    this.emitMapEditorState();
+  }
+
+  public setMapEditorMode(mode: 'sprites' | 'walk' | 'blocked' | 'portals') {
+    this.mapEditorMode = mode;
+    if (mode === 'walk') this.ensureWalkPolygons();
+    this.ensureMapEditorSelections();
     this.rebuildCustomSprites();
     this.emitMapEditorState();
   }
 
   public selectMapSprite(uid: string) {
     this.mapEditorSelectedUid = uid;
-    this.renderMapEditorOverlay();
+    this.drawMapEditorGraphics();
     this.emitMapEditorState();
   }
 
@@ -3252,6 +3671,7 @@ export class IsoWorldScene extends Phaser.Scene {
     dOffX?: number;
     dOffY?: number;
     toggleCollision?: boolean;
+    toggleIso?: boolean;
   }) {
     if (!this.mapEditorSelectedUid || !this.currentLoc.customSprites) return;
     const item = this.currentLoc.customSprites.find((c) => c.uid === this.mapEditorSelectedUid);
@@ -3259,14 +3679,21 @@ export class IsoWorldScene extends Phaser.Scene {
 
     if (patch.dx) item.x = Math.round(item.x + patch.dx);
     if (patch.dy) item.y = Math.round(item.y + patch.dy);
-    if (patch.dWidth) item.displayWidth = Math.max(60, Math.round(item.displayWidth + patch.dWidth));
+    if (patch.dWidth) {
+      if (item.displayHeight) {
+        item.displayHeight = Math.max(40, Math.round(item.displayHeight + patch.dWidth));
+      } else {
+        item.displayWidth = Math.max(24, Math.round(item.displayWidth + patch.dWidth));
+      }
+    }
     if (patch.dDepth) item.depthOffset = Math.round((item.depthOffset || 0) + patch.dDepth);
     if (patch.toggleCollision) {
-      item.footprint = item.footprint ? undefined : { w: 150, h: 80, offsetY: -45 };
+      item.footprint = item.footprint ? undefined : { w: 120, h: 68, offsetY: -36 };
     }
     if (item.footprint) {
-      if (patch.dColW) item.footprint.w = Math.max(20, Math.round(item.footprint.w + patch.dColW));
-      if (patch.dColH) item.footprint.h = Math.max(20, Math.round(item.footprint.h + patch.dColH));
+      if (patch.toggleIso) item.footprint.iso = !item.footprint.iso;
+      if (patch.dColW) item.footprint.w = Math.max(10, Math.round(item.footprint.w + patch.dColW));
+      if (patch.dColH) item.footprint.h = Math.max(8, Math.round(item.footprint.h + patch.dColH));
       if (patch.dOffX) item.footprint.offsetX = Math.round((item.footprint.offsetX || 0) + patch.dOffX);
       if (patch.dOffY) item.footprint.offsetY = Math.round((item.footprint.offsetY || 0) + patch.dOffY);
     }
@@ -3274,46 +3701,514 @@ export class IsoWorldScene extends Phaser.Scene {
     const rendered = this.renderedCustomSprites.find((r) => r.data.uid === item.uid);
     if (rendered) {
       rendered.sprite.setPosition(item.x, item.y);
-      rendered.sprite.setScale(item.displayWidth / Math.max(1, rendered.sprite.width));
+      const nextScale = item.displayHeight
+        ? item.displayHeight / Math.max(1, rendered.sprite.height)
+        : item.displayWidth / Math.max(1, rendered.sprite.width);
+      rendered.sprite.setScale(nextScale);
       rendered.sprite.setDepth(item.y + (item.depthOffset || 0));
     }
+    this.drawMapEditorGraphics();
+    this.saveMapEditorOverride();
+    this.emitMapEditorState();
+  }
+
+  public selectWalkPolygon(idx: number) {
+    const polys = this.ensureWalkPolygons();
+    this.mapEditorSelectedPolyIdx = Phaser.Math.Clamp(idx, 0, Math.max(0, polys.length - 1));
+    this.mapEditorSelectedVertexIdx = 0;
     this.renderMapEditorOverlay();
     this.emitMapEditorState();
   }
 
-  public getMapEditorExportJson(): string {
-    return JSON.stringify(this.currentLoc.customSprites || [], null, 2);
+  public selectWalkVertex(idx: number) {
+    const polys = this.ensureWalkPolygons();
+    const poly = polys[this.mapEditorSelectedPolyIdx];
+    if (!poly || poly.length === 0) return;
+    this.mapEditorSelectedVertexIdx = Phaser.Math.Clamp(idx, 0, poly.length - 1);
+    this.syncMapEditorHandleStyles();
+    this.drawMapEditorGraphics();
+    this.emitMapEditorState();
+  }
+
+  public nudgeWalkVertex(dx: number, dy: number) {
+    const polys = this.ensureWalkPolygons();
+    const poly = polys[this.mapEditorSelectedPolyIdx];
+    const v = poly?.[this.mapEditorSelectedVertexIdx];
+    if (!v) return;
+    v.x = Math.round(Phaser.Math.Clamp(v.x + dx, 0, this.currentLoc.width));
+    v.y = Math.round(Phaser.Math.Clamp(v.y + dy, 0, this.currentLoc.height));
+    this.syncPrimaryWalkPolygon();
+    this.renderMapEditorOverlay();
+    this.saveMapEditorOverride();
+    this.emitMapEditorState();
+  }
+
+  public addWalkVertex() {
+    const polys = this.ensureWalkPolygons();
+    const poly = polys[this.mapEditorSelectedPolyIdx];
+    if (!poly || poly.length < 3) return;
+    const idx = Phaser.Math.Clamp(this.mapEditorSelectedVertexIdx, 0, poly.length - 1);
+    const curr = poly[idx];
+    const next = poly[(idx + 1) % poly.length];
+    const mid = { x: Math.round((curr.x + next.x) / 2), y: Math.round((curr.y + next.y) / 2) };
+    poly.splice(idx + 1, 0, mid);
+    this.mapEditorSelectedVertexIdx = idx + 1;
+    this.syncPrimaryWalkPolygon();
+    this.renderMapEditorOverlay();
+    this.saveMapEditorOverride();
+    this.emitMapEditorState();
+  }
+
+  public deleteWalkVertex() {
+    const polys = this.ensureWalkPolygons();
+    const poly = polys[this.mapEditorSelectedPolyIdx];
+    if (!poly || poly.length <= 3) {
+      gameStore.notify('Poligon jalan minimal 3 titik.', 'info');
+      return;
+    }
+    const idx = Phaser.Math.Clamp(this.mapEditorSelectedVertexIdx, 0, poly.length - 1);
+    poly.splice(idx, 1);
+    this.mapEditorSelectedVertexIdx = Math.min(idx, poly.length - 1);
+    this.syncPrimaryWalkPolygon();
+    this.renderMapEditorOverlay();
+    this.saveMapEditorOverride();
+    this.emitMapEditorState();
+  }
+
+  public addWalkPolygon() {
+    const polys = this.ensureWalkPolygons();
+    const cx = Math.round(this.player?.x ?? this.currentLoc.width / 2);
+    const cy = Math.round(this.player?.y ?? this.currentLoc.height / 2);
+    polys.push([
+      { x: cx - 70, y: cy - 45 },
+      { x: cx + 70, y: cy - 45 },
+      { x: cx + 70, y: cy + 45 },
+      { x: cx - 70, y: cy + 45 },
+    ]);
+    this.mapEditorSelectedPolyIdx = polys.length - 1;
+    this.mapEditorSelectedVertexIdx = 0;
+    this.syncPrimaryWalkPolygon();
+    this.renderMapEditorOverlay();
+    this.saveMapEditorOverride();
+    this.emitMapEditorState();
+  }
+
+  public deleteWalkPolygon() {
+    const polys = this.ensureWalkPolygons();
+    if (polys.length <= 1) {
+      gameStore.notify('Minimal harus ada 1 area jalan.', 'info');
+      return;
+    }
+    polys.splice(this.mapEditorSelectedPolyIdx, 1);
+    this.mapEditorSelectedPolyIdx = Math.max(0, this.mapEditorSelectedPolyIdx - 1);
+    this.mapEditorSelectedVertexIdx = 0;
+    this.syncPrimaryWalkPolygon();
+    this.renderMapEditorOverlay();
+    this.saveMapEditorOverride();
+    this.emitMapEditorState();
+  }
+
+  public selectBlockedZone(idx: number) {
+    const zones = this.currentLoc.blockedZones || [];
+    if (zones.length === 0) return;
+    this.mapEditorSelectedBlockedIdx = Phaser.Math.Clamp(idx, 0, zones.length - 1);
+    this.renderMapEditorOverlay();
+    this.emitMapEditorState();
+  }
+
+  public nudgeBlockedZone(patch: { dx?: number; dy?: number; drx?: number; dry?: number }) {
+    const zones = this.currentLoc.blockedZones || [];
+    const z = zones[this.mapEditorSelectedBlockedIdx];
+    if (!z) return;
+    if (patch.dx) z.x = Math.round(Phaser.Math.Clamp(z.x + patch.dx, 0, this.currentLoc.width));
+    if (patch.dy) z.y = Math.round(Phaser.Math.Clamp(z.y + patch.dy, 0, this.currentLoc.height));
+    if (patch.drx) z.rx = Math.max(10, Math.round(z.rx + patch.drx));
+    if (patch.dry) z.ry = Math.max(8, Math.round(z.ry + patch.dry));
+    this.renderMapEditorOverlay();
+    this.saveMapEditorOverride();
+    this.emitMapEditorState();
+  }
+
+  public addBlockedZone() {
+    if (!this.currentLoc.blockedZones) this.currentLoc.blockedZones = [];
+    const cx = Math.round((this.player?.x ?? this.currentLoc.width / 2) + 56);
+    const cy = Math.round(this.player?.y ?? this.currentLoc.height / 2);
+    this.currentLoc.blockedZones.push({
+      x: Phaser.Math.Clamp(cx, 24, this.currentLoc.width - 24),
+      y: Phaser.Math.Clamp(cy, 24, this.currentLoc.height - 24),
+      rx: 42,
+      ry: 26,
+    });
+    this.mapEditorSelectedBlockedIdx = this.currentLoc.blockedZones.length - 1;
+    this.renderMapEditorOverlay();
+    this.saveMapEditorOverride();
+    this.emitMapEditorState();
+  }
+
+  public deleteBlockedZone() {
+    const zones = this.currentLoc.blockedZones;
+    if (!zones || zones.length === 0) return;
+    zones.splice(this.mapEditorSelectedBlockedIdx, 1);
+    this.mapEditorSelectedBlockedIdx = Math.max(0, Math.min(this.mapEditorSelectedBlockedIdx, zones.length - 1));
+    this.renderMapEditorOverlay();
+    this.saveMapEditorOverride();
+    this.emitMapEditorState();
+  }
+
+  public selectPortal(id: string) {
+    if (!this.currentLoc.portals.some((p) => p.id === id)) return;
+    this.mapEditorSelectedPortalId = id;
+    this.renderMapEditorOverlay();
+    this.emitMapEditorState();
+  }
+
+  public nudgePortal(patch: { dx?: number; dy?: number; dr?: number }) {
+    const portal = this.currentLoc.portals.find((p) => p.id === this.mapEditorSelectedPortalId);
+    if (!portal) return;
+    if (patch.dx) portal.x = Math.round(Phaser.Math.Clamp(portal.x + patch.dx, 0, this.currentLoc.width));
+    if (patch.dy) portal.y = Math.round(Phaser.Math.Clamp(portal.y + patch.dy, 0, this.currentLoc.height));
+    if (patch.dr) portal.radius = Math.max(18, Math.round(portal.radius + patch.dr));
+    this.rebuildZoneSigns();
+    this.renderMapEditorOverlay();
+    this.saveMapEditorOverride();
+    this.emitMapEditorState();
+  }
+
+  public getMapEditorExportJson(scope: 'all' | 'active' = 'all'): string {
+    if (scope === 'active') {
+      if (this.mapEditorMode === 'sprites') {
+        return JSON.stringify(this.currentLoc.customSprites || [], null, 2);
+      }
+      if (this.mapEditorMode === 'walk') {
+        return JSON.stringify(
+          {
+            walkPolygon: this.currentLoc.walkPolygon,
+            walkPolygons: this.currentLoc.walkPolygons,
+          },
+          null,
+          2
+        );
+      }
+      if (this.mapEditorMode === 'blocked') {
+        return JSON.stringify(this.currentLoc.blockedZones || [], null, 2);
+      }
+      if (this.mapEditorMode === 'portals') {
+        return JSON.stringify(this.currentLoc.portals || [], null, 2);
+      }
+    }
+    return JSON.stringify(
+      {
+        id: this.currentLoc.id,
+        walkPolygon: this.currentLoc.walkPolygon,
+        ...(this.currentLoc.walkPolygons ? { walkPolygons: this.currentLoc.walkPolygons } : {}),
+        blockedZones: this.currentLoc.blockedZones || [],
+        portals: this.currentLoc.portals || [],
+        ...(this.currentLoc.customSprites ? { customSprites: this.currentLoc.customSprites } : {}),
+      },
+      null,
+      2
+    );
   }
 
   private emitMapEditorState() {
-    if (typeof window === 'undefined') return;
-    const sel = this.currentLoc.customSprites?.find((c) => c.uid === this.mapEditorSelectedUid) || null;
+    if (typeof window === 'undefined' || !this.currentLoc) return;
+    const selSprite =
+      this.currentLoc.customSprites?.find((c) => c.uid === this.mapEditorSelectedUid) || null;
+    const polys =
+      this.currentLoc.walkPolygons && this.currentLoc.walkPolygons.length > 0
+        ? this.currentLoc.walkPolygons
+        : this.currentLoc.walkPolygon?.length
+          ? [this.currentLoc.walkPolygon]
+          : [];
+    const activePoly = polys[this.mapEditorSelectedPolyIdx] || [];
+    const activeVertex = activePoly[this.mapEditorSelectedVertexIdx] || null;
+    const blockedZones = this.currentLoc.blockedZones || [];
+    const activeBlocked = blockedZones[this.mapEditorSelectedBlockedIdx] || null;
+    const portals = this.currentLoc.portals || [];
+    const activePortal = portals.find((p) => p.id === this.mapEditorSelectedPortalId) || null;
+    const hasLocalOverride = Boolean(this.getMapEditorOverridesStore()[this.currentLoc.id]);
+
     window.dispatchEvent(
       new CustomEvent('sak-map-editor-state', {
         detail: {
           active: this.mapEditorActive,
-          selected: sel ? { ...sel, footprint: sel.footprint ? { ...sel.footprint } : undefined } : null,
-          allUids: (this.currentLoc.customSprites || []).map((c) => c.uid),
+          mode: this.mapEditorMode,
           locId: this.currentLoc.id,
+          locName: this.currentLoc.name,
+          hasLocalOverride,
+          selected: selSprite
+            ? { ...selSprite, footprint: selSprite.footprint ? { ...selSprite.footprint } : undefined }
+            : null,
+          allUids: (this.currentLoc.customSprites || []).map((c) => c.uid),
+          walkPolyCount: polys.length,
+          selectedPolyIdx: this.mapEditorSelectedPolyIdx,
+          vertexCount: activePoly.length,
+          selectedVertexIdx: this.mapEditorSelectedVertexIdx,
+          selectedVertex: activeVertex ? { x: activeVertex.x, y: activeVertex.y } : null,
+          blockedCount: blockedZones.length,
+          selectedBlockedIdx: this.mapEditorSelectedBlockedIdx,
+          selectedBlocked: activeBlocked ? { ...activeBlocked } : null,
+          portals: portals.map((p) => ({
+            id: p.id,
+            label: p.label,
+            x: p.x,
+            y: p.y,
+            radius: p.radius,
+          })),
+          selectedPortal: activePortal
+            ? {
+                id: activePortal.id,
+                label: activePortal.label,
+                x: activePortal.x,
+                y: activePortal.y,
+                radius: activePortal.radius,
+              }
+            : null,
         },
       })
     );
   }
 
-  private renderMapEditorOverlay() {
+  private clearMapEditorHandles() {
+    this.mapEditorHandles.forEach((h) => h.destroy());
+    this.mapEditorHandles = [];
+  }
+
+  private clearMapEditorOverlay() {
     if (this.mapEditorOverlayGfx) {
       this.mapEditorOverlayGfx.destroy();
       this.mapEditorOverlayGfx = null;
     }
-    if (!this.mapEditorActive) return;
+    this.clearMapEditorHandles();
+  }
+
+  private syncMapEditorHandleStyles() {
+    for (const h of this.mapEditorHandles) {
+      if (!(h instanceof Phaser.GameObjects.Arc)) continue;
+      const meta = h.getData('editorHandle') as
+        | { kind: 'walkVertex'; polyIdx: number; vIdx: number }
+        | { kind: 'blocked' | 'blockedRx' | 'blockedRy'; idx: number }
+        | { kind: 'portal' | 'portalRadius'; id: string }
+        | undefined;
+      if (!meta) continue;
+      if (meta.kind === 'walkVertex') {
+        const isSel =
+          meta.polyIdx === this.mapEditorSelectedPolyIdx && meta.vIdx === this.mapEditorSelectedVertexIdx;
+        const isActivePoly = meta.polyIdx === this.mapEditorSelectedPolyIdx;
+        h.setFillStyle(isSel ? 0xfacc15 : isActivePoly ? 0x22c55e : 0x15803d, isActivePoly ? 0.96 : 0.72);
+        h.setRadius(isSel ? 11 : isActivePoly ? 8.5 : 6.5);
+      } else if (meta.kind === 'blocked') {
+        const isSel = meta.idx === this.mapEditorSelectedBlockedIdx;
+        h.setFillStyle(isSel ? 0xfacc15 : 0xf97316, 0.95);
+        h.setRadius(isSel ? 11 : 8.5);
+      } else if (meta.kind === 'portal') {
+        const isSel = meta.id === this.mapEditorSelectedPortalId;
+        h.setFillStyle(isSel ? 0xfacc15 : 0x38bdf8, 0.96);
+        h.setRadius(isSel ? 12 : 9.5);
+      }
+    }
+  }
+
+  private syncActiveAuxiliaryHandles() {
+    for (const h of this.mapEditorHandles) {
+      if (!(h instanceof Phaser.GameObjects.Arc)) continue;
+      const meta = h.getData('editorHandle') as
+        | { kind: 'blockedRx' | 'blockedRy'; idx: number }
+        | { kind: 'portalRadius'; id: string }
+        | undefined;
+      if (!meta) continue;
+      if (meta.kind === 'blockedRx') {
+        const z = this.currentLoc.blockedZones?.[meta.idx];
+        if (z) h.setPosition(z.x + z.rx, z.y);
+      } else if (meta.kind === 'blockedRy') {
+        const z = this.currentLoc.blockedZones?.[meta.idx];
+        if (z) h.setPosition(z.x, z.y + z.ry);
+      } else if (meta.kind === 'portalRadius') {
+        const p = this.currentLoc.portals.find((pt) => pt.id === meta.id);
+        if (p) h.setPosition(p.x + p.radius, p.y);
+      }
+    }
+  }
+
+  private rebuildMapEditorHandles() {
+    this.clearMapEditorHandles();
+    if (!this.mapEditorActive || !this.currentLoc) return;
+
+    const makeDraggableArc = (
+      x: number,
+      y: number,
+      radius: number,
+      color: number,
+      strokeColor: number,
+      meta: Record<string, unknown>,
+      labelText?: string,
+      labelOffsetY = -16
+    ) => {
+      const arc = this.add
+        .circle(x, y, radius, color, 0.95)
+        .setStrokeStyle(2.2, strokeColor, 1)
+        .setDepth(10005)
+        .setInteractive({ draggable: true, useHandCursor: true });
+      arc.setData('editorHandle', meta);
+      this.input.setDraggable(arc);
+      this.mapEditorHandles.push(arc);
+
+      if (labelText) {
+        const txt = this.add
+          .text(x, y + labelOffsetY, labelText, {
+            fontFamily: '"Plus Jakarta Sans", sans-serif',
+            fontSize: '10px',
+            fontStyle: 'bold',
+            color: '#FFFDF7',
+            backgroundColor: '#1E140ECC',
+            padding: { x: 4, y: 1.5 },
+          })
+          .setOrigin(0.5, 0.5)
+          .setDepth(10006);
+        arc.setData('editorLabel', txt);
+        this.mapEditorHandles.push(txt);
+      }
+      return arc;
+    };
+
+    if (this.mapEditorMode === 'walk') {
+      const polys = this.ensureWalkPolygons();
+      polys.forEach((poly, pIdx) => {
+        const isActivePoly = pIdx === this.mapEditorSelectedPolyIdx;
+        poly.forEach((pt, vIdx) => {
+          const isSel = isActivePoly && vIdx === this.mapEditorSelectedVertexIdx;
+          makeDraggableArc(
+            pt.x,
+            pt.y,
+            isSel ? 11 : isActivePoly ? 8.5 : 6.5,
+            isSel ? 0xfacc15 : isActivePoly ? 0x22c55e : 0x15803d,
+            0x0f172a,
+            { kind: 'walkVertex', polyIdx: pIdx, vIdx },
+            isActivePoly ? `${vIdx + 1}` : undefined,
+            -15
+          );
+        });
+      });
+    } else if (this.mapEditorMode === 'blocked') {
+      const zones = this.currentLoc.blockedZones || [];
+      zones.forEach((z, idx) => {
+        const isSel = idx === this.mapEditorSelectedBlockedIdx;
+        makeDraggableArc(
+          z.x,
+          z.y,
+          isSel ? 11 : 8.5,
+          isSel ? 0xfacc15 : 0xf97316,
+          0x0f172a,
+          { kind: 'blocked', idx },
+          `B${idx + 1}`,
+          -16
+        );
+        if (isSel) {
+          makeDraggableArc(
+            z.x + z.rx,
+            z.y,
+            7.5,
+            0xfde047,
+            0x7c2d12,
+            { kind: 'blockedRx', idx },
+            'RX',
+            -13
+          );
+          makeDraggableArc(
+            z.x,
+            z.y + z.ry,
+            7.5,
+            0xfde047,
+            0x7c2d12,
+            { kind: 'blockedRy', idx },
+            'RY',
+            14
+          );
+        }
+      });
+    } else if (this.mapEditorMode === 'portals') {
+      for (const portal of this.currentLoc.portals) {
+        const isSel = portal.id === this.mapEditorSelectedPortalId;
+        const shortLabel = portal.label.replace(/^Masuk\s+/i, '').slice(0, 18);
+        makeDraggableArc(
+          portal.x,
+          portal.y,
+          isSel ? 12 : 9.5,
+          isSel ? 0xfacc15 : 0x38bdf8,
+          0x0f172a,
+          { kind: 'portal', id: portal.id },
+          shortLabel,
+          -18
+        );
+        if (isSel) {
+          makeDraggableArc(
+            portal.x + portal.radius,
+            portal.y,
+            7.5,
+            0x7dd3fc,
+            0x0c4a6e,
+            { kind: 'portalRadius', id: portal.id },
+            'R',
+            -13
+          );
+        }
+      }
+    }
+  }
+
+  private drawMapEditorGraphics() {
+    if (this.mapEditorOverlayGfx) {
+      this.mapEditorOverlayGfx.destroy();
+      this.mapEditorOverlayGfx = null;
+    }
+    if (!this.mapEditorActive || !this.currentLoc) return;
 
     const gfx = this.add.graphics().setDepth(9999);
+
+    // 1. Walkable Polygons (Emerald Green)
+    const polys =
+      this.currentLoc.walkPolygons && this.currentLoc.walkPolygons.length > 0
+        ? this.currentLoc.walkPolygons
+        : this.currentLoc.walkPolygon?.length
+          ? [this.currentLoc.walkPolygon]
+          : [];
+    const walkFocus = this.mapEditorMode === 'walk';
+    polys.forEach((poly, pIdx) => {
+      if (poly.length < 3) return;
+      const isSelPoly = walkFocus && pIdx === this.mapEditorSelectedPolyIdx;
+      gfx.fillStyle(0x22c55e, isSelPoly ? 0.16 : walkFocus ? 0.08 : 0.06);
+      gfx.beginPath();
+      gfx.moveTo(poly[0].x, poly[0].y);
+      for (let i = 1; i < poly.length; i++) gfx.lineTo(poly[i].x, poly[i].y);
+      gfx.closePath();
+      gfx.fillPath();
+
+      gfx.lineStyle(isSelPoly ? 3 : 1.8, isSelPoly ? 0x4ade80 : 0x22c55e, isSelPoly ? 0.98 : walkFocus ? 0.65 : 0.4);
+      for (let i = 0; i < poly.length; i++) {
+        const a = poly[i];
+        const b = poly[(i + 1) % poly.length];
+        gfx.lineBetween(a.x, a.y, b.x, b.y);
+      }
+    });
+
+    // 2. Blocked Zones (Orange/Red Ellipses matching canMoveTo math)
+    const blockedFocus = this.mapEditorMode === 'blocked';
+    (this.currentLoc.blockedZones || []).forEach((z, idx) => {
+      const isSel = blockedFocus && idx === this.mapEditorSelectedBlockedIdx;
+      gfx.fillStyle(isSel ? 0xfacc15 : 0xf97316, isSel ? 0.28 : blockedFocus ? 0.2 : 0.1);
+      gfx.fillEllipse(z.x, z.y, z.rx * 2, z.ry * 2);
+      gfx.lineStyle(isSel ? 3 : 1.8, isSel ? 0xfacc15 : 0xf97316, isSel ? 0.98 : blockedFocus ? 0.85 : 0.45);
+      gfx.strokeEllipse(z.x, z.y, z.rx * 2, z.ry * 2);
+    });
+
+    // 3. Custom Sprite Collision Footprints (Red/Yellow)
+    const spriteFocus = this.mapEditorMode === 'sprites';
     for (const c of this.renderedCustomSprites) {
-      const isSel = c.data.uid === this.mapEditorSelectedUid;
-      // Anchor dot
-      gfx.fillStyle(isSel ? 0xfacc15 : 0xffffff, 1);
-      gfx.fillCircle(c.data.x, c.data.y, isSel ? 6 : 4);
-      // Collision wireframe box(es) matching collidesFurniture() math exactly
+      const isSel = spriteFocus && c.data.uid === this.mapEditorSelectedUid;
+      if (spriteFocus) {
+        gfx.fillStyle(isSel ? 0xfacc15 : 0xffffff, 0.95);
+        gfx.fillCircle(c.data.x, c.data.y, isSel ? 6 : 3.5);
+      }
       const fps = [
         ...(c.data.footprint ? [c.data.footprint] : []),
         ...(c.data.extraFootprints || []),
@@ -3322,8 +4217,9 @@ export class IsoWorldScene extends Phaser.Scene {
         const fx = c.data.x + (fp.offsetX || 0);
         const fy = c.data.y + (fp.offsetY !== undefined ? fp.offsetY : -4);
         const useIso = fp.iso || c.data.textureKey.startsWith('pasar_bldg_');
+        const fillAlpha = isSel ? 0.28 : spriteFocus ? 0.14 : 0.08;
+        const strokeAlpha = isSel ? 0.98 : spriteFocus ? 0.85 : 0.42;
         if (useIso) {
-          // Isometric diamond wireframe (matches user's exact diamond shape!)
           const rx = fp.w * 0.5 + 6;
           const ry = fp.h * 0.5 + 4;
           const pts = [
@@ -3332,13 +4228,13 @@ export class IsoWorldScene extends Phaser.Scene {
             { x: fx, y: fy + ry },
             { x: fx - rx, y: fy },
           ];
-          gfx.fillStyle(isSel ? 0xf97316 : 0xef4444, isSel ? 0.28 : 0.16);
+          gfx.fillStyle(isSel ? 0xf97316 : 0xef4444, fillAlpha);
           gfx.beginPath();
           gfx.moveTo(pts[0].x, pts[0].y);
           for (let i = 1; i < pts.length; i++) gfx.lineTo(pts[i].x, pts[i].y);
           gfx.closePath();
           gfx.fillPath();
-          gfx.lineStyle(isSel ? 3 : 2.2, isSel ? 0xfacc15 : 0xef4444, 0.95);
+          gfx.lineStyle(isSel ? 3 : 1.8, isSel ? 0xfacc15 : 0xef4444, strokeAlpha);
           for (let i = 0; i < pts.length; i++) {
             const nxt = pts[(i + 1) % pts.length];
             gfx.lineBetween(pts[i].x, pts[i].y, nxt.x, nxt.y);
@@ -3346,14 +4242,39 @@ export class IsoWorldScene extends Phaser.Scene {
         } else {
           const hw = fp.w * 0.42 + 8;
           const hh = fp.h * 0.42 + 5;
-          gfx.fillStyle(isSel ? 0xf97316 : 0xef4444, isSel ? 0.28 : 0.14);
+          gfx.fillStyle(isSel ? 0xf97316 : 0xef4444, fillAlpha);
           gfx.fillRect(fx - hw, fy - hh, hw * 2, hh * 2);
-          gfx.lineStyle(isSel ? 3 : 2, isSel ? 0xfacc15 : 0xef4444, 0.95);
+          gfx.lineStyle(isSel ? 3 : 1.8, isSel ? 0xfacc15 : 0xef4444, strokeAlpha);
           gfx.strokeRect(fx - hw, fy - hh, hw * 2, hh * 2);
         }
       }
     }
+
+    // 4. Building Entry / Interaction Portals (Cyan / Sky Blue)
+    const portalFocus = this.mapEditorMode === 'portals';
+    const portalPad = this.currentLoc.theme === 'outdoor_gang' ? 26 : 16;
+    for (const portal of this.currentLoc.portals) {
+      const isSel = portalFocus && portal.id === this.mapEditorSelectedPortalId;
+      // Outer interaction trigger pad halo
+      gfx.lineStyle(1.4, isSel ? 0xfde047 : 0x38bdf8, isSel ? 0.55 : portalFocus ? 0.3 : 0.16);
+      gfx.strokeCircle(portal.x, portal.y, portal.radius + portalPad);
+      // Inner portal core radius
+      gfx.fillStyle(isSel ? 0xfacc15 : 0x38bdf8, isSel ? 0.24 : portalFocus ? 0.16 : 0.08);
+      gfx.fillCircle(portal.x, portal.y, portal.radius);
+      gfx.lineStyle(isSel ? 3 : 2, isSel ? 0xfacc15 : 0x38bdf8, isSel ? 0.98 : portalFocus ? 0.9 : 0.45);
+      gfx.strokeCircle(portal.x, portal.y, portal.radius);
+      if (!portalFocus) {
+        gfx.fillStyle(0x38bdf8, 0.85);
+        gfx.fillCircle(portal.x, portal.y, 4);
+      }
+    }
+
     this.mapEditorOverlayGfx = gfx;
+  }
+
+  private renderMapEditorOverlay() {
+    this.drawMapEditorGraphics();
+    this.rebuildMapEditorHandles();
   }
 
   /**
@@ -4726,7 +5647,7 @@ export class IsoWorldScene extends Phaser.Scene {
     if (loc === 'gang_kos') {
       addAnimal('lovebird', 634, 744, 44, 'loop', 0);
       const lb = this.renderedAnimals[this.renderedAnimals.length - 1];
-      if (lb) lb.sprite.setDepth(760);
+      if (lb) lb.sprite.setDepth(780);
     }
   }
 
@@ -5389,6 +6310,15 @@ export class IsoWorldScene extends Phaser.Scene {
     for (const c of this.renderedCustomSprites) {
       const sp = c.sprite;
       if (!sp?.active) continue;
+      // Slender streetlamps, utility poles & compact pots stay crisp and opaque so characters naturally pass behind them
+      if (
+        c.data.textureKey.startsWith('prop_lamp_') ||
+        c.data.textureKey === 'prop_tiang_listrik' ||
+        c.data.textureKey.startsWith('prop_pot_')
+      ) {
+        if (sp.alpha !== 1) sp.setAlpha(1);
+        continue;
+      }
       const spriteDepth = sp.depth;
       const isBehind = py < spriteDepth;
       let shouldFade = false;
@@ -5400,7 +6330,8 @@ export class IsoWorldScene extends Phaser.Scene {
         const bottom = sp.y;
         shouldFade = pRight > left && pLeft < right && pBottom > top && pTop < bottom;
       }
-      const targetAlpha = shouldFade ? 0.46 : 1.0;
+      const fadeAlpha = c.data.textureKey.startsWith('prop_pohon_') ? 0.58 : 0.46;
+      const targetAlpha = shouldFade ? fadeAlpha : 1.0;
       if (Math.abs(sp.alpha - targetAlpha) > 0.01) {
         sp.setAlpha(sp.alpha + (targetAlpha - sp.alpha) * step);
       } else if (sp.alpha !== targetAlpha) {

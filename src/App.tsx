@@ -3250,13 +3250,8 @@ export default function App() {
             />
           )}
 
-          {/* DEV-only interactive map building & collision editor */}
-          <DevMapEditorBar
-            visible={
-              screenMode === 'play' &&
-              Boolean(currentLoc.customSprites && currentLoc.customSprites.length > 0)
-            }
-          />
+          {/* DEV-only interactive map collision, portal & building editor */}
+          <DevMapEditorBar visible={screenMode === 'play'} />
 
           {/* DEV-only Post-Graduation Career & IPK Tester Modal */}
           {import.meta.env.DEV && (

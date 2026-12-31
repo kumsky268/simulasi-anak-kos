@@ -223,6 +223,8 @@ export interface MapSpritePlacement {
   x: number;
   y: number;
   displayWidth: number;
+  displayHeight?: number;
+  originX?: number;
   depthOffset?: number;
   glowAtNight?: boolean;
   footprint?: FurnitureFootprint;

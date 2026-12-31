@@ -44,6 +44,39 @@ export const MAP_ASSET_DEFS: MapAssetDef[] = [
 ];
 
 const processedCache = new Map<string, HTMLCanvasElement>();
+const propBaseOriginXCache = new Map<string, number>();
+
+/**
+ * Computes the exact horizontal center (0..1) of opaque pixels near the bottom base
+ * of a tightly cropped prop sprite, ensuring tall curved lamp posts & utility poles
+ * anchor their Y-sort depth, shadow, and base collision directly on the pole base.
+ */
+function computeSpriteBaseOriginX(canvas: HTMLCanvasElement): number {
+  const w = canvas.width;
+  const h = canvas.height;
+  if (w <= 2 || h <= 2) return 0.5;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return 0.5;
+  const bandH = Math.max(4, Math.round(h * 0.1));
+  const y0 = Math.max(0, h - bandH);
+  const data = ctx.getImageData(0, y0, w, h - y0).data;
+  let minX = w;
+  let maxX = -1;
+  for (let py = 0; py < h - y0; py++) {
+    for (let px = 0; px < w; px++) {
+      if (data[(py * w + px) * 4 + 3] > 48) {
+        if (px < minX) minX = px;
+        if (px > maxX) maxX = px;
+      }
+    }
+  }
+  if (maxX < minX) return 0.5;
+  return Math.max(0.08, Math.min(0.92, (minX + maxX) * 0.5 / w));
+}
+
+export function getSpriteBaseOriginX(textureKey: string): number {
+  return propBaseOriginXCache.get(textureKey) ?? 0.5;
+}
 
 function loadImageElement(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -424,6 +457,68 @@ export const INTERIOR_PROP_SHEETS: PropSheetDef[] = [
       { key: 'prop_nawa_printer', col: 1, row: 1, maxSize: 320, keepUpperWhite: true },
     ],
   },
+  {
+    url: '/assets/maps/props_outdoor_poles.jpg',
+    cols: 2,
+    rows: 2,
+    cells: [
+      { key: 'prop_lamp_modern_r', col: 0, row: 0, maxSize: 320 },
+      { key: 'prop_lamp_modern_l', col: 1, row: 0, maxSize: 320 },
+      { key: 'prop_lamp_classic', col: 0, row: 1, maxSize: 320, keepUpperWhite: true },
+      { key: 'prop_tiang_listrik', col: 1, row: 1, maxSize: 340 },
+    ],
+  },
+  {
+    url: '/assets/maps/props_kantor_nature.jpg',
+    cols: 2,
+    rows: 2,
+    cells: [
+      { key: 'prop_pohon_rimbun_a', col: 0, row: 0, maxSize: 380 },
+      { key: 'prop_pohon_rimbun_b', col: 1, row: 0, maxSize: 380 },
+      { key: 'prop_pot_palem', col: 0, row: 1, maxSize: 240 },
+      { key: 'prop_pot_semak', col: 1, row: 1, maxSize: 220 },
+    ],
+  },
+  {
+    url: '/assets/maps/bldg_kantin_kantor.jpg',
+    cols: 1,
+    rows: 1,
+    cells: [
+      { key: 'bldg_kantin_kantor', col: 0, row: 0, maxSize: 480, keepUpperWhite: true },
+    ],
+  },
+  {
+    url: '/assets/maps/bldg_warteg_joko.jpg',
+    cols: 1,
+    rows: 1,
+    cells: [
+      { key: 'bldg_warteg_joko', col: 0, row: 0, maxSize: 480, keepUpperWhite: true },
+    ],
+  },
+  {
+    url: '/assets/maps/bldg_warkop_den.jpg',
+    cols: 1,
+    rows: 1,
+    cells: [
+      { key: 'bldg_warkop_den', col: 0, row: 0, maxSize: 480, keepUpperWhite: true },
+    ],
+  },
+  {
+    url: '/assets/maps/bldg_warung_madura.jpg',
+    cols: 1,
+    rows: 1,
+    cells: [
+      { key: 'bldg_warung_madura', col: 0, row: 0, maxSize: 480, keepUpperWhite: true },
+    ],
+  },
+  {
+    url: '/assets/maps/bldg_klinik_24jam.jpg',
+    cols: 1,
+    rows: 1,
+    cells: [
+      { key: 'bldg_klinik_24jam', col: 0, row: 0, maxSize: 480, keepUpperWhite: true },
+    ],
+  },
 ];
 
 /**
@@ -652,6 +747,14 @@ async function loadPropSheetDef(scene: Phaser.Scene, sheet: PropSheetDef): Promi
               cell.keepUpperWhite
             );
             processedCache.set(cell.key, canvas);
+            if (
+              cell.key.startsWith('prop_lamp_') ||
+              cell.key === 'prop_tiang_listrik' ||
+              cell.key.startsWith('prop_pohon_') ||
+              cell.key.startsWith('prop_pot_')
+            ) {
+              propBaseOriginXCache.set(cell.key, computeSpriteBaseOriginX(canvas));
+            }
           }
           if (canvas && scene.sys && !scene.textures.exists(cell.key)) {
             scene.textures.addCanvas(cell.key, canvas);
@@ -746,10 +849,10 @@ export const INTERIOR_BG_DEFS: MapAssetDef[] = [
   { key: 'bg_art_kantor', url: '/assets/interiors/nawa_lobby_empty.jpg', maxSize: 960 },
   { key: 'bg_art_kantor_workspace', url: '/assets/interiors/nawa_workspace_empty.jpg?v=2', maxSize: 960 },
   { key: 'bg_art_kantor_boss', url: '/assets/interiors/nawa_boss_empty.jpg', maxSize: 960 },
-  { key: 'bg_art_map_gang_kos', url: '/assets/maps/gang_kos_v3.jpg?v=2', maxSize: 1024 },
-  { key: 'bg_art_map_area_kafe', url: '/assets/maps/area_kafe_v4.jpg', maxSize: 1024 },
-  { key: 'bg_art_map_area_kampus', url: '/assets/maps/area_kampus_v5.jpg', maxSize: 1365 },
-  { key: 'bg_art_map_area_kantor', url: '/assets/maps/area_kantor.jpg', maxSize: 1024 },
+  { key: 'bg_art_map_gang_kos', url: '/assets/maps/gang_kos_v4.jpg', maxSize: 1024 },
+  { key: 'bg_art_map_area_kafe', url: '/assets/maps/area_kafe_v5.jpg', maxSize: 1024 },
+  { key: 'bg_art_map_area_kampus', url: '/assets/maps/area_kampus_v6.jpg', maxSize: 1365 },
+  { key: 'bg_art_map_area_kantor', url: '/assets/maps/area_kantor_v3.jpg', maxSize: 1024 },
   { key: 'bg_art_map_area_pasar', url: '/assets/maps/area_pasar_base.jpg?v=2', maxSize: 1024 },
   // Nawasena University & Klinik isometric cutaway diorama backgrounds (3:4 portrait, matches Warkop/Kampus style)
   { key: 'bg_art_campus_hallway', url: '/assets/bg/campus_hallway.jpg', maxSize: 960 },
@@ -783,17 +886,7 @@ async function loadInteriorBgDef(scene: Phaser.Scene, def: MapAssetDef): Promise
       try {
         let canvas = interiorBgCache.get(def.key);
         if (!canvas) {
-          // Reuse already-decoded TitleScene Gang Kos background to avoid duplicate fetch on startup
-          let srcImg: HTMLImageElement | null = null;
-          if (def.key === 'bg_art_map_gang_kos' && scene.textures.exists('title_bg_gang_kos')) {
-            const raw = scene.textures.get('title_bg_gang_kos').getSourceImage() as
-              | HTMLImageElement
-              | undefined;
-            if (raw && (raw.naturalWidth || raw.width) > 0) {
-              srcImg = raw;
-            }
-          }
-          const img = srcImg || (await loadImageElement(def.url));
+          const img = await loadImageElement(def.url);
           const iw = img.naturalWidth || img.width;
           const ih = img.naturalHeight || img.height;
           const effectiveMax = shouldCapDprToOne() ? Math.min(def.maxSize, 820) : def.maxSize;

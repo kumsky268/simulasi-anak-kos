@@ -2897,7 +2897,7 @@
       "schedule": [
         {
           "startHour": 9,
-          "endHour": 14,
+          "endHour": 11,
           "location": "area_kantor",
           "x": 682,
           "y": 286,
@@ -2906,7 +2906,7 @@
           "days": [1, 2, 3, 4, 5]
         },
         {
-          "startHour": 15,
+          "startHour": 12,
           "endHour": 22,
           "location": "kafe",
           "x": 412,

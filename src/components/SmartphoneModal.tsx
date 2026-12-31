@@ -166,7 +166,11 @@ export function SmartphoneModal({
 
   useEffect(() => {
     if (!open) return;
-    setTab(initialTab || 'home');
+    const safeInitialTab =
+      initialTab === 'nawajobs' && state.majorId !== 'tata_boga'
+        ? 'home'
+        : initialTab || 'home';
+    setTab(safeInitialTab);
     setShopFilter(initialShopFilter || 'outfit');
     setWasapSubTab(initialWasapSubTab || 'chat');
     setDompetSubTab(initialDompetSubTab || 'keuangan');
@@ -614,13 +618,17 @@ export function SmartphoneModal({
                                     ? '1'
                                     : null,
                             },
-                            {
-                              id: 'nawajobs',
-                              label: 'NawaJobs',
-                              icon: Briefcase,
-                              iconBg: 'from-[#27689E] to-[#143B5E]',
-                              badge: nawaJobsBadge,
-                            },
+                            ...(state.majorId === 'tata_boga'
+                              ? [
+                                  {
+                                    id: 'nawajobs' as const,
+                                    label: 'NawaJobs',
+                                    icon: Briefcase,
+                                    iconBg: 'from-[#27689E] to-[#143B5E]',
+                                    badge: nawaJobsBadge,
+                                  },
+                                ]
+                              : []),
                             {
                               id: 'karier',
                               label: 'Profil',

@@ -159,7 +159,7 @@ export const NPC_SPRITESHEET_DEFS: Record<string, NpcSpritesheetDef> = {
   tegar: {
     id: 'tegar',
     textureKey: 'npc_sheet_tegar',
-    url: '/assets/characters/npcs/tegar_walk.png',
+    url: '/assets/characters/npcs/tegar_walk.png?v=2',
     frameWidth: NPC_SPRITESHEET_FRAME_W,
     frameHeight: NPC_SPRITESHEET_FRAME_H,
   },
@@ -368,7 +368,7 @@ export const CUSTOM_WALKSHEETS: Record<string, WalksheetDef> = {
   },
   tegar: {
     id: 'tegar',
-    url: '/assets/characters/npcs/tegar_walk.png',
+    url: '/assets/characters/npcs/tegar_walk.png?v=2',
     cols: 4,
     rows: 3,
     uniformGrid: true,

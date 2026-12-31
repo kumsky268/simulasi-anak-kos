@@ -151,6 +151,9 @@ export class LayeredCharacter extends Phaser.GameObjects.Container {
   private nameLabel: Phaser.GameObjects.Text | null = null;
   private bubbleBg: Phaser.GameObjects.Graphics | null = null;
   private bubbleText: Phaser.GameObjects.Text | null = null;
+  private questMarkerContainer: Phaser.GameObjects.Container | null = null;
+  private questMarkerBaseY = -142;
+  private questMarkerKind: 'none' | 'class_book' | 'clinic_medical' = 'none';
 
   public currentDir: Direction = 'down_right';
   public cardinalDir: CardinalDir = 'down';
@@ -748,6 +751,11 @@ export class LayeredCharacter extends Phaser.GameObjects.Container {
       return;
     }
 
+    if (this.questMarkerContainer && this.questMarkerContainer.active) {
+      const bob = Math.sin(this.animClock * 0.0055) * 4.2;
+      this.questMarkerContainer.setY(this.questMarkerBaseY + bob);
+    }
+
     if (this.isSitting) {
       const breath = Math.sin(this.animClock * 0.003);
       if (!this.isUsingWalksheet()) {
@@ -974,6 +982,74 @@ export class LayeredCharacter extends Phaser.GameObjects.Container {
     if (this.bubbleText) {
       this.bubbleText.destroy();
       this.bubbleText = null;
+    }
+  }
+
+  /**
+   * Attaches a subtle floating animated marker badge above an NPC's head
+   * (e.g. Pak Bambang Monday theory class book, or dr. Karin Clinic medical cross).
+   * Drawn purely via Phaser Graphics so no external PNG asset is needed.
+   */
+  public setQuestMarker(kind: 'none' | 'class_book' | 'clinic_medical') {
+    if (this.questMarkerKind === kind && (kind === 'none' || this.questMarkerContainer?.active)) {
+      return;
+    }
+    this.clearQuestMarker();
+    this.questMarkerKind = kind;
+    if (kind === 'none') return;
+
+    this.questMarkerBaseY =
+      this.isUsingWalksheet() || this.usePaperDoll ? -144 : -CHAR_FRAME_H * 0.96 - 18;
+    const badge = this.scene.add.container(0, this.questMarkerBaseY);
+    const g = this.scene.add.graphics();
+
+    const isClinic = kind === 'clinic_medical';
+    const fillBg = isClinic ? 0xe9f3ee : 0xfdf3dc;
+    const accent = isClinic ? 0x3f7d6a : 0xc96a2b;
+    const outline = 0x4a2e1b;
+
+    // Soft drop shadow + warm parchment pill badge with bottom pointer
+    g.fillStyle(outline, 0.2);
+    g.fillCircle(0, 2.5, 13.5);
+    g.fillStyle(fillBg, 0.98);
+    g.lineStyle(2.2, outline, 1);
+    g.fillCircle(0, 0, 13);
+    g.strokeCircle(0, 0, 13);
+    g.fillStyle(fillBg, 0.98);
+    g.fillTriangle(-4.5, 11.5, 4.5, 11.5, 0, 17);
+    g.lineStyle(1.8, outline, 1);
+    g.lineBetween(-4.2, 12, 0, 17);
+    g.lineBetween(4.2, 12, 0, 17);
+
+    if (isClinic) {
+      // Medical cross icon in sage/teal with warm brown outline
+      g.fillStyle(accent, 1);
+      g.fillRoundedRect(-2.6, -6.8, 5.2, 13.6, 1.4);
+      g.fillRoundedRect(-6.8, -2.6, 13.6, 5.2, 1.4);
+    } else {
+      // Cozy open lecture book icon
+      g.fillStyle(accent, 1);
+      g.fillRoundedRect(-7.2, -5.2, 6.8, 10.4, 1.6);
+      g.fillRoundedRect(0.4, -5.2, 6.8, 10.4, 1.6);
+      g.lineStyle(1.4, 0xfff8ec, 0.95);
+      g.lineBetween(-5.4, -2.2, -2.2, -2.2);
+      g.lineBetween(-5.4, 0.8, -2.2, 0.8);
+      g.lineBetween(2.2, -2.2, 5.4, -2.2);
+      g.lineBetween(2.2, 0.8, 5.4, 0.8);
+      g.lineStyle(1.4, outline, 0.9);
+      g.lineBetween(0, -5.2, 0, 5.2);
+    }
+
+    badge.add(g);
+    this.add(badge);
+    this.questMarkerContainer = badge;
+  }
+
+  public clearQuestMarker() {
+    this.questMarkerKind = 'none';
+    if (this.questMarkerContainer) {
+      this.questMarkerContainer.destroy(true);
+      this.questMarkerContainer = null;
     }
   }
 }

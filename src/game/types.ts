@@ -2,6 +2,19 @@ export type Direction = 'down_right' | 'down_left' | 'up_right' | 'up_left';
 
 export type Gender = 'cowok' | 'cewek';
 
+export type WalletSource = 'cash' | 'bank';
+
+export type PaymentMethod = 'cash' | 'bank' | 'both';
+
+export interface WalletTransaction {
+  id: string;
+  timestamp: string;
+  source: WalletSource;
+  direction: 'in' | 'out';
+  amount: number;
+  label: string;
+}
+
 export type SkinToneId = 'cerah' | 'kuning_langsat' | 'sawo_matang' | 'cokelat_hangat' | 'gelap';
 
 export type HairStyleId =
@@ -112,7 +125,30 @@ export type LifePhase = 1 | 2 | 3;
 export type KosTier = 1 | 2 | 3;
 export type UpgradeLevel = 1 | 2 | 3;
 export type LaptopLevel = 0 | 1 | 2 | 3;
-export type MajorId = 'it' | 'manajemen' | 'komunikasi' | 'tata_boga' | 'seni_desain';
+export type MajorId = 'it' | 'manajemen' | 'komunikasi' | 'tata_boga' | 'seni_desain' | 'kesehatan';
+export type HealthPracticumMode = 'osce' | 'triase' | 'cpr' | 'dosis';
+export type HealthPracticumDifficulty = 'dasar' | 'menengah' | 'lanjut';
+export type HealthPracticumGrade = 'A' | 'B' | 'C' | 'perlu_latihan';
+export interface HealthPracticumLaunchRequest {
+  mode: HealthPracticumMode;
+  difficulty: HealthPracticumDifficulty;
+}
+export interface HealthPracticumBestRecord {
+  bestScore: number;
+  bestGrade: HealthPracticumGrade;
+  bestAccuracy: number;
+  runs: number;
+  lastDifficulty: HealthPracticumDifficulty;
+}
+export interface HealthPracticumResult {
+  mode: HealthPracticumMode;
+  difficulty: HealthPracticumDifficulty;
+  score: number;
+  accuracyPct: number;
+  grade: HealthPracticumGrade;
+  summaryLine: string;
+  detailStats: string;
+}
 export type ThesisStage =
   | 'locked'
   | 'proposal'
@@ -614,6 +650,12 @@ export interface GameState {
   hour: number; // 0..23
   minute: number; // 0..59
   money: number;
+  /** Physical cash in player's pocket wallet (backward-compatible optional for old saves). */
+  cash?: number;
+  /** Digital bank / ATM balance used for M-Banking, Scan QR / NawaPay, salary, rent, and UKT. */
+  bankBalance?: number;
+  /** Up to 25 latest wallet mutation records (Cash & ATM). */
+  walletHistory?: WalletTransaction[];
   energy: number; // 0..100
   hunger: number; // 0..100
   mood: number; // 0..100
@@ -635,6 +677,16 @@ export interface GameState {
   ipk: number; // 0.00 - 4.00 rounded to 2 decimals
   graduationTitle: string;
   graduated: boolean;
+  /** Ilmu Kesehatan Monday theory briefing status (Pak Bambang -> Klinik dr. Karin). Defaults to false for old saves. */
+  hasHealthPracticumBriefing?: boolean;
+  /** Counters per Health Practicum module. */
+  healthPracticumRuns?: Partial<Record<HealthPracticumMode, number>>;
+  /** Best score & grade records per Health Practicum module (safe optional for old saves). */
+  healthPracticumBest?: Partial<Record<HealthPracticumMode, HealthPracticumBestRecord>>;
+  /** Accumulated EXP Jurusan from Ilmu Kesehatan Clinic practicums. */
+  healthPracticumExp?: number;
+  /** Total completed Clinic practicum sessions. */
+  healthPracticumTotalDone?: number;
   // Post-graduation Career & Friday Payday System (Phase 3)
   careerLevel: number; // 1..4
   careerYear: number; // 1+
@@ -699,6 +751,10 @@ export interface GameState {
   partnerNpcId?: string | null;
   datingDays?: number;
   lastDateDay?: number;
+  /** Cooldown day per NPC when female MC chooses "Dipikir-pikir Dulu" */
+  npcConfessCooldownUntilDay?: Record<string, number>;
+  /** Count of times male MC asked a partner to treat on a paid date */
+  datePartnerTreatedCount?: Record<string, number>;
   inventory: Record<string, number>; // gift/consumable counts
   fridgeInventory?: Record<string, number>; // shared kos fridge storage
   bagLevel?: UpgradeLevel; // 1=10 slots, 2=18 slots, 3=28 slots

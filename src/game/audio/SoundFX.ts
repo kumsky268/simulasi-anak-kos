@@ -1733,6 +1733,56 @@ class CozySoundFX {
       this.playTone(195, 0.24, 'triangle', 0.05, 0.12);
     }
   }
+
+  /** Soft mute-aware metronome pulse for CPR rhythm mini-game (~100-120 BPM). */
+  public playCprBeat(accent = false) {
+    try {
+      if (this._muted) return;
+      this.playTone(accent ? 540 : 440, 0.045, 'sine', accent ? 0.045 : 0.032, 0);
+    } catch {
+      // Never throw if browser audio is blocked
+    }
+  }
+
+  public playCprHit(rating: 'tepat' | 'bagus' | 'meleset') {
+    try {
+      if (this._muted) return;
+      if (rating === 'tepat') {
+        this.playTone(784, 0.06, 'triangle', 0.065, 0);
+        this.playTone(1046.5, 0.08, 'sine', 0.05, 0.04);
+      } else if (rating === 'bagus') {
+        this.playTone(659.25, 0.06, 'triangle', 0.055, 0);
+      } else {
+        this.playTone(210, 0.09, 'triangle', 0.045, 0);
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  public playPracticumGrade(grade: 'A' | 'B' | 'C' | 'perlu_latihan') {
+    try {
+      if (this._muted) return;
+      if (grade === 'A') {
+        this.playTone(523.25, 0.08, 'triangle', 0.075, 0);
+        this.playTone(659.25, 0.08, 'triangle', 0.075, 0.08);
+        this.playTone(783.99, 0.1, 'triangle', 0.08, 0.16);
+        this.playTone(1046.5, 0.24, 'sine', 0.085, 0.24);
+      } else if (grade === 'B') {
+        this.playTone(523.25, 0.09, 'triangle', 0.07, 0);
+        this.playTone(659.25, 0.1, 'triangle', 0.07, 0.09);
+        this.playTone(783.99, 0.2, 'sine', 0.075, 0.18);
+      } else if (grade === 'C') {
+        this.playTone(440, 0.09, 'sine', 0.06, 0);
+        this.playTone(523.25, 0.16, 'sine', 0.06, 0.1);
+      } else {
+        this.playTone(349.23, 0.11, 'sine', 0.055, 0);
+        this.playTone(293.66, 0.18, 'triangle', 0.05, 0.11);
+      }
+    } catch {
+      // ignore
+    }
+  }
 }
 
 export const soundFX = new CozySoundFX();

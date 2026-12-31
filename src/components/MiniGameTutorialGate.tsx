@@ -15,6 +15,10 @@ export type MiniGameTutorialId =
   | 'kuliah_kom_flowchart'
   | 'kuliah_kom_cable'
   | 'kuliah_kom_notes'
+  | 'kuliah_kes_debug'
+  | 'kuliah_kes_flowchart'
+  | 'kuliah_kes_cable'
+  | 'kuliah_kes_notes'
   | 'barista'
   | 'warkop'
   | 'ojol'
@@ -173,6 +177,50 @@ export const MINIGAME_TUTORIALS: Record<MiniGameTutorialId, TutorialDef> = {
       'Abaikan kartu distraksi kehidupan kos!',
     ],
     tip: 'Fokus pada istilah jurnalistik, konten, dan relasi publik.',
+  },
+  kuliah_kes_debug: {
+    badge: 'Kuliah Kesehatan · Senin',
+    emoji: '🩺',
+    title: 'Cara Main: Cek Rekam Medis & SOP',
+    steps: [
+      'Periksa tiap baris catatan tanda vital, SOP cuci tangan, atau resep.',
+      'Ketuk baris yang berisi data janggal atau melanggar keselamatan pasien.',
+      'Selesaikan seluruh pemeriksaan sebelum waktu kelas habis!',
+    ],
+    tip: 'Teliti membaca angka suhu, tensi, dan dosis—salah ketuk hanya mengurangi -1 detik.',
+  },
+  kuliah_kes_flowchart: {
+    badge: 'Kuliah Kesehatan · Selasa',
+    emoji: '🏥',
+    title: 'Cara Main: Alur Asuhan Keperawatan',
+    steps: [
+      'Baca judul prosedur klinis yang diminta di atas.',
+      'Ketuk kartu tindakan secara berurutan dari Awal → Tindakan → Dokumentasi.',
+      'Hindari kartu langkah berisiko yang membahayakan pasien!',
+    ],
+    tip: 'Urutan prosedur yang tepat menaikkan nilai IPS & IPK semester.',
+  },
+  kuliah_kes_cable: {
+    badge: 'Kuliah Kesehatan · Rabu',
+    emoji: '🫁',
+    title: 'Cara Main: Jalur Oksigen & Steril',
+    steps: [
+      'Ketuk petak pipa/jalur untuk memutarnya 90°.',
+      'Hubungkan suplai steril dari sumber sampai ke ruang tindakan.',
+      'Hindari petak rusak agar pasokan tetap aman!',
+    ],
+    tip: 'Ikuti cahaya jalur yang tersambung untuk mempercepat koneksi.',
+  },
+  kuliah_kes_notes: {
+    badge: 'Kuliah Kesehatan · Kamis',
+    emoji: '💊',
+    title: 'Cara Main: Ringkasan Anatomi & Obat',
+    steps: [
+      'Perhatikan topik teori kesehatan di papan atas.',
+      'Ketuk 3 kartu poin medis yang benar dan aman.',
+      'Abaikan kartu kebiasaan keliru atau mitos yang menyesatkan!',
+    ],
+    tip: 'Ingat parameter tanda vital normal & prinsip 6 Benar keselamatan obat.',
   },
   barista: {
     badge: 'Part-Time Kafe',

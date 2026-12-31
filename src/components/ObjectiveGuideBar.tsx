@@ -1,4 +1,8 @@
-import { getActiveClassroomConfig } from '../game/data/majors';
+import {
+  getActiveClassroomConfig,
+  getHealthPracticumModuleTitle,
+  getScheduledHealthPracticumModule,
+} from '../game/data/majors';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -115,6 +119,7 @@ const LOCATION_GRAPH: Record<LocationId, { to: LocationId; hint: string }[]> = {
     { to: 'gang_kos', hint: 'Ikuti jalan ↗ menuju Gang Kosan' },
     { to: 'kampus', hint: 'Masuk Gedung Kampus Nawasena' },
     { to: 'campus_hallway', hint: 'Masuk Koridor Gedung Kampus' },
+    { to: 'klinik', hint: 'Masuk Klinik 24 Jam (sebelah kampus)' },
     { to: 'area_pasar', hint: 'Ikuti jalan ke Area Pasar Nawasena' },
   ],
   kampus: [
@@ -144,7 +149,6 @@ const LOCATION_GRAPH: Record<LocationId, { to: LocationId; hint: string }[]> = {
   area_kantor: [
     { to: 'area_kafe', hint: 'Ikuti jalan menuju Area Kafe & Kuliner' },
     { to: 'kantor', hint: 'Masuk Lobby Gedung Nawa Corp' },
-    { to: 'klinik', hint: 'Masuk Klinik 24 Jam' },
     { to: 'kos_tier3_common', hint: 'Masuk The Cave Residence' },
   ],
   kantor: [
@@ -154,7 +158,7 @@ const LOCATION_GRAPH: Record<LocationId, { to: LocationId; hint: string }[]> = {
   ],
   kantor_workspace: [{ to: 'kantor', hint: 'Keluar Ruang Kerja ke Lobby Nawa Corp' }],
   kantor_boss: [{ to: 'kantor', hint: 'Keluar Ruangan Bos ke Lobby Nawa Corp' }],
-  klinik: [{ to: 'area_kantor', hint: 'Keluar Klinik ke Kawasan Kantor' }],
+  klinik: [{ to: 'area_kampus', hint: 'Keluar Klinik ke Area Kampus' }],
   area_pasar: [
     { to: 'area_kampus', hint: 'Ikuti jalan menuju Area Kampus' },
     { to: 'area_kafe', hint: 'Ikuti jalan menuju Area Kafe & Kuliner' },
@@ -315,18 +319,31 @@ export function computeSmartGuidance(
     nowMins >= 7 * 60 + 20 &&
     nowMins <= CLASS_ON_TIME_MINUTES;
 
-  const activeClass = getActiveClassroomConfig(state.majorId);
+  const activeClass = getActiveClassroomConfig(state.majorId, state.dayOfWeek);
   const targetRoom: LocationId = activeClass.roomId;
   const roomLabel = activeClass.roomName;
   const actionHint = activeClass.actionHint;
+  const todayClinicMode =
+    targetRoom === 'klinik'
+      ? getScheduledHealthPracticumModule(state.classesAttended || 0, state.dayOfWeek)
+      : null;
+  const todayClinicModuleName = todayClinicMode
+    ? getHealthPracticumModuleTitle(todayClinicMode)
+    : 'Praktikum Klinik';
 
   if (inClassWindow) {
     if (state.location === targetRoom) {
       return {
         urgency: 'primary',
-        shortLabel: actionHint,
+        shortLabel:
+          targetRoom === 'klinik'
+            ? `Temui dr. Karin · Praktikum ${todayClinicModuleName}`
+            : actionHint,
         detailTitle: `Sudah di ${roomLabel}!`,
-        detailBody: `Dekati meja praktik atau dosen di ${roomLabel}, lalu tekan tombol aksi oranye di kanan bawah untuk mengikuti perkuliahan.`,
+        detailBody:
+          targetRoom === 'klinik'
+            ? `Temui dr. Karin atau ketuk Meja Klinik 24 Jam untuk memulai Kuliah Praktikum Wajib hari ini (${todayClinicModuleName}).`
+            : `Dekati meja praktik atau dosen di ${roomLabel}, lalu tekan tombol aksi oranye di kanan bawah untuk mengikuti perkuliahan.`,
         targetLocation: targetRoom,
       };
     }
@@ -336,13 +353,19 @@ export function computeSmartGuidance(
       urgency: nowMins >= 8 * 60 ? 'urgent' : 'primary',
       shortLabel:
         nowMins < 8 * 60
-          ? `Kelas 08:00 (${minsToStart}m lagi) · Ke ${roomLabel}`
-          : `Kelas dimulai! Sisa toleransi ${minsToGrace}m (≤ 08:15)`,
-      detailTitle: 'Waktunya Masuk Kuliah!',
-      detailBody: `Jadwal kuliah Senin–Kamis mulai jam 08:00 dengan toleransi keterlambatan sampai 08:15. Masuk ke Gedung Kampus → ${roomLabel}.`,
+          ? `${targetRoom === 'klinik' ? `Praktikum ${todayClinicModuleName}` : 'Kelas'} 08:00 (${minsToStart}m lagi) · Ke ${roomLabel}`
+          : `${targetRoom === 'klinik' ? `Praktikum ${todayClinicModuleName}` : 'Kelas'} dimulai! Sisa toleransi ${minsToGrace}m (≤ 08:15)`,
+      detailTitle:
+        targetRoom === 'klinik'
+          ? `Waktunya Praktikum: ${todayClinicModuleName}!`
+          : 'Waktunya Masuk Kuliah!',
+      detailBody:
+        targetRoom === 'klinik'
+          ? `Jadwal hari ini di Klinik 24 Jam (Area Kampus) adalah Praktikum ${todayClinicModuleName} bersama dr. Karin (07:00–12:59, tepat waktu ≤ 08:15).`
+          : `Jadwal kuliah Senin–Kamis mulai jam 08:00 dengan toleransi keterlambatan sampai 08:15. Masuk ke Gedung Kampus → ${roomLabel}.`,
       targetLocation: targetRoom,
       quickAction: 'open_sanajek',
-      quickActionLabel: 'Ke Kampus (Sanajek)',
+      quickActionLabel: targetRoom === 'klinik' ? 'Ke Area Kampus / Klinik' : 'Ke Kampus (Sanajek)',
     };
   }
 
@@ -389,14 +412,35 @@ export function computeSmartGuidance(
       };
     }
 
-    return {
-      urgency: 'primary',
-      shortLabel: `Tujuan: ${state.activeObjective}`,
-      detailTitle: 'Tujuan Aktif',
-      detailBody: state.activeObjective,
-      quickAction: 'open_peta',
-      quickActionLabel: 'Lihat Peta Kota',
-    };
+    if (state.activeObjective.includes('Klinik 24 Jam')) {
+      const isClinicScheduleDay = state.dayOfWeek >= 2 && state.dayOfWeek <= 4;
+      if (isClinicScheduleDay && !state.attendedClassToday && state.hour < 13) {
+        const inClinic = state.location === 'klinik';
+        return {
+          urgency: 'primary',
+          shortLabel: inClinic
+            ? `Temui dr. Karin · Praktikum ${todayClinicModuleName}`
+            : `Ke Klinik 24 Jam · Praktikum ${todayClinicModuleName}`,
+          detailTitle: `Praktikum ${todayClinicModuleName} di Klinik 24 Jam`,
+          detailBody: inClinic
+            ? `Kamu sudah di Klinik 24 Jam! Dekati dr. Karin atau Meja Klinik untuk memulai sesi Praktikum Wajib hari ini (${todayClinicModuleName}).`
+            : `Jadwal Selasa–Kamis adalah Praktikum Wajib di Klinik 24 Jam (Area Kampus, sebelah gedung kampus) bersama dr. Karin pukul 07:00–12:59.`,
+          targetLocation: 'klinik',
+          quickAction: inClinic ? undefined : 'open_sanajek',
+          quickActionLabel: inClinic ? undefined : 'Ke Area Kampus / Klinik',
+        };
+      }
+      // Legacy save guard: on Monday / outside scheduled Tue–Thu clinic hours, fall through to normal guidance.
+    } else {
+      return {
+        urgency: 'primary',
+        shortLabel: `Tujuan: ${state.activeObjective}`,
+        detailTitle: 'Tujuan Aktif',
+        detailBody: state.activeObjective,
+        quickAction: 'open_peta',
+        quickActionLabel: 'Lihat Peta Kota',
+      };
+    }
   }
 
   // 7. Classroom first-time nudge if already inside classroom
@@ -433,9 +477,18 @@ export function computeSmartGuidance(
   if (!state.graduated && isClassDay && !state.attendedClassToday && state.hour < 8) {
     return {
       urgency: 'info',
-      shortLabel: 'Pagi ini ada kuliah 08:00 · Siap-siap ke Kampus',
-      detailTitle: 'Jadwal Kuliah Pagi Ini',
-      detailBody: `Kamu bisa mandi, beresin kamar, atau sarapan dulu sebelum berangkat ke ${roomLabel} pukul 08:00.`,
+      shortLabel:
+        targetRoom === 'klinik'
+          ? `Pagi ini Praktikum ${todayClinicModuleName} 08:00 · Siap-siap ke Klinik 24 Jam`
+          : 'Pagi ini ada kuliah 08:00 · Siap-siap ke Kampus',
+      detailTitle:
+        targetRoom === 'klinik'
+          ? `Jadwal Praktikum Pagi Ini (${todayClinicModuleName})`
+          : 'Jadwal Kuliah Pagi Ini',
+      detailBody:
+        targetRoom === 'klinik'
+          ? `Kamu bisa mandi, beresin kamar, atau sarapan dulu sebelum berangkat ke Klinik 24 Jam (Area Kampus) untuk praktikum bersama dr. Karin pukul 08:00.`
+          : `Kamu bisa mandi, beresin kamar, atau sarapan dulu sebelum berangkat ke ${roomLabel} pukul 08:00.`,
       targetLocation: targetRoom,
       quickAction: 'open_peta',
       quickActionLabel: 'Buka Peta Kota',

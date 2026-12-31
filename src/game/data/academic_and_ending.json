@@ -56,6 +56,16 @@
       "Produksi Podcast & Kampanye Digital Kreatif",
       "Proposal Riset Audiens & Media Massa",
       "Finalisasi Skripsi Strategi Komunikasi Digital"
+    ],
+    "titlesBySemesterKesehatan": [
+      "Laporan Anatomi & Tanda Vital Dasar",
+      "Asuhan Keperawatan & Etika Pasien",
+      "Studi Kasus Farmakologi & Dosis Klinis",
+      "Simulasi Triase & Gawat Darurat IGD",
+      "Penyuluhan Kesehatan Masyarakat Kos",
+      "Logbook Praktikum Klinis OSCE",
+      "Proposal Riset Keperawatan",
+      "Revisi Skripsi & Uji Kompetensi Nakes"
     ]
   },
   "majors": {
@@ -79,6 +89,13 @@
       "shortLabel": "S1 Komunikasi",
       "tagline": "Kreatif & Verbal · Seimbang",
       "thesisTitle": "Strategi Komunikasi Digital & Branding Komunitas Kampus"
+    },
+    "kesehatan": {
+      "id": "kesehatan",
+      "name": "S1 Ilmu Kesehatan & Keperawatan",
+      "shortLabel": "S1 Kesehatan",
+      "tagline": "Teliti & Empati · Teori Kampus + Praktikum Klinik",
+      "thesisTitle": "Asuhan Keperawatan Komunitas & Edukasi Kesehatan Anak Kos"
     }
   },
   "laptopPurchase": {

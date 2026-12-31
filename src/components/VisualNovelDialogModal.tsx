@@ -1,18 +1,26 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Banknote,
   Briefcase,
   ChevronRight,
   Gift,
   GraduationCap,
   Heart,
   MessageCircle,
+  QrCode,
   Sparkles,
+  Stethoscope,
   X,
 } from 'lucide-react';
-import { getActiveClassroomConfig } from '../game/data/majors';
+import {
+  getActiveClassroomConfig,
+  getHealthPracticumModuleTitle,
+  getMajorDef,
+} from '../game/data/majors';
 import { soundFX } from '../game/audio/SoundFX';
 import { playCutscene } from '../game/cutscene/CutsceneController';
 import { getPakBambangLateGreeting } from '../game/data/campusInterior';
+import { getCommunityNpcGreeting } from '../game/data/communityDialogueConfig';
 import { ItemThumb } from './ItemThumb';
 import type { MicroChoiceEntry, MicroChoiceOption } from '../game/systems/LivingDialogueHelper';
 import type {
@@ -21,7 +29,9 @@ import type {
 } from '../game/systems/NpcConversationSystem';
 import { getNpcConfessionNodeId, getNpcStoryProgress } from '../game/systems/NpcStorySystem';
 import {
+  DATE_SPOT_TELEPORT_CONFIG,
   DATE_SPOTS,
+  datePaymentPreference,
   filterDialoguesForLocation,
   formatRupiah,
   formatTextForMajor,
@@ -29,12 +39,16 @@ import {
   getAcademicProgress,
   getAffinityLevel,
   getDialogueNode,
+  getNpcAutoConfessScript,
   getNpcById,
+  getWalletBalances,
   hasIncludedElectricity,
   isNaturalRainActive,
   PROGRESSION,
   resolveGenderText,
   resolveNpcIntroNodeId,
+  type DatePayOption,
+  type DateSpotId,
 } from '../game/state/GameStore';
 import type {
   DialogueChoice,
@@ -42,6 +56,7 @@ import type {
   DialogueNode,
   GameState,
   NpcExpression,
+  WalletSource,
 } from '../game/types';
 
 interface Props {
@@ -51,6 +66,7 @@ interface Props {
   onClose: () => void;
   onStartClassMiniGame?: () => void;
   onStartJobMiniGame?: (jobId: string) => void;
+  onOpenHealthPracticumPanel?: () => void;
 }
 
 function moodToPortraitExpr(mood?: DialogueMood): NpcExpression {
@@ -162,6 +178,7 @@ export function VisualNovelDialogModal({
   onClose,
   onStartClassMiniGame,
   onStartJobMiniGame,
+  onOpenHealthPracticumPanel,
 }: Props) {
   const npc = npcId ? getNpcById(npcId) : undefined;
   const resolvedIntroNodeId = resolveNpcIntroNodeId(npc, state.location);
@@ -186,6 +203,18 @@ export function VisualNovelDialogModal({
   const [freeMood, setFreeMood] = useState<DialogueMood>('normal');
   const [showGiftList, setShowGiftList] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
+  const [selectedDateSpotId, setSelectedDateSpotId] = useState<DateSpotId | null>(null);
+  const [datePayWith, setDatePayWith] = useState<WalletSource>('cash');
+  const [dateTeleportState, setDateTeleportState] = useState<{
+    spotId: DateSpotId;
+    label: string;
+    partnerName: string;
+    phase: 'start' | 'out' | 'in';
+  } | null>(null);
+  const dateTeleportTimersRef = useRef<number[]>([]);
+  const npcIdRef = useRef<string | undefined>(npc?.id);
+  npcIdRef.current = npc?.id;
+  const [pendingNpcConfession, setPendingNpcConfession] = useState(false);
   const [confirmBreakup, setConfirmBreakup] = useState(false);
   const [activeMicroChoice, setActiveMicroChoice] = useState<MicroChoiceEntry | null>(null);
   const [activeConversation, setActiveConversation] = useState<ResolvedNpcConversation | null>(null);
@@ -230,12 +259,19 @@ export function VisualNovelDialogModal({
     });
   }, []);
 
+  const clearDateTeleportTimers = useCallback(() => {
+    dateTeleportTimersRef.current.forEach((id) => window.clearTimeout(id));
+    dateTeleportTimersRef.current = [];
+  }, []);
+
   useEffect(() => {
     return () => {
       if (emoteTimerRef.current !== null) window.clearTimeout(emoteTimerRef.current);
       if (emoteAnimTimerRef.current !== null) window.clearTimeout(emoteAnimTimerRef.current);
+      clearDateTeleportTimers();
+      gameStore.finishDateDialogSession(npcIdRef.current);
     };
-  }, []);
+  }, [clearDateTeleportTimers]);
 
   // Initialize free-talk greeting on open
   useEffect(() => {
@@ -245,6 +281,8 @@ export function VisualNovelDialogModal({
     setHiddenForCutscene(false);
     setShowGiftList(false);
     setShowDatePicker(false);
+    setSelectedDateSpotId(null);
+    setPendingNpcConfession(false);
     setConfirmBreakup(false);
     setActiveMicroChoice(null);
     setActiveConversation(null);
@@ -252,6 +290,18 @@ export function VisualNovelDialogModal({
     setLastTalkLine(null);
 
     if (npc) {
+      // Khusus MC Cewek: jika affinity NPC cowok romansa sudah memenuhi syarat (belum pacaran & tidak cooldown), NPC cowok nembak duluan!
+      if (!startingNodeId && gameStore.canNpcAutoConfessToPlayer(npc.id)) {
+        const script = getNpcAutoConfessScript(npc.id);
+        setPendingNpcConfession(true);
+        setFreeMood('happy');
+        setFreeText(script.getConfessLine(state.playerName));
+        setPortraitStage(0);
+        setExprTick((t) => t + 1);
+        soundFX.setBgmMood('romantic');
+        return;
+      }
+
       const isNight = state.hour >= 21 || state.hour < 5;
       let mood: DialogueMood = isNight ? 'tired' : 'normal';
       let greeting = `Halo, ${state.playerName}! Ada yang mau diobrolin?`;
@@ -266,11 +316,11 @@ export function VisualNovelDialogModal({
 
       if (nightEntries.length > 0) {
         const entry = nightEntries[0];
-        greeting = resolveGenderText(entry, state.appearance.gender);
+        greeting = resolveGenderText(entry, state.appearance.gender, state.playerName);
         mood = typeof entry !== 'string' && entry.expression ? entry.expression : 'tired';
       } else if (partnerEntries.length > 0) {
         const entry = partnerEntries[0];
-        greeting = resolveGenderText(entry, state.appearance.gender);
+        greeting = resolveGenderText(entry, state.appearance.gender, state.playerName);
         mood = typeof entry !== 'string' && entry.expression ? entry.expression : 'happy';
       } else if (npc.id === 'pak_bambang' && !state.graduated) {
         const lateGreeting = getPakBambangLateGreeting(state);
@@ -293,6 +343,19 @@ export function VisualNovelDialogModal({
       } else if (npc.id === 'kang_igap' && isNight) {
         mood = 'tired';
         greeting = 'Hooam... udah lewat jam 21:00 nih, masih keluyuran aja? Hati-hati dan cepat pulang istirahat ya!';
+      } else {
+        const communityGreeting = getCommunityNpcGreeting({
+          npcId: npc.id,
+          gender: state.appearance.gender,
+          playerName: state.playerName,
+          hour: state.hour,
+          daySeed: state.totalDaysPlayed,
+          location: state.location,
+        });
+        if (communityGreeting) {
+          greeting = communityGreeting.text;
+          mood = communityGreeting.mood;
+        }
       }
 
       setFreeMood(mood);
@@ -324,11 +387,11 @@ export function VisualNovelDialogModal({
     if (!activeNode) return [];
     const gender = state.appearance.gender;
     if (activeNode.lines && activeNode.lines.length > 0) {
-      return activeNode.lines.map((line) => resolveGenderText(line, gender));
+      return activeNode.lines.map((line) => resolveGenderText(line, gender, state.playerName));
     }
-    if (activeNode.text) return [resolveGenderText(activeNode.text, gender)];
+    if (activeNode.text) return [resolveGenderText(activeNode.text, gender, state.playerName)];
     return ['...'];
-  }, [activeNode, state.appearance.gender]);
+  }, [activeNode, state.appearance.gender, state.playerName]);
 
   const rawFullText = activeNode ? (nodeLines[lineIdx] ?? nodeLines[0]) : freeText;
   const fullText = formatTextForMajor(rawFullText, state.majorId);
@@ -551,10 +614,10 @@ export function VisualNovelDialogModal({
         setLineIdx((i) => i + 1);
         return;
       }
+      const remindSuffix = getMajorDef(state.majorId).roomRemindNodeSuffix;
       const nextNodeId =
-        activeNode.nextNodeId === 'bu_retno_room_remind_class' &&
-        (state.majorId === 'tata_boga' || state.majorId === 'seni_desain')
-          ? `bu_retno_room_remind_class_${state.majorId}`
+        activeNode.nextNodeId === 'bu_retno_room_remind_class' && remindSuffix
+          ? `bu_retno_room_remind_class_${remindSuffix}`
           : activeNode.nextNodeId;
       transitionToNode(nextNodeId, activeNode, activeNode.triggerCutsceneId);
     },
@@ -785,14 +848,42 @@ export function VisualNovelDialogModal({
     }
   };
 
+  const isDateTeleporting = dateTeleportState !== null;
+
   return (
-    <div
-      onPointerDown={(e) => e.stopPropagation()}
-      onClick={(e) => e.stopPropagation()}
-      style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 12px)' }}
-      className="sak-vn-overlay absolute inset-0 z-40 bg-[#1B120D]/55 backdrop-blur-[2px] flex flex-col justify-end p-3 select-none"
-    >
-      <div className="sak-vn-card w-full max-w-[440px] mx-auto space-y-2 max-h-[96%] flex flex-col justify-end">
+    <>
+      {dateTeleportState && (
+        <div
+          aria-live="polite"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
+          className={`fixed inset-0 z-[80] bg-[#1B120D] flex items-center justify-center p-4 select-none transition-opacity duration-300 ease-out ${
+            dateTeleportState.phase === 'out' ? 'opacity-100' : 'opacity-0'
+          }`}
+        >
+          <div className="max-w-[320px] text-center space-y-2 px-5 py-4 rounded-2xl bg-[#2B1C14]/85 border border-[#C84B68]/45 shadow-2xl">
+            <div className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#C84B68]/20 border border-[#E58AA0]/40 text-[#F8B4C4] mx-auto">
+              <Heart className="w-4 h-4 fill-current animate-pulse" />
+            </div>
+            <p className="font-display font-bold text-sm sm:text-base text-[#FAF5EE] leading-snug">
+              Berangkat ke {dateTeleportState.label}
+            </p>
+            <p className="text-[11px] sm:text-xs text-[#E5C9B6]">
+              Menuju lokasi kencan bareng {dateTeleportState.partnerName}...
+            </p>
+          </div>
+        </div>
+      )}
+
+      <div
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
+        style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 12px)' }}
+        className={`sak-vn-overlay absolute inset-0 z-40 bg-[#1B120D]/55 backdrop-blur-[2px] flex flex-col justify-end p-3 select-none transition-opacity duration-200 ${
+          isDateTeleporting ? 'opacity-0 pointer-events-none' : 'opacity-100'
+        }`}
+      >
+        <div className="sak-vn-card w-full max-w-[440px] mx-auto space-y-2 max-h-[96%] flex flex-col justify-end">
         {/* Thumb-friendly Branching Choices above the dialogue box (extra bottom clearance for floating portrait) */}
         {isWaitingForChoice && (
           <div className={`sak-vn-choices space-y-2 overflow-y-auto cozy-scroll ${portraitNpcId ? 'pb-[72px] sak-vn-choices-portrait' : 'pb-1.5'}`}>
@@ -805,7 +896,7 @@ export function VisualNovelDialogModal({
               >
                 <span className="leading-snug">
                   {formatTextForMajor(
-                    resolveGenderText(choice.label, state.appearance.gender),
+                    resolveGenderText(choice.label, state.appearance.gender, state.playerName),
                     state.majorId
                   )}
                 </span>
@@ -815,35 +906,311 @@ export function VisualNovelDialogModal({
           </div>
         )}
 
-        {/* Date Spot Picker Drawer (Partner mode only) */}
-        {!activeNode && showDatePicker && npc && state.partnerNpcId === npc.id && (
-          <div
-            className={`sak-vn-drawer bg-[#FBEFF2] border-2 border-[#C84B68] rounded-2xl p-2.5 space-y-1.5 shadow-xl ${
-              portraitNpcId ? 'mb-[70px]' : ''
-            }`}
-          >
-            <p className="text-[11px] font-bold text-[#8E2B44]">
-              Pilih lokasi kencan bareng {npc.name}:
-            </p>
-            <div className="sak-vn-drawer-grid space-y-1.5">
-              {DATE_SPOTS.map((spot) => {
-                const cantAfford = spot.cost > 0 && state.money < spot.cost;
-                return (
+        {/* Date Spot Picker & Payment Drawer (Partner mode only) */}
+        {!activeNode && showDatePicker && npc && state.partnerNpcId === npc.id && (() => {
+          const { cash, bankBalance } = getWalletBalances(state);
+          const activeBal = datePayWith === 'cash' ? cash : bankBalance;
+          const selectedSpot = selectedDateSpotId
+            ? DATE_SPOTS.find((d) => d.id === selectedDateSpotId) || null
+            : null;
+          const isPlayerFemale = state.appearance.gender === 'cewek';
+          const pref = datePaymentPreference[npc.id];
+
+          const executeDate = (spotId: DateSpotId, payOption?: DatePayOption) => {
+            const res = gameStore.datePartner(npc.id, spotId, datePayWith, payOption);
+            setFreeText(res.ok ? res.dialogueLine || res.message : res.message);
+            const nextMood: DialogueMood = res.ok
+              ? res.reactionMood || 'happy'
+              : 'serious';
+            setFreeMood(nextMood);
+            setPortraitStage(0);
+            setExprTick((t) => t + 1);
+            if (res.ok) {
+              if (nextMood === 'sad') {
+                spawnEmote('💧');
+                triggerPortraitReaction('shake');
+              } else if (nextMood === 'happy') {
+                spawnEmote('❤️');
+                triggerPortraitReaction('hop');
+              } else {
+                spawnEmote('✨');
+                triggerPortraitReaction('hop');
+              }
+              setSelectedDateSpotId(null);
+              setShowDatePicker(false);
+            }
+          };
+
+          if (selectedSpot) {
+            const halfCost = Math.round(selectedSpot.cost / 2);
+            const offerLine =
+              isPlayerFemale && pref?.initiativeOfferLine
+                ? pref.initiativeOfferLine(state.playerName, selectedSpot.name)
+                : isPlayerFemale
+                  ? `Biar aku yang bayar tagihan di ${selectedSpot.name} ya, ${state.playerName}.`
+                  : null;
+
+            const paymentButtons: Array<{
+              option: DatePayOption;
+              title: string;
+              sub: string;
+              cost: number;
+              tone: string;
+            }> = isPlayerFemale
+              ? [
+                  {
+                    option: 'partner_pays_all',
+                    title: 'Ditraktir',
+                    sub: 'Terima traktiran dengan senang hati',
+                    cost: 0,
+                    tone: 'bg-[#FFF5F7] hover:bg-[#FCE4EA] border-[#C84B68]/50 text-[#5C1F30]',
+                  },
+                  {
+                    option: 'split_bill',
+                    title: 'Split Bill (50%)',
+                    sub: `Bagi dua • ${datePayWith === 'cash' ? 'Cash' : 'NawaPay'}`,
+                    cost: halfCost,
+                    tone: 'bg-[#FFFDF9] hover:bg-[#F5EFE6] border-[#C9A77F]/60 text-[#4A2E1B]',
+                  },
+                  {
+                    option: 'mc_pays_all',
+                    title: 'Aku yang Traktir (100%)',
+                    sub: `Bayar penuh • ${datePayWith === 'cash' ? 'Cash' : 'NawaPay'}`,
+                    cost: selectedSpot.cost,
+                    tone: 'bg-[#FFFDF9] hover:bg-[#F5EFE6] border-[#C9A77F]/60 text-[#4A2E1B]',
+                  },
+                ]
+              : [
+                  {
+                    option: 'mc_pays_all',
+                    title: 'Aku yang Traktir (100%)',
+                    sub: `Bayar penuh • ${datePayWith === 'cash' ? 'Cash' : 'NawaPay'}`,
+                    cost: selectedSpot.cost,
+                    tone: 'bg-[#FFF5F7] hover:bg-[#FCE4EA] border-[#C84B68]/50 text-[#5C1F30]',
+                  },
+                  {
+                    option: 'split_bill',
+                    title: 'Split Bill (50%)',
+                    sub: `Bagi dua • ${datePayWith === 'cash' ? 'Cash' : 'NawaPay'}`,
+                    cost: halfCost,
+                    tone: 'bg-[#FFFDF9] hover:bg-[#F5EFE6] border-[#C9A77F]/60 text-[#4A2E1B]',
+                  },
+                  {
+                    option: 'partner_pays_all',
+                    title: 'Minta Ditraktir (0%)',
+                    sub: `Biar ${npc.name} yang bayar kali ini`,
+                    cost: 0,
+                    tone: 'bg-[#FFFDF9] hover:bg-[#F5EFE6] border-[#C9A77F]/60 text-[#4A2E1B]',
+                  },
+                ];
+
+            return (
+              <div
+                className={`sak-vn-drawer bg-[#FBEFF2] border-2 border-[#C84B68] rounded-2xl p-2.5 space-y-2 max-h-[48dvh] overflow-y-auto cozy-scroll shadow-xl ${
+                  portraitNpcId ? 'mb-[70px]' : ''
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-extrabold text-[#8E2B44] truncate">
+                      Tagihan · {selectedSpot.name}
+                    </p>
+                    <p className="text-[10px] text-[#7A543E]">
+                      Total {formatRupiah(selectedSpot.cost)} · Pilih metode & cara bayar
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundFX.tap();
+                      setSelectedDateSpotId(null);
+                    }}
+                    className="px-2 py-1 rounded-lg bg-white border border-[#D48A9D]/60 text-[10px] font-bold text-[#8E2B44] shrink-0"
+                  >
+                    ← Lokasi
+                  </button>
+                </div>
+
+                {/* Inisiatif Pacar Cowok saat MC Cewek */}
+                {offerLine && (
+                  <div className="px-2.5 py-2 rounded-xl bg-[#FFFDF9] border border-[#D48A9D]/55 text-[11px] text-[#4A2630] leading-snug">
+                    <span className="font-extrabold text-[#8E2B44]">{npc.name}: </span>
+                    <span>&ldquo;{offerLine}&rdquo;</span>
+                  </div>
+                )}
+
+                {/* Wallet selector: Cash vs Scan QR / NawaPay */}
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundFX.tap();
+                      setDatePayWith('cash');
+                    }}
+                    className={`min-h-[34px] px-2.5 py-1 rounded-xl border text-[10.5px] font-bold flex items-center justify-between gap-1 transition-colors ${
+                      datePayWith === 'cash'
+                        ? 'bg-[#2E6E54] border-[#1F4F3C] text-[#FFFDF9] shadow-xs'
+                        : 'bg-[#FFFDF9] border-[#D48A9D]/55 text-[#4A2630] hover:bg-[#FCE4EA]'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-1">
+                      <Banknote className="w-3.5 h-3.5 shrink-0" />
+                      Cash
+                    </span>
+                    <span className="tabular-nums text-[10px] opacity-90">
+                      {formatRupiah(cash)}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundFX.tap();
+                      setDatePayWith('bank');
+                    }}
+                    className={`min-h-[34px] px-2.5 py-1 rounded-xl border text-[10.5px] font-bold flex items-center justify-between gap-1 transition-colors ${
+                      datePayWith === 'bank'
+                        ? 'bg-[#2D5E7E] border-[#1E435B] text-[#FFFDF9] shadow-xs'
+                        : 'bg-[#FFFDF9] border-[#D48A9D]/55 text-[#4A2630] hover:bg-[#FCE4EA]'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-1 truncate">
+                      <QrCode className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">NawaPay</span>
+                    </span>
+                    <span className="tabular-nums text-[10px] opacity-90 shrink-0">
+                      {formatRupiah(bankBalance)}
+                    </span>
+                  </button>
+                </div>
+
+                {/* 3 Payment Response Options */}
+                <div className="space-y-1.5">
+                  {paymentButtons.map((btn) => {
+                    const short = btn.cost > 0 && activeBal < btn.cost;
+                    return (
+                      <button
+                        key={btn.option}
+                        type="button"
+                        onClick={() => executeDate(selectedSpot.id, btn.option)}
+                        className={`w-full min-h-[44px] flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left border transition-colors active:scale-[0.99] ${
+                          short
+                            ? 'bg-[#F2E4E7] border-[#D8B8C0] text-[#8E5F6A]'
+                            : btn.tone
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="text-xs font-extrabold truncate">{btn.title}</div>
+                          <div className="text-[10px] opacity-80 truncate">
+                            {short
+                              ? `Saldo ${datePayWith === 'cash' ? 'Cash' : 'ATM'} kurang`
+                              : btn.sub}
+                          </div>
+                        </div>
+                        <span className="text-xs font-extrabold tabular-nums shrink-0">
+                          {btn.cost === 0 ? 'Rp0' : formatRupiah(btn.cost)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          }
+
+          const startDateTeleport = (spot: (typeof DATE_SPOTS)[number]) => {
+            if (isDateTeleporting) return;
+            soundFX.tap();
+            if (state.lastDateDay === state.totalDaysPlayed) {
+              setFreeText('Kita sudah kencan hari ini! Besok lagi ya.');
+              setFreeMood('serious');
+              setShowDatePicker(false);
+              setSelectedDateSpotId(null);
+              return;
+            }
+            const tpCfg = DATE_SPOT_TELEPORT_CONFIG[spot.id];
+            clearDateTeleportTimers();
+            setShowGiftList(false);
+            setConfirmBreakup(false);
+            setDateTeleportState({
+              spotId: spot.id,
+              label: tpCfg.transitionLabel,
+              partnerName: npc.name,
+              phase: 'start',
+            });
+
+            // Frame berikutnya mulai fade-out halus ke layar gelap hangat
+            const tFadeOut = window.setTimeout(() => {
+              setDateTeleportState((curr) => (curr ? { ...curr, phase: 'out' } : null));
+            }, 20);
+
+            // Saat layar tertutup penuh, pindahkan MC & pasangan bersama ke lokasi kencan
+            const tTeleport = window.setTimeout(() => {
+              const tpRes = gameStore.startDateSession(npc.id, spot.id);
+              if (!tpRes.ok) {
+                clearDateTeleportTimers();
+                setDateTeleportState(null);
+                setFreeText(tpRes.message || 'Gagal berangkat ke lokasi kencan.');
+                setFreeMood('serious');
+                return;
+              }
+              soundFX.setBgmMood('romantic');
+
+              // Mulai fade-in untuk menampakkan MC & pasangan sudah berdiri berhadapan di lokasi kencan
+              const tFadeIn = window.setTimeout(() => {
+                setDateTeleportState((curr) => (curr ? { ...curr, phase: 'in' } : null));
+              }, 110);
+
+              // Setelah fade-in selesai, jalankan dialog & tahap pembayaran kencan
+              const tReveal = window.setTimeout(() => {
+                setDateTeleportState(null);
+                if (spot.cost === 0) {
+                  executeDate(spot.id, 'partner_pays_all');
+                } else {
+                  setSelectedDateSpotId(spot.id);
+                  setShowDatePicker(true);
+                  const arrivalLine = isPlayerFemale
+                    ? pref?.initiativeOfferLine
+                      ? pref.initiativeOfferLine(state.playerName, spot.name)
+                      : `Sudah sampai di ${spot.name}! Biar aku yang bayar tagihan kita kali ini ya, ${state.playerName}.`
+                    : `Sudah sampai di ${spot.name}! Suasananya nyaman banget buat ngobrol santai berdua, ${state.playerName}.`;
+                  setFreeText(arrivalLine);
+                  setFreeMood('happy');
+                  setPortraitStage(0);
+                  setExprTick((t) => t + 1);
+                  spawnEmote('✨');
+                  triggerPortraitReaction('hop');
+                }
+              }, 430);
+
+              dateTeleportTimersRef.current.push(tFadeIn, tReveal);
+            }, 320);
+
+            dateTeleportTimersRef.current.push(tFadeOut, tTeleport);
+          };
+
+          return (
+            <div
+              className={`sak-vn-drawer bg-[#FBEFF2] border-2 border-[#C84B68] rounded-2xl p-2.5 space-y-2 max-h-[48dvh] overflow-y-auto cozy-scroll shadow-xl ${
+                portraitNpcId ? 'mb-[70px]' : ''
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <p className="text-[11px] font-bold text-[#8E2B44]">
+                  Pilih lokasi kencan bareng {npc.name}:
+                </p>
+                <span className="text-[10px] font-extrabold text-[#8E2B44]/80">
+                  Pindah lokasi bareng · Cash / NawaPay
+                </span>
+              </div>
+
+              <div className="sak-vn-drawer-grid space-y-1.5">
+                {DATE_SPOTS.map((spot) => (
                   <button
                     key={spot.id}
                     type="button"
-                    disabled={cantAfford}
-                    onClick={() => {
-                      const res = gameStore.datePartner(npc.id, spot.id);
-                      setFreeText(res.ok ? res.dialogueLine || res.message : res.message);
-                      setFreeMood(res.ok ? 'happy' : 'normal');
-                      setShowDatePicker(false);
-                    }}
-                    className={`w-full min-h-[44px] flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left border transition-colors ${
-                      cantAfford
-                        ? 'bg-[#F2E4E7] border-[#D8B8C0] text-[#9B757E] opacity-70'
-                        : 'bg-[#FFFDF9] hover:bg-[#FCE4EA] border-[#D48A9D]/60 text-[#4A2630]'
-                    }`}
+                    disabled={isDateTeleporting}
+                    onClick={() => startDateTeleport(spot)}
+                    className="w-full min-h-[44px] flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left border transition-colors bg-[#FFFDF9] hover:bg-[#FCE4EA] border-[#D48A9D]/60 text-[#4A2630] disabled:opacity-60"
                   >
                     <div className="min-w-0">
                       <div className="text-xs font-bold truncate">{spot.name}</div>
@@ -851,11 +1218,11 @@ export function VisualNovelDialogModal({
                     </div>
                     <ChevronRight className="w-4 h-4 text-[#C84B68] shrink-0" />
                   </button>
-                );
-              })}
+                ))}
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* Gift Picker Drawer (Free-talk mode only) */}
         {!activeNode && showGiftList && (
@@ -1117,9 +1484,57 @@ export function VisualNovelDialogModal({
               </div>
             )}
 
+            {/* NPC Cowok Nembak Duluan (Khusus MC Cewek) */}
+            {!activeNode && npc && pendingNpcConfession && !isTyping && (
+              <div className="sak-vn-micro-choices space-y-2 pb-0.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const res = gameStore.respondToNpcConfession(npc.id, true);
+                    setPendingNpcConfession(false);
+                    if (res.ok && res.accepted) {
+                      spawnEmote('❤️');
+                      triggerPortraitReaction('hop');
+                      const confessNodeId = getNpcConfessionNodeId(npc.id);
+                      if (confessNodeId && getDialogueNode(confessNodeId)) {
+                        soundFX.setBgmMood('romantic');
+                        setActiveNodeId(confessNodeId);
+                        setLineIdx(0);
+                      } else {
+                        setFreeText(res.dialogueLine);
+                        setFreeMood('happy');
+                      }
+                    }
+                  }}
+                  className="sak-vn-choice-btn w-full min-h-[46px] px-4 py-2.5 rounded-2xl bg-[#C84B68] hover:bg-[#B23D58] active:scale-[0.98] border-2 border-[#7E243B] text-white text-xs sm:text-[13px] font-extrabold text-left shadow-lg flex items-center justify-between gap-2 transition-all"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Heart className="w-4 h-4 fill-white shrink-0" />
+                    Terima Langsung
+                  </span>
+                  <ChevronRight className="w-4 h-4 shrink-0" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const res = gameStore.respondToNpcConfession(npc.id, false);
+                    setPendingNpcConfession(false);
+                    setFreeText(res.dialogueLine || res.message);
+                    setFreeMood('normal');
+                    triggerPortraitReaction('hop');
+                  }}
+                  className="sak-vn-choice-btn w-full min-h-[46px] px-4 py-2.5 rounded-2xl bg-[#FAF3E6] hover:bg-[#FFF8EC] active:scale-[0.98] border-2 border-[#4A2E1B] text-[#3B2314] text-xs sm:text-[13px] font-bold text-left shadow-md flex items-center justify-between gap-2 transition-all"
+                >
+                  <span>Dipikir-pikir Dulu</span>
+                  <ChevronRight className="w-4 h-4 text-[#C96A2B] shrink-0" />
+                </button>
+              </div>
+            )}
+
             {/* Free-Talk Action Buttons (only shown outside structured intro/story nodes) */}
             {!activeNode &&
               npc &&
+              !pendingNpcConfession &&
               !activeMicroChoice &&
               !isWaitingForConversationChoice &&
               !hasMoreConvLines && (
@@ -1151,6 +1566,7 @@ export function VisualNovelDialogModal({
                     type="button"
                     onClick={() => {
                       setShowDatePicker(false);
+                      setSelectedDateSpotId(null);
                       setShowGiftList((v) => !v);
                     }}
                     className="min-h-[44px] py-2 px-3 rounded-xl bg-[#EFE3D2] hover:bg-[#E5D4BD] active:scale-[0.98] text-[#4A3123] border border-[#D4BEA0] text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all"
@@ -1160,7 +1576,11 @@ export function VisualNovelDialogModal({
                   </button>
                 </div>
 
-                {npc.romanceable && (state.affinity[npc.id] || 0) >= 80 && !state.partnerNpcId && (
+                {/* Tombol Konfesi manual: untuk MC Cowok (tetap nembak duluan) atau kombinasi selain MC Cewek vs NPC Cowok */}
+                {npc.romanceable &&
+                  (state.affinity[npc.id] || 0) >= 80 &&
+                  !state.partnerNpcId &&
+                  !(state.appearance.gender === 'cewek' && npc.appearance.gender === 'cowok') && (
                   <button
                     type="button"
                       onClick={() => {
@@ -1201,6 +1621,7 @@ export function VisualNovelDialogModal({
                         disabled={datedToday}
                         onClick={() => {
                           setShowGiftList(false);
+                          setSelectedDateSpotId(null);
                           setShowDatePicker((v) => !v);
                         }}
                         className={`w-full min-h-[42px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 ${
@@ -1238,8 +1659,11 @@ export function VisualNovelDialogModal({
                             <button
                               type="button"
                               onClick={() => {
+                                gameStore.clearDateSession(true);
                                 const res = gameStore.breakUpWithPartner();
                                 setConfirmBreakup(false);
+                                setShowDatePicker(false);
+                                setSelectedDateSpotId(null);
                                 setFreeText(res.message);
                                 setFreeMood('sad');
                               }}
@@ -1296,7 +1720,11 @@ export function VisualNovelDialogModal({
                     </button>
                   )}
 
-                {npc.id === getActiveClassroomConfig(state.majorId).lecturerNpcId && !state.graduated && (() => {
+                {(() => {
+                  const activeCls = getActiveClassroomConfig(state.majorId, state.dayOfWeek);
+                  if (npc.id !== activeCls.lecturerNpcId || activeCls.roomId === 'klinik' || state.graduated) {
+                    return null;
+                  }
                   const acad = getAcademicProgress(state.classesAttended);
                   return (
                     <button
@@ -1328,6 +1756,57 @@ export function VisualNovelDialogModal({
                     </button>
                   );
                 })()}
+
+                {npc &&
+                  npc.id === 'karin' &&
+                  state.majorId === 'kesehatan' &&
+                  state.location === 'klinik' &&
+                  !state.graduated && (() => {
+                    const access = gameStore.getHealthPracticumAccessStatus();
+                    const session = gameStore.getHealthPracticumSessionInfo();
+                    const acad = getAcademicProgress(state.classesAttended);
+                    const todayTitle = session.todayScheduledMode
+                      ? getHealthPracticumModuleTitle(session.todayScheduledMode)
+                      : null;
+                    const weekText = `Selasa: **${getHealthPracticumModuleTitle(session.weekSchedule.selasa)}**, Rabu: **${getHealthPracticumModuleTitle(session.weekSchedule.rabu)}**, Kamis: **${getHealthPracticumModuleTitle(session.weekSchedule.kamis)}**`;
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundFX.tap();
+                          setShowGiftList(false);
+                          if (!session.isMandatoryClassWindow) {
+                            setFreeText(
+                              `${session.closedReason} Jadwal praktikum pekan ini — ${weekText}.`
+                            );
+                            setFreeMood('happy');
+                            triggerPortraitReaction('hop');
+                            return;
+                          }
+                          if (!access.unlocked && access.canUseSoftLockFallback) {
+                            gameStore.completeHealthPracticumBriefing('karin_fallback', false);
+                          }
+                          gameStore.markVisitedHealthPracticumPanel();
+                          onClose();
+                          onOpenHealthPracticumPanel?.();
+                        }}
+                        className={`w-full min-h-[42px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-colors ${
+                          session.isMandatoryClassWindow
+                            ? acad.isUas
+                              ? 'bg-[#B84A39] hover:bg-[#9E3D2E] text-white'
+                              : 'bg-[#2D7A5E] hover:bg-[#23634B] text-white'
+                            : 'bg-[#E9F3EE] hover:bg-[#DCECE4] text-[#1F463B] border border-[#3F7D6A]/60'
+                        }`}
+                      >
+                        <Stethoscope className="w-4 h-4 shrink-0" />
+                        <span>
+                          {session.isMandatoryClassWindow && todayTitle
+                            ? `Praktikum Wajib: ${todayTitle} (${acad.shortLabel}${acad.isUas ? ' · UAS!' : ''})`
+                            : 'Jadwal Praktikum Klinik (Sel–Kam 07:00–12:59)'}
+                        </span>
+                      </button>
+                    );
+                  })()}
 
                 {npc && npc.id === 'ferry' && Boolean(state.joggingUnlocked) && (() => {
                   const mins = state.hour * 60 + state.minute;
@@ -1571,6 +2050,7 @@ export function VisualNovelDialogModal({
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

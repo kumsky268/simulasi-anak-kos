@@ -44,12 +44,31 @@ function isKnownGender(g: unknown): g is Gender {
   return g === 'cowok' || g === 'cewek';
 }
 
-export function resolveGenderTextEntry(entry: GenderTextEntry, gender?: Gender): string {
-  if (typeof entry === 'string') return entry;
-  if (gender && entry.byGender?.[gender]) return entry.byGender[gender]!;
-  if (gender === 'cewek' && entry.cewek) return entry.cewek;
-  if (gender === 'cowok' && entry.cowok) return entry.cowok;
-  return entry.text || entry.cowok || entry.cewek || '';
+function interpolatePlayerName(text: string, playerName?: string): string {
+  if (!text) return '';
+  if (!playerName) return text;
+  const safeName = playerName.trim() || 'Kamu';
+  return text.replace(/\{playerName\}|\[Nama\]/g, safeName);
+}
+
+export function resolveGenderTextEntry(
+  entry: GenderTextEntry,
+  gender?: Gender,
+  playerName?: string
+): string {
+  let raw = '';
+  if (typeof entry === 'string') {
+    raw = entry;
+  } else if (gender && entry.byGender?.[gender]) {
+    raw = entry.byGender[gender]!;
+  } else if (gender === 'cewek' && entry.cewek) {
+    raw = entry.cewek;
+  } else if (gender === 'cowok' && entry.cowok) {
+    raw = entry.cowok;
+  } else {
+    raw = entry.text || entry.cowok || entry.cewek || '';
+  }
+  return interpolatePlayerName(raw, playerName);
 }
 
 /**
@@ -131,10 +150,14 @@ export function normalizeLegacyDialogueEntry(
   };
 }
 
-function resolveChoice(choice: NpcDialogueChoice, playerGender?: Gender): ResolvedConversationChoice {
+function resolveChoice(
+  choice: NpcDialogueChoice,
+  playerGender?: Gender,
+  playerName?: string
+): ResolvedConversationChoice {
   return {
-    label: resolveGenderTextEntry(choice.label, playerGender),
-    reply: resolveGenderTextEntry(choice.reply, playerGender),
+    label: resolveGenderTextEntry(choice.label, playerGender, playerName),
+    reply: resolveGenderTextEntry(choice.reply, playerGender, playerName),
     replyExpression: choice.replyExpression || 'happy',
     stance: choice.stance,
     affinityDelta: choice.effects?.affinityDelta ?? choice.affinityDelta ?? 0,
@@ -147,14 +170,15 @@ function resolveEntry(
   entry: NpcConversationEntry,
   playerGender: Gender | undefined,
   defaultExpression: NpcExpression,
-  isFromBank: boolean
+  isFromBank: boolean,
+  playerName?: string
 ): ResolvedNpcConversation {
   const lines = entry.lines
-    .map((line) => resolveGenderTextEntry(line, playerGender).trim())
+    .map((line) => resolveGenderTextEntry(line, playerGender, playerName).trim())
     .filter((line) => line.length > 0);
   const resolvedChoices =
     Array.isArray(entry.choices) && entry.choices.length > 0
-      ? entry.choices.map((c) => resolveChoice(c, playerGender))
+      ? entry.choices.map((c) => resolveChoice(c, playerGender, playerName))
       : undefined;
   return {
     id: entry.id,
@@ -278,7 +302,8 @@ export function pickNextNpcConversation(params: {
     normalizedLast && unseen.length > 1
       ? unseen.filter(
           ({ entry }) =>
-            resolveGenderTextEntry(entry.lines[0] || '', playerGender).trim() !== normalizedLast
+            resolveGenderTextEntry(entry.lines[0] || '', playerGender, state.playerName).trim() !==
+            normalizedLast
         )
       : unseen;
   const pickSource = withoutImmediateRepeat.length > 0 ? withoutImmediateRepeat : unseen;
@@ -292,7 +317,13 @@ export function pickNextNpcConversation(params: {
       : pickSource;
 
   const picked = chosenPool[Math.floor(Math.random() * chosenPool.length)];
-  const conversation = resolveEntry(picked.entry, playerGender, defaultExpression, picked.isFromBank);
+  const conversation = resolveEntry(
+    picked.entry,
+    playerGender,
+    defaultExpression,
+    picked.isFromBank,
+    state.playerName
+  );
 
   const eligibleIds = new Set(finalEligible.map(({ entry }) => entry.id));
   const retainedSeen = didResetEligible

@@ -71,7 +71,7 @@ const CITY_DISTRICTS: Array<{
   {
     id: 'area_kampus',
     title: 'Kampus & Masjid',
-    landmarks: 'Universitas · Klinik 24J · Masjid · Fotokopi',
+    landmarks: 'Universitas · Fotokopi · ATM · Klinik · Masjid',
     x: 22,
     y: 78,
   },

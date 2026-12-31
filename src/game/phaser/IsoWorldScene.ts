@@ -1,4 +1,4 @@
-import { getActiveClassroomConfig } from '../data/majors';
+import { getActiveClassroomConfig, getMajorDef } from '../data/majors';
 import Phaser from 'phaser';
 import {
   ensureLocationInteriorBgs,
@@ -29,6 +29,7 @@ import {
 } from '../data/campusInteriorConfig';
 import { soundFX } from '../audio/SoundFX';
 import {
+  DATE_SPOT_TELEPORT_CONFIG,
   gameStore,
   getNpcById,
   getNpcsInLocation,
@@ -1731,6 +1732,18 @@ export class IsoWorldScene extends Phaser.Scene {
         ) {
           this.rebuildZoneSigns();
         }
+      } else if (reason === 'date_session') {
+        const session = gameStore.activeDateSession;
+        for (const n of this.renderedNpcs) {
+          if (session && session.locationId === this.currentLoc?.id && n.id === session.npcId) {
+            n.storyLocked = session.inDialog;
+            if (this.player) {
+              n.char.setFacingFromVector(this.player.x - n.x, this.player.y - n.y);
+            }
+          }
+        }
+      } else if (reason === 'state') {
+        this.syncHealthNpcMarkers();
       } else if (reason === 'furniture' || reason === 'decor_mode') {
         this.rebuildFurniture();
         this.rebuildRoomUpgrades();
@@ -2099,11 +2112,11 @@ export class IsoWorldScene extends Phaser.Scene {
         { x: 315, y: 650, sx: 0.62, sy: 0.56 },
       ],
       area_kampus: [
-        { x: 425, y: 455, sx: 0.72, sy: 0.64 },
-        { x: 535, y: 520, sx: 0.6, sy: 0.54 },
-        { x: 340, y: 565, sx: 0.56, sy: 0.52 },
-        { x: 485, y: 665, sx: 0.66, sy: 0.6 },
-        { x: 575, y: 390, sx: 0.54, sy: 0.5 },
+        { x: 758, y: 455, sx: 0.72, sy: 0.64 },
+        { x: 868, y: 520, sx: 0.6, sy: 0.54 },
+        { x: 673, y: 565, sx: 0.56, sy: 0.52 },
+        { x: 818, y: 665, sx: 0.66, sy: 0.6 },
+        { x: 908, y: 390, sx: 0.54, sy: 0.5 },
       ],
       area_kantor: [
         { x: 420, y: 455, sx: 0.7, sy: 0.62 },
@@ -2393,6 +2406,10 @@ export class IsoWorldScene extends Phaser.Scene {
           : 0.86;
     this.player.setWorldScale(roomCharScale);
     this.player.setDepth(spawn.y);
+    const activeDate = gameStore.activeDateSession;
+    if (activeDate && activeDate.locationId === loc.id) {
+      this.player.setDirection(activeDate.mcSpawn.dir);
+    }
 
     this.rebuildFurniture();
     this.rebuildCustomSprites();
@@ -2402,6 +2419,9 @@ export class IsoWorldScene extends Phaser.Scene {
     this.hydrateLocationAssets(loc);
 
     this.applyCameraLayout(loc, true);
+    if (activeDate && activeDate.locationId === loc.id) {
+      this.cameras.main.fadeIn(260, 27, 18, 13);
+    }
 
     if (isOutdoor) {
       this.interiorAtmosphere?.setEnabled(false);
@@ -2678,10 +2698,8 @@ export class IsoWorldScene extends Phaser.Scene {
             this.setActivityBusy(false);
             const baseBuddyNode =
               buddyId === 'lia' ? 'lia_kos_exit_intro' : 'rendi_kos_exit_intro';
-            const majorSuffix =
-              state.majorId === 'tata_boga' || state.majorId === 'seni_desain'
-                ? `_${state.majorId}`
-                : '';
+            const kosSuffix = getMajorDef(state.majorId).kosExitNodeSuffix;
+            const majorSuffix = kosSuffix ? `_${kosSuffix}` : '';
             this.openStoryDialogue(`${baseBuddyNode}${majorSuffix}`, buddyId);
           },
           buddy
@@ -2690,26 +2708,28 @@ export class IsoWorldScene extends Phaser.Scene {
       return;
     }
 
-    // First-time entering Ruang Kelas / Lab Dapur / Studio Seni -> lecturer orientation
+    // Ilmu Kesehatan Monday theory briefing (Pak Bambang -> Klinik dr. Karin)
+    if (
+      !state.graduated &&
+      state.majorId === 'kesehatan' &&
+      this.currentLoc.id === 'campus_classroom' &&
+      (!state.storyFlags?.seen_classroom_orientation ||
+        (!state.hasHealthPracticumBriefing && state.dayOfWeek === 1))
+    ) {
+      this.time.delayedCall(380, () => {
+        if (!this.sys?.isActive() || this.currentLoc?.id !== 'campus_classroom') return;
+        this.openStoryDialogue('pak_bambang_health_monday_briefing', 'pak_bambang');
+      });
+      return;
+    }
+
+    // First-time entering Ruang Kelas / Lab Dapur / Studio Seni -> lecturer orientation (registry-driven)
     if (!state.graduated && !state.storyFlags?.seen_classroom_orientation) {
-      if (this.currentLoc.id === 'campus_classroom' && state.majorId !== 'tata_boga' && state.majorId !== 'seni_desain') {
+      const majorDef = getMajorDef(state.majorId);
+      if (this.currentLoc.id === majorDef.classroomRoomId) {
         this.time.delayedCall(380, () => {
-          if (!this.sys?.isActive() || this.currentLoc?.id !== 'campus_classroom') return;
-          this.openStoryDialogue('pak_bambang_classroom_orientation', 'pak_bambang');
-        });
-        return;
-      }
-      if (this.currentLoc.id === 'campus_tata_boga' && state.majorId === 'tata_boga') {
-        this.time.delayedCall(380, () => {
-          if (!this.sys?.isActive() || this.currentLoc?.id !== 'campus_tata_boga') return;
-          this.openStoryDialogue('endang_lab_orientation', 'endang');
-        });
-        return;
-      }
-      if (this.currentLoc.id === 'campus_seni' && state.majorId === 'seni_desain') {
-        this.time.delayedCall(380, () => {
-          if (!this.sys?.isActive() || this.currentLoc?.id !== 'campus_seni') return;
-          this.openStoryDialogue('gunawan_studio_orientation', 'gunawan');
+          if (!this.sys?.isActive() || this.currentLoc?.id !== majorDef.classroomRoomId) return;
+          this.openStoryDialogue(majorDef.orientationNodeId, majorDef.lecturerNpcId);
         });
         return;
       }
@@ -2989,7 +3009,7 @@ export class IsoWorldScene extends Phaser.Scene {
             if (!this.sys?.isActive()) return;
             this.pendingStoryArrival = 'campus_arrived';
             this.setActivityBusy(false);
-            gameStore.travelTo('area_kampus', { x: 364, y: 382 });
+            gameStore.travelTo('area_kampus', { x: 697, y: 382 });
           });
         },
         buddy
@@ -3007,7 +3027,7 @@ export class IsoWorldScene extends Phaser.Scene {
       );
       this.walkCharacterAlongPath(
         buddy.char,
-        [{ x: 328, y: 322 }],
+        [{ x: 661, y: 322 }],
         125,
         () => {
           if (!buddy.char.active) return;
@@ -4066,17 +4086,39 @@ export class IsoWorldScene extends Phaser.Scene {
 
     const { location, hour, dayOfWeek } = gameStore.state;
     const present = getNpcsInLocation(location, hour, dayOfWeek, gameStore.state);
+    const activeDate = gameStore.activeDateSession;
+    const isDateLoc = Boolean(activeDate && activeDate.locationId === location);
 
     const isOutdoorLoc = this.currentLoc.theme === 'outdoor_gang';
     const minNpcSpawnDist = isOutdoorLoc ? 54 : 62;
 
     present.forEach(({ npc, slot }, idx) => {
+      const isDatePartner = Boolean(isDateLoc && activeDate && npc.id === activeDate.npcId);
       let spawnX = slot.x;
       let spawnY = slot.y;
-      const isTooClose = (cx: number, cy: number) =>
-        this.renderedNpcs.some((other) => Math.hypot(cx - other.x, cy - other.y) < minNpcSpawnDist);
+      const isTooClose = (cx: number, cy: number) => {
+        if (
+          this.renderedNpcs.some((other) => Math.hypot(cx - other.x, cy - other.y) < minNpcSpawnDist)
+        ) {
+          return true;
+        }
+        // Jangan biarkan NPC lain menumpuk di titik kencan MC / pasangan
+        if (isDateLoc && activeDate && !isDatePartner) {
+          const distMc = Math.hypot(cx - activeDate.mcSpawn.x, cy - activeDate.mcSpawn.y);
+          const distPartner = Math.hypot(
+            cx - activeDate.partnerSpawn.x,
+            cy - activeDate.partnerSpawn.y
+          );
+          if (distMc < minNpcSpawnDist || distPartner < minNpcSpawnDist) return true;
+        }
+        return false;
+      };
 
-      if (isTooClose(spawnX, spawnY) || !this.canMoveTo(spawnX, spawnY)) {
+      const needsRelocate = isDatePartner
+        ? !this.canMoveTo(spawnX, spawnY)
+        : isTooClose(spawnX, spawnY) || !this.canMoveTo(spawnX, spawnY);
+
+      if (needsRelocate) {
         let resolved = false;
         for (let r = minNpcSpawnDist; r <= 180 && !resolved; r += 20) {
           for (let a = 0; a < 12; a++) {
@@ -4115,10 +4157,19 @@ export class IsoWorldScene extends Phaser.Scene {
             : 0.94
           : 0.86;
       ch.setWorldScale(npcScale);
-      ch.setDirection(slot.dir);
+      if (isDatePartner && this.player) {
+        ch.setFacingFromVector(this.player.x - spawnX, this.player.y - spawnY);
+      } else {
+        ch.setDirection(slot.dir);
+      }
       ch.setDepth(spawnY);
 
-      if (idx === 0) {
+      if (isDatePartner && activeDate?.inDialog && !activeDate.completed) {
+        const bubbleText = DATE_SPOT_TELEPORT_CONFIG[activeDate.spotId]?.arrivalBubble || 'Yuk!';
+        this.time.delayedCall(380, () => {
+          if (ch.active) ch.showBubble(bubbleText, 2600);
+        });
+      } else if (idx === 0 && !isDateLoc) {
         this.time.delayedCall(650, () => {
           if (ch.active) ch.showBubble('Halo!', 2800);
         });
@@ -4136,6 +4187,7 @@ export class IsoWorldScene extends Phaser.Scene {
         targetY: null,
         pauseTimerMs: 1200 + Math.random() * 2400,
         walkSpeed: 48 + Math.random() * 14,
+        storyLocked: isDatePartner ? Boolean(activeDate?.inDialog) : false,
       });
     });
 
@@ -4143,6 +4195,37 @@ export class IsoWorldScene extends Phaser.Scene {
     this.syncPasarCrowd();
     this.spawnMapOverlays();
     this.hydrateCurrentNpcsAndAnimals();
+    this.syncHealthNpcMarkers();
+  }
+
+  /**
+   * Shows subtle floating bobbing icons above Pak Bambang (Monday health theory book)
+   * and dr. Karin (Clinic medical cross strictly during active Tue–Thu practicum hours).
+   */
+  private syncHealthNpcMarkers() {
+    const s = gameStore.state;
+    const isHealthStudent = s.majorId === 'kesehatan' && !s.graduated;
+    const showBambangClassBadge =
+      isHealthStudent &&
+      s.dayOfWeek === 1 &&
+      ((s.hour >= 7 && s.hour < 13 && !s.attendedClassToday) || !s.hasHealthPracticumBriefing);
+    const isScheduledPracticumDay = s.dayOfWeek >= 2 && s.dayOfWeek <= 4;
+    const showKarinClinicBadge =
+      isHealthStudent &&
+      s.location === 'klinik' &&
+      isScheduledPracticumDay &&
+      s.hour >= 7 &&
+      s.hour < 13 &&
+      !s.attendedClassToday;
+
+    for (const npc of this.renderedNpcs) {
+      if (!npc.char?.active) continue;
+      if (npc.id === 'pak_bambang') {
+        npc.char.setQuestMarker(showBambangClassBadge ? 'class_book' : 'none');
+      } else if (npc.id === 'karin') {
+        npc.char.setQuestMarker(showKarinClinicBadge ? 'clinic_medical' : 'none');
+      }
+    }
   }
 
   private clearMapOverlays() {

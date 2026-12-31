@@ -8,7 +8,19 @@ import {
   resolveCampusWorldPoint,
   type CampusRoomId,
 } from '../data/campusInteriorConfig';
-import { getActiveClassroomConfig, getMajorDef, normalizeMajorId } from '../data/majors';
+import {
+  getActiveClassroomConfig,
+  getHealthPracticumDifficultyForSemester,
+  getHealthPracticumMinSemester,
+  getHealthPracticumModuleTitle,
+  getHealthPracticumWeekSchedule,
+  getMajorDef,
+  getScheduledHealthPracticumModule,
+  isHealthPracticumDifficultyUnlocked,
+  isScheduledHealthPracticumDay,
+  normalizeMajorId,
+  type HealthPracticumWeekSchedule,
+} from '../data/majors';
 import npcsRaw from '../data/npcs.json';
 import progressionRaw from '../data/progression.json';
 import recipesRaw from '../data/recipes.json';
@@ -22,6 +34,16 @@ import {
   type ResolvedConversationChoice,
   type ResolvedNpcConversation,
 } from '../systems/NpcConversationSystem';
+import {
+  DATE_SPOT_TELEPORT_CONFIG,
+  NPC_AUTO_CONFESS_AFFINITY,
+  NPC_AUTO_CONFESS_COOLDOWN_DAYS,
+  datePaymentPreference,
+  getNpcAutoConfessScript,
+  resolveDatePaymentReaction,
+  type DatePayOption,
+  type DateSpotTeleportConfig,
+} from '../data/romanceConfig';
 import type {
   ActiveInteraction,
   AffinityLevel,
@@ -30,10 +52,17 @@ import type {
   DailyGoalKind,
   DialogueCondition,
   DialogueEffect,
+  DialogueMood,
   DialogueNode,
+  Direction,
   GameState,
   Gender,
   GenderTextEntry,
+  HealthPracticumBestRecord,
+  HealthPracticumDifficulty,
+  HealthPracticumGrade,
+  HealthPracticumMode,
+  HealthPracticumResult,
   JobConfig,
   KosEventChoice,
   KosTier,
@@ -47,11 +76,14 @@ import type {
   NpcExpression,
   NpcScheduleSlot,
   OutfitId,
+  PaymentMethod,
   PlacedFurniture,
   RecipeConfig,
   RoomUpgradeConfig,
   ShopItem,
   UpgradeLevel,
+  WalletSource,
+  WalletTransaction,
   WasapMessage,
 } from '../types';
 import { soundFX } from '../audio/SoundFX';
@@ -119,6 +151,31 @@ export interface DateSpotDef {
   hungerGain: number;
   getDialogue: (partnerName: string, playerName: string) => string;
 }
+
+export {
+  DATE_SPOT_TELEPORT_CONFIG,
+  NPC_AUTO_CONFESS_AFFINITY,
+  NPC_AUTO_CONFESS_COOLDOWN_DAYS,
+  datePaymentPreference,
+  getNpcAutoConfessScript,
+  type DatePayOption,
+  type DateSpotTeleportConfig,
+};
+
+export interface ActiveDateSession {
+  npcId: string;
+  spotId: DateSpotId;
+  locationId: LocationId;
+  mcSpawn: { x: number; y: number; dir: Direction };
+  partnerSpawn: { x: number; y: number; dir: Direction };
+  /** True selama dialog/pembayaran kencan berlangsung (patroli NPC dinonaktifkan). */
+  inDialog: boolean;
+  /** True setelah kencan & pembayaran selesai dieksekusi. */
+  completed: boolean;
+}
+
+/** Referensi runtime non-persisten agar getNpcsInLocation bisa menempatkan pasangan di lokasi kencan tanpa mencemari save file. */
+let activeDateSessionRef: ActiveDateSession | null = null;
 
 export const DATE_SPOTS: DateSpotDef[] = [
   {
@@ -542,20 +599,35 @@ export const RECIPES: RecipeConfig[] = (recipesRaw as { recipes: RecipeConfig[] 
  */
 export function resolveGenderText(
   entry: GenderTextEntry | NpcDialogueEntry | null | undefined,
-  playerGender: Gender = 'cowok'
+  playerGender: Gender = 'cowok',
+  playerName?: string
 ): string {
   if (!entry) return '';
-  if (typeof entry === 'string') return entry;
-  const gender: Gender = playerGender === 'cewek' ? 'cewek' : 'cowok';
-  const fromByGender = entry.byGender?.[gender];
-  if (typeof fromByGender === 'string' && fromByGender.length > 0) return fromByGender;
-  const direct = entry[gender];
-  if (typeof direct === 'string' && direct.length > 0) return direct;
-  if (typeof entry.text === 'string') return entry.text;
-  const fallbackOther =
-    entry.byGender?.[gender === 'cewek' ? 'cowok' : 'cewek'] ??
-    entry[gender === 'cewek' ? 'cowok' : 'cewek'];
-  return typeof fallbackOther === 'string' ? fallbackOther : '';
+  let resolved = '';
+  if (typeof entry === 'string') {
+    resolved = entry;
+  } else {
+    const gender: Gender = playerGender === 'cewek' ? 'cewek' : 'cowok';
+    const fromByGender = entry.byGender?.[gender];
+    if (typeof fromByGender === 'string' && fromByGender.length > 0) {
+      resolved = fromByGender;
+    } else {
+      const direct = entry[gender];
+      if (typeof direct === 'string' && direct.length > 0) {
+        resolved = direct;
+      } else if (typeof entry.text === 'string') {
+        resolved = entry.text;
+      } else {
+        const fallbackOther =
+          entry.byGender?.[gender === 'cewek' ? 'cowok' : 'cewek'] ??
+          entry[gender === 'cewek' ? 'cowok' : 'cewek'];
+        resolved = typeof fallbackOther === 'string' ? fallbackOther : '';
+      }
+    }
+  }
+  if (!playerName || !resolved) return resolved;
+  const safeName = playerName.trim() || 'Kamu';
+  return resolved.replace(/\{playerName\}|\[Nama\]/g, safeName);
 }
 
 export function getMajorLabel(majorId?: MajorId): string {
@@ -568,6 +640,72 @@ export function getMajorLabel(majorId?: MajorId): string {
  */
 export function formatTextForMajor(text: string, majorId?: MajorId): string {
   if (!text || !majorId || majorId === 'it') return text;
+
+  if (majorId === 'kesehatan') {
+    const def = getMajorDef('kesehatan');
+    return text
+      .replace(/Prodi S1 Teknik Informatika/gi, `Prodi ${def.name}`)
+      .replace(/S1 Teknik Informatika \(IT\)/gi, def.name)
+      .replace(/S1 Teknik Informatika/gi, def.name)
+      .replace(/Sarjana Teknik Informatika/gi, def.degreeTitle)
+      .replace(/Teknik Informatika/gi, 'Ilmu Kesehatan & Keperawatan')
+      .replace(/\bS1 TI\b/g, def.shortLabel)
+      .replace(/Kuliah IT/g, 'Kuliah Ilmu Kesehatan')
+      .replace(/kuliah IT/g, 'kuliah Ilmu Kesehatan')
+      .replace(/Kuliah komputer/g, 'Kuliah Ilmu Kesehatan')
+      .replace(/kuliah komputer/g, 'kuliah Ilmu Kesehatan')
+      .replace(/jurusan IT/gi, 'jurusan Ilmu Kesehatan')
+      .replace(/Dosen Praktikum IT/g, 'Pembimbing Praktikum Klinik')
+      .replace(/dosen praktikum IT/g, 'pembimbing praktikum klinik')
+      .replace(/praktikum IT/gi, 'praktikum klinik')
+      .replace(/Senior IT/gi, 'Senior Tenaga Kesehatan')
+      .replace(/kerja di kantor IT/gi, 'bertugas di klinik kesehatan')
+      .replace(/kantor IT/gi, 'klinik kesehatan')
+      .replace(/tim IT kami/gi, 'tim layanan kesehatan kami')
+      .replace(/tim IT/gi, 'tim kesehatan')
+      .replace(/Karier IT/gi, 'Karier Kesehatan')
+      .replace(/magang IT/gi, 'magang klinik')
+      .replace(/Angkatan Pejuang Kode/gi, 'Angkatan Tenaga Kesehatan Nawasena')
+      .replace(/perang sama bug/gi, 'kejar hafalan anatomi & kasus klinis')
+      .replace(
+        /30 repo praktikum yang lupa nge-push file config/gi,
+        '30 logbook praktikum klinik yang lupa dicatat tanda vitalnya'
+      )
+      .replace(/baca stack trace-nya/gi, 'cek ulang riwayat tanda vital pasiennya pelan-pelan')
+      .replace(
+        /kode yang gampang dibaca tim jauh lebih berharga daripada kode sok ribet/gi,
+        'catatan medis yang jelas dan rapi jauh lebih berharga daripada istilah sok rumit'
+      )
+      .replace(/bukan cuma teknis kodenya/gi, 'termasuk empati dan keselamatan pasiennya')
+      .replace(/kendala teknis di sprint/gi, 'kendala koordinasi shift klinis')
+      .replace(/alur tiket sprint/gi, 'alur triase & penanganan pasien')
+      .replace(/hambatan sprint/gi, 'hambatan jadwal jaga')
+      .replace(/info soal sprint/gi, 'info soal jadwal praktikum')
+      .replace(/proyek sampingan desain & sistem/gi, 'kegiatan penyuluhan kesehatan & klinik')
+      .replace(
+        /bug program nggak ketemu sampai subuh/gi,
+        'catatan asuhan keperawatan dan hafalan farmakologi belum beres sampai subuh'
+      )
+      .replace(
+        /Semua programmer pasti pernah lewat fase itu/gi,
+        'Semua mahasiswa kesehatan pasti pernah lewat fase itu'
+      )
+      .replace(/error kode dan logika/gi, 'analisis kasus klinis dan dosis obat')
+      .replace(/satu "bug" di kepalaku sendiri/gi, 'satu "catatan medis" di kepalaku sendiri')
+      .replace(/Progres coding/gi, 'Progres belajar klinis')
+      .replace(/latihan coding/gi, 'latihan kasus klinis')
+      .replace(/ngoding/gi, 'belajar materi klinis')
+      .replace(/coding/gi, 'materi klinis')
+      .replace(/commit rutin/gi, 'catat logbook rutin')
+      .replace(/kodenya error/gi, 'takarannya meleset')
+      .replace(/kode error/gi, 'takaran meleset')
+      .replace(/cek repo tugas akhirmu/gi, 'cek draf skripsi keperawatanmu')
+      .replace(/Cek Repo/g, 'Cek Logbook')
+      .replace(/Pendamping Repo/gi, 'Pendamping Tugas Akhir')
+      .replace(/jago debugging/gi, 'teliti cek tanda vital')
+      .replace(/debugging/gi, 'evaluasi klinis')
+      .replace(/anak IT/gi, 'anak Kesehatan');
+  }
 
   if (majorId === 'tata_boga' || majorId === 'seni_desain') {
     const isBoga = majorId === 'tata_boga';
@@ -809,20 +947,13 @@ export function getWeeklyAssignmentTitleForSemester(
   semester: number,
   majorId: MajorId = 'it'
 ): string {
-  const wa = ACADEMIC_CONFIG.weeklyAssignments as typeof ACADEMIC_CONFIG.weeklyAssignments & {
-    titlesBySemesterKomunikasi?: string[];
-  };
-  const registryTitles = getMajorDef(majorId).weeklyTitlesBySemester;
+  const def = getMajorDef(majorId);
   const titles =
-    registryTitles && registryTitles.length > 0
-      ? registryTitles
-      : majorId === 'manajemen'
-      ? wa.titlesBySemesterManajemen
-      : majorId === 'komunikasi' && wa.titlesBySemesterKomunikasi
-        ? wa.titlesBySemesterKomunikasi
-        : wa.titlesBySemester;
+    def.weeklyTitlesBySemester && def.weeklyTitlesBySemester.length > 0
+      ? def.weeklyTitlesBySemester
+      : ACADEMIC_CONFIG.weeklyAssignments.titlesBySemester;
   const idx = Math.max(0, Math.min(titles.length - 1, semester - 1));
-  return titles[idx] || getMajorDef(majorId).weeklyAssignmentFallback;
+  return titles[idx] || def.weeklyAssignmentFallback;
 }
 
 export function getThesisStageFromProgress(
@@ -845,7 +976,7 @@ export function isInsideCampusBuilding(locId: LocationId): boolean {
   );
 }
 
-export const NEW_GAME_CAMPUS_SPAWN = { x: 356, y: 368 };
+export const NEW_GAME_CAMPUS_SPAWN = { x: 689, y: 368 };
 
 export function getDialogueNode(nodeId?: string | null): DialogueNode | null {
   if (!nodeId) return null;
@@ -919,6 +1050,47 @@ export function formatRupiah(amount: number): string {
   return `Rp${Math.round(amount).toLocaleString('id-ID')}`;
 }
 
+export function formatCompactRupiah(amount: number): string {
+  const abs = Math.abs(Math.round(amount));
+  const sign = amount < 0 ? '-' : '';
+  if (abs >= 1_000_000) {
+    const jt = abs / 1_000_000;
+    const str = Number.isInteger(jt) ? String(jt) : jt.toFixed(1).replace('.', ',').replace(/,0$/, '');
+    return `${sign}${str}jt`;
+  }
+  if (abs >= 10_000) {
+    return `${sign}${Math.round(abs / 1_000)}rb`;
+  }
+  if (abs >= 1_000) {
+    const rb = abs / 1_000;
+    const str = Number.isInteger(rb) ? String(rb) : rb.toFixed(1).replace('.', ',').replace(/,0$/, '');
+    return `${sign}${str}rb`;
+  }
+  return `${sign}${abs}`;
+}
+
+export const MAX_WALLET_HISTORY = 25;
+export const DEFAULT_LEGACY_CASH_CAP = 150000;
+
+export function getWalletBalances(
+  state: Pick<GameState, 'money' | 'cash' | 'bankBalance'>
+): { cash: number; bankBalance: number; total: number } {
+  if (
+    typeof state.cash === 'number' &&
+    !Number.isNaN(state.cash) &&
+    typeof state.bankBalance === 'number' &&
+    !Number.isNaN(state.bankBalance)
+  ) {
+    const cash = Math.max(0, Math.round(state.cash));
+    const bankBalance = Math.max(0, Math.round(state.bankBalance));
+    return { cash, bankBalance, total: cash + bankBalance };
+  }
+  const total = Math.max(0, Math.round(Number(state.money) || 0));
+  const cash = Math.min(total, DEFAULT_LEGACY_CASH_CAP);
+  const bankBalance = Math.max(0, total - cash);
+  return { cash, bankBalance, total: cash + bankBalance };
+}
+
 export function formatClock(state: Pick<GameState, 'month' | 'dayOfWeek' | 'hour' | 'minute'>): string {
   const day = PROGRESSION.dayNames[(state.dayOfWeek - 1) % 7] || 'Sen';
   const hh = String(state.hour).padStart(2, '0');
@@ -948,9 +1120,9 @@ export const SANAJEK_DESTINATIONS: SanajekDestination[] = [
   {
     id: 'area_kampus',
     name: 'Kawasan Kampus & Masjid',
-    subtitle: 'Nawasena University, Lab, Klinik & Masjid',
+    subtitle: 'Nawasena University, Fotokopi, ATM, Klinik & Masjid',
     baseFare: 8000,
-    spawn: { x: 395, y: 428 },
+    spawn: { x: 728, y: 428 },
   },
   {
     id: 'area_kafe',
@@ -1073,7 +1245,8 @@ export function getNpcsInLocation(
   const buddyId = state?.appearance?.gender === 'cewek' ? 'lia' : 'rendi';
 
   const activeClass = getActiveClassroomConfig(state?.majorId);
-  const targetRoomId = activeClass.roomId;
+  const targetRoomId: CampusRoomId =
+    activeClass.roomId === 'klinik' ? 'campus_classroom' : activeClass.roomId;
   const classroomCfg = CAMPUS_INTERIOR_CONFIG[targetRoomId];
   const fallbackClassroomSpots = [
     { relX: 312, relY: 432, dir: 'down_left' as const },
@@ -1090,6 +1263,23 @@ export function getNpcsInLocation(
   };
 
   const result = NPCS.map((npc) => {
+    if (activeDateSessionRef && npc.id === activeDateSessionRef.npcId) {
+      if (location === activeDateSessionRef.locationId) {
+        return {
+          npc,
+          slot: {
+            startHour: 0,
+            endHour: 24,
+            location,
+            x: activeDateSessionRef.partnerSpawn.x,
+            y: activeDateSessionRef.partnerSpawn.y,
+            dir: activeDateSessionRef.partnerSpawn.dir,
+            activity: 'Sedang kencan bersama kamu',
+          },
+        };
+      }
+      return null;
+    }
     if (npc.minPhase && (state?.phase ?? 1) < npc.minPhase) {
       return null;
     }
@@ -1258,6 +1448,9 @@ export function createInitialGameState(
     hour: 7,
     minute: 0,
     money: 400000,
+    cash: 150000,
+    bankBalance: 250000,
+    walletHistory: [],
     energy: 92,
     hunger: 85,
     mood: 84,
@@ -1275,6 +1468,11 @@ export function createInitialGameState(
     ipk: 0,
     graduationTitle: '',
     graduated: false,
+    hasHealthPracticumBriefing: false,
+    healthPracticumRuns: {},
+    healthPracticumBest: {},
+    healthPracticumExp: 0,
+    healthPracticumTotalDone: 0,
     careerLevel: 1,
     careerYear: 1,
     careerQuarter: 1,
@@ -1313,6 +1511,8 @@ export function createInitialGameState(
     partnerNpcId: null,
     datingDays: 0,
     lastDateDay: 0,
+    npcConfessCooldownUntilDay: {},
+    datePartnerTreatedCount: {},
     inventory: {
       kopi_sachet: 1,
       cemilan_gorengan: 1,
@@ -1375,6 +1575,8 @@ class GameStore {
   public inputCooldownUntilMs = 0;
   public toasts: ToastNotice[] = [];
   public pendingSpawn: { x: number; y: number } | null = null;
+  /** Sesi kencan aktif (ephemeral/runtime-only, tidak ikut disimpan ke localStorage save file). */
+  public activeDateSession: ActiveDateSession | null = null;
 
   private listeners = new Set<Listener>();
   private sceneSyncListeners = new Set<(reason: string) => void>();
@@ -1415,6 +1617,180 @@ class GameStore {
 
   public clearSave() {
     SaveManager.clearSave();
+  }
+
+  public getCash(stateOverride?: GameState): number {
+    return getWalletBalances(stateOverride || this.state).cash;
+  }
+
+  public getBankBalance(stateOverride?: GameState): number {
+    return getWalletBalances(stateOverride || this.state).bankBalance;
+  }
+
+  public getWalletHistory(stateOverride?: GameState): WalletTransaction[] {
+    const s = stateOverride || this.state;
+    return Array.isArray(s.walletHistory) ? s.walletHistory : [];
+  }
+
+  private buildWalletPatch(
+    base: GameState,
+    source: WalletSource,
+    delta: number,
+    label: string
+  ): Pick<GameState, 'cash' | 'bankBalance' | 'money' | 'walletHistory'> {
+    const bal = getWalletBalances(base);
+    const rounded = Math.round(delta);
+    const prevHistory = Array.isArray(base.walletHistory) ? base.walletHistory : [];
+    if (rounded === 0) {
+      return {
+        cash: bal.cash,
+        bankBalance: bal.bankBalance,
+        money: bal.total,
+        walletHistory: prevHistory,
+      };
+    }
+    const nextCash = source === 'cash' ? Math.max(0, bal.cash + rounded) : bal.cash;
+    const nextBank = source === 'bank' ? Math.max(0, bal.bankBalance + rounded) : bal.bankBalance;
+    const tx: WalletTransaction = {
+      id: `tx_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      timestamp: formatClock(base),
+      source,
+      direction: rounded > 0 ? 'in' : 'out',
+      amount: Math.abs(rounded),
+      label,
+    };
+    return {
+      cash: nextCash,
+      bankBalance: nextBank,
+      money: nextCash + nextBank,
+      walletHistory: [tx, ...prevHistory].slice(0, MAX_WALLET_HISTORY),
+    };
+  }
+
+  private spendBankFirstPatch(
+    base: GameState,
+    amount: number,
+    label: string
+  ): Pick<GameState, 'cash' | 'bankBalance' | 'money' | 'walletHistory'> {
+    const needed = Math.max(0, Math.round(amount));
+    const bal = getWalletBalances(base);
+    const fromBank = Math.min(bal.bankBalance, needed);
+    const fromCash = Math.min(bal.cash, Math.max(0, needed - fromBank));
+    let cur = base;
+    if (fromBank > 0) {
+      cur = { ...cur, ...this.buildWalletPatch(cur, 'bank', -fromBank, label) };
+    }
+    if (fromCash > 0) {
+      cur = { ...cur, ...this.buildWalletPatch(cur, 'cash', -fromCash, `${label} (Tunai)`) };
+    }
+    const finalBal = getWalletBalances(cur);
+    return {
+      cash: finalBal.cash,
+      bankBalance: finalBal.bankBalance,
+      money: finalBal.total,
+      walletHistory: Array.isArray(cur.walletHistory) ? cur.walletHistory : [],
+    };
+  }
+
+  private formatCashOnlyInsufficientMessage(
+    price: number,
+    locationName: string,
+    options?: { suggestHpUtility?: boolean; hpUtilityCost?: number }
+  ): string {
+    const { cash, bankBalance } = getWalletBalances(this.state);
+    if (options?.suggestHpUtility) {
+      const hpCost = options.hpUtilityCost ?? price;
+      if (bankBalance >= hpCost) {
+        return `Uang tunai (Cash) kurang (butuh ${formatRupiah(price)}, Cash kamu ${formatRupiah(cash)}). ${locationName} hanya menerima tunai — tarik tunai dulu di ATM/Dompet, atau beli langsung lewat menu HP / M-Banking (Saldo ATM ${formatRupiah(bankBalance)})!`;
+      }
+      return `Uang tunai (Cash) kurang (butuh ${formatRupiah(price)}, Cash kamu ${formatRupiah(cash)}). ${locationName} hanya menerima tunai — tarik tunai dulu di ATM Center atau menu Dompet HP!`;
+    }
+    if (bankBalance >= price) {
+      return `Uang tunai (Cash) kurang (butuh ${formatRupiah(price)}, Cash kamu ${formatRupiah(cash)}). ${locationName} hanya menerima pembayaran tunai — tarik tunai dulu dari saldo ATM (${formatRupiah(bankBalance)}) di ATM Center atau menu Dompet HP!`;
+    }
+    return `Uang tunai (Cash) kurang (butuh ${formatRupiah(price)}, Cash kamu ${formatRupiah(cash)}). ${locationName} hanya menerima pembayaran tunai.`;
+  }
+
+  private formatBankInsufficientMessage(price: number, purpose: string): string {
+    const { cash, bankBalance } = getWalletBalances(this.state);
+    if (cash >= price) {
+      return `Saldo ATM / Rekening kurang untuk ${purpose} (butuh ${formatRupiah(price)}, Saldo ATM ${formatRupiah(bankBalance)}). Setor tunai dulu dari dompet Cash (${formatRupiah(cash)}) di ATM atau menu Dompet HP!`;
+    }
+    return `Saldo ATM / Rekening kurang untuk ${purpose} (butuh ${formatRupiah(price)}, Saldo ATM ${formatRupiah(bankBalance)}).`;
+  }
+
+  public transferCashBank(
+    mode: 'withdraw' | 'deposit',
+    rawAmount: number
+  ): { ok: boolean; message: string } {
+    const amount = Math.floor(Number(rawAmount) || 0);
+    if (amount < 1000) {
+      return { ok: false, message: 'Masukkan nominal minimal Rp1.000.' };
+    }
+    const bal = getWalletBalances(this.state);
+    const prevHistory = Array.isArray(this.state.walletHistory) ? this.state.walletHistory : [];
+
+    if (mode === 'withdraw') {
+      if (bal.bankBalance < amount) {
+        soundFX.errorBuzz();
+        return {
+          ok: false,
+          message: `Saldo ATM tidak cukup (tersedia ${formatRupiah(bal.bankBalance)}).`,
+        };
+      }
+      const nextBank = bal.bankBalance - amount;
+      const nextCash = bal.cash + amount;
+      const tx: WalletTransaction = {
+        id: `tx_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        timestamp: formatClock(this.state),
+        source: 'bank',
+        direction: 'out',
+        amount,
+        label: 'Tarik Tunai → Dompet Cash',
+      };
+      this.state = {
+        ...this.state,
+        cash: nextCash,
+        bankBalance: nextBank,
+        money: nextCash + nextBank,
+        walletHistory: [tx, ...prevHistory].slice(0, MAX_WALLET_HISTORY),
+      };
+      soundFX.coin();
+      const msg = `Tarik tunai ${formatRupiah(amount)} berhasil! Cash sekarang ${formatRupiah(nextCash)}.`;
+      this.notify(msg, 'success');
+      this.emit();
+      return { ok: true, message: msg };
+    }
+
+    if (bal.cash < amount) {
+      soundFX.errorBuzz();
+      return {
+        ok: false,
+        message: `Uang tunai (Cash) tidak cukup (tersedia ${formatRupiah(bal.cash)}).`,
+      };
+    }
+    const nextCash = bal.cash - amount;
+    const nextBank = bal.bankBalance + amount;
+    const tx: WalletTransaction = {
+      id: `tx_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      timestamp: formatClock(this.state),
+      source: 'bank',
+      direction: 'in',
+      amount,
+      label: 'Setor Tunai ← Dompet Cash',
+    };
+    this.state = {
+      ...this.state,
+      cash: nextCash,
+      bankBalance: nextBank,
+      money: nextCash + nextBank,
+      walletHistory: [tx, ...prevHistory].slice(0, MAX_WALLET_HISTORY),
+    };
+    soundFX.coin();
+    const msg = `Setor tunai ${formatRupiah(amount)} berhasil! Saldo ATM sekarang ${formatRupiah(nextBank)}.`;
+    this.notify(msg, 'success');
+    this.emit();
+    return { ok: true, message: msg };
   }
 
   private dayRolloverSyncHandler: ((slotId: SaveSlotId, state: GameState) => void) | null = null;
@@ -1726,8 +2102,53 @@ class GameStore {
           : null;
       parsed.datingDays = typeof parsed.datingDays === 'number' ? parsed.datingDays : 0;
       parsed.lastDateDay = typeof parsed.lastDateDay === 'number' ? parsed.lastDateDay : 0;
+      parsed.npcConfessCooldownUntilDay =
+        parsed.npcConfessCooldownUntilDay &&
+        typeof parsed.npcConfessCooldownUntilDay === 'object'
+          ? parsed.npcConfessCooldownUntilDay
+          : {};
+      parsed.datePartnerTreatedCount =
+        parsed.datePartnerTreatedCount &&
+        typeof parsed.datePartnerTreatedCount === 'object'
+          ? parsed.datePartnerTreatedCount
+          : {};
       parsed.majorId = normalizeMajorId(parsed.majorId);
       parsed.major = getMajorLabel(parsed.majorId);
+      parsed.hasHealthPracticumBriefing = Boolean(parsed.hasHealthPracticumBriefing);
+      parsed.healthPracticumRuns =
+        parsed.healthPracticumRuns && typeof parsed.healthPracticumRuns === 'object'
+          ? parsed.healthPracticumRuns
+          : {};
+      parsed.healthPracticumBest =
+        parsed.healthPracticumBest && typeof parsed.healthPracticumBest === 'object'
+          ? parsed.healthPracticumBest
+          : {};
+      parsed.healthPracticumExp =
+        typeof parsed.healthPracticumExp === 'number' && !Number.isNaN(parsed.healthPracticumExp)
+          ? Math.max(0, Math.round(parsed.healthPracticumExp))
+          : 0;
+      parsed.healthPracticumTotalDone =
+        typeof parsed.healthPracticumTotalDone === 'number' && !Number.isNaN(parsed.healthPracticumTotalDone)
+          ? Math.max(0, Math.round(parsed.healthPracticumTotalDone))
+          : 0;
+      // Safe dual-wallet migration for old saves: split legacy money (max Rp150.000 -> cash, rest -> bankBalance)
+      const migratedWallet = getWalletBalances(parsed);
+      parsed.cash = migratedWallet.cash;
+      parsed.bankBalance = migratedWallet.bankBalance;
+      parsed.money = migratedWallet.total;
+      parsed.walletHistory = Array.isArray(parsed.walletHistory)
+        ? parsed.walletHistory
+            .filter(
+              (tx): tx is WalletTransaction =>
+                Boolean(tx) &&
+                typeof tx.id === 'string' &&
+                (tx.source === 'cash' || tx.source === 'bank') &&
+                (tx.direction === 'in' || tx.direction === 'out') &&
+                typeof tx.amount === 'number' &&
+                typeof tx.label === 'string'
+            )
+            .slice(0, MAX_WALLET_HISTORY)
+        : [];
       const curAcad = getAcademicProgress(parsed.classesAttended || 0);
       parsed.weeklyAssignmentSemester =
         typeof parsed.weeklyAssignmentSemester === 'number'
@@ -1955,6 +2376,7 @@ class GameStore {
     fresh.location = 'area_kampus';
     this.state = fresh;
     this.decorMode = false;
+    this.setActiveDateSession(null);
     this.pendingSpawn = { ...NEW_GAME_CAMPUS_SPAWN };
     this.resetRealtimeAccumulators();
     soundFX.fanfare();
@@ -2095,9 +2517,21 @@ class GameStore {
       }
     }
 
-    let nextMoney = this.state.money;
+    let walletPatch: Pick<GameState, 'cash' | 'bankBalance' | 'money' | 'walletHistory'> | null = null;
     if (effect.moneyDelta) {
-      nextMoney = Math.max(0, nextMoney + effect.moneyDelta);
+      const bal = getWalletBalances(this.state);
+      const src: WalletSource =
+        effect.moneyDelta > 0
+          ? 'bank'
+          : bal.cash >= Math.abs(effect.moneyDelta)
+            ? 'cash'
+            : 'bank';
+      walletPatch = this.buildWalletPatch(
+        this.state,
+        src,
+        effect.moneyDelta,
+        effect.moneyDelta > 0 ? 'Bonus Cerita / Hadiah' : 'Pengeluaran Cerita'
+      );
       changes.push(
         `${effect.moneyDelta > 0 ? '+' : '-'}${formatRupiah(Math.abs(effect.moneyDelta))}`
       );
@@ -2150,9 +2584,9 @@ class GameStore {
 
     this.state = {
       ...this.state,
+      ...(walletPatch || {}),
       affinity: nextAffinity,
       affinityGainsToday: nextGainsToday,
-      money: nextMoney,
       energy: nextEnergy,
       hunger: nextHunger,
       mood: nextMood,
@@ -2219,6 +2653,7 @@ class GameStore {
       loaded.started = true;
       this.state = loaded;
       this.decorMode = false;
+      this.setActiveDateSession(null);
       this.resetRealtimeAccumulators();
       this.evaluateFamilyArcTriggers();
       this.emit('full_reload');
@@ -2414,7 +2849,7 @@ class GameStore {
   }
 
   public resolveFamilyCg3Choice(choice: 'send_help' | 'temp_help' | 'self_reliant') {
-    let nextMoney = this.state.money;
+    let workingState: GameState = this.state;
     let nextMood = this.state.mood;
     let nextEnergy = this.state.energy;
     let nextOverrideCycles = 0;
@@ -2423,8 +2858,14 @@ class GameStore {
     let replyText = FAMILY_ARC.cg3.replySelfReliant;
     let toastText = 'Kiriman Ibu dihentikan. Saatnya mandiri!';
 
-    if (choice === 'send_help' && nextMoney >= FAMILY_ARC.cg3.sendHelpAmount) {
-      nextMoney -= FAMILY_ARC.cg3.sendHelpAmount;
+    const totalAvail = getWalletBalances(this.state).total;
+    if (choice === 'send_help' && totalAvail >= FAMILY_ARC.cg3.sendHelpAmount) {
+      const wp = this.spendBankFirstPatch(
+        workingState,
+        FAMILY_ARC.cg3.sendHelpAmount,
+        'Transfer Bantu Ibu'
+      );
+      workingState = { ...workingState, ...wp };
       nextMood = this.clampStat(nextMood + FAMILY_ARC.cg3.sendHelpMoodDelta);
       nextSupportActive = true;
       replyText = FAMILY_ARC.cg3.replySendHelp;
@@ -2453,8 +2894,7 @@ class GameStore {
     };
 
     this.state = {
-      ...this.state,
-      money: nextMoney,
+      ...workingState,
       mood: nextMood,
       energy: nextEnergy,
       familyAllowanceOverrideCycles: nextOverrideCycles,
@@ -2492,7 +2932,8 @@ class GameStore {
   }
 
   public resolveFamilyCg5Choice(choice: 'pay_full' | 'installment' | 'partial') {
-    let nextMoney = this.state.money;
+    let workingState: GameState = this.state;
+    const totalAvail = getWalletBalances(this.state).total;
     let nextMood = this.state.mood;
     let nextDebt = 0;
     let nextInst = 0;
@@ -2500,15 +2941,21 @@ class GameStore {
     let replyText = FAMILY_ARC.cg5.replyInstallment;
     let toastText = '';
 
-    if (choice === 'pay_full' && nextMoney >= FAMILY_ARC.cg5.totalBill) {
-      nextMoney -= FAMILY_ARC.cg5.totalBill;
+    if (choice === 'pay_full' && totalAvail >= FAMILY_ARC.cg5.totalBill) {
+      const wp = this.spendBankFirstPatch(workingState, FAMILY_ARC.cg5.totalBill, 'Biaya RS Ibu (Lunas)');
+      workingState = { ...workingState, ...wp };
       nextMood = this.clampStat(nextMood + FAMILY_ARC.cg5.fullPayMoodDelta);
       recovered = true;
       replyText = FAMILY_ARC.cg5.replyPaidFull;
       toastText = `Biaya RS Ibu lunas (${formatRupiah(FAMILY_ARC.cg5.totalBill)})! Mood +${FAMILY_ARC.cg5.fullPayMoodDelta}`;
       soundFX.fanfare();
-    } else if (choice === 'partial' && nextMoney >= FAMILY_ARC.cg5.partialDownPayment) {
-      nextMoney -= FAMILY_ARC.cg5.partialDownPayment;
+    } else if (choice === 'partial' && totalAvail >= FAMILY_ARC.cg5.partialDownPayment) {
+      const wp = this.spendBankFirstPatch(
+        workingState,
+        FAMILY_ARC.cg5.partialDownPayment,
+        'DP Biaya RS Ibu'
+      );
+      workingState = { ...workingState, ...wp };
       nextDebt = FAMILY_ARC.cg5.partialRemainingDebt;
       nextInst = FAMILY_ARC.cg5.partialInstallmentAmount;
       replyText = FAMILY_ARC.cg5.replyPartial;
@@ -2532,8 +2979,7 @@ class GameStore {
     };
 
     this.state = {
-      ...this.state,
-      money: nextMoney,
+      ...workingState,
       mood: nextMood,
       hospitalDebtRemaining: nextDebt,
       hospitalInstallmentAmount: nextInst,
@@ -2644,12 +3090,85 @@ class GameStore {
         : 'kos_tier1_common';
   }
 
-  public travelTo(target: LocationId | 'active_kos', spawn?: { x: number; y: number }, fare = 0) {
+  private setActiveDateSession(session: ActiveDateSession | null) {
+    this.activeDateSession = session;
+    activeDateSessionRef = session;
+  }
+
+  public clearDateSession(emitRebuild = false) {
+    if (!this.activeDateSession && !activeDateSessionRef) return;
+    this.setActiveDateSession(null);
+    if (emitRebuild) {
+      this.emit('time');
+    }
+  }
+
+  public startDateSession(
+    npcId: string,
+    spotId: DateSpotId
+  ): { ok: boolean; message?: string; config?: DateSpotTeleportConfig } {
+    const npc = getNpcById(npcId);
+    if (!npc || this.state.partnerNpcId !== npcId) {
+      return { ok: false, message: 'Bukan pasanganmu saat ini.' };
+    }
+    if (this.state.lastDateDay === this.state.totalDaysPlayed) {
+      return { ok: false, message: `Kamu sudah kencan dengan ${npc.name} hari ini.` };
+    }
+    const cfg = DATE_SPOT_TELEPORT_CONFIG[spotId];
+    if (!cfg) {
+      return { ok: false, message: 'Lokasi kencan tidak ditemukan.' };
+    }
+    this.setActiveDateSession({
+      npcId,
+      spotId,
+      locationId: cfg.locationId,
+      mcSpawn: { ...cfg.mcSpawn },
+      partnerSpawn: { ...cfg.partnerSpawn },
+      inDialog: true,
+      completed: false,
+    });
+    const moved = this.travelTo(
+      cfg.locationId,
+      { x: cfg.mcSpawn.x, y: cfg.mcSpawn.y },
+      0,
+      { bypassCooldown: true, preserveDateSession: true }
+    );
+    if (!moved) {
+      this.setActiveDateSession(null);
+      return { ok: false, message: 'Tidak bisa menuju lokasi kencan saat ini.' };
+    }
+    return { ok: true, config: cfg };
+  }
+
+  public finishDateDialogSession(npcId?: string) {
+    const session = this.activeDateSession;
+    if (!session) return;
+    if (npcId && session.npcId !== npcId) return;
+    if (!session.completed) {
+      // Kencan dibatalkan sebelum selesai: langsung kembalikan jadwal normal NPC pasangan
+      this.clearDateSession(true);
+      return;
+    }
+    if (session.inDialog) {
+      this.setActiveDateSession({ ...session, inDialog: false });
+      this.emit('date_session');
+    }
+  }
+
+  public travelTo(
+    target: LocationId | 'active_kos',
+    spawn?: { x: number; y: number },
+    fare = 0,
+    options?: { bypassCooldown?: boolean; preserveDateSession?: boolean }
+  ) {
     const now = Date.now();
-    if (fare === 0 && now - this.lastPortalTravelMs < 500) {
+    if (!options?.bypassCooldown && fare === 0 && now - this.lastPortalTravelMs < 500) {
       return false;
     }
     this.lastPortalTravelMs = now;
+    if (!options?.preserveDateSession && this.activeDateSession) {
+      this.setActiveDateSession(null);
+    }
     let dest: LocationId =
       target === 'active_kos' ? this.getActiveKosEntranceLocation() : target;
 
@@ -2697,11 +3216,17 @@ class GameStore {
       }
     }
     if (fare > 0) {
-      if (this.state.money < fare) {
-        this.notify(`Uang tidak cukup untuk ongkos Ojol (${formatRupiah(fare)}).`, 'warning');
+      if (this.getCash() < fare) {
+        soundFX.errorBuzz();
+        this.notify(
+          this.formatCashOnlyInsufficientMessage(fare, 'Pangkalan Ojol Kang Epat'),
+          'warning'
+        );
         return false;
       }
-      this.state.money -= fare;
+      const destLabel = LOCATIONS[dest]?.name || dest;
+      const wp = this.buildWalletPatch(this.state, 'cash', -fare, `Ojol: ke ${destLabel}`);
+      this.state = { ...this.state, ...wp };
     }
     this.decorMode = false;
     const nextPending = null;
@@ -2777,9 +3302,9 @@ class GameStore {
     if (!target || !target.quickReplies || !target.quickReplies[replyIndex]) return;
     const chosen = target.quickReplies[replyIndex];
 
-    if (chosen.moneyDelta && chosen.moneyDelta < 0 && this.state.money < Math.abs(chosen.moneyDelta)) {
+    if (chosen.moneyDelta && chosen.moneyDelta < 0 && this.getBankBalance() < Math.abs(chosen.moneyDelta)) {
       this.notify(
-        `Saldo belum cukup (butuh ${formatRupiah(Math.abs(chosen.moneyDelta))}) untuk pilihan ini.`,
+        this.formatBankInsufficientMessage(Math.abs(chosen.moneyDelta), 'transfer lewat Wasap'),
         'warning'
       );
       return;
@@ -2813,9 +3338,14 @@ class GameStore {
       soundFX.heart();
     }
 
-    const nextMoney = chosen.moneyDelta
-      ? Math.max(0, this.state.money + chosen.moneyDelta)
-      : this.state.money;
+    const walletPatch = chosen.moneyDelta
+      ? this.buildWalletPatch(
+          this.state,
+          'bank',
+          chosen.moneyDelta,
+          chosen.moneyDelta < 0 ? 'Transfer via Wasap' : 'Kiriman via Wasap'
+        )
+      : {};
     const nextMood = chosen.moodDelta
       ? this.clampStat(this.state.mood + chosen.moodDelta)
       : this.state.mood;
@@ -2823,7 +3353,7 @@ class GameStore {
     if (chosen.moneyDelta && chosen.moneyDelta < 0) {
       soundFX.coin();
       this.notify(
-        `Berhasil kirim ${formatRupiah(Math.abs(chosen.moneyDelta))}!${chosen.moodDelta ? ` Mood +${chosen.moodDelta}` : ''}`,
+        `Berhasil kirim ${formatRupiah(Math.abs(chosen.moneyDelta))} dari ATM!${chosen.moodDelta ? ` Mood +${chosen.moodDelta}` : ''}`,
         'success'
       );
     } else if (chosen.moodDelta && chosen.moodDelta > 0) {
@@ -2833,7 +3363,7 @@ class GameStore {
 
     this.state = {
       ...this.state,
-      money: nextMoney,
+      ...walletPatch,
       mood: nextMood,
       affinity: nextAff,
       messages: [followMsg, playerMsg, ...updated].slice(0, 45),
@@ -2873,7 +3403,8 @@ class GameStore {
         const nextAttended = Math.min(nextState.classesNeededToGraduate, slotIdx + 1);
         const nextQNum = (nextAttended % MEETINGS_PER_SEMESTER) + 1;
         const qNext = nextQNum === MEETINGS_PER_SEMESTER ? `Q${nextQNum} UAS` : `Q${nextQNum}`;
-        const activeClass = getActiveClassroomConfig(nextState.majorId);
+        const missedDayOfWeek = ((dayOfWeek - 1) % 7) + 1;
+        const activeClass = getActiveClassroomConfig(nextState.majorId, missedDayOfWeek);
 
         nextState.grades = nextGrades;
         nextState.alpaIndices = Array.from(new Set([...(nextState.alpaIndices || []), slotIdx]));
@@ -2939,6 +3470,7 @@ class GameStore {
       nextState.giftedToday = {};
       nextState.affinityGainsToday = {};
       this.microChoiceDoneToday.clear();
+      this.setActiveDateSession(null);
       if (isSunday(dayOfWeek)) {
         nextState.pasarKagetBoughtIds = [];
         this.notify(
@@ -2975,7 +3507,8 @@ class GameStore {
       }
       if ((nextState.catBond || 0) >= 5 && Math.random() < 0.35) {
         if (Math.random() < 0.5) {
-          nextState.money += 3000;
+          const wp = this.buildWalletPatch(nextState, 'cash', 3000, 'Koin Hadiah dari Oyen');
+          nextState = { ...nextState, ...wp };
         } else {
           nextState.mood = this.clampStat(nextState.mood + 4);
         }
@@ -3279,10 +3812,11 @@ class GameStore {
           : 0) +
       (isRainOutdoor ? STAT_BALANCE.mood.passiveRainOutdoorPerHour : 0);
 
+    const majorHygieneMult = getMajorDef(this.state.majorId).statBonuses?.hygieneDecayMultiplier ?? 1;
     this.hungerDrainAccum += (minutesDelta * 3.5) / 60;
     this.energyDrainAccum += (minutesDelta * 2) / 60;
     this.moodDrainAccum += (minutesDelta * moodRatePerHour) / 60;
-    this.hygieneDrainAccum += (minutesDelta * hygieneRatePerHour) / 60;
+    this.hygieneDrainAccum += (minutesDelta * hygieneRatePerHour * majorHygieneMult) / 60;
 
     let hunger = this.state.hunger;
     let energy = this.state.energy;
@@ -3472,9 +4006,19 @@ class GameStore {
         ? dailyGoalsConfigRaw.rewards.allClaimedBonusMood
         : 0;
 
+    const totalReward = target.rewardMoney + bonusMoney;
+    const rewardPatch =
+      totalReward > 0
+        ? this.buildWalletPatch(
+            this.state,
+            'bank',
+            totalReward,
+            bonusMoney > 0 ? 'Bonus Agenda Harian (3/3)' : 'Hadiah Agenda Harian'
+          )
+        : {};
     this.state = {
       ...this.state,
-      money: this.state.money + target.rewardMoney + bonusMoney,
+      ...rewardPatch,
       mood: this.clampStat(this.state.mood + target.rewardMood + bonusMood),
       affinity: nextAff,
       dailyGoals: nextGoals,
@@ -3583,9 +4127,30 @@ class GameStore {
       nextSeen = [ev.id];
     }
 
+    let workingState: GameState = this.state;
+    if (cost > 0) {
+      const bal = getWalletBalances(workingState);
+      if (bal.cash >= cost) {
+        workingState = {
+          ...workingState,
+          ...this.buildWalletPatch(workingState, 'cash', -cost, `Kejadian Kos: ${ev.title}`),
+        };
+      } else {
+        workingState = {
+          ...workingState,
+          ...this.spendBankFirstPatch(workingState, cost, `Kejadian Kos: ${ev.title}`),
+        };
+      }
+    }
+    if (choice.gainMoney && choice.gainMoney > 0) {
+      workingState = {
+        ...workingState,
+        ...this.buildWalletPatch(workingState, 'cash', choice.gainMoney, `Kejadian Kos: ${ev.title}`),
+      };
+    }
+
     this.state = {
-      ...this.state,
-      money: this.state.money - cost + (choice.gainMoney || 0),
+      ...workingState,
       energy: this.clampStat(this.state.energy + (choice.energyDelta || 0)),
       hunger: this.clampStat(this.state.hunger + (choice.hungerDelta || 0)),
       mood: this.clampStat(this.state.mood + (choice.moodDelta || 0)),
@@ -3630,10 +4195,14 @@ class GameStore {
     const retnoDiscount = s.kosTier === 1 && (s.affinity.bu_retno || 0) >= 70 ? 0.85 : 1;
     const rentDue = Math.round(kosCfg.monthlyRent * retnoDiscount);
 
-    // Monthly (7-day cycle) family allowance driven by Family Story Arc flags
+    // Monthly (7-day cycle) family allowance driven by Family Story Arc flags -> Digital (ATM)
     const allowance = this.getCurrentAllowance(s);
     if (allowance > 0) {
-      s.money += allowance;
+      const senderLabel = s.storyFlags?.[FAMILY_ARC.cg2.flagDone] ? 'Ibu' : 'Orang Tua';
+      s = {
+        ...s,
+        ...this.buildWalletPatch(s, 'bank', allowance, `Kiriman ${senderLabel}`),
+      };
       const usingTempSupport =
         Boolean(s.storyFlags?.[FAMILY_ARC.cg3.flagDone]) &&
         (s.familyAllowanceOverrideCycles || 0) > 0;
@@ -3642,24 +4211,26 @@ class GameStore {
         s.familyAllowanceOverrideCycles = remainingCycles;
         this.notify(
           remainingCycles > 0
-            ? `Kiriman sementara Ibu masuk: +${formatRupiah(allowance)} (sisa ${remainingCycles} siklus lagi).`
-            : `Kiriman sementara terakhir dari Ibu masuk: +${formatRupiah(allowance)}. Bulan depan sudah mandiri penuh!`,
+            ? `Kiriman sementara Ibu masuk ke ATM: +${formatRupiah(allowance)} (sisa ${remainingCycles} siklus lagi).`
+            : `Kiriman sementara terakhir dari Ibu masuk ke ATM: +${formatRupiah(allowance)}. Bulan depan sudah mandiri penuh!`,
           'info'
         );
       } else {
-        const senderLabel = s.storyFlags?.[FAMILY_ARC.cg2.flagDone] ? 'Ibu' : 'orang tua';
-        this.notify(`Kiriman ${senderLabel} masuk: +${formatRupiah(allowance)}`, 'success');
+        this.notify(`Kiriman ${senderLabel.toLowerCase()} masuk ke ATM: +${formatRupiah(allowance)}`, 'success');
       }
     }
 
-    // Hospital installment deduction (CG5) with friendly grace period — never Game Over!
+    // Hospital installment deduction (CG5) -> Digital (ATM)
     if ((s.hospitalDebtRemaining || 0) > 0) {
       const installmentDue = Math.min(
         s.hospitalDebtRemaining || 0,
         s.hospitalInstallmentAmount || FAMILY_ARC.cg5.installmentAmount
       );
-      if (s.money >= installmentDue) {
-        s.money -= installmentDue;
+      if (getWalletBalances(s).bankBalance >= installmentDue) {
+        s = {
+          ...s,
+          ...this.buildWalletPatch(s, 'bank', -installmentDue, 'Cicilan RS Ibu'),
+        };
         const remaining = Math.max(0, (s.hospitalDebtRemaining || 0) - installmentDue);
         s.hospitalDebtRemaining = remaining;
         if (remaining === 0) {
@@ -3681,14 +4252,14 @@ class GameStore {
           ].slice(0, 45);
         } else {
           this.notify(
-            `Cicilan RS Ibu terbayar (${formatRupiah(installmentDue)}). Sisa: ${formatRupiah(remaining)}.`,
+            `Cicilan RS Ibu terbayar dari ATM (${formatRupiah(installmentDue)}). Sisa: ${formatRupiah(remaining)}.`,
             'info'
           );
         }
       } else {
         s.mood = this.clampStat(s.mood + FAMILY_ARC.cg5.graceMoodPenalty);
         this.notify(
-          `Saldo belum cukup untuk cicilan RS Ibu (${formatRupiah(installmentDue)}). Ditunda ke siklus berikutnya.`,
+          `Saldo ATM belum cukup untuk cicilan RS Ibu (${formatRupiah(installmentDue)}). Ditunda ke siklus berikutnya.`,
           'warning'
         );
         s.messages = [
@@ -3706,23 +4277,30 @@ class GameStore {
       }
     }
 
-    // Passive dividend if Gustavo partnership is active
+    // Passive dividend if Gustavo partnership is active -> Digital (ATM)
     if (s.partnerGustavoActive) {
       const dividend = 320000;
-      s.money += dividend;
-      this.notify(`Bagi hasil investasi Gustavo: +${formatRupiah(dividend)}`, 'success');
+      s = {
+        ...s,
+        ...this.buildWalletPatch(s, 'bank', dividend, 'Dividen Investasi Gustavo'),
+      };
+      this.notify(`Bagi hasil investasi Gustavo masuk ATM: +${formatRupiah(dividend)}`, 'success');
     }
 
-    if (s.money >= rentDue) {
-      s.money -= rentDue;
+    // Monthly Kos Rent -> Digital (ATM)
+    if (getWalletBalances(s).bankBalance >= rentDue) {
+      s = {
+        ...s,
+        ...this.buildWalletPatch(s, 'bank', -rentDue, `Sewa ${kosCfg.name} Bln ${newMonth}`),
+      };
       s.rentOverdueDays = 0;
-      this.notify(`Sewa ${kosCfg.name} Bulan ${newMonth} terbayar (${formatRupiah(rentDue)}).`, 'info');
+      this.notify(`Sewa ${kosCfg.name} Bulan ${newMonth} terbayar via ATM (${formatRupiah(rentDue)}).`, 'info');
       s.messages = [
         {
           id: `rent_paid_${newMonth}_${Date.now()}`,
           npcId: 'bu_retno',
           sender: 'npc' as const,
-          text: `Terima kasih Nak, sewa ${kosCfg.name} sebesar ${formatRupiah(rentDue)} untuk Bulan ${newMonth} sudah Ibu terima!`,
+          text: `Terima kasih Nak, transfer sewa ${kosCfg.name} sebesar ${formatRupiah(rentDue)} untuk Bulan ${newMonth} sudah Ibu terima!`,
           timestamp: `Bln ${newMonth} • Sen • 07:00`,
           unread: true,
         },
@@ -3732,7 +4310,14 @@ class GameStore {
       // Friendly grace period instead of harsh game over!
       s.rentOverdueDays += 1;
       s.mood = this.clampStat(s.mood - 12);
-      this.notify(`Uang kurang untuk sewa ${formatRupiah(rentDue)}! Bu Retno memberi kelonggaran sementara.`, 'warning');
+      const hasCashTip =
+        getWalletBalances(s).cash >= rentDue
+          ? ' Setor tunai dulu ke ATM ya!'
+          : '';
+      this.notify(
+        `Saldo ATM kurang untuk sewa ${formatRupiah(rentDue)}!${hasCashTip} Bu Retno memberi kelonggaran sementara.`,
+        'warning'
+      );
       s.messages = [
         {
           id: `rent_warn_${newMonth}_${Date.now()}`,
@@ -3861,9 +4446,15 @@ class GameStore {
       promotedRank = getCareerRank(nextLevel);
     }
 
+    const salaryPatch = this.buildWalletPatch(
+      s,
+      'bank',
+      payout,
+      `Gaji Jumat (${daysWorked} hari)`
+    );
     const updated: GameState = {
       ...s,
-      money: s.money + payout,
+      ...salaryPatch,
       weeklyWorkDays: 0,
       weeklyPendingSalary: 0,
       weeklyKpiScores: [],
@@ -3967,12 +4558,13 @@ class GameStore {
     const cfg = PROGRESSION.bagUpgrades.find((b) => b.level === targetLevel);
     if (!cfg) return { ok: false, message: 'Upgrade tas tidak ditemukan.' };
     const price = this.getUpgradePrice(cfg);
-    if (this.state.money < price) {
-      return { ok: false, message: `Uang belum cukup (butuh ${formatRupiah(price)}).` };
+    if (this.getBankBalance() < price) {
+      return { ok: false, message: this.formatBankInsufficientMessage(price, `beli ${cfg.name}`) };
     }
+    const wp = this.buildWalletPatch(this.state, 'bank', -price, `KosMart: ${cfg.name}`);
     this.state = {
       ...this.state,
-      money: this.state.money - price,
+      ...wp,
       bagLevel: targetLevel,
       mood: this.clampStat(this.state.mood + 10),
     };
@@ -4087,10 +4679,10 @@ class GameStore {
         message: `Nilai sudah mencapai/di atas batas remedial (${REMEDIAL_SCORE_CAP.toFixed(2)}).`,
       };
     }
-    if (REMEDIAL_FEE > 0 && this.state.money < REMEDIAL_FEE) {
+    if (REMEDIAL_FEE > 0 && this.getBankBalance() < REMEDIAL_FEE) {
       return {
         ok: false,
-        message: `Saldo kurang untuk biaya remedial (${formatRupiah(REMEDIAL_FEE)}).`,
+        message: this.formatBankInsufficientMessage(REMEDIAL_FEE, 'biaya remedial kuliah'),
       };
     }
     return { ok: true, message: '' };
@@ -4126,9 +4718,13 @@ class GameStore {
     const qLabel = qNum === MEETINGS_PER_SEMESTER ? `Q${qNum} UAS` : `Q${qNum}`;
     const activeClass = getActiveClassroomConfig(this.state.majorId);
 
+    const wp =
+      REMEDIAL_FEE > 0
+        ? this.buildWalletPatch(this.state, 'bank', -REMEDIAL_FEE, `Biaya Remedial ${qLabel}`)
+        : {};
     this.state = {
       ...this.state,
-      money: REMEDIAL_FEE > 0 ? this.state.money - REMEDIAL_FEE : this.state.money,
+      ...wp,
       grades: nextGrades,
       remedialUsedIndices: nextRemedialUsed,
       ipk: nextIpk,
@@ -4141,15 +4737,19 @@ class GameStore {
   }
 
   public canAttendClass(): { ok: boolean; message: string } {
-    const activeClass = getActiveClassroomConfig(this.state.majorId);
+    const activeClass = getActiveClassroomConfig(this.state.majorId, this.state.dayOfWeek);
     const inAnyClassroom =
       this.state.location === 'campus_classroom' ||
       this.state.location === 'campus_tata_boga' ||
       this.state.location === 'campus_seni';
     if (inAnyClassroom && this.state.location !== activeClass.roomId) {
+      const schedulePrefix =
+        activeClass.roomId === 'klinik'
+          ? 'Hari ini (Selasa–Kamis) jadwal wajib '
+          : 'Kelas ';
       return {
         ok: false,
-        message: `Kelas ${this.state.major} berlangsung di ${activeClass.roomName} bersama ${activeClass.lecturerName}. Silakan pindah ke sana dulu!`,
+        message: `${schedulePrefix}${this.state.major} berlangsung di ${activeClass.roomName} bersama ${activeClass.lecturerName}. Silakan pindah ke sana dulu!`,
       };
     }
     const { dayOfWeek, hour, graduated, attendedClassToday, energy, majorId } = this.state;
@@ -4266,8 +4866,12 @@ class GameStore {
         : baseGrade + rendiBonus + dimasBonus - appliedLatePenalty;
     const finalGrade = Math.max(1.0, Math.min(4.0, Number(rawFinalGrade.toFixed(2))));
 
+    const activeMajorBonuses = getMajorDef(this.state.majorId).statBonuses;
+    const majorClassMoodBonus = activeMajorBonuses?.classMoodDelta ?? 0;
+    const majorClassEnergySave = activeMajorBonuses?.classEnergySave ?? 0;
     const perfectMoodBonus = perf?.classPerfectWin ? 4 : baseGrade >= 4.0 ? 3 : 0;
-    const totalMoodDelta = STAT_BALANCE.mood.classStressDelta + bambangMood + perfectMoodBonus;
+    const totalMoodDelta =
+      STAT_BALANCE.mood.classStressDelta + bambangMood + perfectMoodBonus + majorClassMoodBonus;
     const perfBambangAff = baseGrade >= 4.0 ? 3 : baseGrade >= 3.0 ? 1 : 0;
 
     const nextClasses = Math.min(this.state.classesNeededToGraduate, this.state.classesAttended + 1);
@@ -4279,12 +4883,15 @@ class GameStore {
     );
     const isGraduatingNow = nextClasses >= this.state.classesNeededToGraduate && !this.state.graduated;
 
+    const activeClassToday = getActiveClassroomConfig(this.state.majorId, this.state.dayOfWeek);
+    const lecturerAffinityId =
+      activeClassToday.lecturerNpcId === 'karin' ? 'karin' : 'pak_bambang';
     const nextAffinity = { ...this.state.affinity };
     const nextGainsToday = { ...(this.state.affinityGainsToday || {}) };
     this.applyAffinityDeltaWithCap(
       nextAffinity,
       nextGainsToday,
-      'pak_bambang',
+      lecturerAffinityId,
       Math.max(ACADEMIC_CONFIG.affinityBalance.gains.activity, perfBambangAff)
     );
     const classBuddyId = this.state.appearance.gender === 'cewek' ? 'lia' : 'rendi';
@@ -4297,7 +4904,7 @@ class GameStore {
 
     // Jump time directly to 13:00 (PROGRESSION.classEndHour) so players have afternoon time to explore!
     // On graduation meeting (#64), prevent hunger/energy 0 faint so CG4A graduation plays cleanly.
-    const rawClassEnergy = Math.max(1, 15 - rendiEnergySave);
+    const rawClassEnergy = Math.max(1, 15 - rendiEnergySave - majorClassEnergySave);
     const classEnergyCost = this.state.joggedToday
       ? Math.max(1, Math.round(rawClassEnergy * 0.8))
       : rawClassEnergy;
@@ -4446,13 +5053,17 @@ class GameStore {
     // Check Graduation -> Phase 3 (Completed Semester 8 · Q8 = 64 classes)!
     if (nextClasses >= this.state.classesNeededToGraduate && !this.state.graduated) {
       const pred = getGraduationPredicate(nextIpk);
+      const giftPatch =
+        pred.parentGiftMoney > 0
+          ? this.buildWalletPatch(this.state, 'bank', pred.parentGiftMoney, 'Hadiah Wisuda Orang Tua')
+          : {};
       this.state = {
         ...this.state,
+        ...giftPatch,
         graduated: true,
         graduationTitle: pred.title,
         phase: 3,
         mood: 100,
-        money: this.state.money + pred.parentGiftMoney,
       };
       this.emit('time');
       soundFX.fanfare();
@@ -4506,12 +5117,429 @@ class GameStore {
       ? `UAS Semester ${completedSemNumber} selesai (Nilai ${finalGrade.toFixed(2)} · IPK ${nextIpk.toFixed(2)})! Naik ke Semester ${completedSemNumber + 1} · Pukul 13:00.`
       : `${sessionTag} selesai (Nilai ${finalGrade.toFixed(2)} · IPK ${nextIpk.toFixed(2)})! Pukul 13:00.`;
     this.notify(msg, 'success');
+
+    // Safety net: after completing Monday theory class as Ilmu Kesehatan, ensure Klinik practicum briefing is unlocked.
+    if (
+      this.state.majorId === 'kesehatan' &&
+      !this.state.hasHealthPracticumBriefing &&
+      this.state.dayOfWeek === 1
+    ) {
+      this.completeHealthPracticumBriefing('pak_bambang', false);
+    }
+
     return {
       ok: true,
       moodGain: totalMoodDelta,
       finalGrade,
       newIpk: nextIpk,
       message: msg,
+    };
+  }
+
+  /**
+   * Unlocks Klinik 24 Jam practicum access after Pak Bambang's Monday theory briefing
+   * (or dr. Karin's anti-soft-lock orientation fallback if Monday class window was missed).
+   */
+  public completeHealthPracticumBriefing(
+    source: 'pak_bambang' | 'karin_fallback' = 'pak_bambang',
+    silentToast = false
+  ): void {
+    if (this.state.majorId !== 'kesehatan') return;
+    const alreadyDone = Boolean(this.state.hasHealthPracticumBriefing);
+    const nextFlags: Record<string, boolean> = {
+      ...(this.state.storyFlags || {}),
+      seen_classroom_orientation: true,
+    };
+    const clearLegacyClinicObj =
+      this.state.activeObjective?.includes('Klinik 24 Jam') ?? false;
+    this.state = {
+      ...this.state,
+      hasHealthPracticumBriefing: true,
+      storyFlags: nextFlags,
+      activeObjective: clearLegacyClinicObj ? null : this.state.activeObjective,
+    };
+    if (!alreadyDone && !silentToast) {
+      this.notify(
+        source === 'pak_bambang'
+          ? '🩺 Pengantar selesai! Senin: Teori di Ruang Kelas · Selasa–Kamis (07:00–12:59): Praktikum Wajib di Klinik 24 Jam bersama dr. Karin.'
+          : '🩺 Orientasi Klinik selesai! Jadwal Praktikum Wajib berjalan Selasa–Kamis pukul 07:00–12:59 bersama dr. Karin.',
+        'info'
+      );
+    }
+    this.saveToStorage();
+    this.emit('state');
+  }
+
+  /**
+   * Evaluates whether the player can open dr. Karin's Praktikum Kesehatan panel,
+   * including anti-soft-lock fallback if Monday morning class window has passed.
+   */
+  public getHealthPracticumAccessStatus(): {
+    eligible: boolean;
+    unlocked: boolean;
+    needsMondayBriefing: boolean;
+    canUseSoftLockFallback: boolean;
+    reason: string;
+  } {
+    const isHealthMajor = this.state.majorId === 'kesehatan' && !this.state.graduated;
+    if (!isHealthMajor) {
+      return {
+        eligible: false,
+        unlocked: false,
+        needsMondayBriefing: false,
+        canUseSoftLockFallback: false,
+        reason: 'Praktikum Kesehatan khusus mahasiswa S1 Ilmu Kesehatan & Keperawatan.',
+      };
+    }
+    if (this.state.hasHealthPracticumBriefing) {
+      return {
+        eligible: true,
+        unlocked: true,
+        needsMondayBriefing: false,
+        canUseSoftLockFallback: false,
+        reason: 'Praktikum Kesehatan di Klinik 24 Jam sudah terbuka.',
+      };
+    }
+    // Anti-soft-lock: only ask player to visit Pak Bambang first during active Monday theory window
+    // before they've attended any class yet; otherwise dr. Karin can orient & unlock directly.
+    const isMondayTheoryWindow =
+      this.state.dayOfWeek === 1 &&
+      this.state.hour < PROGRESSION.classEndHour &&
+      !this.state.attendedClassToday &&
+      this.state.classesAttended === 0;
+    const canUseSoftLockFallback = !isMondayTheoryWindow;
+    return {
+      eligible: true,
+      unlocked: false,
+      needsMondayBriefing: true,
+      canUseSoftLockFallback,
+      reason: isMondayTheoryWindow
+        ? 'Ikuti pengantar kelas teori Senin bersama Pak Bambang di Ruang Kelas terlebih dahulu ya!'
+        : 'Jam kelas Senin sudah lewat—dr. Karin bisa langsung membimbing orientasi praktikum di Klinik.',
+    };
+  }
+
+  public markVisitedHealthPracticumPanel(): void {
+    if (this.state.storyFlags?.visited_health_practicum_panel) return;
+    const shouldClearObj =
+      this.state.activeObjective?.includes('Klinik 24 Jam') ?? false;
+    this.state = {
+      ...this.state,
+      storyFlags: {
+        ...(this.state.storyFlags || {}),
+        visited_health_practicum_panel: true,
+      },
+      activeObjective: shouldClearObj ? null : this.state.activeObjective,
+    };
+    this.saveToStorage();
+    this.emit('state');
+  }
+
+  public getHealthPracticumSessionInfo(): {
+    semester: number;
+    requiredDifficulty: HealthPracticumDifficulty;
+    isScheduledPracticumDay: boolean;
+    isMandatoryClassWindow: boolean;
+    canAttendMandatory: boolean;
+    mandatoryBlockReason: string;
+    closedReason: string;
+    todayScheduledMode: HealthPracticumMode | null;
+    weekSchedule: HealthPracticumWeekSchedule;
+    mandatoryEnergyCost: number;
+  } {
+    const acad = getAcademicProgress(this.state.classesAttended);
+    const semester = acad.currentSemester;
+    const requiredDifficulty = getHealthPracticumDifficultyForSemester(semester);
+    const isScheduledPracticumDay = isScheduledHealthPracticumDay(
+      this.state.majorId,
+      this.state.dayOfWeek
+    );
+    const isMandatoryClassWindow =
+      isScheduledPracticumDay &&
+      !this.state.graduated &&
+      !this.state.attendedClassToday &&
+      this.state.hour >= 7 &&
+      this.state.hour < PROGRESSION.classEndHour;
+
+    const weekSchedule = getHealthPracticumWeekSchedule(this.state.classesAttended);
+    const todayScheduledMode = isScheduledPracticumDay
+      ? getScheduledHealthPracticumModule(this.state.classesAttended, this.state.dayOfWeek)
+      : null;
+
+    const jogMult = this.state.joggedToday ? 0.8 : 1;
+    const rendiAkrab = (this.state.affinity.rendi || 0) >= 70;
+    const rendiEnergySave = rendiAkrab ? 4 : 0;
+    const majorEnergySave = getMajorDef(this.state.majorId).statBonuses?.classEnergySave ?? 0;
+    const rawClassEnergy = Math.max(1, 15 - rendiEnergySave - majorEnergySave);
+    const mandatoryEnergyCost = Math.max(1, Math.round(rawClassEnergy * jogMult));
+
+    const classCheck = isMandatoryClassWindow
+      ? this.canAttendClass()
+      : { ok: false, message: '' };
+
+    let closedReason = '';
+    if (this.state.graduated) {
+      closedReason = 'Kamu sudah lulus S1 Ilmu Kesehatan & Keperawatan!';
+    } else if (this.state.dayOfWeek === 1) {
+      closedReason =
+        'Hari Senin jadwalmu adalah kelas Teori di Ruang Kelas bersama Pak Bambang (07:00–12:59). Praktikum Klinik bersama dr. Karin dibuka setiap Selasa–Kamis pukul 07:00–12:59 ya!';
+    } else if (this.state.dayOfWeek >= 5) {
+      closedReason =
+        'Hari ini (Jumat–Minggu) tidak ada jadwal kuliah atau praktikum. Praktikum Klinik dr. Karin dibuka setiap Selasa–Kamis pukul 07:00–12:59!';
+    } else if (this.state.attendedClassToday) {
+      closedReason =
+        'Kamu sudah menyelesaikan jadwal praktikum kuliah hari ini! Sampai ketemu di jadwal kuliah berikutnya ya.';
+    } else if (this.state.hour < 7 || this.state.hour >= PROGRESSION.classEndHour) {
+      closedReason =
+        'Praktikum Klinik dr. Karin hanya dibuka pada jam kuliah Selasa–Kamis pukul 07:00–12:59 (tepat waktu ≤ 08:15).';
+    }
+
+    return {
+      semester,
+      requiredDifficulty,
+      isScheduledPracticumDay,
+      isMandatoryClassWindow,
+      canAttendMandatory: Boolean(isMandatoryClassWindow && classCheck.ok),
+      mandatoryBlockReason: isMandatoryClassWindow && !classCheck.ok ? classCheck.message : '',
+      closedReason,
+      todayScheduledMode,
+      weekSchedule,
+      mandatoryEnergyCost,
+    };
+  }
+
+  public canStartHealthPracticum(
+    difficulty: HealthPracticumDifficulty,
+    mode?: HealthPracticumMode
+  ): {
+    ok: boolean;
+    energyCost: number;
+    isMandatoryClass: boolean;
+    message: string;
+  } {
+    const session = this.getHealthPracticumSessionInfo();
+    const diffLabel =
+      difficulty === 'lanjut' ? 'Lanjut' : difficulty === 'menengah' ? 'Menengah' : 'Dasar';
+    const reqLabel =
+      session.requiredDifficulty === 'lanjut'
+        ? 'Lanjut'
+        : session.requiredDifficulty === 'menengah'
+          ? 'Menengah'
+          : 'Dasar';
+
+    if (!session.isMandatoryClassWindow) {
+      return {
+        ok: false,
+        energyCost: session.mandatoryEnergyCost,
+        isMandatoryClass: false,
+        message:
+          session.closedReason ||
+          'Praktikum Klinik dr. Karin hanya dibuka pada jadwal Selasa–Kamis pukul 07:00–12:59.',
+      };
+    }
+
+    if (mode && session.todayScheduledMode && mode !== session.todayScheduledMode) {
+      const todayTitle = getHealthPracticumModuleTitle(session.todayScheduledMode);
+      return {
+        ok: false,
+        energyCost: session.mandatoryEnergyCost,
+        isMandatoryClass: true,
+        message: `Jadwal praktikum hari ini adalah ${todayTitle}. Modul lain mengikuti jadwal harian berikutnya!`,
+      };
+    }
+
+    if (!isHealthPracticumDifficultyUnlocked(difficulty, session.semester, this.state.graduated)) {
+      const minSem = getHealthPracticumMinSemester(difficulty);
+      return {
+        ok: false,
+        energyCost: session.mandatoryEnergyCost,
+        isMandatoryClass: true,
+        message: `Tingkat ${diffLabel} terbuka mulai Semester ${minSem} (sekarang Semester ${session.semester}).`,
+      };
+    }
+
+    if (difficulty !== session.requiredDifficulty) {
+      return {
+        ok: false,
+        energyCost: session.mandatoryEnergyCost,
+        isMandatoryClass: true,
+        message: `Kuliah Praktikum Wajib Semester ${session.semester} menggunakan tingkat ${reqLabel}.`,
+      };
+    }
+
+    if (!session.canAttendMandatory) {
+      return {
+        ok: false,
+        energyCost: session.mandatoryEnergyCost,
+        isMandatoryClass: true,
+        message:
+          session.mandatoryBlockReason ||
+          'Energi terlalu rendah untuk kuliah praktikum wajib (butuh minimal 15 Energi).',
+      };
+    }
+
+    return {
+      ok: true,
+      energyCost: session.mandatoryEnergyCost,
+      isMandatoryClass: true,
+      message: 'Siap memulai Kuliah Praktikum Wajib.',
+    };
+  }
+
+  public completeHealthPracticum(result: HealthPracticumResult): {
+    energyCost: number;
+    academicProgressGain: number;
+    expGain: number;
+    moodGain: number;
+    karinAffinityGain: number;
+    ipkBonus: number;
+    isNewBest: boolean;
+    bestRecord: HealthPracticumBestRecord;
+    totalExp: number;
+    totalDone: number;
+    countedAsMandatoryClass: boolean;
+    finalGrade?: number;
+    newIpk?: number;
+    classMessage?: string;
+  } {
+    const session = this.getHealthPracticumSessionInfo();
+    const diffMult =
+      result.difficulty === 'lanjut' ? 1.5 : result.difficulty === 'menengah' ? 1.25 : 1;
+    const baseExp =
+      result.grade === 'A'
+        ? 36
+        : result.grade === 'B'
+          ? 28
+          : result.grade === 'C'
+            ? 20
+            : 12;
+    const expGain = Math.round(baseExp * diffMult);
+
+    const baseAcad =
+      result.grade === 'A'
+        ? 14
+        : result.grade === 'B'
+          ? 10
+          : result.grade === 'C'
+            ? 7
+            : 4;
+    const academicProgressGain = Math.min(20, Math.round(baseAcad * diffMult));
+
+    const gradeRank: Record<HealthPracticumGrade, number> = {
+      perlu_latihan: 1,
+      C: 2,
+      B: 3,
+      A: 4,
+    };
+    const prevRuns = this.state.healthPracticumRuns?.[result.mode] || 0;
+    const prevBest = this.state.healthPracticumBest?.[result.mode];
+    const isNewBest = !prevBest || result.score > prevBest.bestScore;
+    const bestRecord: HealthPracticumBestRecord = {
+      bestScore: prevBest ? Math.max(prevBest.bestScore, result.score) : result.score,
+      bestGrade:
+        prevBest && gradeRank[prevBest.bestGrade] > gradeRank[result.grade]
+          ? prevBest.bestGrade
+          : result.grade,
+      bestAccuracy: prevBest
+        ? Math.max(prevBest.bestAccuracy, result.accuracyPct)
+        : result.accuracyPct,
+      runs: prevRuns + 1,
+      lastDifficulty: result.difficulty,
+    };
+    const totalExp = (this.state.healthPracticumExp || 0) + expGain;
+    const totalDone = (this.state.healthPracticumTotalDone || 0) + 1;
+
+    // Scheduled Tue–Thu 07:00–12:59 mandatory practicum counts as official college attendance!
+    if (session.isMandatoryClassWindow && this.canAttendClass().ok) {
+      const preEnergy = this.state.energy;
+      const preKarinAff = this.state.affinity.karin || 0;
+      const perf: MiniGamePerformance = {
+        grade:
+          result.grade === 'A'
+            ? 'A'
+            : result.grade === 'B'
+              ? 'B'
+              : result.grade === 'C'
+                ? 'C'
+                : 'D',
+        scoreLabel: `Praktikum ${result.mode.toUpperCase()} ${result.score}/100 (${result.accuracyPct}%)`,
+        classBaseGrade:
+          result.grade === 'A'
+            ? 4.0
+            : result.grade === 'B'
+              ? 3.3
+              : result.grade === 'C'
+                ? 2.7
+                : 2.0,
+        classPerfectWin: result.grade === 'A' && result.score >= 95,
+      };
+      const classRes = this.attendClass(perf);
+
+      const nextMentorAff = { ...(this.state.mentorAffinity || {}) };
+      if (result.grade === 'A' || result.grade === 'B') {
+        nextMentorAff.karin = (nextMentorAff.karin || 0) + 1;
+      }
+      const curWeekly = this.state.weeklyAssignmentProgress || 0;
+      const nextWeekly =
+        !this.state.graduated && this.state.weeklyAssignmentTitle
+          ? Math.min(100, curWeekly + academicProgressGain)
+          : curWeekly;
+      const nextWeeklyDone = Boolean(
+        this.state.weeklyAssignmentCompleted || (!this.state.graduated && nextWeekly >= 100)
+      );
+
+      this.state = {
+        ...this.state,
+        hasHealthPracticumBriefing: true,
+        weeklyAssignmentProgress: nextWeekly,
+        weeklyAssignmentCompleted: nextWeeklyDone,
+        mentorAffinity: nextMentorAff,
+        healthPracticumRuns: {
+          ...(this.state.healthPracticumRuns || {}),
+          [result.mode]: prevRuns + 1,
+        },
+        healthPracticumBest: {
+          ...(this.state.healthPracticumBest || {}),
+          [result.mode]: bestRecord,
+        },
+        healthPracticumExp: totalExp,
+        healthPracticumTotalDone: totalDone,
+      };
+      this.saveToStorage();
+      this.emit('time');
+
+      return {
+        energyCost: Math.max(0, Math.round(preEnergy - this.state.energy)),
+        academicProgressGain:
+          !this.state.graduated && this.state.weeklyAssignmentTitle ? academicProgressGain : 0,
+        expGain,
+        moodGain: Math.max(0, classRes.moodGain || 0),
+        karinAffinityGain: Math.max(0, (this.state.affinity.karin || 0) - preKarinAff),
+        ipkBonus: 0,
+        isNewBest,
+        bestRecord,
+        totalExp,
+        totalDone,
+        countedAsMandatoryClass: true,
+        finalGrade: classRes.finalGrade,
+        newIpk: classRes.newIpk,
+        classMessage: classRes.message,
+      };
+    }
+
+    // Defensive guard: practicum is strictly scheduled (Tue–Thu 07:00–12:59, 1×/day)
+    return {
+      energyCost: 0,
+      academicProgressGain: 0,
+      expGain: 0,
+      moodGain: 0,
+      karinAffinityGain: 0,
+      ipkBonus: 0,
+      isNewBest: false,
+      bestRecord: prevBest || bestRecord,
+      totalExp: this.state.healthPracticumExp || 0,
+      totalDone: this.state.healthPracticumTotalDone || 0,
+      countedAsMandatoryClass: false,
     };
   }
 
@@ -4585,9 +5613,10 @@ class GameStore {
     if (this.state.phase >= 2 && !this.hasWorkedJobToday('desk_magang')) {
       const magangPay = 140000 + laptopPayBonus;
       const nextWorked = [...(this.state.workedJobIdsToday || []), 'desk_magang'];
+      const wp = this.buildWalletPatch(this.state, 'bank', magangPay, 'Gaji Proyek Magang');
       this.state = {
         ...this.state,
-        money: this.state.money + magangPay,
+        ...wp,
         workedToday: true,
         workedJobIdsToday: nextWorked,
         hasWorkedOnce: true,
@@ -4596,7 +5625,7 @@ class GameStore {
       this.markDailyGoalComplete('work');
       soundFX.coin();
       this.notify(
-        `Tugas & proyek magang di ${laptopCfg.name} selesai! +${formatRupiah(magangPay)}`,
+        `Tugas & proyek magang di ${laptopCfg.name} selesai! +${formatRupiah(magangPay)} masuk ATM`,
         'success'
       );
       return {
@@ -4607,10 +5636,11 @@ class GameStore {
     }
 
     if (laptopPayBonus > 0) {
-      this.state = { ...this.state, money: this.state.money + laptopPayBonus };
+      const wp = this.buildWalletPatch(this.state, 'bank', laptopPayBonus, 'Bonus Freelance Laptop');
+      this.state = { ...this.state, ...wp };
       soundFX.coin();
       this.notify(
-        `Tugas beres ngebut di ${laptopCfg.name}! Bonus freelance +${formatRupiah(laptopPayBonus)}`,
+        `Tugas beres ngebut di ${laptopCfg.name}! Bonus freelance +${formatRupiah(laptopPayBonus)} masuk ATM`,
         'success'
       );
       return {
@@ -4844,9 +5874,20 @@ class GameStore {
       ? Math.max(1, Math.round(job.energyCost * 0.8))
       : job.energyCost;
 
+    const payTargetWallet: WalletSource =
+      job.location === 'warkop' || job.location === 'warteg' ? 'cash' : 'bank';
+    const workPayPatch =
+      totalPay > 0
+        ? this.buildWalletPatch(
+            this.state,
+            payTargetWallet,
+            totalPay,
+            payTargetWallet === 'cash' ? `Upah Tunai: ${job.name}` : `Gaji: ${job.name}`
+          )
+        : {};
     this.state = {
       ...this.state,
-      money: this.state.money + totalPay,
+      ...workPayPatch,
       energy: this.clampStat(this.state.energy - shiftEnergyCost),
       hunger: this.clampStat(this.state.hunger - job.hungerCost),
       mood: this.clampStat(this.state.mood + shiftMoodDelta),
@@ -4871,7 +5912,8 @@ class GameStore {
     this.markDailyGoalComplete('work');
     soundFX.coin();
     const tipText = bonusPay > 0 ? ` (termasuk tip +${formatRupiah(bonusPay)})` : '';
-    const msg = `${job.name} selesai! +${formatRupiah(totalPay)}${tipText}`;
+    const walletTag = payTargetWallet === 'cash' ? 'Cash' : 'masuk ATM';
+    const msg = `${job.name} selesai! +${formatRupiah(totalPay)} (${walletTag})${tipText}`;
     this.notify(msg, 'success');
     return { ok: true, message: msg, earned: totalPay, bonusPay };
   }
@@ -4978,16 +6020,21 @@ class GameStore {
       const needsNextDay = this.state.hour > 6 || (this.state.hour === 6 && this.state.minute > 0);
       let nextState = needsNextDay ? this.applyDayRollover(this.state, 1) : { ...this.state };
 
-      const actualPaid = Math.min(nextState.money, feeInfo.cost);
+      const availBal = getWalletBalances(nextState).total;
+      const actualPaid = Math.min(availBal, feeInfo.cost);
       const unpaidRemainder = Math.max(0, feeInfo.cost - actualPaid);
       const nextClinicDebt = (nextState.clinicDebtRemaining || 0) + unpaidRemainder;
+      const emergencyWalletPatch =
+        actualPaid > 0
+          ? this.spendBankFirstPatch(nextState, actualPaid, 'Perawatan IGD Klinik 24 Jam')
+          : {};
 
       nextState = {
         ...nextState,
+        ...emergencyWalletPatch,
         location: 'klinik',
         hour: 6,
         minute: 0,
-        money: Math.max(0, nextState.money - actualPaid),
         clinicDebtRemaining: nextClinicDebt,
         energy: 50,
         hunger: this.clampStat(Math.max(nextState.hunger, 50)),
@@ -5054,21 +6101,33 @@ class GameStore {
     }
   }
 
-  public payClinicDebt(amount?: number): { ok: boolean; message: string } {
+  public payClinicDebt(amount?: number, payWith: WalletSource = 'bank'): { ok: boolean; message: string } {
     const debt = this.state.clinicDebtRemaining || 0;
     if (debt <= 0) {
       return { ok: false, message: 'Tidak ada tagihan kasbon klinik.' };
     }
     const targetPay = Math.min(debt, amount && amount > 0 ? Math.round(amount) : debt);
-    if (this.state.money < targetPay) {
+    const bal = getWalletBalances(this.state);
+    const avail = payWith === 'cash' ? bal.cash : bal.bankBalance;
+    if (avail < targetPay) {
       soundFX.errorBuzz();
-      this.notify(`Uang tidak cukup untuk membayar ${formatRupiah(targetPay)}.`, 'warning');
-      return { ok: false, message: 'Uang tidak cukup!' };
+      const msg =
+        payWith === 'cash'
+          ? `Uang tunai (Cash) kurang (${formatRupiah(bal.cash)}). Coba bayar pakai Scan QR / NawaPay atau tarik tunai dulu!`
+          : this.formatBankInsufficientMessage(targetPay, 'lunasi kasbon klinik');
+      this.notify(msg, 'warning');
+      return { ok: false, message: msg };
     }
     const remaining = Math.max(0, debt - targetPay);
+    const wp = this.buildWalletPatch(
+      this.state,
+      payWith,
+      -targetPay,
+      payWith === 'bank' ? 'Kasbon Klinik (Scan QR / NawaPay)' : 'Kasbon Klinik (Cash)'
+    );
     this.state = {
       ...this.state,
-      money: this.state.money - targetPay,
+      ...wp,
       clinicDebtRemaining: remaining,
       mood: remaining === 0 ? this.clampStat(this.state.mood + 6) : this.state.mood,
     };
@@ -5082,7 +6141,10 @@ class GameStore {
     return { ok: true, message: msg };
   }
 
-  public visitKlinik(service: 'vitamin' | 'checkup'): { ok: boolean; message: string } {
+  public visitKlinik(
+    service: 'vitamin' | 'checkup',
+    payWith: WalletSource = 'cash'
+  ): { ok: boolean; message: string } {
     const cost = this.getKlinikCost(service);
     const discountNote =
       this.state.partnerNpcId === 'karin'
@@ -5090,6 +6152,11 @@ class GameStore {
         : (this.state.affinity.karin || 0) >= 70
           ? ' (Diskon dr. Karin -25%)'
           : '';
+    const bal = getWalletBalances(this.state);
+    const selectedAvail = payWith === 'cash' ? bal.cash : bal.bankBalance;
+    const altAvail = payWith === 'cash' ? bal.bankBalance : bal.cash;
+    const altLabel = payWith === 'cash' ? 'Scan QR / NawaPay' : 'Cash';
+    const methodSuffix = payWith === 'bank' ? ' (Scan QR / NawaPay)' : '';
 
     if (service === 'vitamin') {
       const cfg = STAT_BALANCE.klinikVitamin;
@@ -5106,16 +6173,21 @@ class GameStore {
         this.notify(msg, 'warning');
         return { ok: false, message: msg };
       }
-      if (this.state.money < cost) {
+      if (cost > 0 && selectedAvail < cost) {
         soundFX.errorBuzz();
-        const msg = `Uang tidak cukup (butuh ${formatRupiah(cost)}).`;
+        const tip = altAvail >= cost ? ` Coba ganti ke ${altLabel}!` : '';
+        const msg = `${payWith === 'cash' ? 'Uang tunai (Cash)' : 'Saldo ATM / NawaPay'} tidak cukup (butuh ${formatRupiah(cost)}).${tip}`;
         this.notify(msg, 'warning');
         return { ok: false, message: msg };
       }
       const nextQty = (this.state.inventory[cfg.itemId] || 0) + 1;
+      const wp =
+        cost > 0
+          ? this.buildWalletPatch(this.state, payWith, -cost, `Klinik: Vitamin & Elektrolit${methodSuffix}`)
+          : {};
       this.state = {
         ...this.state,
-        money: this.state.money - cost,
+        ...wp,
         inventory: {
           ...this.state.inventory,
           [cfg.itemId]: nextQty,
@@ -5129,13 +6201,22 @@ class GameStore {
       return { ok: true, message: msg };
     }
 
-    if (this.state.money < cost) {
-      return { ok: false, message: `Uang tidak cukup (butuh ${formatRupiah(cost)}).` };
+    if (cost > 0 && selectedAvail < cost) {
+      soundFX.errorBuzz();
+      const tip = altAvail >= cost ? ` Coba ganti ke ${altLabel}!` : '';
+      return {
+        ok: false,
+        message: `${payWith === 'cash' ? 'Uang tunai (Cash)' : 'Saldo ATM / NawaPay'} tidak cukup (butuh ${formatRupiah(cost)}).${tip}`,
+      };
     }
     const moodGain = 30;
+    const wp =
+      cost > 0
+        ? this.buildWalletPatch(this.state, payWith, -cost, `Klinik: Periksa & Infus${methodSuffix}`)
+        : {};
     this.state = {
       ...this.state,
-      money: this.state.money - cost,
+      ...wp,
       energy: this.clampStat(100),
       mood: this.clampStat(this.state.mood + moodGain),
     };
@@ -5180,10 +6261,99 @@ class GameStore {
     return { ok: true, message: msg };
   }
 
+  public canNpcAutoConfessToPlayer(npcId: string): boolean {
+    if (this.state.appearance.gender !== 'cewek') return false;
+    if (this.state.partnerNpcId) return false;
+    const npc = getNpcById(npcId);
+    if (!npc || !npc.romanceable || npc.appearance.gender !== 'cowok') return false;
+    const score = this.state.affinity[npcId] || 0;
+    if (score < NPC_AUTO_CONFESS_AFFINITY) return false;
+    const curDay = this.state.totalDaysPlayed || 1;
+    const cooldownUntil = this.state.npcConfessCooldownUntilDay?.[npcId] || 0;
+    return curDay >= cooldownUntil;
+  }
+
+  public respondToNpcConfession(
+    npcId: string,
+    accept: boolean
+  ): { ok: boolean; accepted: boolean; message: string; dialogueLine: string } {
+    const npc = getNpcById(npcId);
+    if (!npc || !npc.romanceable) {
+      return { ok: false, accepted: false, message: 'NPC tidak tersedia.', dialogueLine: '' };
+    }
+    const script = getNpcAutoConfessScript(npcId);
+    if (!accept) {
+      const curDay = this.state.totalDaysPlayed || 1;
+      const nextCooldowns = {
+        ...(this.state.npcConfessCooldownUntilDay || {}),
+        [npcId]: curDay + NPC_AUTO_CONFESS_COOLDOWN_DAYS,
+      };
+      this.state = {
+        ...this.state,
+        npcConfessCooldownUntilDay: nextCooldowns,
+      };
+      const line = script.getThinkLaterLine(this.state.playerName);
+      const msg = `Kamu meminta waktu dulu kepada ${npc.name}. Ia menghargai keputusanmu.`;
+      this.notify(msg, 'info');
+      this.emit();
+      return { ok: true, accepted: false, message: msg, dialogueLine: line };
+    }
+
+    if (this.state.partnerNpcId) {
+      const current = getNpcById(this.state.partnerNpcId)?.name || 'pasanganmu';
+      return {
+        ok: false,
+        accepted: false,
+        message: `Kamu sudah berpacaran dengan ${current}.`,
+        dialogueLine: '',
+      };
+    }
+
+    const nextAff = {
+      ...this.state.affinity,
+      [npcId]: Math.min(100, (this.state.affinity[npcId] || 0) + 4),
+    };
+    const nextCooldowns = { ...(this.state.npcConfessCooldownUntilDay || {}) };
+    delete nextCooldowns[npcId];
+
+    this.state = {
+      ...this.state,
+      partnerNpcId: npcId,
+      datingDays: 1,
+      affinity: nextAff,
+      npcConfessCooldownUntilDay: nextCooldowns,
+      mood: this.clampStat(this.state.mood + 14),
+    };
+    this.pushWasapMessage({
+      npcId,
+      sender: 'npc',
+      text: `Makasih udah menerima perasaanku, ${this.state.playerName}! Mulai hari ini aku bakal selalu ada buat kamu. Jaga kesehatan ya!`,
+    });
+    soundFX.fanfare();
+    const msg = `Selamat! Kamu dan ${npc.name} resmi berpacaran! (Mood +14, Afinitas +4)`;
+    this.notify(msg, 'success');
+    this.emit();
+    return {
+      ok: true,
+      accepted: true,
+      message: msg,
+      dialogueLine: script.getAcceptLine(this.state.playerName),
+    };
+  }
+
   public datePartner(
     npcId: string,
-    spotId: DateSpotId = 'taman'
-  ): { ok: boolean; message: string; dialogueLine?: string } {
+    spotId: DateSpotId = 'taman',
+    payWith: WalletSource = 'cash',
+    payOption?: DatePayOption
+  ): {
+    ok: boolean;
+    message: string;
+    dialogueLine?: string;
+    reactionMood?: DialogueMood;
+    affinityDelta?: number;
+    actualCost?: number;
+  } {
     const npc = getNpcById(npcId);
     if (!npc || this.state.partnerNpcId !== npcId) {
       return { ok: false, message: 'Bukan pasanganmu saat ini.' };
@@ -5192,46 +6362,136 @@ class GameStore {
       return { ok: false, message: `Kamu sudah kencan dengan ${npc.name} hari ini.` };
     }
     const spot = DATE_SPOTS.find((d) => d.id === spotId) || DATE_SPOTS[2];
-    if (spot.cost > 0 && this.state.money < spot.cost) {
-      return {
-        ok: false,
-        message: `Saldo belum cukup untuk kencan di ${spot.name} (butuh ${formatRupiah(spot.cost)}).`,
-      };
+    const playerGender = this.state.appearance.gender;
+    const isPaidSpot = spot.cost > 0;
+    const effectivePayOption: DatePayOption =
+      payOption || (playerGender === 'cewek' ? 'partner_pays_all' : 'mc_pays_all');
+    const actualCost = !isPaidSpot
+      ? 0
+      : effectivePayOption === 'mc_pays_all'
+        ? spot.cost
+        : effectivePayOption === 'split_bill'
+          ? Math.round(spot.cost / 2)
+          : 0;
+
+    if (actualCost > 0) {
+      const bal = getWalletBalances(this.state);
+      const selectedAvail = payWith === 'cash' ? bal.cash : bal.bankBalance;
+      const altAvail = payWith === 'cash' ? bal.bankBalance : bal.cash;
+      const altLabel = payWith === 'cash' ? 'Scan QR / NawaPay' : 'Cash';
+      if (selectedAvail < actualCost) {
+        const tip = altAvail >= actualCost ? ` Coba bayar pakai ${altLabel}!` : '';
+        return {
+          ok: false,
+          message: `${payWith === 'cash' ? 'Uang tunai (Cash)' : 'Saldo ATM / NawaPay'} kurang untuk kencan di ${spot.name} (butuh ${formatRupiah(actualCost)}).${tip}`,
+        };
+      }
     }
 
     const nextAff = { ...this.state.affinity };
     const nextGainsToday = { ...(this.state.affinityGainsToday || {}) };
-    this.applyAffinityDeltaWithCap(
-      nextAff,
-      nextGainsToday,
-      npcId,
-      ACADEMIC_CONFIG.affinityBalance.gains.date
-    );
+    const nextTreatedMap = { ...(this.state.datePartnerTreatedCount || {}) };
+    const treatedBefore = nextTreatedMap[npcId] || 0;
+
+    let affinityDelta: number = ACADEMIC_CONFIG.affinityBalance.gains.date;
+    let extraMoodDelta = 0;
+    let reactionMood: DialogueMood = 'happy';
+    let reactionLine = spot.getDialogue(npc.name, this.state.playerName);
+
+    if (isPaidSpot) {
+      const reaction = resolveDatePaymentReaction(
+        npcId,
+        playerGender,
+        effectivePayOption,
+        treatedBefore
+      );
+      affinityDelta = reaction.affinityDelta;
+      extraMoodDelta = reaction.moodDelta;
+      reactionMood = reaction.reactionMood;
+      reactionLine = reaction.getLine(this.state.playerName, spot.name);
+
+      if (playerGender === 'cowok' && effectivePayOption === 'partner_pays_all') {
+        nextTreatedMap[npcId] = treatedBefore + 1;
+      }
+    }
+
+    if (affinityDelta > 0) {
+      this.applyAffinityDeltaWithCap(nextAff, nextGainsToday, npcId, affinityDelta);
+    } else if (affinityDelta < 0) {
+      // Penurunan tipis (mis. Gustavo/Arfi sungkan atau Lia/Dinda/Tania canggung), tidak merusak status pacaran
+      nextAff[npcId] = Math.max(0, (nextAff[npcId] || 0) + affinityDelta);
+    }
+
+    const payTag =
+      effectivePayOption === 'split_bill'
+        ? 'Split Bill'
+        : effectivePayOption === 'mc_pays_all'
+          ? 'Traktir'
+          : 'Ditraktir';
+    const wp =
+      actualCost > 0
+        ? this.buildWalletPatch(
+            this.state,
+            payWith,
+            -actualCost,
+            `Kencan (${payTag}): ${spot.name}${payWith === 'bank' ? ' · NawaPay' : ''}`
+          )
+        : {};
+    const totalMoodGain = spot.moodGain + extraMoodDelta;
+
     this.state = {
       ...this.state,
-      money: Math.max(0, this.state.money - spot.cost),
-      mood: this.clampStat(this.state.mood + spot.moodGain),
+      ...wp,
+      mood: this.clampStat(this.state.mood + totalMoodGain),
       energy: this.clampStat(this.state.energy + spot.energyGain),
       hunger: this.clampStat(this.state.hunger + spot.hungerGain),
       lastDateDay: this.state.totalDaysPlayed,
       affinity: nextAff,
       affinityGainsToday: nextGainsToday,
+      datePartnerTreatedCount: nextTreatedMap,
     };
+    if (this.activeDateSession && this.activeDateSession.npcId === npcId) {
+      this.setActiveDateSession({ ...this.activeDateSession, completed: true });
+    }
     this.advanceTime(1, { skipDecay: true });
-    soundFX.heart();
+    if (reactionMood === 'sad') {
+      soundFX.tap();
+    } else {
+      soundFX.heart();
+    }
 
+    const affNote =
+      affinityDelta > 0
+        ? `Afinitas +${affinityDelta}`
+        : affinityDelta < 0
+          ? `Afinitas ${affinityDelta}`
+          : '';
+    const costNote =
+      actualCost > 0
+        ? `-${formatRupiah(actualCost)} (${payWith === 'cash' ? 'Cash' : 'ATM'})`
+        : isPaidSpot
+          ? 'Rp0 (Ditraktir)'
+          : 'Gratis';
     const bonuses = [
-      `Mood +${spot.moodGain}`,
+      totalMoodGain >= 0 ? `Mood +${totalMoodGain}` : `Mood ${totalMoodGain}`,
       spot.energyGain > 0 ? `Energi +${spot.energyGain}` : '',
       spot.hungerGain > 0 ? `Lapar +${spot.hungerGain}` : '',
+      affNote,
     ]
       .filter(Boolean)
       .join(' · ');
-    const msg = `Kencan di ${spot.name} bareng ${npc.name}! ${bonuses} (Hari ke-${this.state.datingDays || 1}).`;
-    const dialogueLine = `${spot.getDialogue(npc.name, this.state.playerName)}\n(${spot.name} · ${bonuses})`;
-    this.notify(msg, 'success');
+    const msg = `Kencan di ${spot.name} bareng ${npc.name} (${costNote})! ${bonuses}.`;
+    const dialogueLine = `${reactionLine}\n(${spot.name} · ${costNote} · ${bonuses})`;
+    this.notify(msg, reactionMood === 'sad' ? 'warning' : 'success');
     this.emit();
-    return { ok: true, message: msg, dialogueLine };
+    return {
+      ok: true,
+      message: msg,
+      dialogueLine,
+      reactionMood,
+      affinityDelta,
+      actualCost,
+    };
   }
 
   public breakUpWithPartner(): { ok: boolean; message: string } {
@@ -5281,6 +6541,7 @@ class GameStore {
     const config = {
       fotokopi_diktat: {
         cost: 8000,
+        label: 'Fotokopi Diktat',
         moodGain: 12,
         energyCost: 4,
         npcId: 'rendi',
@@ -5289,6 +6550,7 @@ class GameStore {
       },
       print_tugas: {
         cost: 12000,
+        label: 'Print & Jilid Tugas',
         moodGain: 16,
         energyCost: 4,
         npcId: getMajorDef(this.state.majorId).lecturerNpcId,
@@ -5297,6 +6559,7 @@ class GameStore {
       },
       cetak_cv: {
         cost: 18000,
+        label: 'Cetak CV & Portofolio',
         moodGain: 20,
         energyCost: 4,
         npcId: 'gustavo',
@@ -5305,8 +6568,12 @@ class GameStore {
       },
     }[service];
 
-    if (this.state.money < config.cost) {
-      return { ok: false, message: `Uang tidak cukup (butuh ${formatRupiah(config.cost)}).` };
+    if (this.getCash() < config.cost) {
+      soundFX.errorBuzz();
+      return {
+        ok: false,
+        message: this.formatCashOnlyInsufficientMessage(config.cost, 'Ruko Fotokopi'),
+      };
     }
 
     const nextAff = { ...this.state.affinity };
@@ -5318,9 +6585,10 @@ class GameStore {
       config.affinityGain
     );
 
+    const wp = this.buildWalletPatch(this.state, 'cash', -config.cost, config.label);
     this.state = {
       ...this.state,
-      money: this.state.money - config.cost,
+      ...wp,
       energy: this.clampStat(this.state.energy - config.energyCost),
       mood: this.clampStat(this.state.mood + config.moodGain),
       affinityGainsToday: nextGainsToday,
@@ -5460,7 +6728,11 @@ class GameStore {
     // Lapis 2 — Obrolan Harian Hidup (prioritas di bawah hygiene < 15, intro, resep & ojol unlock)
     // 1) Micro-Choice Harian (~35% peluang, maks 1x per NPC per hari) untuk NPC tanpa bank percakapan khusus
     if (!hasRichBank && !this.microChoiceDoneToday.has(npcId) && Math.random() < 0.35) {
-      const microChoice = pickMicroChoice(npcId);
+      const microChoice = pickMicroChoice(
+        npcId,
+        this.state.appearance.gender,
+        this.state.playerName
+      );
       if (microChoice) {
         this.microChoiceDoneToday.add(npcId);
         this.state = {
@@ -5706,7 +6978,7 @@ class GameStore {
   }
 
   public getMicroChoiceForDebug(npcId: string): MicroChoiceEntry | null {
-    return pickMicroChoice(npcId);
+    return pickMicroChoice(npcId, this.state.appearance.gender, this.state.playerName);
   }
 
   public giveGiftToNpc(
@@ -5800,13 +7072,19 @@ class GameStore {
 
   public buyShopItem(
     itemId: string,
-    options?: { online?: boolean; takeHome?: boolean }
+    options?: {
+      online?: boolean;
+      takeHome?: boolean;
+      paymentMethod?: PaymentMethod;
+      payWith?: WalletSource;
+      locationName?: string;
+    }
   ): { ok: boolean; message: string } {
     const item = PROGRESSION.shopItems.find((i) => i.id === itemId);
     if (!item) return { ok: false, message: 'Item tidak ditemukan.' };
-    const isOnline = Boolean(options?.online);
+    const isOnline = Boolean(options?.online || item.source === 'online');
     const freeWifi = hasFreeWifi(this.state.location, this.state.kosTier);
-    if (isOnline && !freeWifi && this.state.internetQuota === 0) {
+    if (options?.online && !freeWifi && this.state.internetQuota === 0) {
       return {
         ok: false,
         message: 'Kuota habis! Beli paket data dulu atau numpang WiFi di Kafe Kopi Senja.',
@@ -5814,12 +7092,92 @@ class GameStore {
     }
     const price = this.getItemPrice(item);
 
-    if (this.state.money < price) {
-      return { ok: false, message: `Uang tidak cukup (butuh ${formatRupiah(price)}).` };
+    // Resolve allowed payment method & active wallet
+    const resolvedMethod: PaymentMethod = isOnline
+      ? 'bank'
+      : options?.paymentMethod
+        ? options.paymentMethod
+        : item.vendor === 'kafe' || item.vendor === 'kantin' || item.vendor === 'klinik'
+          ? 'both'
+          : 'cash';
+    const payWallet: WalletSource =
+      resolvedMethod === 'bank'
+        ? 'bank'
+        : resolvedMethod === 'cash'
+          ? 'cash'
+          : options?.payWith || 'cash';
+    const locationLabel =
+      options?.locationName ||
+      (isOnline
+        ? 'KosMart Online'
+        : item.vendor === 'toko'
+          ? 'Warung Madura'
+          : item.vendor === 'warteg'
+            ? 'Warteg Bu Dewi'
+            : item.vendor === 'warkop'
+              ? 'Warkop Bang Den'
+              : item.vendor === 'kafe'
+                ? 'Kafe Kopi Senja'
+                : item.vendor === 'kantin'
+                  ? 'Kantin Kantor'
+                  : item.vendor === 'fotokopi'
+                    ? 'Ruko Fotokopi'
+                    : item.vendor === 'klinik'
+                      ? 'Klinik 24 Jam'
+                      : item.vendor === 'pasar' || item.source === 'pasar'
+                        ? 'Pasar Tradisional'
+                        : 'Toko Lokal');
+
+    const checkWalletBalance = (needed: number): { ok: boolean; message: string } => {
+      const bal = getWalletBalances(this.state);
+      if (payWallet === 'cash') {
+        if (bal.cash < needed) {
+          soundFX.errorBuzz();
+          if (resolvedMethod === 'cash') {
+            return {
+              ok: false,
+              message: this.formatCashOnlyInsufficientMessage(needed, locationLabel),
+            };
+          }
+          const tip = bal.bankBalance >= needed ? ' Coba pilih bayar pakai Scan QR / NawaPay!' : '';
+          return {
+            ok: false,
+            message: `Uang tunai (Cash) tidak cukup (butuh ${formatRupiah(needed)}, Cash ${formatRupiah(bal.cash)}).${tip}`,
+          };
+        }
+        return { ok: true, message: '' };
+      }
+      if (bal.bankBalance < needed) {
+        soundFX.errorBuzz();
+        if (resolvedMethod === 'bank') {
+          return {
+            ok: false,
+            message: this.formatBankInsufficientMessage(needed, `beli ${item.name}`),
+          };
+        }
+        const tip = bal.cash >= needed ? ' Coba pilih bayar pakai Cash!' : '';
+        return {
+          ok: false,
+          message: `Saldo ATM / NawaPay tidak cukup (butuh ${formatRupiah(needed)}, Saldo ATM ${formatRupiah(bal.bankBalance)}).${tip}`,
+        };
+      }
+      return { ok: true, message: '' };
+    };
+
+    const txLabelFor = (baseName: string): string => {
+      if (isOnline) return `KosMart: ${baseName}`;
+      if (payWallet === 'bank') return `${baseName} (Scan QR / NawaPay)`;
+      return `${locationLabel}: ${baseName}`;
+    };
+
+    const isOnlineOutfit = item.category === 'outfit' && Boolean(item.outfitId) && isOnline;
+    if (!isOnlineOutfit) {
+      const balCheck = checkWalletBalance(price);
+      if (!balCheck.ok) return balCheck;
     }
 
     const consumeOnlineQuota = () => {
-      if (!isOnline || freeWifi) return;
+      if (!options?.online || freeWifi) return;
       const nextQuota = Math.max(0, this.state.internetQuota - 5);
       this.state = { ...this.state, internetQuota: nextQuota };
       if (nextQuota <= 20) {
@@ -5838,9 +7196,10 @@ class GameStore {
           this.notify(msg, 'warning');
           return { ok: false, message: msg };
         }
+        const wp = this.buildWalletPatch(this.state, payWallet, -price, txLabelFor(item.name));
         this.state = {
           ...this.state,
-          money: this.state.money - price,
+          ...wp,
           inventory: {
             ...this.state.inventory,
             [item.id]: (this.state.inventory[item.id] || 0) + 1,
@@ -5853,9 +7212,10 @@ class GameStore {
         return { ok: true, message: `${item.name} dibungkus!` };
       }
       const eff = item.effects || {};
+      const wp = this.buildWalletPatch(this.state, payWallet, -price, txLabelFor(item.name));
       this.state = {
         ...this.state,
-        money: this.state.money - price,
+        ...wp,
         hunger: this.clampStat(this.state.hunger + (eff.hunger || 0)),
         energy: this.clampStat(this.state.energy + (eff.energy || 0)),
         mood: this.clampStat(this.state.mood + (eff.mood || 0)),
@@ -5875,9 +7235,10 @@ class GameStore {
         this.notify(msg, 'warning');
         return { ok: false, message: msg };
       }
+      const wp = this.buildWalletPatch(this.state, payWallet, -price, txLabelFor(item.name));
       this.state = {
         ...this.state,
-        money: this.state.money - price,
+        ...wp,
         inventory: {
           ...this.state.inventory,
           [item.id]: (this.state.inventory[item.id] || 0) + 1,
@@ -5906,12 +7267,8 @@ class GameStore {
           return { ok: false, message: 'Outfit ini sedang dalam pengiriman!' };
         }
         const totalCost = price + ONLINE_SHOP_SHIPPING_FEE;
-        if (this.state.money < totalCost) {
-          return {
-            ok: false,
-            message: `Uang tidak cukup (butuh ${formatRupiah(totalCost)} termasuk ongkir ${formatRupiah(ONLINE_SHOP_SHIPPING_FEE)}).`,
-          };
-        }
+        const balCheck = checkWalletBalance(totalCost);
+        if (!balCheck.ok) return balCheck;
         const nextOrder = {
           id: `order_${item.outfitId}_${Date.now()}`,
           outfitId: item.outfitId as OutfitId,
@@ -5921,9 +7278,10 @@ class GameStore {
           orderedDay: this.state.totalDaysPlayed,
           arrivalDay: this.state.totalDaysPlayed + 1,
         };
+        const wp = this.buildWalletPatch(this.state, 'bank', -totalCost, `KosMart: ${item.name}`);
         this.state = {
           ...this.state,
-          money: this.state.money - totalCost,
+          ...wp,
           pendingOnlineOrders: [...pending, nextOrder],
         };
         consumeOnlineQuota();
@@ -5935,9 +7293,10 @@ class GameStore {
         this.emit();
         return { ok: true, message: `${item.name} sedang dikirim, tiba besok pagi!` };
       }
+      const wp = this.buildWalletPatch(this.state, payWallet, -price, txLabelFor(item.name));
       this.state = {
         ...this.state,
-        money: this.state.money - price,
+        ...wp,
         ownedOutfits: [...this.state.ownedOutfits, item.outfitId as OutfitId],
       };
       consumeOnlineQuota();
@@ -6001,9 +7360,10 @@ class GameStore {
               ? undefined
               : { w: 34, h: 18 },
       };
+      const wp = this.buildWalletPatch(this.state, payWallet, -price, txLabelFor(item.name));
       this.state = {
         ...this.state,
-        money: this.state.money - price,
+        ...wp,
         mood: this.clampStat(this.state.mood + 10),
         ownedFurnitureTypes: [...this.state.ownedFurnitureTypes, item.furnitureType],
         roomFurniture: {
@@ -6070,9 +7430,10 @@ class GameStore {
       nextInv[reward.itemId] = (nextInv[reward.itemId] || 0) + reward.itemQty;
     }
 
+    const wp = this.buildWalletPatch(this.state, 'bank', reward.money, `Kode Redeem ${code}`);
     this.state = {
       ...this.state,
-      money: this.state.money + reward.money,
+      ...wp,
       mood: reward.mood ? this.clampStat(this.state.mood + reward.mood) : this.state.mood,
       inventory: nextInv,
       redeemedCodes: [...redeemed, code],
@@ -6097,15 +7458,35 @@ class GameStore {
     const totalCost = viaSmartphone
       ? item.price + SMARTPHONE_UTILITY_ADMIN_FEE
       : getMaduraUtilityPrice(item.price);
-    if (this.state.money < totalCost) {
-      return { ok: false, message: `Uang tidak cukup (butuh ${formatRupiah(totalCost)}).` };
+    const payWallet: WalletSource = viaSmartphone ? 'bank' : 'cash';
+
+    if (viaSmartphone) {
+      if (this.getBankBalance() < totalCost) {
+        soundFX.errorBuzz();
+        return {
+          ok: false,
+          message: this.formatBankInsufficientMessage(totalCost, `beli ${item.name} lewat HP`),
+        };
+      }
+    } else if (this.getCash() < totalCost) {
+      soundFX.errorBuzz();
+      return {
+        ok: false,
+        message: this.formatCashOnlyInsufficientMessage(totalCost, 'Warung Madura', {
+          suggestHpUtility: true,
+          hpUtilityCost: item.price + SMARTPHONE_UTILITY_ADMIN_FEE,
+        }),
+      };
     }
+
+    const txLabel = viaSmartphone ? `M-Banking: ${item.name}` : `Warung Madura: ${item.name}`;
+    const wp = this.buildWalletPatch(this.state, payWallet, -totalCost, txLabel);
 
     if (item.kind === 'internet') {
       const nextQuota = Math.min(100, (this.state.internetQuota ?? 0) + item.amount);
       this.state = {
         ...this.state,
-        money: this.state.money - totalCost,
+        ...wp,
         internetQuota: nextQuota,
       };
       soundFX.coin();
@@ -6118,7 +7499,7 @@ class GameStore {
     const nextToken = Math.min(100, (this.state.electricityToken ?? 0) + item.amount);
     this.state = {
       ...this.state,
-      money: this.state.money - totalCost,
+      ...wp,
       electricityToken: nextToken,
     };
     soundFX.coin();
@@ -6137,14 +7518,18 @@ class GameStore {
     if (targetTier === 3 && !this.state.graduated) {
       return { ok: false, message: 'Cave (Tier 3) terbuka setelah lulus kuliah (Fase 3)!' };
     }
-    if (this.state.money < cfg.moveInCost) {
-      return { ok: false, message: `Biaya pindah belum cukup (butuh ${formatRupiah(cfg.moveInCost)}).` };
+    if (this.getBankBalance() < cfg.moveInCost) {
+      return {
+        ok: false,
+        message: this.formatBankInsufficientMessage(cfg.moveInCost, `pindah ke ${cfg.name}`),
+      };
     }
 
     const nextPhase = Math.max(this.state.phase, targetTier === 2 ? 2 : 3) as 1 | 2 | 3;
+    const wp = this.buildWalletPatch(this.state, 'bank', -cfg.moveInCost, `Pindah Kos: ${cfg.name}`);
     this.state = {
       ...this.state,
-      money: this.state.money - cfg.moveInCost,
+      ...wp,
       kosTier: targetTier,
       phase: nextPhase,
       mood: 100,
@@ -6170,12 +7555,13 @@ class GameStore {
     const cfg = PROGRESSION.bedUpgrades.find((b) => b.level === targetLevel);
     if (!cfg) return { ok: false, message: 'Upgrade kasur tidak ditemukan.' };
     const price = this.getUpgradePrice(cfg);
-    if (this.state.money < price) {
-      return { ok: false, message: `Uang belum cukup (butuh ${formatRupiah(price)}).` };
+    if (this.getBankBalance() < price) {
+      return { ok: false, message: this.formatBankInsufficientMessage(price, `beli ${cfg.name}`) };
     }
+    const wp = this.buildWalletPatch(this.state, 'bank', -price, `KosMart: ${cfg.name}`);
     this.state = {
       ...this.state,
-      money: this.state.money - price,
+      ...wp,
       bedLevel: targetLevel,
       mood: this.clampStat(this.state.mood + 15),
     };
@@ -6192,12 +7578,13 @@ class GameStore {
     const cfg = PROGRESSION.laptopUpgrades.find((l) => l.level === targetLevel);
     if (!cfg) return { ok: false, message: 'Upgrade laptop tidak ditemukan.' };
     const price = this.getUpgradePrice(cfg);
-    if (this.state.money < price) {
-      return { ok: false, message: `Uang belum cukup (butuh ${formatRupiah(price)}).` };
+    if (this.getBankBalance() < price) {
+      return { ok: false, message: this.formatBankInsufficientMessage(price, `beli ${cfg.name}`) };
     }
+    const wp = this.buildWalletPatch(this.state, 'bank', -price, `KosMart: ${cfg.name}`);
     this.state = {
       ...this.state,
-      money: this.state.money - price,
+      ...wp,
       laptopLevel: targetLevel,
       mood: this.clampStat(this.state.mood + 15),
     };
@@ -6380,10 +7767,11 @@ class GameStore {
       footprint?: { w: number; h: number; offsetX?: number; offsetY?: number };
     };
   }): { ok: boolean; message: string } {
-    if (this.state.money < item.price) {
+    if (this.getCash() < item.price) {
       soundFX.errorBuzz();
-      this.notify(`Uang tidak cukup untuk membeli ${item.name}.`, 'warning');
-      return { ok: false, message: 'Uang tidak cukup!' };
+      const msg = this.formatCashOnlyInsufficientMessage(item.price, 'Pasar Tradisional');
+      this.notify(msg, 'warning');
+      return { ok: false, message: msg };
     }
     if (item.kind === 'cupang' && this.state.hasCupang) {
       this.notify('Kamu sudah punya Ikan Cupang di kamar kos! 🐟', 'info');
@@ -6466,9 +7854,10 @@ class GameStore {
       }
     }
 
+    const wp = this.buildWalletPatch(this.state, 'cash', -item.price, `Pasar: ${item.name}`);
     this.state = {
       ...this.state,
-      money: this.state.money - item.price,
+      ...wp,
       inventory: nextInv,
       ownedOutfits: nextOwnedOutfits,
       roomFurniture: nextRoomFurniture,
@@ -6711,16 +8100,22 @@ class GameStore {
     }
     const payAmount =
       mode === 'full' ? due : Math.min(due, ACADEMIC_CONFIG.ukt.minInstallment);
-    if (this.state.money < payAmount) {
+    if (this.getBankBalance() < payAmount) {
       return {
         ok: false,
-        message: `Saldo belum cukup (butuh ${formatRupiah(payAmount)}).`,
+        message: this.formatBankInsufficientMessage(payAmount, 'bayar UKT kuliah'),
       };
     }
     const remaining = Math.max(0, due - payAmount);
+    const wp = this.buildWalletPatch(
+      this.state,
+      'bank',
+      -payAmount,
+      remaining === 0 ? 'Bayar UKT Kampus (Lunas)' : 'Cicilan UKT Kampus'
+    );
     this.state = {
       ...this.state,
-      money: this.state.money - payAmount,
+      ...wp,
       uktDueAmount: remaining,
       uktOverdueCycles: remaining === 0 ? 0 : this.state.uktOverdueCycles,
       mood: this.clampStat(this.state.mood + (remaining === 0 ? 8 : 3)),
@@ -7583,10 +8978,11 @@ class GameStore {
     const ojolEnergyCost = this.state.joggedToday ? Math.max(1, Math.round(15 * 0.8)) : 15;
     const curHygiene = typeof this.state.hygiene === 'number' ? this.state.hygiene : 100;
 
+    const ojolPayPatch = this.buildWalletPatch(this.state, 'bank', totalPay, 'Pendapatan Narik Sanajek');
     const updated = this.advanceMinutesWithoutDecay(
       {
         ...this.state,
-        money: this.state.money + totalPay,
+        ...ojolPayPatch,
         ojolTripsToday: (this.state.ojolTripsToday || 0) + 1,
         totalOjolTrips: (this.state.totalOjolTrips || 0) + 1,
         hasWorkedOnce: true,
@@ -7601,7 +8997,7 @@ class GameStore {
     const rainNote = rainBonus > 0 ? ` · Hujan +${formatRupiah(rainBonus)}` : '';
     const rushNote = morningRushBonus > 0 ? ` · Bonus Jam Sibuk Pagi +${formatRupiah(morningRushBonus)}` : '';
     this.notify(
-      `Narik selesai! ${'★'.repeat(stars)} • +${formatRupiah(totalPay)}${rushNote}${rainNote}`,
+      `Narik selesai! ${'★'.repeat(stars)} • +${formatRupiah(totalPay)} (masuk ATM)${rushNote}${rainNote}`,
       stars >= 3 ? 'success' : 'warning'
     );
     this.emit('time');
@@ -7684,13 +9080,17 @@ class GameStore {
     }
     const prevBond = this.state.catBond || 0;
     if (mode === 'feed') {
-      if (this.state.money < 3000) {
-        return { ok: false, message: 'Uang tidak cukup (butuh Rp3.000).' };
+      if (this.getCash() < 3000) {
+        return {
+          ok: false,
+          message: this.formatCashOnlyInsufficientMessage(3000, 'Jajanan Pakan Oyen'),
+        };
       }
       const nextBond = Math.min(5, prevBond + 1);
+      const wp = this.buildWalletPatch(this.state, 'cash', -3000, 'Pakan Kucing Oyen');
       this.state = {
         ...this.state,
-        money: this.state.money - 3000,
+        ...wp,
         mood: this.clampStat(this.state.mood + 6),
         catBond: nextBond,
         catFedToday: true,
@@ -7819,8 +9219,12 @@ class GameStore {
       bubur_gorengan: 6000,
     };
     const price = prices[itemId];
-    if (this.state.money < price) {
-      return { ok: false, message: `Uang tidak cukup (butuh ${formatRupiah(price)}).` };
+    if (this.getCash() < price) {
+      soundFX.errorBuzz();
+      return {
+        ok: false,
+        message: this.formatCashOnlyInsufficientMessage(price, 'Pasar Kaget'),
+      };
     }
     if (itemId === 'kipas_mini' && this.state.hasMiniFan) {
       return { ok: false, message: 'Kipas Angin Mini sudah dimiliki!' };
@@ -7832,6 +9236,15 @@ class GameStore {
     const nextInv = { ...this.state.inventory };
     let msg = '';
     const extraPatch: Partial<GameState> = {};
+    const pasarKagetLabels: Record<typeof itemId, string> = {
+      paket_dapur: 'Paket Hemat Dapur',
+      parfum_kos: 'Parfum Kosan',
+      kipas_mini: 'Kipas Angin Mini',
+      ikan_cupang: 'Ikan Cupang',
+      treat_kucing: 'Treat Kucing Premium',
+      kado_pasar: 'Granola & Buah Kering',
+      bubur_gorengan: 'Bubur & Gorengan',
+    };
 
     if (itemId === 'paket_dapur') {
       nextInv.bahan_mie = (nextInv.bahan_mie || 0) + 1;
@@ -7859,9 +9272,15 @@ class GameStore {
       msg = 'Bubur & gorengan pagi mantap! (+35 Hunger, +8 Mood)';
     }
 
+    const wp = this.buildWalletPatch(
+      this.state,
+      'cash',
+      -price,
+      `Pasar Kaget: ${pasarKagetLabels[itemId]}`
+    );
     this.state = {
       ...this.state,
-      money: this.state.money - price,
+      ...wp,
       inventory: nextInv,
       pasarKagetBoughtIds: [...bought, itemId],
       ...extraPatch,
@@ -7882,21 +9301,24 @@ class GameStore {
 
     if (mode === 'treat') {
       const treats = this.state.catTreatCount || 0;
-      let nextMoney = this.state.money;
       let nextTreats = treats;
+      let walletPatch: Partial<GameState> = {};
       if (treats > 0) {
         nextTreats = treats - 1;
       } else {
-        if (nextMoney < 6000) {
-          return { ok: false, message: 'Stok Treat kosong & uang kurang (butuh Rp6.000).' };
+        if (this.getCash() < 6000) {
+          return {
+            ok: false,
+            message: this.formatCashOnlyInsufficientMessage(6000, 'Jajanan Treat Misty'),
+          };
         }
-        nextMoney -= 6000;
+        walletPatch = this.buildWalletPatch(this.state, 'cash', -6000, 'Treat Kucing Misty');
       }
       const nextBond = Math.min(5, prevBond + 1);
       this.applyAffinityDeltaWithCap(nextAff, nextGains, 'jessyln', 2);
       this.state = {
         ...this.state,
-        money: nextMoney,
+        ...walletPatch,
         catTreatCount: nextTreats,
         mood: this.clampStat(this.state.mood + 7),
         mistyBond: nextBond,
@@ -8210,8 +9632,12 @@ class GameStore {
     }
     const isRaining = isNaturalRainActive(this.state);
     const fare = dest.baseFare + (isRaining ? 2000 : 0);
-    if (this.state.money < fare) {
-      return { ok: false, message: `Saldo tidak cukup (butuh ${formatRupiah(fare)}).` };
+    if (this.getCash() < fare) {
+      soundFX.errorBuzz();
+      return {
+        ok: false,
+        message: this.formatCashOnlyInsufficientMessage(fare, 'Sanajek (Transport Lokal)'),
+      };
     }
 
     const metKangEpat = (this.state.metNpcs || []).includes('kang_epat');
@@ -8222,10 +9648,11 @@ class GameStore {
     }
 
     const curHygiene = typeof this.state.hygiene === 'number' ? this.state.hygiene : 100;
+    const wp = this.buildWalletPatch(this.state, 'cash', -fare, `Sanajek: ke ${dest.name}`);
     const updated = this.advanceMinutesWithoutDecay(
       {
         ...this.state,
-        money: this.state.money - fare,
+        ...wp,
         location: dest.id,
         hygiene: isRaining ? this.clampStat(curHygiene - 2) : curHygiene,
         affinity: nextAffinity,
@@ -8379,7 +9806,11 @@ class GameStore {
       nonDegreeTrack: false,
       kosTier: nextKosTier,
       laptopLevel: starterKit ? 3 : this.state.laptopLevel,
-      money: starterKit ? Math.max(this.state.money, 2500000) : this.state.money,
+      cash: starterKit ? Math.max(this.getCash(), 350000) : this.getCash(),
+      bankBalance: starterKit ? Math.max(this.getBankBalance(), 2150000) : this.getBankBalance(),
+      money: starterKit
+        ? Math.max(this.getCash(), 350000) + Math.max(this.getBankBalance(), 2150000)
+        : this.getCash() + this.getBankBalance(),
       energy: starterKit ? 100 : this.state.energy,
       hunger: starterKit ? 100 : this.state.hunger,
       mood: starterKit ? 100 : this.state.mood,

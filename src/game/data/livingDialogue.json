@@ -88,10 +88,16 @@
       ],
       "byNpc": {
         "pak_joko": [
-          "Lagi tanggal tua ya? Tenang, di warteg Bapak porsi hemat tetap bikin kenyang kok."
+          {
+            "cowok": "Lagi tanggal tua ya Mas {playerName}? Tenang, di warteg Bapak porsi hemat tetap bikin kenyang kok!",
+            "cewek": "Lagi berhemat akhir bulan ya Mbak {playerName}? Jangan telat makan—di warteg Bapak sayur sama tempe hangat tetap ramah kantong."
+          }
         ],
         "bang_den": [
-          "Kelihatan dari tatapan mata: lagi nunggu kiriman ya? Kalau mau lembur bantu warkop, pintu selalu terbuka!"
+          {
+            "cowok": "Kelihatan dari tatapan mata: lagi nunggu kiriman ya Bro {playerName}? Kalau mau lembur bantu warkop, pintu selalu terbuka!",
+            "cewek": "Lagi irit akhir bulan ya Mbak {playerName}? Kalau mau ambil shift bantu jaga warkop sore, kabari Abang aja ya."
+          }
         ],
         "kang_epat": [
           "Tanggal tua memang bikin nyut-nyutan. Cari sampingan dikit-dikit lumayan banget buat nafas sampai akhir bulan."
@@ -108,7 +114,10 @@
           "Hujan deras begini jangan lupa angkat jemuran ya, Nak! Nanti malah bau apek."
         ],
         "bang_den": [
-          "Hujan + kopi panas + gorengan = surga dunia! Mau mampir neduh di warkop Abang?"
+          {
+            "cowok": "Hujan + kopi panas + gorengan = surga dunia, Bro! Mau mampir neduh di warkop Abang?",
+            "cewek": "Hujan deras begini enaknya neduh sambil minum teh hangat, Mbak {playerName}. Meja pojok warkop adem dan aman dari cipratan."
+          }
         ],
         "karin": [
           "Habis kehujanan nanti langsung mandi dan ganti baju kering ya, biar daya tahan tubuh nggak drop."
@@ -129,6 +138,12 @@
         ],
         "bu_retno": [
           "Jam segini masih keluyuran, Nak? Cepat masuk dan istirahat, besok kan aktivitas pagi."
+        ],
+        "pak_haji_dede": [
+          {
+            "cowok": "Sudah malam, Mas {playerName}. Segera balik ke kos ya—anak muda tetap jaga ketertiban jam malam lingkungan.",
+            "cewek": "Sudah larut malam, Mbak {playerName}. Cepat pulang ke kos Bu Retno ya, kalau jalan sepi hati-hati atau minta antar ojol."
+          }
         ],
         "rendi": [
           "Jam rawan lapar sekaligus jam rawan overthinking nih! Kamu masih kuat melek?"
@@ -378,6 +393,49 @@
           "Bagaimana eksplorasi warna dan sketsamu hari ini? Ingat, di **Seni Rupa & Desain**, kepekaan rasa tumbuh dari latihan yang sabar."
         ]
       }
+    },
+    "major_kesehatan": {
+      "default": [
+        "Wah, mahasiswa **Ilmu Kesehatan & Keperawatan** ya? Mulia banget jurusannya—jangan lupa jaga kesehatan diri sendiri juga ya!",
+        "Anak **Ilmu Kesehatan** ya? Pasti teliti soal pola tidur dan makan—kalau ada anak kos masuk angin, siap-siap ditanyain deh!"
+      ],
+      "byNpc": {
+        "bu_retno": [
+          "MasyaAllah, ambil **Ilmu Kesehatan & Keperawatan** ya, Nak? Ibu ikut bangga! Tapi jangan sampai terlalu sibuk hafalin materi sampai lupa makan sendiri ya.",
+          "Anak **Kesehatan** itu harus jadi contoh yang bugar di kosan, Nak. Istirahat cukup dan selalu jaga kebersihan kamar ya."
+        ],
+        "pak_bambang": [
+          "Bagaimana kelas teori **Ilmu Kesehatan** minggu ini? Ingat, dasar teori di kelas selalu jadi fondasi sebelum kamu praktikum bersama **dr. Karin** di Klinik 24 Jam."
+        ],
+        "karin": [
+          "Halo rekan sejawat muda dari **Ilmu Kesehatan**! Kapan pun jadwal praktikum sudah dibuka, langsung mampir ke **Klinik 24 Jam** ya—aku siap bimbing OSCE sampai cek dosis!",
+          "Senang banget lihat mahasiswa **Keperawatan** yang semangat belajar. Di klinik kita bakal banyak latihan ketenangan dan empati menghadapi pasien."
+        ],
+        "pak_joko": [
+          "Wah anak **Ilmu Kesehatan**! Pantesan tiap pesan lauk di warteg Bapak selalu seimbang ada sayur sama proteinnya!"
+        ],
+        "pak_haji_dede": [
+          "Alhamdulillah, memilih **Ilmu Kesehatan & Keperawatan** itu ladang amal yang besar, Nak. Semoga ilmunya selalu menolong banyak orang."
+        ],
+        "kang_epat": [
+          "Wah calon nakes dari **Ilmu Kesehatan** nih! Kapan-kapan bagi tips jaga stamina dong buat driver Sanajek yang sering kena angin malam, haha!"
+        ],
+        "bang_den": [
+          "Anak **Kesehatan** mampir ke warkop nih! Tenang, kalau mau pesan teh hangat tanpa kebanyakan gula, Bang Den siap buatin."
+        ],
+        "rendi": [
+          "Wih anak **Ilmu Kesehatan**! Kalau aku mendadak pusing kebanyakan main game sampai subuh, tolong jangan diomelin dulu ya, haha!"
+        ],
+        "ferry": [
+          "Mantap, anak **Ilmu Kesehatan**! Berarti paham banget soal denyut jantung dan recovery habis jogging ya—kapan-kapan lari bareng yuk!"
+        ],
+        "arfi": [
+          "Pilihan keren ambil **Ilmu Kesehatan & Keperawatan**. Dunia medis butuh orang yang tenang di bawah tekanan dan tulus peduli."
+        ],
+        "dimas": [
+          "Mahasiswa **Ilmu Kesehatan** ya? Ketelitian prosedur dan empati itu kombinasi yang luar biasa—terus asah jam terbangmu di klinik."
+        ]
+      }
     }
   },
   "microChoices": [
@@ -428,19 +486,31 @@
     {
       "id": "mc_bang_den_kopi",
       "npcIds": ["bang_den"],
-      "prompt": "Kalau lagi pusing nugas di warkop, kamu tim **kopi hitam pahit** atau **es teh manis jumbo**?",
+      "prompt": {
+        "cowok": "Kalau lagi pusing nugas di warkop, Bro {playerName} tim **kopi hitam pahit** atau **es teh manis jumbo**?",
+        "cewek": "Kalau lagi nugas di warkop, Mbak {playerName} lebih suka ditemani **kopi susu hangat** atau **es teh manis**?"
+      },
       "expression": "happy",
       "choices": [
         {
-          "label": "Kopi hitam biar mata langsung melek!",
-          "reply": "Mantap! Itu baru bahan bakar resmi pejuang deadline Nawasena!",
+          "label": {
+            "cowok": "Kopi hitam biar mata langsung melek!",
+            "cewek": "Kopi susu hangat biar rileks tapi tetap fokus!"
+          },
+          "reply": {
+            "cowok": "Mantap, Bro! Itu baru bahan bakar resmi pejuang deadline Nawasena!",
+            "cewek": "Siap Mbak {playerName}! Pas banget diminum di meja pojok sambil buka laptop."
+          },
           "replyExpression": "happy",
           "moodDelta": 4,
           "affinityDelta": 2
         },
         {
-          "label": "Es teh manis jumbo, seger di tenggorokan!",
-          "reply": "Boleh juga! Yang penting otak dingin, tugas tetap jalan, dompet pun aman!",
+          "label": "Es teh manis, seger di tenggorokan!",
+          "reply": {
+            "cowok": "Boleh juga, Bro! Yang penting otak dingin, tugas tetap jalan, dompet pun aman!",
+            "cewek": "Pilihan segar, Mbak! Kalau butuh es tambahan atau colokan, tinggal bilang Abang aja."
+          },
           "replyExpression": "happy",
           "moodDelta": 4,
           "affinityDelta": 2
@@ -472,19 +542,31 @@
     {
       "id": "mc_pak_joko_lauk",
       "npcIds": ["pak_joko"],
-      "prompt": "Bapak lagi mikir menu tambahan buat minggu depan. Anak kuliah sekarang lebih suka **orek tempe pedas** atau **ayam balado**?",
+      "prompt": {
+        "cowok": "Mas {playerName}, Bapak lagi mikir menu tambahan minggu depan. Anak kos lebih suka **orek tempe pedas** atau **ayam balado**?",
+        "cewek": "Mbak {playerName}, Bapak lagi mikir menu tambahan minggu depan. Lebih suka **sayur lodeh + tempe goreng** atau **ayam balado**?"
+      },
       "expression": "neutral",
       "choices": [
         {
-          "label": "Orek tempe pedas, murah tapi nagih!",
-          "reply": "Betul juga ya! Pas buat tanggal tua, bikin nasi sepiring rasanya kurang terus.",
+          "label": {
+            "cowok": "Orek tempe pedas, murah tapi bikin nambah nasi!",
+            "cewek": "Sayur lodeh plus tempe goreng hangat, berasa masakan rumah!"
+          },
+          "reply": {
+            "cowok": "Betul juga ya Mas! Pas buat tanggal tua, bikin nasi porsi kuli cepat tandas.",
+            "cewek": "Setuju Mbak {playerName}! Nanti Bapak tambahin tempe gorengnya biar makin semangat belajarnya."
+          },
           "replyExpression": "happy",
           "moodDelta": 3,
           "affinityDelta": 3
         },
         {
           "label": "Ayam balado buat reward habis ujian!",
-          "reply": "Hahaha, ide bagus! Biar kalau habis gajian atau dapat kiriman ada menu spesialnya.",
+          "reply": {
+            "cowok": "Hahaha ide bagus, Mas! Sambalnya Bapak banyakin biar langsung melek habis begadang!",
+            "cewek": "Ide bagus Mbak! Biar habis ujian bisa makan enak tanpa harus jauh-jauh cari restoran."
+          },
           "replyExpression": "happy",
           "moodDelta": 3,
           "affinityDelta": 2

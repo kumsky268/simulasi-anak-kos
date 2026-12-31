@@ -141,13 +141,18 @@ export function getClassroomBlackboardContent(state: GameState): CampusPopupCont
   const year = getCampusAcademicYear(state);
   const topics = getMajorDef(state.majorId).classroomTopicsByYear;
   const topic = topics[Math.max(0, Math.min(topics.length - 1, year - 1))];
-  const activeClass = getActiveClassroomConfig(state.majorId);
+  const activeClass = getActiveClassroomConfig(state.majorId, state.dayOfWeek);
 
   if (activeClass.roomId !== 'campus_classroom') {
+    const isClinicPracticum = activeClass.roomId === 'klinik';
     return {
       title: 'Ruang Kelas Teori',
-      subtitle: `Kelas Aktif Kamu: ${activeClass.roomName}`,
-      body: `Untuk jurusan ${state.major}, kelas dan praktik harian berlangsung di ${activeClass.roomName} bersama ${activeClass.lecturerName}.\n\nKeluar ke Lorong Kelas lalu masuk ke pintu ${activeClass.roomName} ya!`,
+      subtitle: isClinicPracticum
+        ? 'Jadwal Hari Ini: Praktikum Klinik 24 Jam'
+        : `Kelas Aktif Kamu: ${activeClass.roomName}`,
+      body: isClinicPracticum
+        ? `Hari ini (Selasa–Kamis) jadwal kuliah wajib ${state.major} adalah Praktikum di Klinik 24 Jam bersama dr. Karin (pukul 07:00–12:59).\n\nKeluar ke Area Kampus lalu masuk ke Klinik 24 Jam di sebelah gedung kampus ya!`
+        : `Untuk jurusan ${state.major}, kelas dan praktik harian berlangsung di ${activeClass.roomName} bersama ${activeClass.lecturerName}.\n\nKeluar ke Lorong Kelas lalu masuk ke pintu ${activeClass.roomName} ya!`,
     };
   }
 
@@ -253,7 +258,7 @@ export function getPakBambangLateGreeting(state: GameState): string | null {
   if (state.graduated || state.classesAttended === 0 || state.hour < 8 || state.hour >= 13) return null;
   if (state.dayOfWeek < 1 || state.dayOfWeek > 4) return null;
   if (state.location !== 'campus_classroom' && state.location !== 'kampus') return null;
-  if (getActiveClassroomConfig(state.majorId).lecturerNpcId !== 'pak_bambang') return null;
+  if (getActiveClassroomConfig(state.majorId, state.dayOfWeek).lecturerNpcId !== 'pak_bambang') return null;
   const { lateMinutes } = calculateLateness(state.hour, state.minute);
   if (lateMinutes <= 0) return null;
 

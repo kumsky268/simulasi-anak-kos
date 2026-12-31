@@ -1,6 +1,6 @@
 # STATUS GAME SNAPSHOT — Simulasi Anak Kos
 
-> **Diperbarui:** 29 Desember 2026  
+> **Diperbarui:** 30 Desember 2026  
 > **Stack:** Vite 8 + React 19 + TypeScript + Phaser 4 + Tailwind v4 + Capacitor Android  
 > **Deploy Web:** Vercel (`https://simulasi-anak-kos.vercel.app`) — Early Access responsive Portrait & Landscape  
 > **Pembuat:** Nawasena Games — Arfi Mulya (`@arfimulya`)
@@ -22,11 +22,15 @@ src/
 ├── components/
 │   ├── TitleMenuOverlay.tsx          # Menu Utama & Pengaturan (React HiDPI DOM)
 │   ├── PauseMenuOverlay.tsx          # Menu Jeda (grid 2 kolom di landscape), Simpan, Kontrol, BGM, Grafis, Orientasi, Trakteer & Credits
-│   ├── CharacterCreator.tsx          # Kustomisasi karakter + jurusan (IT / Manajemen)
+│   ├── CharacterCreator.tsx          # Kustomisasi karakter + 6 jurusan dinamis dari `MAJOR_REGISTRY` (IT, Manajemen, Komunikasi, Tata Boga, Seni, Ilmu Kesehatan)
 │   ├── PhaserGameCanvas.tsx          # Mount Phaser (TitleScene, IsoWorldScene, PauseScene) + sync ResizeObserver `setParentSize()`
-│   ├── InteractionModals.tsx         # 14 modal interaksi (Vendor +Bungkus, Warung Madura, 8 Lapak Pasar, KM, Kulkas, Kompor, Ojol, Kerja, ATM, Klinik, Fotokopi, Meja Belajar) — adaptif 2 kolom landscape
-│   ├── VisualNovelDialogModal.tsx    # Dialog VN Juice Lapis 1 (voice blip, jeda tanda baca, animasi portrait, **bold**, emote)
-│   ├── SmartphoneModal.tsx           # Home App-Grid: Wasap, Sanajek, Kampus/UKT, Dompet (Cicilan RS & Kasbon Klinik), Peta, Toko
+│   ├── InteractionModals.tsx         # 14 modal interaksi (Vendor +Bungkus, Warung Madura, 8 Lapak Pasar, KM, Kulkas, Kompor, Ojol, Kerja, Bank & ATM Center, Klinik, Fotokopi, Meja Belajar) — adaptif 2 kolom landscape + toggle Cash / Scan QR / NawaPay
+│   ├── HealthPracticumModal.tsx      # Panel Praktikum Kesehatan Klinik dr. Karin (4 modul OSCE/Triase/CPR/Dosis, tingkatan terkunci per semester, rekor terbaik, EXP Jurusan, cek energi)
+│   ├── HealthPracticumRunnerModal.tsx # Runner terpadu 4 mini-game praktikum + layar hasil Grade/skor/hadiah & komentar dr. Karin (anti double-reward)
+│   ├── HealthPracticumIcons.tsx      # 4 ilustrasi SVG 2.5D cozy kustom (Stetoskop/Tensi, Papan Triase/P3K, Hati EKG/CPR, Botol Sirup/Kapsul)
+│   ├── health/                       # 4 mini-game Praktikum Kesehatan (OsceMiniGame, TriaseMiniGame, CprMiniGame, DosisMiniGame)
+│   ├── VisualNovelDialogModal.tsx    # Dialog VN Juice Lapis 1 + tombol Praktikum Kesehatan dr. Karin + Konfesi, Picker Lokasi Kencan (Cash / NawaPay) & Putus
+│   ├── SmartphoneModal.tsx           # Home App-Grid: Wasap, Sanajek, Kampus/UKT, Dompet (Dual-Wallet Cash/ATM, Tarik/Setor Tunai, Riwayat Mutasi 25x, Cicilan RS & Kasbon Klinik), Peta, Toko
 │   ├── CityMinimapModal.tsx          # Peta Kota Nawasena + real-time denah lokal (split 2 kolom di landscape & tab HP)
 │   ├── AnimalInteractionModal.tsx    # Modal interaksi 5 hewan (Oyen, Misty, Si Jago, Cupang, Lovebird)
 │   ├── StorageBoxModal.tsx           # Kardus penyimpanan perabotan kos + reset tata letak default
@@ -63,17 +67,21 @@ src/
     │   └── IsoWorldScene.ts          # Engine 2.5D: walkPolygons, iso diamond collision, occlusion fade, ambient bubbles,
     │                                 #   5 hewan fisik, Pasar crowd + jadwal jam ramai, tidur dinamis ikut kasur, Cupang ikut meja
     ├── systems/
+    │   ├── HealthPracticumHook.ts    # Typed bridge `openHealthPracticum(mode, difficulty)` & hook karier Nakes mendatang (`getNakesCareerHookConfig`)
     │   ├── InteriorAtmosphere.ts     # Tint waktu/cuaca interior + hujan jendela
     │   ├── HygieneHelper.ts          # Loader hygieneDialogue.json (19 NPC lengkap)
     │   ├── LivingDialogueHelper.ts   # Lapis 2: contextual banter, micro-choice harian, ambient bubbles
     │   └── PlayerHygieneVisual.ts    # Pool puff bau & 2 lalat di atas pemain
-    ├── state/GameStore.ts            # Pusat state, `STAT_BALANCE`, rollover 06:00/07:55/02:00, Klinik kasbon, Pasar, decor, save migration
+    ├── state/GameStore.ts            # Pusat state, `STAT_BALANCE`, rollover 06:00/07:55/02:00, Klinik kasbon, Pasar, decor, save migration (`hasHealthPracticumBriefing`)
     └── data/
+        ├── majors.ts                 # Single Source of Truth `MAJOR_REGISTRY` (6 jurusan: it, manajemen, komunikasi, tata_boga, seni_desain, kesehatan) + config praktikum & futureCareerHooks
+        ├── kesehatanBank.ts          # Bank soal kelas teori Senin–Kamis jurusan Ilmu Kesehatan (Pak Bambang)
+        ├── healthPracticumData.ts    # Skenario fiksi edukatif & konfigurasi 4 mini-game Praktikum Kesehatan (OSCE, Triase, CPR, Dosis) + komentar dr. Karin
         ├── academic_and_ending.json  # UKT, skripsi, SP/DO, Tugas Mingguan, Ending
         ├── campusInterior.ts / campusInteriorConfig.ts
         ├── cg_cutscenes.json / daily_goals.json / family_arc.json / kosEvents.ts
-        ├── dialogues.json            # Node VN bercabang (`ojol_unlock_kang_epat_1`, `bang_den_passout_1`, `ferry_jogging_intro_1`, dll.)
-        ├── livingDialogue.json       # Bank obrolan kontekstual, micro-choice, ambient bubble
+        ├── dialogues.json            # Node VN bercabang (`pak_bambang_health_monday_briefing`, `ojol_unlock_kang_epat_1`, `bang_den_passout_1`, `ferry_jogging_intro_1`, dll.)
+        ├── livingDialogue.json       # Bank obrolan kontekstual (termasuk `major_kesehatan`), micro-choice, ambient bubble
         ├── hygieneDialogue.json      # Lengkap 19 NPC aktif (typo `kang_igap` & `tania` sudah diperbaiki)
         ├── interiors.json            # Map, walkPolygon(s), portals, defaultFurniture (termasuk `area_pasar`, `kos_tier2_common`, `kos_tier3_common`)
         ├── npcs.json                 # 19 NPC aktif (jadwal rework per hari: kampus Sen–Kam, spread Jum–Min)
@@ -94,7 +102,7 @@ src/
 | **Pingsan Kelelahan (`energy <= 0`) → Klinik** | `[JALAN]` | Transisi 3 fase ke Klinik 24 Jam (dr. Karin). Tarif `Rp100.000` dengan diskon afinitas (gratis jika pacar). Kekurangan jadi **Kasbon Klinik (`clinicDebtRemaining`)**, bisa dicicil/lunas via HP → Dompet. |
 | **Modular Kos Tier 1, 2, 3 + Dekorasi** | `[JALAN]` | Background kosong, furnitur bisa digeser/flip/simpan ke **Kardus Penyimpanan** (`StorageBoxModal.tsx`), isometric grid snap, reset layout. **Tidur dinamis mengikuti posisi & `flipX` kasur.** **Ruang Tamu Kos Tier 2** & **Lobby Kos Tier 3 (Lift)**. |
 | **5 Hewan Fisik Beranimasi** | `[JALAN]` | `oyen` (Gang Kos / Ruang Bersama saat hujan), `misty` (ikut Jessyln), `jago` (Gang Kos siang), `lovebird` (teras Warteg Pak Joko), `cupang` (**otomatis mengikuti meja belajar yang digeser**). |
-| **Mini-Games (10 jenis + Tutorial Gate)** | `[JALAN]` | **Barista**, **Warkop**, **Cooking**, **Mosquito**, **Ojol/Narik Sanajek** (terbungkus `MiniGameTutorialGate` standar), **Jogging Bareng Ferry**, **Adu Suit Jawa**, **Kuliah IT/Manajemen**, **Kerja/Tugas Mingguan**. Jam Sibuk Barista & Warkop tersinkron ke `STAT_BALANCE.rushMiniGame` (`45d`, acak tiap klik tetap aktif, anti-misclick lock `250ms`, penalti salah Barista `-1d`). |
+| **Mini-Games (14 jenis + Tutorial Gate)** | `[JALAN]` | **Barista**, **Warkop**, **Cooking**, **Mosquito**, **Ojol/Narik Sanajek** (terbungkus `MiniGameTutorialGate` standar), **Jogging Bareng Ferry**, **Adu Suit Jawa**, **Kuliah IT/Manajemen**, **Kerja/Tugas Mingguan**, plus **4 Praktikum Kesehatan Klinik dr. Karin** (**OSCE**, **Triase IGD**, **Ritme CPR**, **Cek Dosis**) dengan 3 tingkat kesulitan (`dasar`/`menengah`/`lanjut`). Jam Sibuk Barista & Warkop tersinkron ke `STAT_BALANCE.rushMiniGame` (`45d`, acak tiap klik tetap aktif, anti-misclick lock `250ms`, penalti salah Barista `-1d`). |
 | **Fix Canvas Resize Landscape / Preview** | `[JALAN]` | `PhaserGameCanvas.tsx` memakai `game.scale.setParentSize(nextW, nextH)` + `ResizeObserver` + `orientationchange` agar peta tidak lagi terpotong setengah layar saat preview desktop/iframe atau rotasi Portrait ↔ Landscape. |
 | **Sistem UI Landscape Penuh (Mini-Game & Semua Modal)** | `[JALAN]` | Berlaku otomatis di HP landscape (`@media (orientation: landscape) and (max-height: 540px)`) maupun mode kunci landscape (`.sak-game-shell[data-orientation-mode="landscape"]`). Semua modal (`InteractionModals`, `PasarKaget`, `KosEvent`, `Animal`, `StorageBox`, `PauseMenu`, `CityMinimap`, `Credits`, `DailyChecklist`, `Smartphone`, Control Picker, Drop Out SP 3/3, Ending 8 Tahun) melebar ke layout 2 kolom/split dengan header & footer ringkas. |
 | **Peta Kota Interaktif (`CityMinimapModal`)** | `[JALAN]` | Denah lokal real-time (polling posisi pemain + pin portal/bangunan) + jaringan 5 distrik Kota Nawasena + direktori landmark; tampil di modal peta & tab Peta HP. |
@@ -104,8 +112,11 @@ src/
 | **Heart Events & Konfesi Unik (11 NPC)** | `[JALAN]` | `NpcStorySystem.ts` + `dialogues.json` (`255` node): **Bu Retno** (4 Bab + Momen Tanggal Tua + perk Sarapan Minggu) & **semua 10 romanceable NPC** (`rendi`, `lia`, `dinda`, `ferry`, `gustavo`, `jessyln`, `arfi`, `karin`, `dimas`, `tania`) masing-masing 3 Bab Heart Event + adegan Konfesi unik. Badge `📖 Bab X/Y` & tombol emas `✨ Cerita Bab X` di modal VN. |
 | **Misteri Arfi Malam Hari** | `[JALAN]` | Sebelum pertama kali kenalan (`!metNpcs.includes('arfi')`), Arfi hanya muncul di malam hari (`19:00–01:59`). |
 | **Migrasi Spritesheet Rendi, Dinda & Karin** | `[JALAN]` | `rendi_walk.png` (`512×384`, `128×128`), `dinda_walk.png` & `karin_walk.png` (`2304×1728`, `576×576`) di `public/assets/characters/npcs/`. |
-| **Toko → Warung Madura** | `[JALAN]` | Nama & visual bangunan sudah diganti menjadi Warung Madura. |
-| **Pasar Kaget Minggu Pagi** | `[JALAN]` | Buka setiap Minggu `06:00–11:30`, jual paket bahan, parfum, kipas mini, kado, bubur, cupang & treat kucing. |
+| **Toko → Warung Madura** | `[JALAN]` | Nama & visual bangunan sudah diganti menjadi Warung Madura (khusus tunai `Cash`, termasuk beli kuota/token tunai). |
+| **Pasar Kaget Minggu Pagi** | `[JALAN]` | Buka setiap Minggu `06:00–11:30`, khusus `Cash`, jual paket bahan, parfum, kipas mini, kado, bubur, cupang & treat kucing. |
+| **ATM Center Kampus (`area_kampus_v5.jpg`)** | `[JALAN]` | Kanvas `area_kampus` diperluas menjadi `1333×1000` dengan bangunan ATM Center terintegrasi di sisi kiri jalan menuju gerbang kampus (`portal_atm_kampus` di `288, 558`) tanpa memblokir akses Masjid Jami; seluruh titik spawn keluar kampus & Ojol sudah tersinkron. |
+| **Dual-Wallet `Cash` & `ATM` + `Scan QR / NawaPay`** | `[JALAN]` | Saldo dipisah menjadi `cash` (tunai) & `bankBalance` (ATM/rekening), `money` tetap tersinkron (`cash + bankBalance`) dengan migrasi aman save lama (maks. Rp150.000 ke `cash`). Aturan bayar: Pasar, Pasar Kaget, Warung Madura, Warkop, Warteg, Fotokopi & Ojol/Sanajek (`Cash`); Kiriman keluarga, UKT, Sewa Kos, KosMart, Kuota/Token via HP (`ATM`); Kafe, Kantin, Klinik & Kencan (`Cash` atau `Scan QR / NawaPay`). Gaji Warkop/Warteg masuk `Cash`, sedangkan Sanajek, Kafe & kerja kantor/magang masuk `ATM`. Dilengkapi aksi **Tarik/Setor Tunai** (preset 50rb–500rb & manual), **Riwayat Mutasi** (maks. 25 transaksi terakhir), serta chip `Cash \| ATM` di HUD atas. |
+| **Sistem Pacaran & Kencan** | `[JALAN]` | 10 NPC `romanceable` (`rendi`, `lia`, `dinda`, `ferry`, `gustavo`, `jessyln`, `arfi`, `karin`, `dimas`, `tania`), syarat konfesi Afinitas `>= 80` (maks 1 pasangan), 3 lokasi kencan (`Kafe Kopi Senja`, `Warkop Bang Den`, `Gazebo Taman`, 1×/hari, bayar `Cash` atau `Scan QR / NawaPay`), chat perhatian tiap 2 hari pacaran, perk khusus (dr. Karin gratis Klinik), & opsi putus. |
 
 ---
 
@@ -126,10 +137,32 @@ Semua backward-compatible (fallback aman di `GameStore.loadFromStorage()`):
 - `vitaminsBoughtToday`, `vitaminsUsedToday` (batas beli & minum Vitamin Klinik `2/hari` di `STAT_BALANCE.klinikVitamin`, masuk Tas `vitamin_klinik`)
 - `joggedToday`, `joggingUnlocked`, `joggingPlaysCount`, `tidiedRoomToday`, `perfumeActiveToday`, `hasMiniFan`, `suitPlayedToday`, `studyHangoutToday`, `pasarKagetBoughtIds`
 - `catBond`, `catFedToday`, `mistyBond`, `mistyInteractedToday`, `jagoInteractedToday`, `hasCupang`, `cupangFedToday`, `lovebirdInteractedToday`, `catTreatCount`
+- `hasHealthPracticumBriefing`, `healthPracticumRuns`, `healthPracticumBest`, `healthPracticumExp`, `healthPracticumTotalDone` (progres & rekor 4 modul Praktikum Kesehatan Klinik dr. Karin, aman untuk save lama)
+- `cash`, `bankBalance`, `walletHistory` (maks. 25 mutasi terakhir dengan label `Cash`/`ATM`, arah `in`/`out`, nominal, keterangan & timestamp; migrasi otomatis save lama)
 
 ---
 
-## 5. Changelog Terbaru (Sesi 29 Desember 2026)
+## 5. Changelog Terbaru
+
+### Sesi 30 Desember 2026
+
+1. **Bangunan ATM Center Kawasan Kampus & Perluasan Kanvas (`area_kampus_v5.jpg`, `interiors.json`, `campusInteriorConfig.ts`, `InteractionModals.tsx`, `IsoWorldScene.ts`, `App.tsx`)**
+   - Memperluas peta `area_kampus` menjadi `1333×1000` dengan bangunan **ATM Center** terintegrasi di sisi barat jalan kampus (tetap menyisakan akses jalan lega menuju Masjid Jami).
+   - Menyesuaikan seluruh koordinat spawn & jalur jalan masuk/keluar `area_kampus` (`exit_campus_hallway` → `697, 408`, Ojol `dest_kampus` → `551, 882`, `campus_curfew_exit` → `689, 398`, `buddy_enter_campus` → `661, 322`) agar pemain tidak pernah spawn di luar jalan/di atas pohon.
+2. **Pemisahan Dual-Wallet `Cash` & `ATM` + `Scan QR / NawaPay` (`types.ts`, `GameStore.ts`, `SmartphoneModal.tsx`, `InteractionModals.tsx`, `VisualNovelDialogModal.tsx`, `PasarKagetModal.tsx`, `App.tsx`)**
+   - Memisahkan saldo menjadi `cash` (tunai) dan `bankBalance` (rekening ATM) dengan menjaga `money = cash + bankBalance` agar 100% kompatibel dengan save lama & cloud save (migrasi otomatis save lama: maks Rp150.000 ke `cash`, sisanya ke `bankBalance`).
+   - Menerapkan aturan metode bayar `paymentMethod: 'cash' | 'bank' | 'both'` tanpa merek QRIS (memakai label netral **Scan QR / NawaPay** + ikon QR generik):
+     - **Khusus Tunai (`cash`):** Pasar Tradisional, Pasar Kaget, Warung Madura (termasuk kuota/token tunai), Warkop, Warteg, Ruko Fotokopi, Pangkalan Ojol/Sanajek, jajan/treat kucing. Pesan jelas + panduan Tarik Tunai (dan opsi isi kuota/token lewat HP bila saldo ATM cukup) saat tunai kurang.
+     - **Khusus Digital (`bank`):** Kiriman keluarga, UKT/remedial, sewa & upgrade kos, KosMart online, upgrade kasur/laptop/tas, serta pembelian Kuota Internet & Token Listrik lewat HP/M-Banking.
+     - **Pilihan Keduanya (`both`):** Kafe Kopi Senja, Kantin Kantor, Klinik 24 Jam, dan Lokasi Kencan (pemain bisa memilih **Cash** atau **Scan QR / NawaPay**).
+   - Menambahkan **Tarik Tunai / Setor Tunai** (preset `50rb`, `100rb`, `250rb`, `500rb`, dan input manual) di menu HP `Dompet • Keuangan` serta modal `Bank & ATM Center`.
+   - Menambahkan **Riwayat Mutasi** (maks. 25 transaksi terakhir) dengan filter `Semua / Cash / ATM`, badge sumber dompet, serta warna masuk (`+` sage green) dan keluar (`-` terracotta).
+   - Menambahkan chip saldo ringkas `Cash | ATM` yang bisa diketuk di HUD atas untuk langsung membuka `Dompet • Keuangan`.
+3. **Penyesuaian Dompet Upah Kerja (`GameStore.ts`)**
+   - Kerja part-time di **Warkop** (`asisten_warkop`) dan **Warteg** (`boga_prep_cook`) kini dibayarkan langsung ke uang tunai (**Cash**).
+   - Penghasilan **Narik Sanajek**, **Kafe** (`barista_parttime`, dll.), kerja kantor, magang, dan proyek/freelance masuk ke saldo **ATM**.
+
+### Sesi 29 Desember 2026
 
 1. **Fix Checklist Awal Anak Kos Mentok di 5/6 + Backfill Save Lama (`GameStore.ts`, `ObjectiveGuideBar.tsx`, `types.ts`)**
    - Menambahkan pelacakan permanen `hasWorkedOnce`, `totalPartTimeShifts`, dan `totalOjolTrips` yang ditandai di seluruh jalur kerja valid (`performJob` part-time/karier, `completeOjolShift`, dan `studyAtDesk` proyek magang) agar item #5 tidak lagi ter-reset saat pergantian hari.
@@ -155,6 +188,10 @@ Semua backward-compatible (fallback aman di `GameStore.loadFromStorage()`):
    - Mendukung `id`, `audience` (`same_gender` / `opposite_gender` / `any`, otomatis membandingkan gender MC vs NPC dengan fallback aman ke `'any'` jika gender kosong), `type` (`chat` / `question` / `debate`), `locations`/`excludeLocations`, `minAffinity`, `lines` (maks ~180 karakter/gelembung), dan `choices` (3 opsi balasan MC dengan reaksi balik NPC + efek ringan afinitas/mood/energi via `applyConversationChoiceOutcome()`).
    - Menambahkan `seenDialogueIds` (`Record<string, string[]>`) di `GameState` + migrasi aman untuk save lama: memprioritaskan entri eligible yang belum terlihat dan hanya mereset antrean eligible setelah semua habis.
    - Pilot, Batch A & Batch B konten percakapan (`npcConversations.json`, masing-masing 10 entri, total 90 entri baru untuk 9 NPC): **Gustavo**, **Lia**, **Rendi** (`rendi`), **Dinda** (`dinda`), **dr. Karin** (`karin`), **Jessyln** (`jessyln`), **Arfi** (`arfi`), **Mas Dimas** (`dimas`), dan **Tania** (`tania`, diperbarui sebagai rekan karier seumuran yang perfeksionis & ambisius) — mencakup chat `same_gender`, `opposite_gender`, chat sadar lokasi, 2 `question`, dan 2 `debate` (masing-masing 3 opsi balasan anti-overflow) tanpa mengubah layout landscape 2 kolom `VisualNovelDialogModal`.
+
+8. **4 Mini-Game Praktikum Kesehatan Klinik dr. Karin & Jadwal Terjadwal Berbasis Semester (`majors.ts`, `healthPracticumData.ts`, `OsceMiniGame.tsx`, `TriaseMiniGame.tsx`, `CprMiniGame.tsx`, `DosisMiniGame.tsx`, `HealthPracticumRunnerModal.tsx`, `HealthPracticumModal.tsx`, `InteractionModals.tsx`, `VisualNovelDialogModal.tsx`, `SmartphoneModal.tsx`, `ObjectiveGuideBar.tsx`, `GameStore.ts`, `SoundFX.ts`, `App.tsx`)**
+   - Mengimplementasikan 4 mode praktikum yang tersambung langsung ke `openHealthPracticum(mode, difficulty)`: **OSCE**, **Triase IGD**, **Ritme CPR**, dan **Cek Dosis** dengan layar hasil terpadu, komentar dr. Karin, rekor terbaik (`healthPracticumBest`), `healthPracticumExp`, dan guard anti double-reward.
+   - Menerapkan jadwal kuliah Opsi A untuk Ilmu Kesehatan: **Senin (`07:00–12:59`)** Teori di Ruang Kelas (Pak Bambang), **Selasa–Kamis (`07:00–12:59`)** Praktikum Wajib di Klinik 24 Jam (dr. Karin, tercatat resmi ke absensi, nilai pertemuan & IPK), serta latihan bebas di luar jam wajib; tingkatan praktikum dikontrol semester (**Dasar** Smt 1–2, **Menengah** Smt 3–5, **Lanjut** Smt 6–8).
 
 ### Sesi Sebelumnya (27 Desember 2026)
 

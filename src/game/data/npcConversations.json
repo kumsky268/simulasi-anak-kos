@@ -2150,6 +2150,704 @@
           }
         ]
       }
+    ],
+    "pak_joko": [
+      {
+        "id": "pak_joko_chat_same_1",
+        "audience": "same_gender",
+        "type": "chat",
+        "expression": "happy",
+        "lines": [
+          "Mas {playerName}! Lapar ya? Mau nasi porsi kuli kayak biasa? Sayur sama orek tempenya baru aja Bapak angkat dari wajan."
+        ]
+      },
+      {
+        "id": "pak_joko_chat_same_2",
+        "audience": "same_gender",
+        "type": "chat",
+        "expression": "neutral",
+        "lines": [
+          "Wah, muka-muka habis begadang nugas nih Mas {playerName}. Makan yang kenyang biar nggak tumbang—nih, sambalnya Bapak banyakin biar langsung melek!"
+        ]
+      },
+      {
+        "id": "pak_joko_chat_same_3",
+        "audience": "same_gender",
+        "type": "chat",
+        "expression": "happy",
+        "lines": [
+          "Anak rantau cowok itu sering lupa jam makan gara-gara keasyikan nugas atau kerja, Mas. Kalau perut keroncongan, merapat ke warteg sini aja—nasi tambah aman!"
+        ]
+      },
+      {
+        "id": "pak_joko_chat_opp_1",
+        "audience": "opposite_gender",
+        "type": "chat",
+        "expression": "happy",
+        "lines": [
+          "Eh Mbak {playerName}, mau makan apa hari ini? Ini sayur lodehnya baru matang, masih segar dan hangat buat isi tenaga."
+        ]
+      },
+      {
+        "id": "pak_joko_chat_opp_2",
+        "audience": "opposite_gender",
+        "type": "chat",
+        "expression": "happy",
+        "lines": [
+          "Mbak {playerName}, makan yang banyak ya, ngerantau jangan sampai telat makan. Ini Bapak tambahin tempe gorengnya satu biar makin semangat belajarnya."
+        ]
+      },
+      {
+        "id": "pak_joko_chat_opp_3",
+        "audience": "opposite_gender",
+        "type": "chat",
+        "expression": "neutral",
+        "lines": [
+          "Kalau lagi kecapekan habis kuliah, jangan cuma ngemil mie instan terus ya Mbak {playerName}. Sayur hangat di warteg Bapak harganya tetap ramah kantong kok."
+        ]
+      },
+      {
+        "id": "pak_joko_q_tanggal_tua",
+        "audience": "any",
+        "type": "question",
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Ngomong-ngomong Mas {playerName}, pas lagi tanggal tua di kosan, lauk penyelamat paling andalan Mas biasanya apa?",
+            "cewek": "Ngomong-ngomong Mbak {playerName}, kalau lagi berhemat di akhir bulan, lauk rumahan mana yang paling bikin hati tenang?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Nasi orek tempe plus kuah sayur hangat—murah tapi bikin kuat!",
+            "reply": {
+              "cowok": "Nah, itu menu legendaris anak kos sejati, Mas! Murah, gurih, tenaga aman sampai sore.",
+              "cewek": "Pilihan pintar, Mbak! Ada protein dari tempe dan serat dari sayur—tetap sehat meski lagi hemat."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "debate",
+            "label": "Telur dadar crispy pakai sambal banyak biar makin selera!",
+            "reply": {
+              "cowok": "Haha, cocok banget buat balikin mata yang ngantuk habis begadang ya Mas! Nanti Bapak gorengin yang renyah.",
+              "cewek": "Boleh banget Mbak, asal sambalnya jangan kepedasan ya biar perut tetap nyaman habis kuliah."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 3, "moodDelta": 4 }
+          },
+          {
+            "stance": "playful",
+            "label": "Apa aja asal bonus gorengannya ikut nambah, Pak!",
+            "reply": {
+              "cowok": "Hahaha bisa aja si Mas! Tenang, buat pelanggan rajin, tempe anget satu mah aman dari Bapak.",
+              "cewek": "Haha, tenang aja Mbak {playerName}! Buat anak kos yang rajin makan teratur, Bapak senang kok kasih bonus tempe goreng."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 5 }
+          }
+        ]
+      },
+      {
+        "id": "pak_joko_q_sarapan",
+        "audience": "any",
+        "type": "question",
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Jujur sama Bapak nih Mas {playerName}: sebelum masuk kelas pagi, Mas sempat sarapan dulu atau langsung tancap gas?",
+            "cewek": "Bapak tanya ya Mbak {playerName}: pagi-pagi sebelum berangkat kuliah, Mbak biasa sarapan dulu atau sering kelewatan?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Usahain selalu sarapan dulu biar fokus di kelas.",
+            "reply": {
+              "cowok": "Mantap Mas! Perut isi dulu baru otak jalan kencang—pertahankan kebiasaan bagus itu.",
+              "cewek": "Bagus banget Mbak {playerName}! Anak rantau memang harus disiplin jaga perut biar nggak gampang masuk angin."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 3 }
+          },
+          {
+            "stance": "debate",
+            "label": "Seringnya langsung rapel makan siang sekalian biar hemat waktu.",
+            "reply": {
+              "cowok": "Waduh, kebiasaan anak kos banget tuh Mas! Minimal ganjal gorengan atau teh manis dulu biar nggak oleng pas dosen jelasin.",
+              "cewek": "Jangan sering-sering dirapel ya Mbak, nanti asam lambung naik lho. Mampir ambil nasi porsi kecil aja sebelum berangkat."
+            },
+            "replyExpression": "neutral",
+            "effects": { "affinityDelta": 2, "moodDelta": 2 }
+          },
+          {
+            "stance": "playful",
+            "label": "Kalau aroma sayur warteg Bapak udah kecium, pasti auto mampir!",
+            "reply": {
+              "cowok": "Hahaha alhamdulillah, berarti bumbu masakan Bapak masih manjur manggil pelanggan!",
+              "cewek": "Haha, senang Bapak dengarnya Mbak! Pintu warteg udah buka dari jam enam pagi buat anak-anak kos."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 5 }
+          }
+        ]
+      },
+      {
+        "id": "pak_joko_debate_sambal",
+        "audience": "any",
+        "type": "debate",
+        "expression": "happy",
+        "lines": [
+          {
+            "cowok": "Coba Bapak tanya Mas {playerName}: makan warteg tanpa sambal pedas itu masih kerasa afdol nggak sih?",
+            "cewek": "Menurut Mbak {playerName}, lauk rumahan itu lebih enak pakai sambal pedas nampol atau cukup gurih hangat saja?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Wajib pakai sambal biar rasa lauknya makin naik!",
+            "reply": {
+              "cowok": "Nah itu baru sefrekuensi, Mas! Sambal terasi Bapak emang juaranya bikin nasi cepat tandas.",
+              "cewek": "Wah ternyata Mbak suka pedas juga ya! Siap, tapi tetap secukupnya biar perut tetap aman."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "debate",
+            "label": "Cukup gurih hangat aja, biar rasa sayur dan bumbunya nggak ketutup.",
+            "reply": {
+              "cowok": "Betul juga sih Mas, masakan yang bumbunya pas emang udah nikmat tanpa perlu pedas berlebihan.",
+              "cewek": "Setuju Mbak! Sayur lodeh sama ayam serundeng Bapak memang paling enak dinikmati gurih aslinya."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 3, "moodDelta": 3 }
+          },
+          {
+            "stance": "playful",
+            "label": "Tergantung mood—kalau lagi pusing tugas, sambalnya harus dobel!",
+            "reply": {
+              "cowok": "Hahaha obat stres paling murah sedunia ya Mas, langsung keringetan terus lega lagi!",
+              "cewek": "Haha, lucu juga alasannya Mbak! Boleh sekali-kali, habis itu langsung minum air hangat ya."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 5 }
+          }
+        ]
+      },
+      {
+        "id": "pak_joko_debate_masak_vs_warteg",
+        "audience": "any",
+        "type": "debate",
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Menurut Mas {playerName}, anak kos lebih untung masak sendiri tiap hari atau makan di warteg biar hemat tenaga?",
+            "cewek": "Menurut Mbak {playerName}, lebih enak masak sendiri di dapur kos atau selang-seling beli lauk di warteg?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Selang-seling paling pas: masak pas senggang, warteg pas sibuk!",
+            "reply": {
+              "cowok": "Nah itu hitungan paling waras, Mas! Tenaga kebagi rapi, pengeluaran juga tetap terkontrol.",
+              "cewek": "Cerdas banget Mbak {playerName}! Jadi nggak capek di dapur terus, tapi gizi harian tetap terjaga."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "debate",
+            "label": "Masak sendiri lebih hemat banget buat jangka panjang.",
+            "reply": {
+              "cowok": "Nggak salah, Mas—asal bahan di kulkas jangan sampai keburu layu aja ya. Kalau lagi males nyuci wajan, warteg Bapak selalu siap!",
+              "cewek": "Bapak salut sama rajinnya Mbak! Tapi kalau lagi banyak tugas dan capek, nggak usah dipaksa masak ya, mampir sini aja."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 3, "moodDelta": 3 }
+          },
+          {
+            "stance": "playful",
+            "label": "Warteg Pak Joko menang telak soalnya nggak perlu cuci piring!",
+            "reply": {
+              "cowok": "Hahaha alasan klasik tapi paling jujur, Mas! Beres makan tinggal lanjut ngejar target.",
+              "cewek": "Hahaha benar juga ya Mbak, hemat waktu sama sabun cuci! Bapak senang kok bisa terus bantu anak kos sini."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 5 }
+          }
+        ]
+      }
+    ],
+    "pak_haji_dede": [
+      {
+        "id": "pak_haji_dede_chat_same_1",
+        "audience": "same_gender",
+        "type": "chat",
+        "expression": "happy",
+        "lines": [
+          "Siang, Mas {playerName}. Gimana kosnya? Betah tinggal di sini? Anak muda perantau harus cepat mandiri dan pandai bawa diri."
+        ]
+      },
+      {
+        "id": "pak_haji_dede_chat_same_2",
+        "audience": "same_gender",
+        "type": "chat",
+        "expression": "neutral",
+        "lines": [
+          "Mas {playerName}, nanti kalau ada waktu luang hari Minggu, ikut sapa warga ya. Kenal tetangga sekitar itu bikin hidup di perantauan jauh lebih tenteram."
+        ]
+      },
+      {
+        "id": "pak_haji_dede_chat_same_3",
+        "audience": "same_gender",
+        "type": "chat",
+        "expression": "neutral",
+        "lines": [
+          "Anak muda harus peka sama lingkungan sekitar, Mas. Jaga keamanan bersama—kalau lihat lampu gang mati atau ada hal mencurigakan, segera kabari warga ya."
+        ]
+      },
+      {
+        "id": "pak_haji_dede_chat_opp_1",
+        "audience": "opposite_gender",
+        "type": "chat",
+        "expression": "happy",
+        "lines": [
+          "Pagi, Mbak {playerName}. Kosnya Bu Retno aman-aman saja kan? Bapak selalu ikut memantau supaya anak-anak kos di gang ini tenang belajarnya."
+        ]
+      },
+      {
+        "id": "pak_haji_dede_chat_opp_2",
+        "audience": "opposite_gender",
+        "type": "chat",
+        "expression": "neutral",
+        "lines": [
+          "Mbak {playerName}, kalau ada kendala di lingkungan kos atau merasa kurang nyaman di jalan, jangan ragu sampaikan ke Ibu RT atau langsung ke Bapak ya."
+        ]
+      },
+      {
+        "id": "pak_haji_dede_chat_opp_3",
+        "audience": "opposite_gender",
+        "type": "chat",
+        "expression": "neutral",
+        "lines": [
+          "Sebagai anak kos, kalau ada tamu atau teman yang bertamu, tetap perhatikan jam malam lingkungan ya, Mbak. Aturan itu demi keamanan dan kenyamanan kita bersama."
+        ]
+      },
+      {
+        "id": "pak_haji_dede_q_lingkungan",
+        "audience": "any",
+        "type": "question",
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Menurut pengamatan Mas {playerName}, suasana keamanan dan ketertiban di sekitar gang kos kita belakangan ini gimana?",
+            "cewek": "Menurut Mbak {playerName}, penerangan dan keamanan di sekitar gang kos belakangan ini sudah cukup bikin tenang belum?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Sudah aman dan nyaman, warganya juga ramah banget, Pak.",
+            "reply": {
+              "cowok": "Alhamdulillah, itu karena warga sama anak kos sama-sama saling jaga, Mas. Mari terus kita rawat kerukunan ini.",
+              "cewek": "Alhamdulillah, Bapak lega dengarnya Mbak {playerName}. Tetap hati-hati kalau pulang sore atau malam ya."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "debate",
+            "label": "Kadang malam masih agak sepi di tikungan menuju jalan utama, Pak.",
+            "reply": {
+              "cowok": "Masukan bagus, Mas! Nanti Bapak sampaikan ke pengurus RT supaya ronda dan lampu jalan di tikungan ditambah.",
+              "cewek": "Terima kasih sudah jujur melapor, Mbak. Nanti Bapak koordinasikan dengan RT soal lampu gang—kalau malam usahakan naik ojol atau bareng teman ya."
+            },
+            "replyExpression": "neutral",
+            "effects": { "affinityDelta": 4, "moodDelta": 3 }
+          },
+          {
+            "stance": "playful",
+            "label": "Aman banget, apalagi ada Bapak sama Kang Igap yang selalu sigap!",
+            "reply": {
+              "cowok": "Hahaha alhamdulillah, tapi tetap butuh bantuan tenaga anak muda kayak Mas {playerName} juga buat jaga lingkungan!",
+              "cewek": "Haha, alhamdulillah Mbak. Bapak dan warga di sini memang anggap anak-anak kos seperti keluarga sendiri."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 5 }
+          }
+        ]
+      },
+      {
+        "id": "pak_haji_dede_q_kerja_bakti",
+        "audience": "any",
+        "type": "question",
+        "expression": "happy",
+        "lines": [
+          {
+            "cowok": "Hari Minggu besok warga rencananya mau beres-beres selokan gang biar nggak mampet pas hujan. Mas {playerName} biasa ikut kegiatan warga kayak gitu nggak?",
+            "cewek": "Akhir pekan besok warga ada rencana kerja bakti ringan di sekitar gang. Kalau Mbak {playerName} senggang, enak lho sekalian kenalan sama ibu-ibu sekitar."
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "InsyaAllah ikut bantu, Pak—sekalian silaturahmi sama warga!",
+            "reply": {
+              "cowok": "Nah, ini baru contoh anak muda yang peduli! Kalau warga kenal dekat, nanti urusan apa pun di sini jadi mudah, Mas.",
+              "cewek": "MasyaAllah, senang Bapak dengarnya Mbak! Nanti kenalan juga sama Ibu RT, beliau suka bawa gorengan hangat pas warga kumpul."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "debate",
+            "label": "Kadang tugas kuliah numpuk pas weekend, tapi saya tetap jaga kebersihan kos kok.",
+            "reply": {
+              "cowok": "Bapak paham, kuliah memang prioritas utama, Mas. Minimal jaga kebersihan depan kamar dan jangan buang sampah sembarangan sudah sangat membantu.",
+              "cewek": "Nggak apa-apa Mbak, kuliah tetap yang utama. Jaga kebersihan dan ketertiban di kos saja Bapak sudah sangat menghargai."
+            },
+            "replyExpression": "neutral",
+            "effects": { "affinityDelta": 3, "moodDelta": 3 }
+          },
+          {
+            "stance": "playful",
+            "label": "Siap hadir bagian konsumsi teh hangat dan semangat warga, Pak!",
+            "reply": {
+              "cowok": "Haha boleh juga, Mas—tapi sapu lidinya tetap Bapak siapin satu buat Mas ya!",
+              "cewek": "Haha, itu malah tugas paling penting Mbak! Ibu-ibu pasti senang banget kalau Mbak ikut bantu di bagian konsumsi."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 5 }
+          }
+        ]
+      },
+      {
+        "id": "pak_haji_dede_debate_jam_malam",
+        "audience": "any",
+        "type": "debate",
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Menurut Mas {playerName}, aturan jam malam gerbang kos jam 10 itu terlalu ketat buat mahasiswa, atau justru memang perlu demi ketertiban?",
+            "cewek": "Menurut Mbak {playerName}, aturan jam malam gerbang kos jam 10 itu terasa membatasi atau justru bikin anak rantau lebih merasa aman?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Memang perlu, Pak—lingkungan jadi tenang dan jauh lebih aman.",
+            "reply": {
+              "cowok": "Alhamdulillah Mas sepakat. Ketertiban bersama itu memang butuh sedikit disiplin dari kita semua.",
+              "cewek": "Benar sekali, Mbak {playerName}. Dengan adanya jam malam, warga dan orang tua di rumah pun jauh lebih tenang."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 3 }
+          },
+          {
+            "stance": "debate",
+            "label": "Perlu sih Pak, asal ada kelonggaran izin kalau terpaksa lembur tugas atau kerja.",
+            "reply": {
+              "cowok": "Pendapat yang adil, Mas. Kuncinya komunikasi—selama izin baik-baik ke Ibu Kos, insyaAllah selalu ada jalan tengah.",
+              "cewek": "Masukan yang bijak, Mbak. Kalau memang ada keperluan mendesak, cukup kabari Bu Retno lebih awal supaya beliau nggak khawatir."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "playful",
+            "label": "Bagus kok Pak, jadi alasan resmi buat nggak begadang sampai subuh!",
+            "reply": {
+              "cowok": "Hahaha betul juga ya Mas! Tubuh sehat, besok pagi bangun kuliah nggak telat.",
+              "cewek": "Hahaha pintar juga ambil hikmahnya, Mbak! Istirahat cukup itu memang kunci supaya kuliah lancar."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 3, "moodDelta": 5 }
+          }
+        ]
+      },
+      {
+        "id": "pak_haji_dede_debate_rantau",
+        "audience": "any",
+        "type": "debate",
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Menurut Mas {playerName}, hal paling berat jadi anak rantau itu ngatur uang, atau jaga disiplin saat nggak ada orang tua yang ngawasi?",
+            "cewek": "Menurut Mbak {playerName}, ujian paling terasa selama merantau itu menahan rindu rumah, atau belajar mengurus semuanya sendiri?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Jaga disiplin dan urus semua sendiri—tapi justru itu yang bikin dewasa.",
+            "reply": {
+              "cowok": "Betul sekali, Mas! Orang yang bisa memimpin dirinya sendiri di perantauan insyaAllah kuat menghadapi dunia kerja nanti.",
+              "cewek": "MasyaAllah, dewasa sekali cara pandang Mbak {playerName}. InsyaAllah semua lelahmu hari ini berbuah manis."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "debate",
+            "label": "Tetap ngatur keuangan sih Pak—kadang baru pertengahan bulan udah mepet!",
+            "reply": {
+              "cowok": "Haha realistis banget, Mas! Dicatat pelan-pelan dan utamakan kebutuhan pokok, insyaAllah cukup dan berkah.",
+              "cewek": "Wajar banget, Mbak. Pelan-pelan belajar bikin catatan belanja—kalau lagi sulit, jangan sungkan cerita ke Bu Retno atau Bapak."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 3, "moodDelta": 3 }
+          },
+          {
+            "stance": "playful",
+            "label": "Dua-duanya ringan asal warga sekitar ramah kayak di Nawasena sini, Pak!",
+            "reply": {
+              "cowok": "Alhamdulillah, Bapak ikut senang dengarnya Mas. Anggap lingkungan ini rumah kedua buat Mas ya.",
+              "cewek": "Alhamdulillah, Bapak senang kalau Mbak merasa betah dan aman di sini. Semoga betah sampai wisuda ya, Mbak."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 5 }
+          }
+        ]
+      }
+    ],
+    "bang_den": [
+      {
+        "id": "bang_den_chat_same_1",
+        "audience": "same_gender",
+        "type": "chat",
+        "expression": "happy",
+        "lines": [
+          "Oi Mas {playerName}! Ngopi dulu lah, jangan tegang amat mukanya. Nongkrong di sini santai aja, Bro, refreshing dikit dari tugas dosen."
+        ]
+      },
+      {
+        "id": "bang_den_chat_same_2",
+        "audience": "same_gender",
+        "type": "chat",
+        "locations": ["warkop"],
+        "expression": "happy",
+        "lines": [
+          "Bro {playerName}, biasa? Kopi hitam sama gorengan anget? Tadi anak-anak gang sempat bahas pertandingan bola semalam seru banget, lu nonton nggak?"
+        ]
+      },
+      {
+        "id": "bang_den_chat_same_3",
+        "audience": "same_gender",
+        "type": "chat",
+        "expression": "neutral",
+        "lines": [
+          "Hidup anak kos emang keras, Bro—siang dikejar kelas, malam dikejar deadline. Yang penting jangan lupa tarik napas di warkop biar kepala nggak ngebul!"
+        ]
+      },
+      {
+        "id": "bang_den_chat_opp_1",
+        "audience": "opposite_gender",
+        "type": "chat",
+        "expression": "happy",
+        "lines": [
+          "Sore, Mbak {playerName}. Mau pesan es teh atau kopi susu buat nugas? Tinggal bilang aja biar Abang buatin yang pas."
+        ]
+      },
+      {
+        "id": "bang_den_chat_opp_2",
+        "audience": "opposite_gender",
+        "type": "chat",
+        "locations": ["warkop"],
+        "expression": "happy",
+        "lines": [
+          "Mbak {playerName}, mejanya yang di pojok adem tuh kalau mau nugas pakai laptop. Kalau butuh colokan listrik bilang aja ya Mbak."
+        ]
+      },
+      {
+        "id": "bang_den_chat_opp_3",
+        "audience": "opposite_gender",
+        "type": "chat",
+        "expression": "neutral",
+        "lines": [
+          "Santai aja kalau mau mampir nugas atau istirahat di sini, Mbak {playerName}. Abang jaga biar suasana warkop tetap nyaman dan nggak terlalu berisik."
+        ]
+      },
+      {
+        "id": "bang_den_q_menu_nugas",
+        "audience": "any",
+        "type": "question",
+        "expression": "happy",
+        "lines": [
+          {
+            "cowok": "Bro {playerName}, kalau lagi kejar tugas dosen di warkop, kombo paling sakti versi lu apa: kopi hitam + gorengan, atau mi dokdok telor?",
+            "cewek": "Mbak {playerName}, kalau lagi nugas sore-sore di warkop, biasanya lebih cocok ditemani es teh/kopi susu atau langsung pesan mi hangat?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Kopi sama gorengan anget—klasik paling bikin fokus!",
+            "reply": {
+              "cowok": "Wah selera tongkrongan sejati, Bro! Kopi tubruk + tempe hangat emang nggak pernah gagal bikin ide lancar.",
+              "cewek": "Pilihan pas banget, Mbak! Nanti Abang pilihkan gorengan yang baru tiris biar nggak terlalu berminyak."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "debate",
+            "label": "Mi dokdok kuah hangat dong, sekalian isi perut biar nggak lapar!",
+            "reply": {
+              "cowok": "Haha mantap Bro, langsung kenyang sekaligus balik tenaga! Nanti Abang kasih sawi sama telor setengah matang.",
+              "cewek": "Siap Mbak {playerName}, mi kuah hangat memang paling enak kalau habis kuliah capek—tinggal bilang level pedasnya ya."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "playful",
+            "label": "Es teh manis jumbo dulu biar kepala yang panas langsung adem!",
+            "reply": {
+              "cowok": "Hahaha kepala udah berasap gara-gara tugas ya Bro? Siap, es teh jumbo langsung meluncur!",
+              "cewek": "Haha betul juga, Mbak! Es teh dingin di meja pojok memang paling cepat bikin fokus balik lagi."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 3, "moodDelta": 5 }
+          }
+        ]
+      },
+      {
+        "id": "bang_den_q_nongkrong",
+        "audience": "any",
+        "type": "question",
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Menurut lu Bro {playerName}, di warkop sini enaknya pasang musik akustik santai atau nyetel siaran bola pas malem?",
+            "cewek": "Mbak {playerName}, kalau lagi nugas di sini, suasana lebih enak pakai musik akustik pelan atau suasana tenang aja?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Musik akustik pelan—bikin rileks tapi nggak ganggu konsentrasi.",
+            "reply": {
+              "cowok": "Asik juga sih Bro, jadi semua pelanggan nyaman—yang mau ngobrol jalan, yang mau nugas juga fokus.",
+              "cewek": "Noted Mbak {playerName}! Abang atur volumenya pelan aja biar enak buat ngerjain tugas di laptop."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "debate",
+            "label": "Kalau malam minggu seru banget nobar bola bareng warga gang!",
+            "reply": {
+              "cowok": "Nah itu dia, Bro! Malam minggu warkop rame sorak-sorak tuh paling bikin lupa penat seminggu.",
+              "cewek": "Wah seru juga ya Mbak, malam minggu memang paling ramai—tenang, kalau hari biasa tetap Abang jaga santai kok."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 5 }
+          },
+          {
+            "stance": "playful",
+            "label": "Yang penting Wi-Fi kencang sama colokan aman, Bang!",
+            "reply": {
+              "cowok": "Hahaha prioritas mahasiswa banget lu Bro! Aman, kabel rol Abang panjang sampai ujung.",
+              "cewek": "Hahaha bener banget Mbak! Tenang, colokan dekat meja pojok selalu Abang sisain buat yang bawa laptop."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 3, "moodDelta": 5 }
+          }
+        ]
+      },
+      {
+        "id": "bang_den_debate_kafe_vs_warkop",
+        "audience": "any",
+        "type": "debate",
+        "expression": "happy",
+        "lines": [
+          {
+            "cowok": "Adu jujur nih Bro {playerName}: buat nugas berjam-jam, lebih betah di kafe estetik yang kopinya lumayan mahal, atau di warkop santai sini?",
+            "cewek": "Menurut Mbak {playerName}, buat nugas sore-sore lebih nyaman di kafe estetik atau di warkop sederhana yang ramah kantong?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Warkop Bang Den menang telak—ramah kantong dan nggak kaku!",
+            "reply": {
+              "cowok": "Hahaha itu baru sobat warkop! Modal belasan ribu udah dapat kopi, gorengan, plus obrolan asyik, Bro.",
+              "cewek": "Wah makasih banyak Mbak {playerName}! Abang selalu usahain warkop sini tetap bersih dan nyaman buat semua."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 5 }
+          },
+          {
+            "stance": "debate",
+            "label": "Tergantung—awal bulan boleh ke kafe, pertengahan bulan balik warkop!",
+            "reply": {
+              "cowok": "Haha realistis banget hitungan dompetnya, Bro! Kapan pun balik ke sini, kursi favorit lu tetap aman.",
+              "cewek": "Setuju banget Mbak, pintar atur anggaran! Kafe buat ganti suasana, warkop buat harian yang santai."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "playful",
+            "label": "Di mana aja asal tugas cepat kelar sebelum dosen nagih!",
+            "reply": {
+              "cowok": "Hahaha bener juga, Bro! Tempat cuma bonus, yang penting nilai aman dan kepala nggak pusing.",
+              "cewek": "Haha setuju Mbak! Semangat terus ya tugasnya—kalau butuh minuman dingin biar segar, panggil Abang aja."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 3, "moodDelta": 4 }
+          }
+        ]
+      },
+      {
+        "id": "bang_den_debate_begadang",
+        "audience": "any",
+        "type": "debate",
+        "expression": "neutral",
+        "lines": [
+          {
+            "cowok": "Menurut lu Bro {playerName}, begadang sampai jam satu malam biar tugas kelar itu keren karena totalitas, atau justru bikin besoknya loyo?",
+            "cewek": "Menurut Mbak {playerName}, ngebut tugas sampai larut malam itu efektif, atau lebih baik berhenti sebelum malam terlalu larut?"
+          }
+        ],
+        "choices": [
+          {
+            "stance": "agree",
+            "label": "Lebih baik cukup tidur—begadang bikin besok di kelas nggak fokus.",
+            "reply": {
+              "cowok": "Bener banget, Bro! Abang aja yang jaga warkop malam tahu rasanya kalau kurang tidur, badan kerasa rontok.",
+              "cewek": "Setuju Mbak {playerName}, apalagi gerbang kos juga ada jam malam. Selesai secukupnya, lanjut lagi besok pagi pas segar."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 4 }
+          },
+          {
+            "stance": "debate",
+            "label": "Kadang ide justru baru muncul pas malam lagi sunyi banget!",
+            "reply": {
+              "cowok": "Haha iya juga sih Bro, malam emang sepi buat mikir—asal jangan tiap hari aja ya biar nggak tumbang!",
+              "cewek": "Iya sih Mbak, suasana malam memang tenang. Tapi kalau udah lewat jam sembilan, lebih aman lanjut di kamar kos aja ya."
+            },
+            "replyExpression": "neutral",
+            "effects": { "affinityDelta": 3, "moodDelta": 3 }
+          },
+          {
+            "stance": "playful",
+            "label": "Aman asal kopinya racikan Bang Den!",
+            "reply": {
+              "cowok": "Hahaha gombal lu Bro! Oke lah, tapi tetep inget istirahat biar masih kuat nongkrong besok!",
+              "cewek": "Haha terima kasih Mbak! Tapi tetap jangan kebanyakan kafein malam-malam ya, nanti susah tidur."
+            },
+            "replyExpression": "happy",
+            "effects": { "affinityDelta": 4, "moodDelta": 5 }
+          }
+        ]
+      }
     ]
   }
 }

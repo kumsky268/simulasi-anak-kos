@@ -1,13 +1,21 @@
 import { useEffect, useState } from 'react';
 import {
+  ArrowDownLeft,
+  ArrowUpRight,
   Backpack,
+  Banknote,
   Briefcase,
   Coffee,
+  CreditCard,
   Droplets,
   Gift,
   HeartPulse,
+  History,
   MapPin,
+  Minus,
+  Plus,
   Printer,
+  QrCode,
   Shirt,
   Sparkles,
   Store,
@@ -18,10 +26,18 @@ import {
 } from 'lucide-react';
 import { getPaperDollOutfitDef } from '../game/art/PaperDollSprites';
 import {
+  getVendorAfterBuyLine,
+  getVendorGreeting,
+  type VendorDialogueKey,
+} from '../game/data/communityDialogueConfig';
+import { getHealthPracticumModuleTitle } from '../game/data/majors';
+import {
   calculateOfficeLateness,
+  formatCompactRupiah,
   formatRupiah,
   formatTextForMajor,
   gameStore,
+  getWalletBalances,
   hasIncludedElectricity,
   OFFICE_END_HOUR,
   OFFICE_START_HOUR,
@@ -33,7 +49,7 @@ import {
 } from '../game/state/GameStore';
 import type { CampusPopupContent } from '../game/data/campusInterior';
 import { HYGIENE_BATHROOM_TEXT } from '../game/systems/HygieneHelper';
-import type { GameState, RecipeConfig } from '../game/types';
+import type { GameState, RecipeConfig, WalletSource } from '../game/types';
 import { CookingMiniGame } from './CookingMiniGame';
 import { ItemThumb } from './ItemThumb';
 import { VisualNovelDialogModal } from './VisualNovelDialogModal';
@@ -77,6 +93,7 @@ interface Props {
   onStartJobMiniGame?: (jobId: string) => void;
   onStartLabStudy?: () => void;
   onTakeFullShower?: () => void;
+  onOpenHealthPracticumPanel?: () => void;
 }
 
 function FoodThumb({
@@ -135,18 +152,114 @@ export function InteractionModals({
   onStartJobMiniGame,
   onStartLabStudy,
   onTakeFullShower,
+  onOpenHealthPracticumPanel,
 }: Props) {
   const [tokoTab, setTokoTab] = useState<'utilitas' | 'bahan' | 'hadiah'>('utilitas');
   const [studyHours, setStudyHours] = useState<number>(2);
   const [activeCookRecipe, setActiveCookRecipe] = useState<RecipeConfig | null>(null);
+  const [payWith, setPayWith] = useState<WalletSource>('cash');
+  const [atmMode, setAtmMode] = useState<'withdraw' | 'deposit'>('withdraw');
+  const [atmManualInput, setAtmManualInput] = useState('');
+  const [atmFeedback, setAtmFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [bajuGenderFilter, setBajuGenderFilter] = useState<'cewek' | 'cowok' | 'all'>(
+    state.appearance.gender
+  );
+  const [vendorSpeech, setVendorSpeech] = useState<{ speaker: string; text: string } | null>(null);
+  const [vendorSpeechTick, setVendorSpeechTick] = useState(0);
 
   useEffect(() => {
     if (!modal || modal.type !== 'stove') {
       setActiveCookRecipe(null);
     }
-  }, [modal]);
+    if (modal?.type === 'pasar_stall' && modal.stall === 'pasar_baju') {
+      setBajuGenderFilter(state.appearance.gender);
+    }
+    setAtmFeedback(null);
+    setVendorSpeech(null);
+  }, [modal, state.appearance.gender]);
 
   if (!modal) return null;
+
+  const { cash, bankBalance } = getWalletBalances(state);
+
+  const triggerVendorAfterBuy = (key: VendorDialogueKey) => {
+    const nextTick = vendorSpeechTick + 1;
+    setVendorSpeechTick(nextTick);
+    setVendorSpeech(
+      getVendorAfterBuyLine(
+        key,
+        state.appearance.gender,
+        state.playerName,
+        state.totalDaysPlayed + state.hour + nextTick
+      )
+    );
+  };
+
+  const renderVendorSpeechBubble = (key: VendorDialogueKey) => {
+    const speech =
+      vendorSpeech ||
+      getVendorGreeting(
+        key,
+        state.appearance.gender,
+        state.playerName,
+        state.totalDaysPlayed + state.hour
+      );
+    return (
+      <div className="sak-modal-span-2 px-3 py-2.5 rounded-xl bg-[#FFFDF8] border border-[#C99B6B]/40 shadow-2xs space-y-0.5">
+        <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#9A5A2B]">
+          {speech.speaker}
+        </p>
+        <p className="text-[11.5px] leading-snug text-[#4A3123] font-medium">
+          &ldquo;{speech.text}&rdquo;
+        </p>
+      </div>
+    );
+  };
+
+  const renderDualPaymentBar = (accentCls = 'border-[#4A3123]/15') => (
+    <div className={`sak-modal-span-2 p-2.5 rounded-xl bg-[#F5EBDC] border ${accentCls} space-y-1.5`}>
+      <div className="flex items-center justify-between text-[10.5px] font-bold text-[#6D4832]">
+        <span>Metode Pembayaran</span>
+        <span className="text-[10px] font-semibold text-[#7A543E]">Pilih Cash atau Scan QR</span>
+      </div>
+      <div className="grid grid-cols-2 gap-1.5">
+        <button
+          type="button"
+          onClick={() => setPayWith('cash')}
+          className={`min-h-[38px] px-2.5 py-1.5 rounded-xl border text-left transition-all flex items-center gap-2 ${
+            payWith === 'cash'
+              ? 'bg-[#2E6E54] border-[#1F513D] text-white shadow-xs'
+              : 'bg-[#FFFDF8] border-[#4A3123]/15 text-[#4A3123] hover:bg-[#FAF2E3]'
+          }`}
+        >
+          <Banknote className="w-4 h-4 shrink-0" />
+          <div className="min-w-0 leading-tight">
+            <div className="text-[11px] font-extrabold">Cash</div>
+            <div className={`text-[9.5px] tabular-nums truncate ${payWith === 'cash' ? 'text-[#D6F5E6]' : 'text-[#7A543E]'}`}>
+              {formatRupiah(cash)}
+            </div>
+          </div>
+        </button>
+        <button
+          type="button"
+          onClick={() => setPayWith('bank')}
+          className={`min-h-[38px] px-2.5 py-1.5 rounded-xl border text-left transition-all flex items-center gap-2 ${
+            payWith === 'bank'
+              ? 'bg-[#2D5E7E] border-[#1F455E] text-white shadow-xs'
+              : 'bg-[#FFFDF8] border-[#4A3123]/15 text-[#4A3123] hover:bg-[#FAF2E3]'
+          }`}
+        >
+          <QrCode className="w-4 h-4 shrink-0" />
+          <div className="min-w-0 leading-tight">
+            <div className="text-[11px] font-extrabold truncate">Scan QR / NawaPay</div>
+            <div className={`text-[9.5px] tabular-nums truncate ${payWith === 'bank' ? 'text-[#D7ECF9]' : 'text-[#7A543E]'}`}>
+              ATM {formatRupiah(bankBalance)}
+            </div>
+          </div>
+        </button>
+      </div>
+    </div>
+  );
 
   if (modal.type === 'npc') {
     return (
@@ -156,6 +269,7 @@ export function InteractionModals({
         onClose={onClose}
         onStartClassMiniGame={onStartClassMiniGame}
         onStartJobMiniGame={onStartJobMiniGame}
+        onOpenHealthPracticumPanel={onOpenHealthPracticumPanel}
       />
     );
   }
@@ -169,6 +283,7 @@ export function InteractionModals({
         onClose={onClose}
         onStartClassMiniGame={onStartClassMiniGame}
         onStartJobMiniGame={onStartJobMiniGame}
+        onOpenHealthPracticumPanel={onOpenHealthPracticumPanel}
       />
     );
   }
@@ -361,8 +476,11 @@ export function InteractionModals({
       warteg: { title: 'Warteg Pak Joko', sub: 'Lauk rumahan hemat untuk anak kos' },
       warkop: { title: 'Warkop Bang Den', sub: 'Kopi, mi instan, oleh-oleh & shift malam' },
       kafe: { title: 'Kafe Kopi Senja', sub: 'Kopi artisan, oleh-oleh kafe & part-time barista' },
-      kantin: { title: 'Kantin Kantor', sub: 'Nasi box & kopi karyawan kawasan perkantoran' },
+      kantin: { title: 'Kantin Mbak Sri', sub: 'Warung makan ramah & nasi box hangat' },
     };
+
+    const supportsDigital = modal.vendor === 'kafe' || modal.vendor === 'kantin';
+    const vendorPayMethod = supportsDigital ? 'both' : 'cash';
 
     return (
       <div
@@ -375,7 +493,9 @@ export function InteractionModals({
             <div>
               <h2 className="font-display font-bold text-base">{titles[modal.vendor].title}</h2>
               <p className="text-[11px] text-[#EED9BD]">
-                {titles[modal.vendor].sub} • Tas {bagUsed}/{bagCap}
+                {supportsDigital
+                  ? `Cash ${formatCompactRupiah(cash)} · ATM ${formatCompactRupiah(bankBalance)} • Tas ${bagUsed}/${bagCap}`
+                  : `Khusus Tunai • Cash ${formatRupiah(cash)} • Tas ${bagUsed}/${bagCap}`}
               </p>
             </div>
             <button
@@ -388,6 +508,20 @@ export function InteractionModals({
           </div>
 
           <div className="sak-modal-body p-4 overflow-y-auto cozy-scroll space-y-3">
+            {renderVendorSpeechBubble(modal.vendor)}
+            {supportsDigital ? (
+              renderDualPaymentBar()
+            ) : (
+              <div className="px-3 py-2 rounded-xl bg-[#F5EBDC] border border-[#4A3123]/12 flex items-center justify-between gap-2 text-[11px]">
+                <span className="font-bold text-[#6D4832] flex items-center gap-1.5">
+                  <Banknote className="w-3.5 h-3.5 text-[#2E6E54]" />
+                  Hanya Menerima Tunai (Cash)
+                </span>
+                <span className="font-extrabold text-[#2E6E54] tabular-nums">
+                  {formatRupiah(cash)}
+                </span>
+              </div>
+            )}
             {modal.vendor === 'warkop' && (state.hour >= 21 || state.hour < 6) && (
               <div className="p-3 rounded-xl bg-[#EFE6FA] border border-[#6B4E8A]/35 space-y-2">
                 <p className="text-[11px] font-bold text-[#4A2E66]">
@@ -443,8 +577,14 @@ export function InteractionModals({
                       <button
                         type="button"
                         onClick={() => {
-                          const res = gameStore.buyShopItem(item.id, { takeHome: true });
+                          const res = gameStore.buyShopItem(item.id, {
+                            takeHome: true,
+                            paymentMethod: vendorPayMethod,
+                            payWith: supportsDigital ? payWith : 'cash',
+                            locationName: titles[modal.vendor].title,
+                          });
                           if (!res.ok) gameStore.notify(res.message, 'warning');
+                          else triggerVendorAfterBuy(modal.vendor);
                         }}
                         className="px-2 py-2 rounded-lg bg-[#EFE3D2] hover:bg-[#E4D3BC] border border-[#C4AE92] text-[#4A3123] text-[10.5px] font-bold whitespace-nowrap"
                         title="Bungkus & simpan di tas (bisa ditaruh di kulkas kos)"
@@ -454,8 +594,13 @@ export function InteractionModals({
                       <button
                         type="button"
                         onClick={() => {
-                          const res = gameStore.buyShopItem(item.id);
+                          const res = gameStore.buyShopItem(item.id, {
+                            paymentMethod: vendorPayMethod,
+                            payWith: supportsDigital ? payWith : 'cash',
+                            locationName: titles[modal.vendor].title,
+                          });
                           if (!res.ok) gameStore.notify(res.message, 'warning');
+                          else triggerVendorAfterBuy(modal.vendor);
                         }}
                         className="px-2.5 py-2 rounded-lg bg-[#C96B36] hover:bg-[#B45C2B] text-white text-xs font-bold tabular-nums whitespace-nowrap"
                       >
@@ -514,7 +659,11 @@ export function InteractionModals({
                         <button
                           type="button"
                           onClick={() => {
-                            const res = gameStore.buyShopItem(item.id);
+                            const res = gameStore.buyShopItem(item.id, {
+                              paymentMethod: vendorPayMethod,
+                              payWith: supportsDigital ? payWith : 'cash',
+                              locationName: titles[modal.vendor].title,
+                            });
                             if (!res.ok) gameStore.notify(res.message, 'warning');
                           }}
                           className="px-2.5 py-2 rounded-lg bg-[#4E7A5B] hover:bg-[#3F654B] text-white text-xs font-bold tabular-nums shrink-0 whitespace-nowrap"
@@ -659,7 +808,7 @@ export function InteractionModals({
         target: 'area_kampus',
         title: 'Kawasan Kampus, Klinik & Masjid',
         subtitle: 'Kampus Universitas, Klinik 24 Jam & Masjid Jami',
-        spawn: { x: 218, y: 882 },
+        spawn: { x: 551, y: 882 },
         isCurrent: state.location === 'area_kampus',
       },
       {
@@ -690,8 +839,8 @@ export function InteractionModals({
             <div>
               <h2 className="font-display font-bold text-base">Pangkalan Ojol Kang Epat</h2>
               <p className="text-[11px] text-[#DDF3E4]">
-                Antar cepat antar area • Ongkos {formatRupiah(fare)}
-                {fare === 5000 ? ' (Diskon Akrab 50%!)' : ''}
+                Khusus Tunai • Cash {formatRupiah(cash)} • Ongkos {formatRupiah(fare)}
+                {fare === 5000 ? ' (Diskon 50%!)' : ''}
               </p>
             </div>
             <button onClick={onClose} className="w-8 h-8 rounded-full bg-black/20 flex items-center justify-center">
@@ -883,7 +1032,7 @@ export function InteractionModals({
                 Warung Madura
               </h2>
               <p className="text-[11px] text-[#DCEBF8]">
-                Buka 24 Jam • Saldo {formatRupiah(state.money)} • Tas {bagUsed}/{bagCap}
+                Khusus Tunai • Cash {formatRupiah(cash)} • Tas {bagUsed}/{bagCap}
               </p>
             </div>
             <button onClick={onClose} className="w-8 h-8 rounded-full bg-black/20 flex items-center justify-center">
@@ -931,6 +1080,16 @@ export function InteractionModals({
           </div>
 
           <div className="sak-modal-body p-4 pt-2.5 overflow-y-auto cozy-scroll space-y-2">
+            {renderVendorSpeechBubble('warung_madura')}
+            <div className="px-3 py-2 rounded-xl bg-[#FFF6EB] border border-[#C96B36]/30 flex items-center justify-between gap-2 text-[10.5px] text-[#7A3F1D]">
+              <span className="font-bold flex items-center gap-1.5">
+                <Banknote className="w-3.5 h-3.5 text-[#B4532A] shrink-0" />
+                Warung Madura hanya menerima tunai (Cash)
+              </span>
+              <span className="font-extrabold tabular-nums text-[#2E6E54] shrink-0">
+                {formatRupiah(cash)}
+              </span>
+            </div>
             {tokoTab === 'utilitas' ? (
               <div className="sak-modal-grid-2 space-y-2">
                 <div className="sak-modal-span-2 p-2.5 rounded-xl bg-[#F5EBDC] border border-[#4A3123]/12 flex items-center justify-between text-[11px] font-bold">
@@ -944,7 +1103,7 @@ export function InteractionModals({
                   </span>
                 </div>
                 <p className="sak-modal-span-2 text-[10.5px] text-[#7A543E]">
-                  Buka 24 jam! Harga sedikit lebih mahal (+20%) sebagai penyelamat darurat tengah malam.
+                  Beli kuota &amp; token tunai 24 jam (+20%). Kalau uang tunai kurang tapi saldo ATM cukup, bisa beli langsung lewat menu <strong>HP → Dompet</strong>!
                 </p>
                 {UTILITY_TOPUP_ITEMS.map((item) => {
                   const disabled = item.kind === 'electricity' && elecIncluded;
@@ -970,6 +1129,7 @@ export function InteractionModals({
                         onClick={() => {
                           const res = gameStore.buyUtilityTopup(item.id, false);
                           if (!res.ok) gameStore.notify(res.message, 'warning');
+                          else triggerVendorAfterBuy('warung_madura');
                         }}
                         className={`px-3 py-1.5 rounded-lg text-xs font-bold tabular-nums shrink-0 whitespace-nowrap ${
                           disabled
@@ -1005,8 +1165,12 @@ export function InteractionModals({
                     <button
                       type="button"
                       onClick={() => {
-                        const res = gameStore.buyShopItem(item.id);
+                        const res = gameStore.buyShopItem(item.id, {
+                          paymentMethod: 'cash',
+                          locationName: 'Warung Madura',
+                        });
                         if (!res.ok) gameStore.notify(res.message, 'warning');
+                        else triggerVendorAfterBuy('warung_madura');
                       }}
                       className="px-3 py-1.5 rounded-lg bg-[#B4532A] hover:bg-[#994522] text-white text-xs font-bold tabular-nums shrink-0 whitespace-nowrap"
                     >
@@ -1049,8 +1213,12 @@ export function InteractionModals({
                       <button
                         type="button"
                         onClick={() => {
-                          const res = gameStore.buyShopItem(item.id);
+                          const res = gameStore.buyShopItem(item.id, {
+                            paymentMethod: 'cash',
+                            locationName: 'Warung Madura',
+                          });
                           if (!res.ok) gameStore.notify(res.message, 'warning');
+                          else triggerVendorAfterBuy('warung_madura');
                         }}
                         className="px-3 py-1.5 rounded-lg bg-[#4E7A5B] hover:bg-[#3F654B] text-white text-xs font-bold tabular-nums shrink-0 whitespace-nowrap"
                       >
@@ -1103,6 +1271,58 @@ export function InteractionModals({
           </div>
 
           <div className="sak-modal-body sak-modal-grid-2 p-4 space-y-2.5">
+            {state.majorId === 'kesehatan' && !state.graduated && (() => {
+              const access = gameStore.getHealthPracticumAccessStatus();
+              const session = gameStore.getHealthPracticumSessionInfo();
+              const todayTitle = session.todayScheduledMode
+                ? getHealthPracticumModuleTitle(session.todayScheduledMode)
+                : null;
+              return (
+                <div
+                  className={`sak-modal-span-2 p-3 rounded-xl border-2 flex items-center justify-between gap-3 ${
+                    session.isMandatoryClassWindow
+                      ? 'bg-[#E2F5EC] border-[#2D7A5E]'
+                      : 'bg-[#F4ECE1] border-[#4A3123]/20'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <p
+                      className={`text-xs font-extrabold ${
+                        session.isMandatoryClassWindow ? 'text-[#164A37]' : 'text-[#5C3D2B]'
+                      }`}
+                    >
+                      {session.isMandatoryClassWindow && todayTitle
+                        ? `🩺 Praktikum Wajib Hari Ini: ${todayTitle}`
+                        : '📅 Jadwal Praktikum Klinik (Sel–Kam · 07:00–12:59)'}
+                    </p>
+                    <p
+                      className={`text-[11px] mt-0.5 ${
+                        session.isMandatoryClassWindow ? 'text-[#285746]' : 'text-[#73513C]'
+                      }`}
+                    >
+                      {session.isMandatoryClassWindow
+                        ? `Semester ${session.semester} · Selesaikan modul hari ini untuk absen & nilai kuliah (selesai 13:00).`
+                        : session.closedReason}
+                    </p>
+                  </div>
+                  {session.isMandatoryClassWindow && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!access.unlocked && access.canUseSoftLockFallback) {
+                          gameStore.completeHealthPracticumBriefing('karin_fallback', false);
+                        }
+                        onClose();
+                        onOpenHealthPracticumPanel?.();
+                      }}
+                      className="px-3 py-2 rounded-lg text-xs font-bold shrink-0 bg-[#366B5B] hover:bg-[#2A5648] text-white transition-colors"
+                    >
+                      Mulai Kuliah
+                    </button>
+                  )}
+                </div>
+              );
+            })()}
             {isKarinPartner ? (
               <div className="sak-modal-span-2 px-3 py-1.5 rounded-xl bg-[#FCEBF0] border border-[#D87A96]/40 text-[11px] font-bold text-[#8E2B49]">
                 Perawatan &amp; vitamin GRATIS khusus buat pacar dr. Karin!
@@ -1114,6 +1334,7 @@ export function InteractionModals({
                 </div>
               )
             )}
+            {!isKarinPartner && renderDualPaymentBar('border-[#3E8E7E]/30')}
             <div className="p-3.5 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/15 flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 flex-wrap">
@@ -1133,7 +1354,7 @@ export function InteractionModals({
               <button
                 type="button"
                 onClick={() => {
-                  gameStore.visitKlinik('vitamin');
+                  gameStore.visitKlinik('vitamin', payWith);
                 }}
                 className={`px-3 py-2 rounded-lg text-xs font-bold tabular-nums shrink-0 transition-colors ${
                   vitBlocked
@@ -1161,7 +1382,7 @@ export function InteractionModals({
               <button
                 type="button"
                 onClick={() => {
-                  const res = gameStore.visitKlinik('checkup');
+                  const res = gameStore.visitKlinik('checkup', payWith);
                   if (res.ok) onClose();
                   else gameStore.notify(res.message, 'warning');
                 }}
@@ -1327,47 +1548,161 @@ export function InteractionModals({
   if (modal.type === 'bank_atm') {
     const rentInfo = gameStore.getEstimatedMonthlyRent();
     const daysUntilRent = Math.max(0, 7 - state.dayOfWeek);
+    const recentHistory = (Array.isArray(state.walletHistory) ? state.walletHistory : []).slice(0, 6);
     return (
       <div
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
         className="sak-modal-backdrop absolute inset-0 z-40 bg-[#231914]/65 backdrop-blur-[2px] flex items-end justify-center p-3"
       >
-        <div className="sak-modal-card-md w-full max-w-[420px] bg-[#FBF4E7] border-2 border-[#2D5E7E] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]">
-          <div className="sak-modal-header flex items-center justify-between px-4 py-3 bg-[#2D5E7E] text-white">
+        <div className="sak-modal-card-md w-full max-w-[440px] max-h-[84%] flex flex-col bg-[#FBF4E7] border-2 border-[#2D5E7E] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]">
+          <div className="sak-modal-header flex items-center justify-between px-4 py-3 bg-[#2D5E7E] text-white shrink-0">
             <div>
-              <h2 className="font-display font-bold text-base">Bank & ATM Center</h2>
-              <p className="text-[11px] text-[#D7EBF7]">Cek saldo, estimasi sewa & kondisi keuangan kos</p>
+              <h2 className="font-display font-bold text-base">Bank &amp; ATM Center</h2>
+              <p className="text-[11px] text-[#D7EBF7]">Tarik &amp; setor tunai, cek saldo ATM &amp; sewa kos</p>
             </div>
             <button onClick={onClose} className="w-8 h-8 rounded-full bg-black/20 flex items-center justify-center">
               <X className="w-4 h-4" />
             </button>
           </div>
 
-          <div className="sak-modal-body sak-modal-split p-4 space-y-3">
-            <div className="space-y-2.5">
-              <div className="p-3.5 rounded-xl bg-[#FFFDF8] border border-[#2D5E7E]/20">
-                <p className="text-[11px] text-[#7A543E] font-medium">Saldo Rekening & Dompet Aktif</p>
-                <p className="text-xl font-display font-bold text-[#2D5E7E] tabular-nums mt-0.5">
-                  {formatRupiah(state.money)}
+          <div className="sak-modal-body p-4 overflow-y-auto cozy-scroll space-y-3">
+            {/* Dual wallet readout */}
+            <div className="grid grid-cols-2 gap-2">
+              <div className="p-3 rounded-xl bg-[#FFFDF8] border border-[#2D5E7E]/25">
+                <p className="text-[10.5px] text-[#2D5E7E] font-bold flex items-center gap-1">
+                  <CreditCard className="w-3.5 h-3.5" />
+                  Saldo ATM / Bank
                 </p>
-                <p className="text-[11px] text-[#7A543E] mt-1">
-                  Status: {state.money >= rentInfo.rent ? 'Aman untuk sewa bulan ini' : 'Perlu tambah tabungan sebelum hari Minggu'}
+                <p className="text-base font-display font-extrabold text-[#2D5E7E] tabular-nums mt-0.5">
+                  {formatRupiah(bankBalance)}
                 </p>
+                <p className="text-[9.5px] text-[#7A543E] mt-0.5">Sewa kos, UKT, NawaPay</p>
               </div>
-
-              <p className="text-[11px] text-[#7A543E] bg-[#FFFDF8] border border-[#4A3123]/10 rounded-xl p-3">
-                Tips Gustavo: Sisihkan minimal Rp100.000 per minggu dari kerja part-time atau magang kantor supaya cepat naik ke Kos Ci Popon dan Cave.
-              </p>
+              <div className="p-3 rounded-xl bg-[#FFFDF8] border border-[#2E6E54]/25">
+                <p className="text-[10.5px] text-[#2E6E54] font-bold flex items-center gap-1">
+                  <Banknote className="w-3.5 h-3.5" />
+                  Uang Tunai (Cash)
+                </p>
+                <p className="text-base font-display font-extrabold text-[#2E6E54] tabular-nums mt-0.5">
+                  {formatRupiah(cash)}
+                </p>
+                <p className="text-[9.5px] text-[#7A543E] mt-0.5">Pasar, Warung, Warkop</p>
+              </div>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-[#F5EBDC] border border-[#4A3123]/12 space-y-2 text-xs">
+            {/* Tarik / Setor Tunai */}
+            <div className="p-3 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/15 space-y-2.5">
+              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#EFE4D2]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAtmMode('withdraw');
+                    setAtmFeedback(null);
+                  }}
+                  className={`py-1.5 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition-colors ${
+                    atmMode === 'withdraw'
+                      ? 'bg-[#2E6E54] text-white shadow-xs'
+                      : 'text-[#5C3D2B] hover:bg-white/40'
+                  }`}
+                >
+                  <ArrowDownLeft className="w-3.5 h-3.5" />
+                  Tarik Tunai
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAtmMode('deposit');
+                    setAtmFeedback(null);
+                  }}
+                  className={`py-1.5 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition-colors ${
+                    atmMode === 'deposit'
+                      ? 'bg-[#2D5E7E] text-white shadow-xs'
+                      : 'text-[#5C3D2B] hover:bg-white/40'
+                  }`}
+                >
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                  Setor Tunai
+                </button>
+              </div>
+
+              <div className="grid grid-cols-4 gap-1.5">
+                {[50000, 100000, 250000, 500000].map((preset) => {
+                  const maxAvail = atmMode === 'withdraw' ? bankBalance : cash;
+                  const canDo = maxAvail >= preset;
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      disabled={!canDo}
+                      onClick={() => {
+                        const res = gameStore.transferCashBank(atmMode, preset);
+                        setAtmFeedback({ ok: res.ok, text: res.message });
+                      }}
+                      className={`min-h-[38px] py-1.5 px-1 rounded-xl text-xs font-extrabold tabular-nums border transition-all ${
+                        canDo
+                          ? atmMode === 'withdraw'
+                            ? 'bg-[#EAF5EE] hover:bg-[#D7ECDF] active:scale-95 border-[#2E6E54]/30 text-[#235742]'
+                            : 'bg-[#EAF3FA] hover:bg-[#D8E9F7] active:scale-95 border-[#2D5E7E]/30 text-[#214A66]'
+                          : 'bg-[#F2ECE1] border-[#4A3123]/10 text-[#A8927E] cursor-not-allowed'
+                      }`}
+                    >
+                      {preset / 1000}rb
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={1000}
+                  step={1000}
+                  value={atmManualInput}
+                  onChange={(e) => setAtmManualInput(e.target.value)}
+                  placeholder="Nominal manual (mis. 75000)"
+                  className="flex-1 min-w-0 min-h-[38px] px-2.5 py-1.5 rounded-xl bg-[#F8F1E5] border border-[#4A3123]/20 text-xs font-bold text-[#3B2618] placeholder:text-[#9D836E] placeholder:font-normal focus:outline-none focus:border-[#2D5E7E]"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const parsedNum = Number(atmManualInput.replace(/[^\d]/g, ''));
+                    const res = gameStore.transferCashBank(atmMode, parsedNum);
+                    setAtmFeedback({ ok: res.ok, text: res.message });
+                    if (res.ok) setAtmManualInput('');
+                  }}
+                  className={`min-h-[38px] px-4 py-1.5 rounded-xl text-white text-xs font-extrabold active:scale-95 shrink-0 ${
+                    atmMode === 'withdraw'
+                      ? 'bg-[#2E6E54] hover:bg-[#245A44]'
+                      : 'bg-[#2D5E7E] hover:bg-[#224A64]'
+                  }`}
+                >
+                  {atmMode === 'withdraw' ? 'Tarik' : 'Setor'}
+                </button>
+              </div>
+
+              {atmFeedback && (
+                <p
+                  className={`text-[10.5px] font-semibold px-2.5 py-1.5 rounded-lg ${
+                    atmFeedback.ok
+                      ? 'bg-[#E9F6EE] text-[#235C44]'
+                      : 'bg-[#FDEEE9] text-[#A63D24]'
+                  }`}
+                >
+                  {atmFeedback.text}
+                </p>
+              )}
+            </div>
+
+            {/* Rent summary */}
+            <div className="p-3 rounded-xl bg-[#F5EBDC] border border-[#4A3123]/12 space-y-1.5 text-xs">
               <div className="flex items-center justify-between">
                 <span className="text-[#7A543E]">Hunian Aktif</span>
                 <span className="font-bold">{rentInfo.kosName}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-[#7A543E]">Tagihan Sewa Mingguan</span>
+                <span className="text-[#7A543E]">Sewa Bulanan (Potong ATM)</span>
                 <span className="font-bold tabular-nums text-[#B4532A]">
                   {formatRupiah(rentInfo.rent)}
                   {rentInfo.hasDiscount ? ' (-15%)' : ''}
@@ -1379,7 +1714,60 @@ export function InteractionModals({
                   {daysUntilRent === 0 ? 'Hari ini (Minggu malam)' : `${daysUntilRent} hari lagi`}
                 </span>
               </div>
+              <p className="text-[10.5px] pt-1 border-t border-[#4A3123]/10 text-[#6D4832]">
+                Status ATM:{' '}
+                <strong className={bankBalance >= rentInfo.rent ? 'text-[#2E6E54]' : 'text-[#B4532A]'}>
+                  {bankBalance >= rentInfo.rent
+                    ? 'Aman untuk sewa bulan ini'
+                    : cash >= rentInfo.rent
+                      ? 'Setor tunai dulu ke ATM sebelum Minggu'
+                      : 'Perlu tambah tabungan sebelum hari Minggu'}
+                </strong>
+              </p>
             </div>
+
+            {/* Compact recent mutations */}
+            {recentHistory.length > 0 && (
+              <div className="p-3 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/12 space-y-1.5">
+                <p className="text-[11px] font-bold text-[#2D5E7E] flex items-center gap-1.5">
+                  <History className="w-3.5 h-3.5" />
+                  Mutasi Terakhir
+                </p>
+                <div className="space-y-1">
+                  {recentHistory.map((tx) => {
+                    const isIn = tx.direction === 'in';
+                    return (
+                      <div
+                        key={tx.id}
+                        className="flex items-center justify-between gap-2 text-[10.5px] py-1 border-b border-[#4A3123]/8 last:border-b-0"
+                      >
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span
+                            className={`w-4 h-4 rounded flex items-center justify-center shrink-0 ${
+                              isIn ? 'bg-[#E3F3EA] text-[#2E6E54]' : 'bg-[#FBEAE3] text-[#B4532A]'
+                            }`}
+                          >
+                            {isIn ? <Plus className="w-2.5 h-2.5 stroke-[3]" /> : <Minus className="w-2.5 h-2.5 stroke-[3]" />}
+                          </span>
+                          <span className="truncate font-semibold text-[#3B2618]">{tx.label}</span>
+                          <span className="px-1 rounded text-[8.5px] font-bold bg-[#EFE4D2] text-[#6B4A34] shrink-0">
+                            {tx.source === 'cash' ? 'Cash' : 'ATM'}
+                          </span>
+                        </div>
+                        <span
+                          className={`font-extrabold tabular-nums shrink-0 ${
+                            isIn ? 'text-[#2E6E54]' : 'text-[#B4532A]'
+                          }`}
+                        >
+                          {isIn ? '+' : '-'}
+                          {formatRupiah(tx.amount)}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -1571,7 +1959,7 @@ export function InteractionModals({
                 Ruko Fotokopi &amp; Print
               </h2>
               <p className="text-[11px] text-[#D7E8F5]">
-                Jasa print, alat tulis &amp; buku hadiah • Tas {bagUsed}/{bagCap}
+                Khusus Tunai • Cash {formatRupiah(cash)} • Tas {bagUsed}/{bagCap}
               </p>
             </div>
             <button onClick={onClose} className="w-8 h-8 rounded-full bg-black/20 flex items-center justify-center">
@@ -1654,7 +2042,10 @@ export function InteractionModals({
                         <button
                           type="button"
                           onClick={() => {
-                            const res = gameStore.buyShopItem(item.id);
+                            const res = gameStore.buyShopItem(item.id, {
+                              paymentMethod: 'cash',
+                              locationName: 'Ruko Fotokopi',
+                            });
                             if (!res.ok) gameStore.notify(res.message, 'warning');
                           }}
                           className="px-2.5 py-2 rounded-lg bg-[#3D6582] hover:bg-[#31526A] text-white text-xs font-bold tabular-nums shrink-0 whitespace-nowrap"
@@ -2133,67 +2524,112 @@ export function InteractionModals({
       price: number;
       imageUrl: string;
       outfitId: import('../game/types').OutfitId;
+      gender: 'cewek' | 'cowok' | 'unisex';
+      colorLabel: string;
+      colorHex: string;
+      styleLabel: string;
     }> = [
       {
         id: 'outfit_tunik_sage',
         name: 'Tunik Sage Adem',
-        desc: 'Masuk Lemari Kamar Kos • Hijab-friendly & santai',
+        desc: 'Masuk Lemari Kamar Kos • Potongan longgar adem buat kuliah',
         price: 115000,
         imageUrl: '/assets/items/pasar/outfit_cewek_hijab_tunik_sage.png',
         outfitId: 'tunik_sage',
+        gender: 'cewek',
+        colorLabel: 'Hijau Sage',
+        colorHex: '#8FB59B',
+        styleLabel: 'Hijab-Friendly',
       },
       {
         id: 'outfit_sweater_mustard',
         name: 'Sweater Mustard Hangat',
-        desc: 'Masuk Lemari Kamar Kos • Hijab-friendly & nyaman',
+        desc: 'Masuk Lemari Kamar Kos • Rajut hangat nyaman dipakai sore',
         price: 130000,
         imageUrl: '/assets/items/pasar/outfit_cewek_hijab_sweater_mustard.png',
         outfitId: 'sweater_mustard',
+        gender: 'cewek',
+        colorLabel: 'Kuning Mustard',
+        colorHex: '#D89E32',
+        styleLabel: 'Hijab-Friendly',
       },
       {
         id: 'outfit_flannel_merah',
         name: 'Flannel Merah Kasual',
-        desc: 'Masuk Lemari Kamar Kos • Outfit kasual hangat cowok',
+        desc: 'Masuk Lemari Kamar Kos • Kemeja flanel kotak hangat kasual',
         price: 140000,
         imageUrl: '/assets/items/pasar/outfit_cowok_flannel_merah.png',
         outfitId: 'flannel_merah',
+        gender: 'cowok',
+        colorLabel: 'Merah Kotak',
+        colorHex: '#C2463A',
+        styleLabel: 'Kasual',
       },
       {
         id: 'outfit_kemeja_kuning_navy',
         name: 'Kemeja Kuning & Navy',
-        desc: 'Masuk Lemari Kamar Kos • Smart-casual kuliah & magang',
+        desc: 'Masuk Lemari Kamar Kos • Rapi untuk presentasi & magang',
         price: 145000,
         imageUrl: '/assets/items/pasar/outfit_cewek_kemeja_kuning_navy.png',
         outfitId: 'kemeja_kuning_navy',
+        gender: 'cewek',
+        colorLabel: 'Kuning & Navy',
+        colorHex: '#334E73',
+        styleLabel: 'Smart-Casual',
       },
       {
         id: 'outfit_rajut_lavender_kulot',
         name: 'Rajut Lavender & Kulot',
-        desc: 'Masuk Lemari Kamar Kos • Paduan rajut pastel trendi',
+        desc: 'Masuk Lemari Kamar Kos • Paduan rajut pastel & celana kulot',
         price: 175000,
         imageUrl: '/assets/items/pasar/outfit_cewek_rajut_lavender_kulot.png',
         outfitId: 'rajut_lavender_kulot',
+        gender: 'cewek',
+        colorLabel: 'Lavender Pastel',
+        colorHex: '#A78CC8',
+        styleLabel: 'Trendi',
       },
       {
         id: 'outfit_gamis_pink',
         name: 'Gamis Dusty Pink',
-        desc: 'Masuk Lemari Kamar Kos • Lembut, anggun & hijab-friendly',
+        desc: 'Masuk Lemari Kamar Kos • Potongan jatuh lembut & anggun',
         price: 210000,
         imageUrl: '/assets/items/pasar/outfit_cewek_hijab_gamis_pink.png',
         outfitId: 'gamis_pink',
+        gender: 'cewek',
+        colorLabel: 'Dusty Pink',
+        colorHex: '#D88FA0',
+        styleLabel: 'Anggun • Hijab',
       },
     ];
-    const unownedBajuItems = BAJU_CATALOG.filter(
+    const unownedAllBaju = BAJU_CATALOG.filter(
       (b) => !state.ownedOutfits.includes(b.outfitId)
-    ).map((b) => ({
-      id: b.id,
-      name: b.name,
-      desc: b.desc,
-      price: b.price,
-      imageUrl: b.imageUrl,
-      kind: 'outfit' as const,
-      outfitId: b.outfitId,
-    }));
+    );
+    const matchesBajuGender = (
+      g: 'cewek' | 'cowok' | 'unisex',
+      filter: 'cewek' | 'cowok' | 'all'
+    ) => filter === 'all' || g === 'unisex' || g === filter;
+
+    const unownedBajuItems = unownedAllBaju
+      .filter((b) => matchesBajuGender(b.gender, bajuGenderFilter))
+      .map((b) => ({
+        id: b.id,
+        name: b.name,
+        desc: b.desc,
+        price: b.price,
+        imageUrl: b.imageUrl,
+        kind: 'outfit' as const,
+        outfitId: b.outfitId,
+        gender: b.gender,
+        colorLabel: b.colorLabel,
+        colorHex: b.colorHex,
+        styleLabel: b.styleLabel,
+      }));
+    const bajuTabCounts = {
+      cewek: unownedAllBaju.filter((b) => matchesBajuGender(b.gender, 'cewek')).length,
+      cowok: unownedAllBaju.filter((b) => matchesBajuGender(b.gender, 'cowok')).length,
+      all: unownedAllBaju.length,
+    };
 
     const STALL_DATA: Record<
       typeof modal.stall,
@@ -2216,6 +2652,10 @@ export function InteractionModals({
           hygiene?: number;
           owned?: boolean;
           outfitId?: import('../game/types').OutfitId;
+          gender?: 'cewek' | 'cowok' | 'unisex';
+          colorLabel?: string;
+          colorHex?: string;
+          styleLabel?: string;
           furniture?: {
             type: string;
             spriteKey: string;
@@ -2436,46 +2876,142 @@ export function InteractionModals({
               <X className="w-4 h-4" />
             </button>
           </div>
+          <div className="px-4 py-2 bg-[#EFE0C7] border-b border-[#6D4832]/15 flex items-center justify-between gap-2 text-[11px] font-bold">
+            <span className="text-[#6D4832] flex items-center gap-1.5">
+              <Banknote className="w-3.5 h-3.5 text-[#2E6E54]" />
+              Pasar hanya menerima tunai (Cash)
+            </span>
+            <span className="text-[#2E6E54] tabular-nums">{formatRupiah(cash)}</span>
+          </div>
+          {!stall.closedMessage && (
+            <div className="px-3.5 pt-2.5 pb-1 bg-[#FBF4E7]">
+              {renderVendorSpeechBubble(modal.stall)}
+            </div>
+          )}
+          {modal.stall === 'pasar_baju' && !stall.closedMessage && (
+            <div className="px-4 py-2 bg-[#F6ECDC] border-b border-[#6D4832]/15 flex items-center gap-1.5">
+              {(
+                [
+                  { id: 'cewek', label: `Cewek (${bajuTabCounts.cewek})` },
+                  { id: 'cowok', label: `Cowok (${bajuTabCounts.cowok})` },
+                  { id: 'all', label: `Semua (${bajuTabCounts.all})` },
+                ] as const
+              ).map((tabOpt) => (
+                <button
+                  key={tabOpt.id}
+                  type="button"
+                  onClick={() => setBajuGenderFilter(tabOpt.id)}
+                  className={`flex-1 min-h-[34px] px-2.5 py-1 rounded-xl text-[11px] font-extrabold border transition-colors ${
+                    bajuGenderFilter === tabOpt.id
+                      ? 'bg-[#6D4832] border-[#4A3123] text-[#FFF8EC] shadow-xs'
+                      : 'bg-[#FFFDF8] border-[#6D4832]/20 text-[#6D4832] hover:bg-[#EFE0C7]'
+                  }`}
+                >
+                  {tabOpt.label}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="sak-modal-body sak-modal-grid-2 p-4 space-y-2.5 max-h-[65vh] overflow-y-auto cozy-scroll">
             {stall.closedMessage ? (
               <div className="sak-modal-span-2 py-6 text-center text-sm font-bold text-[#8A5A3A]">
                 {stall.closedMessage}
               </div>
             ) : stall.items.length === 0 ? (
-              <div className="sak-modal-span-2 py-6 text-center text-sm font-bold text-[#6B8E5C]">
-                {stall.emptyMessage || 'Stok sedang kosong hari ini.'}
+              <div className="sak-modal-span-2 py-6 text-center space-y-2">
+                <p className="text-sm font-bold text-[#6B8E5C]">
+                  {modal.stall === 'pasar_baju' && bajuTabCounts.all > 0
+                    ? `Semua koleksi baju ${bajuGenderFilter === 'cowok' ? 'Cowok' : 'Cewek'} di Pasar sudah kamu miliki!`
+                    : stall.emptyMessage || 'Stok sedang kosong hari ini.'}
+                </p>
+                {modal.stall === 'pasar_baju' && bajuTabCounts.all > 0 && bajuGenderFilter !== 'all' && (
+                  <button
+                    type="button"
+                    onClick={() => setBajuGenderFilter('all')}
+                    className="px-3.5 py-2 rounded-xl bg-[#6D4832] text-[#FFF8EC] text-xs font-bold"
+                  >
+                    Lihat Semua Baju ({bajuTabCounts.all})
+                  </button>
+                )}
               </div>
             ) : (
-              stall.items.map((it) => (
-                <div
-                  key={it.id}
-                  className="p-2.5 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/15 flex items-center justify-between gap-2.5"
-                >
-                  <div className="w-12 h-12 shrink-0 rounded-xl bg-[#F4EAD6] border border-[#6D4832]/15 flex items-center justify-center p-1 overflow-hidden">
-                    <img
-                      src={it.imageUrl}
-                      alt={it.name}
-                      className="w-full h-full object-contain"
-                      draggable={false}
-                    />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-bold text-sm leading-tight truncate">{it.name}</p>
-                    <p className="text-[11px] text-[#7A543E] leading-snug mt-0.5">{it.desc}</p>
-                  </div>
-                  <button
-                    disabled={it.owned}
-                    onClick={() => gameStore.buyPasarItem(it)}
-                    className={`shrink-0 px-3 py-2 rounded-xl text-xs font-extrabold tabular-nums transition-colors ${
-                      it.owned
-                        ? 'bg-[#EFE6D5] text-[#8A7565] cursor-not-allowed'
-                        : 'bg-[#D97736] hover:bg-[#C26528] text-white shadow-xs active:scale-95'
-                    }`}
+              stall.items.map((it) => {
+                const isOutfitItem = it.kind === 'outfit';
+                return (
+                  <div
+                    key={it.id}
+                    className="p-2.5 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/15 flex items-center justify-between gap-2.5"
                   >
-                    {it.owned ? 'Dimiliki' : formatRupiah(it.price)}
-                  </button>
-                </div>
-              ))
+                    <div
+                      className={`${
+                        isOutfitItem ? 'w-16 h-16 rounded-2xl p-1.5' : 'w-12 h-12 rounded-xl p-1'
+                      } shrink-0 bg-[#F4EAD6] border border-[#6D4832]/15 flex items-center justify-center overflow-hidden`}
+                    >
+                      <img
+                        src={it.imageUrl}
+                        alt={it.name}
+                        className="w-full h-full object-contain"
+                        draggable={false}
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-bold text-sm leading-tight truncate">{it.name}</p>
+                      {isOutfitItem && (it.gender || it.colorLabel || it.styleLabel) && (
+                        <div className="flex flex-wrap items-center gap-1 mt-1">
+                          {it.gender && (
+                            <span
+                              className={`px-1.5 py-0.5 rounded-md text-[9.5px] font-extrabold uppercase tracking-wide ${
+                                it.gender === 'cewek'
+                                  ? 'bg-[#FCE8EE] text-[#9A3352]'
+                                  : it.gender === 'cowok'
+                                    ? 'bg-[#E5F0F8] text-[#265475]'
+                                    : 'bg-[#E7F2EA] text-[#2E6E54]'
+                              }`}
+                            >
+                              {it.gender === 'cewek'
+                                ? 'Cewek'
+                                : it.gender === 'cowok'
+                                  ? 'Cowok'
+                                  : 'Unisex'}
+                            </span>
+                          )}
+                          {it.colorLabel && (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#F4EAD6] text-[#5C3D2B] text-[9.5px] font-bold">
+                              {it.colorHex && (
+                                <span
+                                  className="w-2 h-2 rounded-full border border-black/15 shrink-0"
+                                  style={{ backgroundColor: it.colorHex }}
+                                />
+                              )}
+                              {it.colorLabel}
+                            </span>
+                          )}
+                          {it.styleLabel && (
+                            <span className="px-1.5 py-0.5 rounded-md bg-[#EFE7DB] text-[#6D4832] text-[9.5px] font-bold">
+                              {it.styleLabel}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      <p className="text-[11px] text-[#7A543E] leading-snug mt-0.5">{it.desc}</p>
+                    </div>
+                    <button
+                      disabled={it.owned}
+                      onClick={() => {
+                        const res = gameStore.buyPasarItem(it);
+                        if (res.ok) triggerVendorAfterBuy(modal.stall);
+                      }}
+                      className={`shrink-0 px-3 py-2 rounded-xl text-xs font-extrabold tabular-nums transition-colors ${
+                        it.owned
+                          ? 'bg-[#EFE6D5] text-[#8A7565] cursor-not-allowed'
+                          : 'bg-[#D97736] hover:bg-[#C26528] text-white shadow-xs active:scale-95'
+                      }`}
+                    >
+                      {it.owned ? 'Dimiliki' : formatRupiah(it.price)}
+                    </button>
+                  </div>
+                );
+              })
             )}
           </div>
         </div>

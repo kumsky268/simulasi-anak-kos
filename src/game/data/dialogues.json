@@ -581,7 +581,13 @@
       "isIntro": true,
       "revealName": true,
       "lines": [
-        "Kenalkan, Bapak Pak Joko pemilik warteg sini. Kalau lapar habis kuliah atau tanggal tua, mampir aja—lauk rumahan selalu hangat!"
+        {
+          "text": "Kenalkan, Bapak Pak Joko pemilik warteg sini. Kalau lapar habis kuliah atau begadang nugas, mampir aja Mas—nasi porsi kuli sama sambal hangat selalu siap!",
+          "byGender": {
+            "cowok": "Kenalkan, Bapak Pak Joko pemilik warteg sini. Kalau lapar habis kuliah atau begadang nugas, mampir aja Mas—nasi porsi kuli sama sambal hangat selalu siap!",
+            "cewek": "Kenalkan, Bapak Pak Joko pemilik warteg sini. Ngerantau jangan sampai telat makan ya Mbak—sayur lodeh sama lauk rumahan selalu hangat tiap hari."
+          }
+        }
       ]
     },
     "pak_bambang_intro": {
@@ -615,7 +621,13 @@
       "isIntro": true,
       "pauseClock": true,
       "lines": [
-        "Assalamualaikum Nak. Baru pertama kali Bapak lihat di sekitar Masjid Jami, perantau baru ya?"
+        {
+          "text": "Assalamualaikum, Mas {playerName}. Baru pertama kali Bapak lihat di sekitar lingkungan ini, anak kos baru ya?",
+          "byGender": {
+            "cowok": "Assalamualaikum, Mas {playerName}. Baru pertama kali Bapak lihat di sekitar lingkungan ini, anak kos baru ya?",
+            "cewek": "Assalamualaikum, Mbak {playerName}. Penghuni baru di Kos Bu Retno ya? Semoga kerasan dan aman tinggal di sini."
+          }
+        }
       ],
       "nextNodeId": "pak_haji_dede_intro_2"
     },
@@ -627,7 +639,13 @@
       "isIntro": true,
       "revealName": true,
       "lines": [
-        "Kenalkan, Bapak Pak Haji Dede. Kalau pikiran lagi penat urusan kuliah atau perantauan, mampir saja ke masjid untuk menenangkan hati."
+        {
+          "text": "Kenalkan, Bapak Pak Haji Dede, tokoh lingkungan di sini. Anak muda perantau harus akrab sama warga dan ikut jaga ketertiban bersama ya, Mas.",
+          "byGender": {
+            "cowok": "Kenalkan, Bapak Pak Haji Dede, tokoh lingkungan di sini. Anak muda perantau harus akrab sama warga dan ikut jaga ketertiban bersama ya, Mas.",
+            "cewek": "Kenalkan, Bapak Pak Haji Dede, tokoh lingkungan di sini. Kalau ada kendala di lingkungan kos, jangan ragu sampaikan ke Ibu RT atau ke Bapak ya, Mbak."
+          }
+        }
       ]
     },
     "bang_den_intro": {
@@ -639,10 +657,10 @@
       "pauseClock": true,
       "lines": [
         {
-          "text": "Woi Bro, anak baru di Gang Kosan nih! Sini merapat, jangan sungkan!",
+          "text": "Oi Mas {playerName}, anak baru di Gang Kosan nih! Sini merapat, ngopi dulu lah biar santai!",
           "byGender": {
-            "cowok": "Woi Bro, anak baru di Gang Kosan nih! Sini merapat, jangan sungkan!",
-            "cewek": "Eh Mbak, penghuni baru di Gang Kosan nih! Sini mampir, jangan sungkan ya!"
+            "cowok": "Oi Mas {playerName}, anak baru di Gang Kosan nih! Sini merapat, ngopi dulu lah biar santai!",
+            "cewek": "Halo, Mbak {playerName}. Penghuni baru di Gang Kosan ya? Kalau mau cari es teh atau kopi susu buat nugas, mampir aja."
           }
         }
       ],
@@ -657,10 +675,10 @@
       "revealName": true,
       "lines": [
         {
-          "text": "Kenalin, gue Bang Den yang jaga warkop sini. Butuh kopi begadang, mi dokdok, atau info part-time sekitar kampus? Tanya Abang aja!",
+          "text": "Kenalin, gue Bang Den yang jaga warkop sini. Nongkrong di sini santai aja, Bro—kopi hitam, gorengan anget, sampai info part-time lengkap!",
           "byGender": {
-            "cowok": "Kenalin, gue Bang Den yang jaga warkop sini. Butuh kopi begadang, mi dokdok, atau info part-time sekitar kampus? Tanya Abang aja!",
-            "cewek": "Kenalin, Abang Bang Den yang jaga warkop sini. Butuh minuman hangat, mi dokdok, atau info part-time sekitar kampus? Tanya Abang aja ya Dek!"
+            "cowok": "Kenalin, gue Bang Den yang jaga warkop sini. Nongkrong di sini santai aja, Bro—kopi hitam, gorengan anget, sampai info part-time lengkap!",
+            "cewek": "Kenalin, Abang Bang Den yang jaga warkop sini. Meja pojok adem buat nugas pakai laptop, kalau butuh colokan tinggal bilang aja ya Mbak."
           }
         }
       ]
@@ -1170,6 +1188,21 @@
       ],
       "effects": {
         "setFlag": "seen_classroom_orientation"
+      }
+    },
+    "pak_bambang_health_monday_briefing": {
+      "id": "pak_bambang_health_monday_briefing",
+      "speaker": "Pak Bambang",
+      "npcId": "pak_bambang",
+      "mood": "happy",
+      "pauseClock": true,
+      "lines": [
+        "Selamat datang mahasiswa baru Prodi S1 Ilmu Kesehatan & Keperawatan! Jadwal kuliah kita berjalan Senin–Kamis pukul 08:00–13:00 (toleransi hadir 08:15): setiap hari Senin kita fokus teori medis di Ruang Kelas ini bersama saya, lengkap dengan Tugas Mingguan tiap pekan.",
+        "Sementara setiap Selasa–Kamis pukul 08:00–13:00, jadwal wajibmu adalah praktikum harian di Klinik 24 Jam (sebelah gedung kampus) bersama dr. Karin—bergilir antara OSCE, Triase IGD, Ritme CPR, dan Cek Dosis sesuai tingkatan semestermu!"
+      ],
+      "effects": {
+        "setFlag": "seen_classroom_orientation",
+        "triggerAction": "complete_health_practicum_briefing"
       }
     },
     "recipe_gift_bu_retno_1": {

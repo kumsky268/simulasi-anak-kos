@@ -1335,15 +1335,19 @@
       "dialogues": {
         "kenalan": [
           {
-            "text": "Monggo Mas! Nasi orek tempe, telur dadar, sampai ayam serundeng masih hangat semua!",
+            "text": "Mas {playerName}! Lapar ya? Mau nasi porsi kuli kayak biasa? Sayur sama orek tempe masih hangat semua!",
             "byGender": {
-              "cowok": "Monggo Mas! Nasi orek tempe, telur dadar, sampai ayam serundeng masih hangat semua!",
-              "cewek": "Monggo Mbak! Nasi orek tempe, telur dadar, sampai ayam serundeng masih hangat semua!"
+              "cowok": "Mas {playerName}! Lapar ya? Mau nasi porsi kuli kayak biasa? Sayur sama orek tempe masih hangat semua!",
+              "cewek": "Eh Mbak {playerName}, mau makan apa hari ini? Ini sayur lodeh sama orek tempenya baru matang, segar!"
             },
             "expression": "happy"
           },
           {
-            "text": "Anak kos nggak boleh telat makan, nanti lemas pas kuliah.",
+            "text": "Makan yang kenyang biar nggak tumbang, Mas. Anak kos nggak boleh telat makan.",
+            "byGender": {
+              "cowok": "Makan yang kenyang biar nggak tumbang, Mas. Anak kos nggak boleh telat makan.",
+              "cewek": "Mbak {playerName}, makan yang banyak ya, ngerantau jangan sampai telat makan."
+            },
             "expression": "neutral"
           },
           {
@@ -1353,7 +1357,11 @@
         ],
         "teman": [
           {
-            "text": "Wah pelanggan setia datang! Hari ini sambalnya spesial banget, cocok buat balikin semangat.",
+            "text": "Wah, muka-muka habis begadang nugas nih Mas {playerName}. Nih, sambalnya Bapak banyakin biar melek!",
+            "byGender": {
+              "cowok": "Wah, muka-muka habis begadang nugas nih Mas {playerName}. Nih, sambalnya Bapak banyakin biar melek!",
+              "cewek": "Pelanggan setia datang! Ini Bapak tambahin tempe gorengnya satu ya Mbak {playerName}, biar semangat belajarnya."
+            },
             "expression": "happy"
           },
           {
@@ -1367,7 +1375,11 @@
         ],
         "akrab": [
           {
-            "text": "Khusus buat kamu, Bapak kasih harga langganan diskon 25% plus nasi tambah gratis!",
+            "text": "Khusus buat Mas {playerName}, Bapak kasih harga langganan diskon 25% plus nasi tambah gratis!",
+            "byGender": {
+              "cowok": "Khusus buat Mas {playerName}, Bapak kasih harga langganan diskon 25% plus nasi tambah gratis!",
+              "cewek": "Khusus buat Mbak {playerName}, Bapak kasih harga langganan diskon 25% plus bonus tempe goreng hangat!"
+            },
             "expression": "happy"
           },
           {
@@ -1377,7 +1389,11 @@
         ],
         "night": [
           {
-            "text": "Warteg bentar lagi mau beres-beres nih, badan Bapak udah lumayan capek.",
+            "text": "Warteg bentar lagi mau beres-beres nih Mas, jangan lupa istirahat cukup biar besok segar.",
+            "byGender": {
+              "cowok": "Warteg bentar lagi mau beres-beres nih Mas, jangan lupa istirahat cukup biar besok segar.",
+              "cewek": "Warteg bentar lagi mau beres-beres nih Mbak {playerName}, langsung pulang ke kos ya, hati-hati di jalan."
+            },
             "expression": "tired"
           }
         ]
@@ -1728,7 +1744,7 @@
           "startHour": 6,
           "endHour": 11,
           "location": "area_kampus",
-          "x": 618,
+          "x": 951,
           "y": 618,
           "dir": "down_left",
           "activity": "Menyapa warga di depan Masjid Jami"
@@ -1745,16 +1761,50 @@
       ],
       "dialogues": {
         "kenalan": [
-          "Assalamualaikum Nak. Kalau pikiran lagi penat mikirin kuliah atau kerjaan, mampir ke masjid ya.",
-          "Hati yang tenang itu bikin rezeki dan ilmu lebih mudah masuk."
+          {
+            "text": "Assalamualaikum, Mas {playerName}. Gimana kosnya? Betah tinggal di lingkungan sini?",
+            "byGender": {
+              "cowok": "Assalamualaikum, Mas {playerName}. Gimana kosnya? Betah tinggal di lingkungan sini?",
+              "cewek": "Assalamualaikum, Mbak {playerName}. Kosnya Bu Retno aman-aman saja kan?"
+            },
+            "expression": "happy"
+          },
+          {
+            "text": "Anak muda harus peka sama lingkungan sekitar, Mas. Jaga keamanan bersama dan sempatkan mampir ke masjid.",
+            "byGender": {
+              "cowok": "Anak muda harus peka sama lingkungan sekitar, Mas. Jaga keamanan bersama dan sempatkan mampir ke masjid.",
+              "cewek": "Mbak {playerName}, kalau ada kendala di lingkungan kos, jangan ragu sampaikan ke Ibu RT atau ke Bapak ya."
+            },
+            "expression": "neutral"
+          }
         ],
         "teman": [
-          "Alhamdulillah, senang lihat anak muda perantau tetap ingat ibadah dan jaga silaturahmi.",
-          "Jangan terlalu keras sama diri sendiri. Istirahat sejenak juga bagian dari ikhtiar."
+          {
+            "text": "Mas {playerName}, nanti kalau ada waktu luang hari Minggu, ikut sapa warga ya. Silaturahmi bikin perantauan terasa tenteram.",
+            "byGender": {
+              "cowok": "Mas {playerName}, nanti kalau ada waktu luang hari Minggu, ikut sapa warga ya. Silaturahmi bikin perantauan terasa tenteram.",
+              "cewek": "Sebagai anak kos, kalau ada tamu atau teman yang bertamu, tetap perhatikan jam malam lingkungan ya, Mbak."
+            },
+            "expression": "neutral"
+          },
+          {
+            "text": "Alhamdulillah, senang lihat anak muda perantau tetap ingat ibadah dan jaga ketertiban bersama.",
+            "expression": "happy"
+          }
         ],
         "akrab": [
-          "MasyaAllah, Bapak doakan kuliahmu lancar, ilmumu berkah, dan usahamu kelak bermanfaat untuk banyak orang.",
-          "Setiap kali kamu datang dengan niat baik, semoga beban pikiranmu terangkat ya Nak."
+          {
+            "text": "MasyaAllah, Bapak doakan kuliah Mas {playerName} lancar, ilmunya berkah, dan kelak bermanfaat untuk banyak orang.",
+            "byGender": {
+              "cowok": "MasyaAllah, Bapak doakan kuliah Mas {playerName} lancar, ilmunya berkah, dan kelak bermanfaat untuk banyak orang.",
+              "cewek": "MasyaAllah, Bapak doakan kuliah Mbak {playerName} lancar, selalu diberi keselamatan, dan ilmunya berkah."
+            },
+            "expression": "happy"
+          },
+          {
+            "text": "Setiap kali kamu datang dengan niat baik, semoga beban pikiranmu terangkat ya Nak.",
+            "expression": "happy"
+          }
         ]
       }
     },
@@ -1806,15 +1856,19 @@
       "dialogues": {
         "kenalan": [
           {
-            "text": "Sini merapat Bro! Kopi hitam panas sama mi dokdok siap nemenin begadang!",
+            "text": "Oi Mas {playerName}! Ngopi dulu lah, jangan tegang amat mukanya. Kopi hitam sama gorengan anget siap nih!",
             "byGender": {
-              "cowok": "Sini merapat Bro! Kopi hitam panas sama mi dokdok siap nemenin begadang!",
-              "cewek": "Sini merapat Mbak! Teh hangat, kopi susu, sama mi dokdok siap nemenin nugas!"
+              "cowok": "Oi Mas {playerName}! Ngopi dulu lah, jangan tegang amat mukanya. Kopi hitam sama gorengan anget siap nih!",
+              "cewek": "Sore, Mbak {playerName}. Mau pesan es teh atau kopi susu buat nugas? Tinggal bilang aja ya."
             },
             "expression": "happy"
           },
           {
-            "text": "Di warkop ini semua cerita gang kumpul—dari gosip kos sampai info loker part-time.",
+            "text": "Nongkrong di sini santai aja, Bro, refreshing dikit dari tugas dosen.",
+            "byGender": {
+              "cowok": "Nongkrong di sini santai aja, Bro, refreshing dikit dari tugas dosen.",
+              "cewek": "Mbak {playerName}, mejanya yang di pojok adem tuh kalau mau nugas pakai laptop. Kalau butuh colokan bilang aja."
+            },
             "expression": "neutral",
             "locations": ["warkop"]
           },
@@ -1825,7 +1879,11 @@
         ],
         "teman": [
           {
-            "text": "Eh tau nggak? Si Arfi tuh tiap malam jam 6 ke atas kuliah kelas karyawan, habis itu suka ngopi di sini.",
+            "text": "Bro {playerName}, biasa? Kopi hitam sama gorengan anget? Oh iya, si Arfi juga suka ngopi di sini habis kelas karyawan.",
+            "byGender": {
+              "cowok": "Bro {playerName}, biasa? Kopi hitam sama gorengan anget? Oh iya, si Arfi juga suka ngopi di sini habis kelas karyawan.",
+              "cewek": "Ini tempatnya selalu rapi buat nugas kok, Mbak {playerName}. Oh iya, Mas Arfi juga sering mampir habis kelas karyawan."
+            },
             "expression": "neutral",
             "locations": ["warkop"]
           },
@@ -1840,7 +1898,11 @@
         ],
         "akrab": [
           {
-            "text": "Khusus sobat warkop, Abang kasih diskon 25% tiap kali jajan di sini. Gas terus kuliahnya!",
+            "text": "Khusus sobat warkop, Abang kasih diskon 25% tiap kali jajan di sini. Gas terus kuliahnya, Bro!",
+            "byGender": {
+              "cowok": "Khusus sobat warkop, Abang kasih diskon 25% tiap kali jajan di sini. Gas terus kuliahnya, Bro!",
+              "cewek": "Khusus pelanggan baik warkop, Abang kasih diskon 25% tiap jajan di sini ya Mbak {playerName}. Semangat kuliahnya!"
+            },
             "expression": "happy",
             "locations": ["warkop"]
           },
@@ -1851,10 +1913,10 @@
         ],
         "night": [
           {
-            "text": "Malam makin larut nih Bro, kopi hangat masih ada tapi Abang udah agak ngantuk juga.",
+            "text": "Malam makin larut nih Bro {playerName}, kopi hangat masih ada tapi jangan lupa istirahat ya.",
             "byGender": {
-              "cowok": "Malam makin larut nih Bro, kopi hangat masih ada tapi Abang udah agak ngantuk juga.",
-              "cewek": "Malam makin larut nih Dek, minuman hangat masih ada tapi jangan pulang kemalaman ya, Abang udah agak ngantuk juga."
+              "cowok": "Malam makin larut nih Bro {playerName}, kopi hangat masih ada tapi jangan lupa istirahat ya.",
+              "cewek": "Malam makin larut nih Mbak {playerName}, jangan pulang kemalaman ya biar aman sebelum gerbang kos dikunci."
             },
             "expression": "tired"
           }
@@ -2036,7 +2098,7 @@
           "startHour": 6,
           "endHour": 23,
           "location": "area_kampus",
-          "x": 245,
+          "x": 578,
           "y": 392,
           "dir": "down_right",
           "activity": "Berjaga di gerbang & kawasan Nawasena University"
@@ -2117,7 +2179,7 @@
       },
       "schedule": [
         {
-          "startHour": 8,
+          "startHour": 7,
           "endHour": 22,
           "location": "klinik",
           "x": 286,

@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import {
   Armchair,
+  ArrowDownLeft,
+  ArrowUpRight,
   Award,
   Backpack,
+  Banknote,
   BedDouble,
   Bike,
   Briefcase,
@@ -12,15 +15,19 @@ import {
   ChevronLeft,
   CloudRain,
   Coffee,
+  CreditCard,
   ExternalLink,
   Gift,
   GraduationCap,
   Heart,
+  History,
   Laptop,
   Map as MapIcon,
   MapPin,
   MessageSquare,
+  Minus,
   Package,
+  Plus,
   Receipt,
   Shirt,
   ShoppingBag,
@@ -44,10 +51,12 @@ import {
   SUPPORT_PITCH_TEXT,
 } from '../config/support';
 import { getPaperDollOutfitDef } from '../game/art/PaperDollSprites';
+import { getHealthPracticumModuleTitle } from '../game/data/majors';
 import {
   CAREER_RANKS,
   calculateSemesterSummaries,
   FAMILY_ARC,
+  formatCompactRupiah,
   formatRupiah,
   formatTextForMajor,
   gameStore,
@@ -57,6 +66,7 @@ import {
   getGraduationPredicate,
   getNpcActiveSlot,
   getNpcById,
+  getWalletBalances,
   hasFreeWifi,
   hasIncludedElectricity,
   isNaturalRainActive,
@@ -135,6 +145,13 @@ export function SmartphoneModal({
   const [shopFilter, setShopFilter] = useState<PhoneShopFilter>(initialShopFilter || 'outfit');
   const [redeemInput, setRedeemInput] = useState('');
   const [redeemFeedback, setRedeemFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [atmMode, setAtmMode] = useState<'withdraw' | 'deposit'>('withdraw');
+  const [atmManualInput, setAtmManualInput] = useState('');
+  const [atmFeedback, setAtmFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [historyFilter, setHistoryFilter] = useState<'all' | 'cash' | 'bank'>('all');
+  const [outfitGenderFilter, setOutfitGenderFilter] = useState<'cewek' | 'cowok' | 'all'>(
+    state.appearance.gender
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -143,7 +160,9 @@ export function SmartphoneModal({
     setWasapSubTab(initialWasapSubTab || 'chat');
     setDompetSubTab(initialDompetSubTab || 'keuangan');
     setKampusSubTab(initialKampusSubTab || 'siakad');
+    setOutfitGenderFilter(state.appearance.gender);
     setRedeemFeedback(null);
+    setAtmFeedback(null);
     if (initialChatNpc) {
       gameStore.markChatRead(initialChatNpc);
       setActiveChatNpc(initialChatNpc);
@@ -163,6 +182,8 @@ export function SmartphoneModal({
 
   if (!open) return null;
 
+  const { cash, bankBalance, total: totalMoney } = getWalletBalances(state);
+  const walletHistory = Array.isArray(state.walletHistory) ? state.walletHistory : [];
   const unreadCount = state.messages.filter((m) => m.unread).length;
   const onFreeWifi = hasFreeWifi(state.location, state.kosTier);
   const elecIncluded = hasIncludedElectricity(state.kosTier);
@@ -258,7 +279,7 @@ export function SmartphoneModal({
             {emergencyMode ? 'Beli Paket Data Darurat & Token' : 'Isi Kuota & Token PLN'}
           </p>
           <p className="text-[10px] text-[#7A543E]">
-            Bisa dibeli meski kuota 0% · Admin HP +{formatRupiah(SMARTPHONE_UTILITY_ADMIN_FEE)}
+            Bayar via M-Banking (ATM {formatRupiah(bankBalance)}) · Admin HP +{formatRupiah(SMARTPHONE_UTILITY_ADMIN_FEE)}
           </p>
         </div>
         <div className="text-right text-[10px] font-bold shrink-0 tabular-nums">
@@ -473,7 +494,9 @@ export function SmartphoneModal({
                     <p
                       className={`text-[10px] ${appHeaderStyle.sub} tabular-nums flex items-center gap-1.5 truncate`}
                     >
-                      <span>Saldo {formatRupiah(state.money)}</span>
+                      <span>
+                        Cash {formatCompactRupiah(cash)} &middot; ATM {formatCompactRupiah(bankBalance)}
+                      </span>
                       <span aria-hidden="true">&middot;</span>
                       <span>{onFreeWifi ? 'WiFi' : `Kuota ${state.internetQuota}%`}</span>
                     </p>
@@ -1063,18 +1086,35 @@ export function SmartphoneModal({
                           )}
                         </div>
                         <p className="text-[10.5px] text-[#E6F9EE] pt-1">
-                          Saldo aktif:{' '}
-                          <strong className="tabular-nums">{formatRupiah(state.money)}</strong> ·
-                          Estimasi perjalanan <strong>+5 menit</strong>
-                          {isRaining ? ' (+Rp2.000 tarif hujan)' : ''}
+                          Cash (Tunai):{' '}
+                          <strong className="tabular-nums">{formatRupiah(cash)}</strong> ·
+                          Transport lokal bayar tunai · <strong>+5 mnt</strong>
+                          {isRaining ? ' (+Rp2.000 hujan)' : ''}
                         </p>
                       </div>
+
+                      {cash < 5000 && bankBalance >= 5000 && (
+                        <div className="p-2.5 rounded-xl bg-[#FFF6EB] border border-[#C96B36]/35 flex items-center justify-between gap-2 text-[10.5px] text-[#7A3F1D]">
+                          <span>Cash kamu tipis, tapi saldo ATM cukup ({formatRupiah(bankBalance)}).</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              soundFX.tap();
+                              setDompetSubTab('keuangan');
+                              setTab('dompet');
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-[#1E6B5D] text-white font-bold shrink-0 whitespace-nowrap"
+                          >
+                            Tarik Tunai
+                          </button>
+                        </div>
+                      )}
 
                       <div className="space-y-2">
                         {SANAJEK_DESTINATIONS.map((dest) => {
                           const isHere = state.location === dest.id;
                           const fare = dest.baseFare + rainSurcharge;
-                          const canAfford = state.money >= fare;
+                          const canAfford = cash >= fare;
                           const disabled = isHere || !canAfford;
                           return (
                             <div
@@ -1096,7 +1136,7 @@ export function SmartphoneModal({
                                 <p className="text-[10px] font-bold text-[#1F6E43] mt-0.5 tabular-nums">
                                   {isHere
                                     ? 'Kamu sedang berada di area ini'
-                                    : `+5 mnt · ${formatRupiah(fare)}${
+                                    : `+5 mnt · Tunai ${formatRupiah(fare)}${
                                         isRaining ? ' (Hujan)' : ''
                                       }`}
                                 </p>
@@ -1125,7 +1165,7 @@ export function SmartphoneModal({
                                 {isHere
                                   ? 'Lokasi Saat Ini'
                                   : !canAfford
-                                    ? 'Saldo Kurang'
+                                    ? 'Cash Kurang'
                                     : 'Pesan Sanajek'}
                               </button>
                             </div>
@@ -1191,18 +1231,47 @@ export function SmartphoneModal({
 
                   {dompetSubTab === 'keuangan' ? (
                     <div className="space-y-3">
-                      <div className="p-4 rounded-2xl bg-gradient-to-br from-[#1E6B5D] to-[#134B41] text-white shadow-sm space-y-2">
+                      {/* Dual-Wallet Overview: Cash + ATM/Bank */}
+                      <div className="p-3.5 rounded-2xl bg-gradient-to-br from-[#1E6B5D] to-[#134B41] text-white shadow-sm space-y-2.5">
                         <div className="flex items-center justify-between">
                           <span className="text-[10.5px] font-bold text-[#CCF0E8]">
-                            Saldo Aktif
+                            Total Saldo (Cash + ATM)
                           </span>
-                          <Wallet className="w-4 h-4 text-[#99F6E4]" />
+                          <span className="text-[11px] font-extrabold tabular-nums text-[#E8FCF7]">
+                            {formatRupiah(totalMoney)}
+                          </span>
                         </div>
-                        <div className="font-display font-extrabold text-2xl tabular-nums leading-tight">
-                          {formatRupiah(state.money)}
+
+                        <div className="grid grid-cols-2 gap-2">
+                          <div className="p-2.5 rounded-xl bg-white/12 border border-white/15 space-y-0.5">
+                            <div className="flex items-center gap-1 text-[10px] font-bold text-[#FFE8C8]">
+                              <Banknote className="w-3.5 h-3.5 shrink-0" />
+                              <span>Uang Tunai (Cash)</span>
+                            </div>
+                            <div className="font-display font-extrabold text-[15px] tabular-nums leading-tight">
+                              {formatRupiah(cash)}
+                            </div>
+                            <div className="text-[9px] text-[#D8F5EE]/85 leading-tight">
+                              Pasar, Warung, Warkop, Ojol
+                            </div>
+                          </div>
+
+                          <div className="p-2.5 rounded-xl bg-white/12 border border-white/15 space-y-0.5">
+                            <div className="flex items-center gap-1 text-[10px] font-bold text-[#A7F3D0]">
+                              <CreditCard className="w-3.5 h-3.5 shrink-0" />
+                              <span>Saldo ATM / Bank</span>
+                            </div>
+                            <div className="font-display font-extrabold text-[15px] tabular-nums leading-tight">
+                              {formatRupiah(bankBalance)}
+                            </div>
+                            <div className="text-[9px] text-[#D8F5EE]/85 leading-tight">
+                              Gaji, UKT, Sewa, NawaPay
+                            </div>
+                          </div>
                         </div>
-                        <div className="pt-2 border-t border-white/15 flex items-center justify-between text-[11px] text-[#D8F5EE]">
-                          <span>Kiriman Keluarga / Siklus</span>
+
+                        <div className="pt-2 border-t border-white/15 flex items-center justify-between text-[10.5px] text-[#D8F5EE]">
+                          <span>Kiriman Keluarga / Siklus (ke ATM)</span>
                           <span className="font-bold tabular-nums">
                             {currentAllowance > 0
                               ? `${formatRupiah(currentAllowance)}${
@@ -1213,6 +1282,118 @@ export function SmartphoneModal({
                               : 'Rp0 (Mandiri)'}
                           </span>
                         </div>
+                      </div>
+
+                      {/* Tarik Tunai & Setor Tunai Panel */}
+                      <div className="p-3 rounded-2xl bg-[#FFFDF8] border border-[#4A3123]/15 space-y-2.5">
+                        <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#EFE4D2]">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              soundFX.tap();
+                              setAtmMode('withdraw');
+                              setAtmFeedback(null);
+                            }}
+                            className={`py-1.5 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition-colors ${
+                              atmMode === 'withdraw'
+                                ? 'bg-[#2E6E54] text-white shadow-xs'
+                                : 'text-[#5C3D2B] hover:bg-white/40'
+                            }`}
+                          >
+                            <ArrowDownLeft className="w-3.5 h-3.5" />
+                            <span>Tarik Tunai</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              soundFX.tap();
+                              setAtmMode('deposit');
+                              setAtmFeedback(null);
+                            }}
+                            className={`py-1.5 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition-colors ${
+                              atmMode === 'deposit'
+                                ? 'bg-[#2D5E7E] text-white shadow-xs'
+                                : 'text-[#5C3D2B] hover:bg-white/40'
+                            }`}
+                          >
+                            <ArrowUpRight className="w-3.5 h-3.5" />
+                            <span>Setor Tunai</span>
+                          </button>
+                        </div>
+
+                        <p className="text-[10px] text-[#7A543E]">
+                          {atmMode === 'withdraw'
+                            ? `Pindahkan dari Saldo ATM (${formatRupiah(bankBalance)}) ke Dompet Cash.`
+                            : `Simpan Uang Tunai (${formatRupiah(cash)}) ke Saldo ATM / Rekening.`}
+                        </p>
+
+                        <div className="grid grid-cols-4 gap-1.5">
+                          {[50000, 100000, 250000, 500000].map((preset) => {
+                            const maxAvail = atmMode === 'withdraw' ? bankBalance : cash;
+                            const canDo = maxAvail >= preset;
+                            return (
+                              <button
+                                key={preset}
+                                type="button"
+                                disabled={!canDo}
+                                onClick={() => {
+                                  const res = gameStore.transferCashBank(atmMode, preset);
+                                  setAtmFeedback({ ok: res.ok, text: res.message });
+                                }}
+                                className={`min-h-[36px] py-1.5 px-1 rounded-xl text-[11px] font-extrabold tabular-nums border transition-all ${
+                                  canDo
+                                    ? atmMode === 'withdraw'
+                                      ? 'bg-[#EAF5EE] hover:bg-[#D7ECDF] active:scale-95 border-[#2E6E54]/30 text-[#235742]'
+                                      : 'bg-[#EAF3FA] hover:bg-[#D8E9F7] active:scale-95 border-[#2D5E7E]/30 text-[#214A66]'
+                                    : 'bg-[#F2ECE1] border-[#4A3123]/10 text-[#A8927E] cursor-not-allowed'
+                                }`}
+                              >
+                                {preset / 1000}rb
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="number"
+                            inputMode="numeric"
+                            min={1000}
+                            step={1000}
+                            value={atmManualInput}
+                            onChange={(e) => setAtmManualInput(e.target.value)}
+                            placeholder="Nominal manual (mis. 75000)"
+                            className="flex-1 min-w-0 min-h-[38px] px-2.5 py-1.5 rounded-xl bg-[#F8F1E5] border border-[#4A3123]/20 text-xs font-bold text-[#3B2618] placeholder:text-[#9D836E] placeholder:font-normal focus:outline-none focus:border-[#2E6E54]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const parsedNum = Number(atmManualInput.replace(/[^\d]/g, ''));
+                              const res = gameStore.transferCashBank(atmMode, parsedNum);
+                              setAtmFeedback({ ok: res.ok, text: res.message });
+                              if (res.ok) setAtmManualInput('');
+                            }}
+                            className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-white text-xs font-extrabold active:scale-95 shrink-0 ${
+                              atmMode === 'withdraw'
+                                ? 'bg-[#2E6E54] hover:bg-[#245A44]'
+                                : 'bg-[#2D5E7E] hover:bg-[#224A64]'
+                            }`}
+                          >
+                            {atmMode === 'withdraw' ? 'Tarik' : 'Setor'}
+                          </button>
+                        </div>
+
+                        {atmFeedback && (
+                          <p
+                            className={`text-[10.5px] font-semibold px-2.5 py-1.5 rounded-lg ${
+                              atmFeedback.ok
+                                ? 'bg-[#E9F6EE] text-[#235C44]'
+                                : 'bg-[#FDEEE9] text-[#A63D24]'
+                            }`}
+                          >
+                            {atmFeedback.text}
+                          </p>
+                        )}
                       </div>
 
                       {/* Status Kasbon Klinik 24 Jam */}
@@ -1227,13 +1408,13 @@ export function SmartphoneModal({
                             </span>
                           </div>
                           <p className="text-[10.5px] text-[#7A543E]">
-                            Sisa biaya darurat saat pingsan. Bisa dicicil atau dilunasi kapan saja!
+                            Sisa biaya darurat saat pingsan (bayar via Saldo ATM).
                           </p>
                           <div className="flex items-center gap-2">
                             {clinicDebt > 25000 && (
                               <button
                                 type="button"
-                                onClick={() => gameStore.payClinicDebt(25000)}
+                                onClick={() => gameStore.payClinicDebt(25000, 'bank')}
                                 className="flex-1 py-2 px-2.5 rounded-xl bg-[#EFE3D2] hover:bg-[#E2D0B7] text-[#4A3123] text-[11px] font-bold active:scale-95"
                               >
                                 Cicil Rp25.000
@@ -1241,7 +1422,7 @@ export function SmartphoneModal({
                             )}
                             <button
                               type="button"
-                              onClick={() => gameStore.payClinicDebt()}
+                              onClick={() => gameStore.payClinicDebt(undefined, 'bank')}
                               className="flex-1 py-2 px-2.5 rounded-xl bg-[#2BA187] hover:bg-[#22856F] text-white text-[11px] font-extrabold active:scale-95"
                             >
                               Lunasi Semua
@@ -1318,6 +1499,101 @@ export function SmartphoneModal({
                             {elecIncluded ? 'Included' : `${state.electricityToken}%`}
                           </div>
                         </button>
+                      </div>
+
+                      {/* Riwayat Mutasi (maks 25 transaksi terakhir) */}
+                      <div className="p-3 rounded-2xl bg-[#FFFDF8] border border-[#4A3123]/15 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-display font-bold text-[#4A3123] flex items-center gap-1.5">
+                            <History className="w-3.5 h-3.5 text-[#1E6B5D]" />
+                            Riwayat Mutasi
+                          </span>
+                          <div className="flex items-center gap-1">
+                            {(['all', 'cash', 'bank'] as const).map((f) => (
+                              <button
+                                key={f}
+                                type="button"
+                                onClick={() => setHistoryFilter(f)}
+                                className={`px-2 py-0.5 rounded-md text-[9.5px] font-bold transition-colors ${
+                                  historyFilter === f
+                                    ? 'bg-[#4A3123] text-[#FFF8EC]'
+                                    : 'bg-[#F1E6D4] text-[#6B4A34] hover:bg-[#E7D8C0]'
+                                }`}
+                              >
+                                {f === 'all' ? 'Semua' : f === 'cash' ? 'Cash' : 'ATM'}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {(() => {
+                          const filtered = walletHistory
+                            .filter((tx) => historyFilter === 'all' || tx.source === historyFilter)
+                            .slice(0, 25);
+                          if (filtered.length === 0) {
+                            return (
+                              <p className="text-[10.5px] text-[#8B6A53] text-center py-3">
+                                Belum ada mutasi transaksi tercatat.
+                              </p>
+                            );
+                          }
+                          return (
+                            <div className="space-y-1.5 max-h-[210px] overflow-y-auto cozy-scroll pr-0.5">
+                              {filtered.map((tx) => {
+                                const isIn = tx.direction === 'in';
+                                return (
+                                  <div
+                                    key={tx.id}
+                                    className="px-2.5 py-2 rounded-xl bg-[#FAF4E8] border border-[#4A3123]/10 flex items-center justify-between gap-2"
+                                  >
+                                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                                      <span
+                                        className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${
+                                          isIn
+                                            ? 'bg-[#E3F3EA] text-[#2E6E54]'
+                                            : 'bg-[#FBEAE3] text-[#B4532A]'
+                                        }`}
+                                      >
+                                        {isIn ? (
+                                          <Plus className="w-3.5 h-3.5 stroke-[2.75]" />
+                                        ) : (
+                                          <Minus className="w-3.5 h-3.5 stroke-[2.75]" />
+                                        )}
+                                      </span>
+                                      <div className="min-w-0 flex-1">
+                                        <p className="text-[11px] font-bold text-[#3B2618] truncate leading-tight">
+                                          {tx.label}
+                                        </p>
+                                        <div className="flex items-center gap-1.5 mt-0.5">
+                                          <span
+                                            className={`px-1.5 py-[1px] rounded text-[8.5px] font-extrabold uppercase tracking-wide ${
+                                              tx.source === 'cash'
+                                                ? 'bg-[#F4E3C5] text-[#7D4B16]'
+                                                : 'bg-[#DCEEF5] text-[#215270]'
+                                            }`}
+                                          >
+                                            {tx.source === 'cash' ? 'Cash' : 'ATM'}
+                                          </span>
+                                          <span className="text-[9.5px] text-[#8B6A53] truncate">
+                                            {tx.timestamp}
+                                          </span>
+                                        </div>
+                                      </div>
+                                    </div>
+                                    <span
+                                      className={`text-[11px] font-extrabold tabular-nums shrink-0 ${
+                                        isIn ? 'text-[#2E6E54]' : 'text-[#B4532A]'
+                                      }`}
+                                    >
+                                      {isIn ? '+' : '-'}
+                                      {formatRupiah(tx.amount)}
+                                    </span>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          );
+                        })()}
                       </div>
                     </div>
                   ) : (
@@ -1475,6 +1751,57 @@ export function SmartphoneModal({
                             </div>
                           ) : (
                             <>
+                              {state.majorId === 'kesehatan' && (() => {
+                                const hs = gameStore.getHealthPracticumSessionInfo();
+                                const tierLabel =
+                                  hs.requiredDifficulty === 'lanjut'
+                                    ? 'Lanjut (Smt 6–8)'
+                                    : hs.requiredDifficulty === 'menengah'
+                                      ? 'Menengah (Smt 3–5)'
+                                      : 'Dasar (Smt 1–2)';
+                                const ws = hs.weekSchedule;
+                                const isToday = (day: 2 | 3 | 4) => state.dayOfWeek === day;
+                                return (
+                                  <div className="p-2.5 rounded-2xl bg-[#E9F5EF] border border-[#3F7D6A]/45 text-[10.5px] text-[#1F463B] space-y-1.5">
+                                    <div className="font-extrabold flex items-center justify-between gap-2">
+                                      <span>🩺 Jadwal Ilmu Kesehatan</span>
+                                      <span className="px-1.5 py-0.5 rounded-md bg-[#366B5B] text-[#FFF8EC] text-[9.5px]">
+                                        Tingkat: {tierLabel}
+                                      </span>
+                                    </div>
+                                    <div className="text-[#2C5849] leading-snug">
+                                      <strong>Senin (07:00–12:59):</strong> Teori di Ruang Kelas (Pak Bambang)
+                                      <br />
+                                      <strong>Sel–Kam (07:00–12:59):</strong> Praktikum Wajib di Klinik 24 Jam (dr. Karin · 1×/hari)
+                                    </div>
+                                    <div className="grid grid-cols-3 gap-1 pt-0.5">
+                                      {([
+                                        { day: 2 as const, short: 'Selasa', mode: ws.selasa },
+                                        { day: 3 as const, short: 'Rabu', mode: ws.rabu },
+                                        { day: 4 as const, short: 'Kamis', mode: ws.kamis },
+                                      ]).map((slot) => (
+                                        <div
+                                          key={slot.day}
+                                          className={`rounded-lg px-1.5 py-1 border text-center leading-tight ${
+                                            isToday(slot.day)
+                                              ? 'bg-[#366B5B] text-[#FFF8EC] border-[#264E42]'
+                                              : 'bg-[#FFFDF8] text-[#1F463B] border-[#3F7D6A]/30'
+                                          }`}
+                                        >
+                                          <div className="text-[8.5px] font-bold opacity-85">
+                                            {slot.short}
+                                            {isToday(slot.day) ? ' •' : ''}
+                                          </div>
+                                          <div className="text-[9.5px] font-extrabold truncate">
+                                            {getHealthPracticumModuleTitle(slot.mode)}
+                                          </div>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                );
+                              })()}
+
                               {/* Kartu IPK Kumulatif & Transkrip */}
                               <div className="p-3.5 rounded-2xl bg-[#FFFDF8] border-2 border-[#284E73]/30 shadow-sm space-y-2.5">
                                 <div className="flex items-start justify-between gap-2">
@@ -2378,92 +2705,155 @@ export function SmartphoneModal({
                         </div>
                       )}
 
-                      <div className="space-y-2">
-                        {PROGRESSION.shopItems
-                          .filter((i) => i.category === 'outfit' && i.source === 'online')
-                          .map((item) => {
-                            const price = gameStore.getItemPrice(item);
-                            const discounted = price < item.price;
-                            const totalWithShip = price + ONLINE_SHOP_SHIPPING_FEE;
-                            const alreadyOwned = Boolean(
-                              item.outfitId && state.ownedOutfits.includes(item.outfitId)
-                            );
-                            const isShipping = Boolean(
-                              item.outfitId &&
-                                pendingOnlineOrders.some((o) => o.outfitId === item.outfitId)
-                            );
-                            const outfitDef = item.outfitId
-                              ? getPaperDollOutfitDef(item.outfitId, state.appearance.gender)
-                              : null;
-                            return (
-                              <div
-                                key={item.id}
-                                className={`p-2.5 rounded-xl border flex items-center justify-between gap-2.5 ${
-                                  alreadyOwned
-                                    ? 'bg-[#E9F4EC] border-[#4E7A5B]/50'
-                                    : isShipping
-                                      ? 'bg-[#FFF7E3] border-[#D99B3B]/55'
-                                      : 'bg-[#FFFDF8] border-[#4A3123]/12'
-                                }`}
-                              >
-                                {outfitDef && (
-                                  <div className="relative w-12 h-12 rounded-xl bg-[#F3E5CE] border border-[#4A3123]/15 overflow-hidden shrink-0">
-                                    <img
-                                      src={outfitDef.url}
-                                      alt={outfitDef.label}
-                                      className="absolute -left-[20%] -top-[46%] w-[560%] h-[420%] max-w-none pointer-events-none select-none"
-                                    />
-                                  </div>
-                                )}
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex items-center gap-1.5">
-                                    <p className="text-xs font-bold truncate">{item.name}</p>
-                                    {outfitDef && (
-                                      <span className="text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-[#EFE0C7] text-[#6D4832] shrink-0">
-                                        {outfitDef.gender === 'unisex'
-                                          ? 'Unisex'
-                                          : outfitDef.gender === 'cewek'
-                                            ? 'Cewek'
-                                            : 'Cowok'}
-                                      </span>
-                                    )}
-                                  </div>
-                                  <p className="text-[10.5px] text-[#7A543E] leading-snug mt-0.5">
-                                    {item.description}
-                                  </p>
-                                  {!alreadyOwned && !isShipping && (
-                                    <p className="text-[9.5px] font-semibold text-[#9A5362] mt-0.5">
-                                      {formatRupiah(price)}
-                                      {discounted ? ' (Diskon ★)' : ''} + Ongkir{' '}
-                                      {formatRupiah(ONLINE_SHOP_SHIPPING_FEE)}
-                                    </p>
-                                  )}
-                                </div>
+                      {(() => {
+                        const onlineOutfits = PROGRESSION.shopItems.filter(
+                          (i) => i.category === 'outfit' && i.source === 'online'
+                        );
+                        const matchGender = (
+                          item: (typeof onlineOutfits)[number],
+                          filter: 'cewek' | 'cowok' | 'all'
+                        ) => {
+                          if (filter === 'all') return true;
+                          const def = item.outfitId
+                            ? getPaperDollOutfitDef(item.outfitId, state.appearance.gender)
+                            : null;
+                          if (!def) return true;
+                          return def.gender === 'unisex' || def.gender === filter;
+                        };
+                        const counts = {
+                          cewek: onlineOutfits.filter((i) => matchGender(i, 'cewek')).length,
+                          cowok: onlineOutfits.filter((i) => matchGender(i, 'cowok')).length,
+                          all: onlineOutfits.length,
+                        };
+                        const filteredOutfits = onlineOutfits.filter((i) =>
+                          matchGender(i, outfitGenderFilter)
+                        );
+                        return (
+                          <>
+                            <div className="grid grid-cols-3 gap-1.5">
+                              {(
+                                [
+                                  { id: 'cewek', label: `Cewek (${counts.cewek})` },
+                                  { id: 'cowok', label: `Cowok (${counts.cowok})` },
+                                  { id: 'all', label: `Semua (${counts.all})` },
+                                ] as const
+                              ).map((opt) => (
                                 <button
+                                  key={opt.id}
                                   type="button"
-                                  disabled={alreadyOwned || isShipping}
-                                  onClick={() => {
-                                    const res = gameStore.buyShopItem(item.id, { online: true });
-                                    if (!res.ok) gameStore.notify(res.message, 'warning');
-                                  }}
-                                  className={`px-2.5 py-1.5 rounded-lg text-[10.5px] font-bold tabular-nums shrink-0 whitespace-nowrap ${
-                                    alreadyOwned
-                                      ? 'bg-[#D6CFC5] text-[#6D5F52]'
-                                      : isShipping
-                                        ? 'bg-[#E5A94C] text-white'
-                                        : 'bg-[#B8592A] hover:bg-[#9D4A21] text-white'
+                                  onClick={() => setOutfitGenderFilter(opt.id)}
+                                  className={`min-h-[32px] px-2 py-1 rounded-xl text-[10.5px] font-extrabold border transition-colors ${
+                                    outfitGenderFilter === opt.id
+                                      ? 'bg-[#B8592A] border-[#8F411B] text-white shadow-xs'
+                                      : 'bg-[#FFFDF8] border-[#4A3123]/15 text-[#6D4832] hover:bg-[#F3E5CE]'
                                   }`}
                                 >
-                                  {alreadyOwned
-                                    ? 'Dimiliki'
-                                    : isShipping
-                                      ? 'Sedang Dikirim'
-                                      : formatRupiah(totalWithShip)}
+                                  {opt.label}
                                 </button>
-                              </div>
-                            );
-                          })}
-                      </div>
+                              ))}
+                            </div>
+
+                            <div className="space-y-2">
+                              {filteredOutfits.map((item) => {
+                                const price = gameStore.getItemPrice(item);
+                                const discounted = price < item.price;
+                                const totalWithShip = price + ONLINE_SHOP_SHIPPING_FEE;
+                                const alreadyOwned = Boolean(
+                                  item.outfitId && state.ownedOutfits.includes(item.outfitId)
+                                );
+                                const isShipping = Boolean(
+                                  item.outfitId &&
+                                    pendingOnlineOrders.some((o) => o.outfitId === item.outfitId)
+                                );
+                                const outfitDef = item.outfitId
+                                  ? getPaperDollOutfitDef(item.outfitId, state.appearance.gender)
+                                  : null;
+                                const thumbUrl = outfitDef
+                                  ? outfitDef.url.replace('/sprites/', '/assets/items/pasar/')
+                                  : null;
+                                return (
+                                  <div
+                                    key={item.id}
+                                    className={`p-2.5 rounded-xl border flex items-center justify-between gap-2.5 ${
+                                      alreadyOwned
+                                        ? 'bg-[#E9F4EC] border-[#4E7A5B]/50'
+                                        : isShipping
+                                          ? 'bg-[#FFF7E3] border-[#D99B3B]/55'
+                                          : 'bg-[#FFFDF8] border-[#4A3123]/12'
+                                    }`}
+                                  >
+                                    {outfitDef && (
+                                      <div className="relative w-16 h-16 rounded-2xl bg-[#F3E5CE] border border-[#4A3123]/15 p-1 flex items-center justify-center overflow-hidden shrink-0">
+                                        <img
+                                          src={thumbUrl || outfitDef.url}
+                                          alt={outfitDef.label}
+                                          className="w-full h-full object-contain pointer-events-none select-none"
+                                          draggable={false}
+                                        />
+                                      </div>
+                                    )}
+                                    <div className="min-w-0 flex-1">
+                                      <div className="flex items-center gap-1.5 flex-wrap">
+                                        <p className="text-xs font-bold leading-tight truncate">
+                                          {item.name}
+                                        </p>
+                                        {outfitDef && (
+                                          <span
+                                            className={`text-[9px] font-extrabold uppercase tracking-wide px-1.5 py-0.5 rounded-md shrink-0 ${
+                                              outfitDef.gender === 'cewek'
+                                                ? 'bg-[#FCE8EE] text-[#9A3352]'
+                                                : outfitDef.gender === 'cowok'
+                                                  ? 'bg-[#E5F0F8] text-[#265475]'
+                                                  : 'bg-[#E7F2EA] text-[#2E6E54]'
+                                            }`}
+                                          >
+                                            {outfitDef.gender === 'unisex'
+                                              ? 'Unisex'
+                                              : outfitDef.gender === 'cewek'
+                                                ? 'Cewek'
+                                                : 'Cowok'}
+                                          </span>
+                                        )}
+                                      </div>
+                                      <p className="text-[10.5px] text-[#7A543E] leading-snug mt-0.5">
+                                        {item.description}
+                                      </p>
+                                      {!alreadyOwned && !isShipping && (
+                                        <p className="text-[9.5px] font-semibold text-[#9A5362] mt-0.5">
+                                          {formatRupiah(price)}
+                                          {discounted ? ' (Diskon ★)' : ''} + Ongkir{' '}
+                                          {formatRupiah(ONLINE_SHOP_SHIPPING_FEE)}
+                                        </p>
+                                      )}
+                                    </div>
+                                    <button
+                                      type="button"
+                                      disabled={alreadyOwned || isShipping}
+                                      onClick={() => {
+                                        const res = gameStore.buyShopItem(item.id, { online: true });
+                                        if (!res.ok) gameStore.notify(res.message, 'warning');
+                                      }}
+                                      className={`px-2.5 py-1.5 rounded-lg text-[10.5px] font-bold tabular-nums shrink-0 whitespace-nowrap ${
+                                        alreadyOwned
+                                          ? 'bg-[#D6CFC5] text-[#6D5F52]'
+                                          : isShipping
+                                            ? 'bg-[#E5A94C] text-white'
+                                            : 'bg-[#B8592A] hover:bg-[#9D4A21] text-white'
+                                      }`}
+                                    >
+                                      {alreadyOwned
+                                        ? 'Dimiliki'
+                                        : isShipping
+                                          ? 'Sedang Dikirim'
+                                          : formatRupiah(totalWithShip)}
+                                    </button>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </>
+                        );
+                      })()}
                     </div>
                   ) : shopFilter === 'upgrade' ? (
                     /* KOSMART TAB 2: UPGRADE TAS, KASUR & LAPTOP */

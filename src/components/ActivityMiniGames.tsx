@@ -19,6 +19,7 @@ import {
   SENI_VARIANTS,
   TATA_BOGA_VARIANTS,
 } from '../game/data/majorMiniGameDifficulty';
+import { getMajorDef } from '../game/data/majors';
 import { BaristaMiniGame } from './BaristaMiniGame';
 import { KuliahITMiniGame } from './KuliahITMiniGame';
 import { MiniGameTutorialGate, type MiniGameTutorialId } from './MiniGameTutorialGate';
@@ -679,8 +680,9 @@ export function ActivityMiniGames({ request, state, onComplete, onCancel }: Prop
   if (!request) return null;
 
   if (request.kind === 'class' || request.kind === 'remedial') {
+    const majorDef = getMajorDef(state.majorId);
     const slotSeed = request.kind === 'remedial' ? request.slotIndex : state.classesAttended;
-    if (state.majorId === 'tata_boga') {
+    if (majorDef.classMiniGameKind === 'tata_boga') {
       const variant = pickDailyVariant(TATA_BOGA_VARIANTS, slotSeed);
       return (
         <div className="sak-mg-overlay absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-3">
@@ -701,7 +703,7 @@ export function ActivityMiniGames({ request, state, onComplete, onCancel }: Prop
         </div>
       );
     }
-    if (state.majorId === 'seni_desain') {
+    if (majorDef.classMiniGameKind === 'seni_desain') {
       const variant = pickDailyVariant(SENI_VARIANTS, slotSeed);
       return (
         <div className="sak-mg-overlay absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-3">
@@ -722,12 +724,7 @@ export function ActivityMiniGames({ request, state, onComplete, onCancel }: Prop
         </div>
       );
     }
-    const prefix =
-      state.majorId === 'manajemen'
-        ? 'kuliah_mnj'
-        : state.majorId === 'komunikasi'
-          ? 'kuliah_kom'
-          : 'kuliah_it';
+    const prefix = majorDef.quizTutorialPrefix ?? 'kuliah_it';
     const day = state.dayOfWeek;
     const modeSuffix =
       day === 1 ? 'debug' : day === 2 ? 'flowchart' : day === 3 ? 'cable' : 'notes';

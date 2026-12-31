@@ -3,8 +3,10 @@ import { getActiveClassroomConfig } from './game/data/majors';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Backpack,
+  Banknote,
   Calendar,
   Clock,
+  CreditCard,
   DoorOpen,
   Droplets,
   Gamepad2,
@@ -55,8 +57,11 @@ import { TitleMenuOverlay } from './components/TitleMenuOverlay';
 import { DailyChecklistWidget } from './components/DailyChecklistWidget';
 import { BackpackModal } from './components/BackpackModal';
 import { ObjectiveGuideBar, type GuideQuickAction } from './components/ObjectiveGuideBar';
+import { HealthPracticumModal } from './components/HealthPracticumModal';
+import { HealthPracticumRunnerModal } from './components/HealthPracticumRunnerModal';
 import { InteractionModals, type ModalRequest } from './components/InteractionModals';
 import { KosEventModal } from './components/KosEventModal';
+import { registerHealthPracticumLauncher } from './game/systems/HealthPracticumHook';
 import { PhaserGameCanvas, type PhaserBridge } from './components/PhaserGameCanvas';
 import {
   SmartphoneModal,
@@ -72,7 +77,12 @@ import {
   playCutscene,
   registerCutsceneHandler,
 } from './game/cutscene/CutsceneController';
-import type { ActiveInteraction, CgCutsceneGroup, LocationId } from './game/types';
+import type {
+  ActiveInteraction,
+  CgCutsceneGroup,
+  HealthPracticumLaunchRequest,
+  LocationId,
+} from './game/types';
 import {
   getClassroomBlackboardContent,
   getDimasLabContent,
@@ -90,6 +100,7 @@ import {
   ACADEMIC_CONFIG,
   CLASS_ON_TIME_MINUTES,
   formatClock,
+  formatCompactRupiah,
   formatRupiah,
   gameStore,
   getAcademicProgress,
@@ -97,6 +108,7 @@ import {
   getNpcById,
   getNpcsInLocation,
   getShopOpenStatus,
+  getWalletBalances,
   hasFreeWifi,
   hasIncludedElectricity,
   isNaturalRainActive,
@@ -185,6 +197,9 @@ export default function App() {
   const [pasarKagetOpen, setPasarKagetOpen] = useState(false);
   const [activeAnimalId, setActiveAnimalId] = useState<AnimalId | null>(null);
   const [joggingOpen, setJoggingOpen] = useState(false);
+  const [healthPracticumOpen, setHealthPracticumOpen] = useState(false);
+  const [activeHealthPracticum, setActiveHealthPracticum] =
+    useState<HealthPracticumLaunchRequest | null>(null);
   const joggingReturnRef = useRef<{
     locationId: LocationId;
     pos: { x: number; y: number } | null;
@@ -468,7 +483,7 @@ export default function App() {
     const onStoryActionCurfew = (ev: Event) => {
       const detail = (ev as CustomEvent<{ action?: string }>).detail;
       if (detail?.action === 'campus_curfew_exit') {
-        gameStore.travelTo('area_kampus', { x: 356, y: 398 });
+        gameStore.travelTo('area_kampus', { x: 689, y: 398 });
       } else if (detail?.action === 'complete_rendi_mie_night') {
         gameStore.completeRendiMieNight();
         window.dispatchEvent(
@@ -594,7 +609,11 @@ export default function App() {
   // Dynamic 10-mood BGM sync across Menu, Character Creator, Mini-Games, Story/Confessions, Locations & Time of Day
   useEffect(() => {
     const isAnyActiveMiniGame =
-      Boolean(miniGame) || Boolean(ojolOrder) || Boolean(suitNpc) || joggingOpen;
+      Boolean(miniGame) ||
+      Boolean(ojolOrder) ||
+      Boolean(suitNpc) ||
+      joggingOpen ||
+      Boolean(activeHealthPracticum);
     const activeNodeId =
       activeModal?.type === 'dialogue_node' ? activeModal.nodeId : '';
     const cutsceneId = activeCutscene?.group.id || '';
@@ -639,6 +658,7 @@ export default function App() {
     ojolOrder,
     suitNpc,
     joggingOpen,
+    activeHealthPracticum,
     pasarKagetOpen,
     passOutSeq,
     activeModal,
@@ -647,17 +667,18 @@ export default function App() {
     state.hour,
   ]);
 
-  // Smooth BGM auto-ducking ('silent' for Mosquito buzz, 'ducked' for VN dialogue/CG, 'normal' otherwise)
+  // Smooth BGM auto-ducking ('silent' for Mosquito buzz & CPR rhythm, 'ducked' for VN dialogue/CG, 'normal' otherwise)
   useEffect(() => {
     const isDialogOpen =
       activeModal?.type === 'npc' || activeModal?.type === 'dialogue_node';
-    const duckMode: BgmDuckMode = mosquitoGame
-      ? 'silent'
-      : isDialogOpen || Boolean(activeCutscene)
-        ? 'ducked'
-        : 'normal';
+    const duckMode: BgmDuckMode =
+      mosquitoGame || activeHealthPracticum?.mode === 'cpr'
+        ? 'silent'
+        : isDialogOpen || Boolean(activeCutscene)
+          ? 'ducked'
+          : 'normal';
     soundFX.setBgmDuck(duckMode);
-  }, [mosquitoGame, activeModal, activeCutscene]);
+  }, [mosquitoGame, activeHealthPracticum?.mode, activeModal, activeCutscene]);
 
   useEffect(() => {
     if (!worldLoading || screenMode !== 'play') {
@@ -680,6 +701,8 @@ export default function App() {
     Boolean(ojolOrder) ||
     Boolean(suitNpc) ||
     joggingOpen ||
+    healthPracticumOpen ||
+    Boolean(activeHealthPracticum) ||
     pasarKagetOpen ||
     Boolean(activeAnimalId) ||
     Boolean(sanajekTransition) ||
@@ -720,6 +743,8 @@ export default function App() {
     Boolean(ojolOrder) ||
     Boolean(suitNpc) ||
     joggingOpen ||
+    healthPracticumOpen ||
+    Boolean(activeHealthPracticum) ||
     pasarKagetOpen ||
     Boolean(activeAnimalId) ||
     Boolean(sanajekTransition) ||
@@ -769,11 +794,19 @@ export default function App() {
         case 'family_cg5_partial':
           gameStore.resolveFamilyCg5Choice('partial');
           break;
+        case 'complete_health_practicum_briefing':
+          gameStore.completeHealthPracticumBriefing('pak_bambang');
+          break;
       }
     };
+    const unregisterHealthLauncher = registerHealthPracticumLauncher((mode, difficulty) => {
+      setHealthPracticumOpen(false);
+      setActiveHealthPracticum({ mode, difficulty });
+    });
     window.addEventListener('sak-open-dialogue', onOpenDialogue);
     window.addEventListener('sak-story-action', onStoryAction);
     return () => {
+      unregisterHealthLauncher();
       window.removeEventListener('sak-open-dialogue', onOpenDialogue);
       window.removeEventListener('sak-story-action', onStoryAction);
     };
@@ -796,6 +829,8 @@ export default function App() {
       !wardrobeOpen &&
       !activeModal &&
       !miniGame &&
+      !healthPracticumOpen &&
+      !activeHealthPracticum &&
       !activityBanner &&
       !showingKosEvent;
     if (!isFreeRoam) return;
@@ -830,6 +865,8 @@ export default function App() {
     wardrobeOpen,
     activeModal,
     miniGame,
+    healthPracticumOpen,
+    activeHealthPracticum,
     activityBanner,
     showingKosEvent,
   ]);
@@ -870,6 +907,14 @@ export default function App() {
         setWardrobeOpen(false);
         return;
       }
+      if (activeHealthPracticum) {
+        setActiveHealthPracticum(null);
+        return;
+      }
+      if (healthPracticumOpen) {
+        setHealthPracticumOpen(false);
+        return;
+      }
       if (activeModal) {
         const isFirstIntro =
           activeModal.type === 'npc' && !gameStore.hasMetNpc(activeModal.npcId);
@@ -888,7 +933,7 @@ export default function App() {
     };
     window.addEventListener('sak-android-back', onAndroidBack);
     return () => window.removeEventListener('sak-android-back', onAndroidBack);
-  }, [activeCutscene, storyBusy, mosquitoGame, ojolOrder, sanajekTransition, showerOverlay, creditsOpen, phoneTutorialActive, miniGame, phoneOpen, guideOpen, bagOpen, wardrobeOpen, activeModal, screenMode, isPaused]);
+  }, [activeCutscene, storyBusy, mosquitoGame, ojolOrder, sanajekTransition, showerOverlay, creditsOpen, phoneTutorialActive, miniGame, phoneOpen, guideOpen, bagOpen, wardrobeOpen, activeHealthPracticum, healthPracticumOpen, activeModal, screenMode, isPaused]);
 
   // Auto-advancing in-game clock (+1 in-game minute every 1050ms = 63s per in-game hour, ~29% slower)
   // with gradual Energy, Hunger & Mood decay while exploring; pauses cleanly in menus/mini-games
@@ -917,19 +962,23 @@ export default function App() {
     if (!PROGRESSION.classDays.includes(state.dayOfWeek)) return;
     const nowMinutes = state.hour * 60 + state.minute;
     if (nowMinutes < 7 * 60 + 30 || nowMinutes > CLASS_ON_TIME_MINUTES) return;
-    if (state.location === getActiveClassroomConfig(state.majorId).roomId) return;
+    const activeClassNow = getActiveClassroomConfig(state.majorId, state.dayOfWeek);
+    if (state.location === activeClassNow.roomId) return;
     const dayKey = `${state.month}_${state.totalDaysPlayed}`;
     if (classReminderDayRef.current === dayKey) return;
     classReminderDayRef.current = dayKey;
     soundFX.morningChime();
+    const isClinicPracticum = activeClassNow.roomId === 'klinik';
     const graceText =
       state.classesAttended === 0
-        ? 'Hari pertama bebas penalti telat — yuk ke Kampus!'
-        : 'Tiba sebelum 08:15 bebas penalti telat!';
+        ? `Hari pertama bebas penalti telat — yuk ke ${activeClassNow.roomName}!`
+        : isClinicPracticum
+          ? 'Praktikum Wajib di Klinik 24 Jam bersama dr. Karin (≤ 08:15 bebas telat)!'
+          : 'Tiba sebelum 08:15 bebas penalti telat!';
     gameStore.notify(
       nowMinutes < 8 * 60
-        ? `⏰ Kelas dimulai pukul 08:00! ${graceText}`
-        : `⏰ Kelas sudah dimulai! Masuk sebelum 08:15 agar nilai tetap aman.`,
+        ? `⏰ ${isClinicPracticum ? 'Praktikum Wajib' : 'Kelas'} dimulai pukul 08:00! ${graceText}`
+        : `⏰ ${isClinicPracticum ? 'Praktikum Wajib di Klinik' : 'Kelas'} sudah dimulai! Masuk sebelum 08:15 agar nilai tetap aman.`,
       'info'
     );
   }, [
@@ -1366,14 +1415,16 @@ export default function App() {
           break;
         }
         case 'attend_class': {
-          const activeClass = getActiveClassroomConfig(state.majorId);
+          const activeClass = getActiveClassroomConfig(state.majorId, state.dayOfWeek);
           const isCampusRoom =
             state.location === 'campus_classroom' ||
             state.location === 'campus_tata_boga' ||
             state.location === 'campus_seni';
           if (isCampusRoom && state.location !== activeClass.roomId) {
             gameStore.notify(
-              `Kelas ${state.major} ada di ${activeClass.roomName} bersama ${activeClass.lecturerName}!`,
+              activeClass.roomId === 'klinik'
+                ? `Jadwal Selasa–Kamis ${state.major} adalah Praktikum Wajib di Klinik 24 Jam bersama dr. Karin!`
+                : `Kelas ${state.major} ada di ${activeClass.roomName} bersama ${activeClass.lecturerName}!`,
               'warning'
             );
             break;
@@ -1603,6 +1654,14 @@ export default function App() {
         if (e.key === 'Escape') setMiniGame(null);
         return;
       }
+      if (activeHealthPracticum) {
+        if (e.key === 'Escape') setActiveHealthPracticum(null);
+        return;
+      }
+      if (healthPracticumOpen) {
+        if (e.key === 'Escape') setHealthPracticumOpen(false);
+        return;
+      }
       if (
         joggingOpen ||
         Boolean(ojolOrder) ||
@@ -1715,7 +1774,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [screenMode, isPaused, activeCutscene, storyBusy, phoneTutorialActive, state.started, phoneOpen, bagOpen, guideOpen, phoneInitial.tab, wardrobeOpen, activeModal, miniGame, joggingOpen, ojolOrder, suitNpc, mosquitoGame, pasarKagetOpen, activeAnimalId, sanajekTransition, handleActionPress]);
+  }, [screenMode, isPaused, activeCutscene, storyBusy, phoneTutorialActive, state.started, phoneOpen, bagOpen, guideOpen, phoneInitial.tab, wardrobeOpen, activeModal, miniGame, joggingOpen, activeHealthPracticum, healthPracticumOpen, ojolOrder, suitNpc, mosquitoGame, pasarKagetOpen, activeAnimalId, sanajekTransition, handleActionPress]);
 
   const toggleMute = () => {
     const nextMuted = !muted;
@@ -2295,8 +2354,35 @@ export default function App() {
                     })()}
                   </div>
 
-                  {/* Right Status Cluster: Semester/Period + Unified Kuota & Token Chip */}
+                  {/* Right Status Cluster: Dual Wallet (Cash | ATM) + Unified Kuota & Token + Semester/Period */}
                   <div className="pointer-events-auto flex items-center gap-1 shrink-0">
+                    {(() => {
+                      const { cash, bankBalance } = getWalletBalances(state);
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            soundFX.tap();
+                            setPhoneInitial({ tab: 'dompet', dompetSubTab: 'keuangan' });
+                            setPhoneOpen(true);
+                          }}
+                          title={`Cash: ${formatRupiah(cash)} · ATM: ${formatRupiah(bankBalance)} (Ketuk untuk buka Dompet & Tarik Tunai)`}
+                          aria-label="Saldo Cash dan ATM"
+                          className="min-h-[28px] px-2 py-0.5 rounded-lg border bg-[#4A3123]/88 border-[#C9A77F]/50 hover:bg-[#5A3D2C] text-[#F6E5CC] text-[9.5px] font-extrabold tabular-nums shadow-sm flex items-center gap-1.5 active:scale-95 transition-all"
+                        >
+                          <span className="inline-flex items-center gap-0.5 text-[#A7E3B8]">
+                            <Banknote className="w-3 h-3 shrink-0" />
+                            <span>{formatCompactRupiah(cash)}</span>
+                          </span>
+                          <span className="opacity-45" aria-hidden="true">|</span>
+                          <span className="inline-flex items-center gap-0.5 text-[#9BD4F5]">
+                            <CreditCard className="w-3 h-3 shrink-0" />
+                            <span>{formatCompactRupiah(bankBalance)}</span>
+                          </span>
+                        </button>
+                      );
+                    })()}
+
                     {(() => {
                       const onFreeWifi = hasFreeWifi(state.location, state.kosTier);
                       const elecIncluded = hasIncludedElectricity(state.kosTier);
@@ -2522,7 +2608,7 @@ export default function App() {
                 className={`sak-bottom-bar pointer-events-none absolute left-2.5 right-2.5 z-20 flex flex-col gap-2 transition-opacity ${isPaused || storyBusy ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
               >
                 {/* Right-Aligned Context Action Buttons (full screen width available, never clipped) */}
-                {!decorMode && !activityBanner && !miniGame && !joggingOpen && !ojolOrder && !suitNpc && !mosquitoGame && !showingKosEvent && (activeInteraction || secondaryInteraction) && (
+                {!decorMode && !activityBanner && !miniGame && !joggingOpen && !activeHealthPracticum && !ojolOrder && !suitNpc && !mosquitoGame && !showingKosEvent && (activeInteraction || secondaryInteraction) && (
                   <div className="sak-action-stack pointer-events-none w-full flex flex-col items-end gap-1.5">
                     {/* Secondary Interaction Button when both a doorway & NPC/animal/furniture are in range */}
                     {secondaryInteraction && (() => {
@@ -2625,7 +2711,7 @@ export default function App() {
                 )}
 
                 {/* Bottom Row: Single-Line 44px Quick Utility Dock (HP, Tas, Misi, Kontrol, Dekor/Kardus) */}
-                {!activityBanner && !miniGame && !joggingOpen && !ojolOrder && !suitNpc && !mosquitoGame && (
+                {!activityBanner && !miniGame && !joggingOpen && !activeHealthPracticum && !ojolOrder && !suitNpc && !mosquitoGame && (
                   <div className="sak-utility-dock pointer-events-auto relative flex items-center gap-1.5 flex-nowrap max-w-full">
                     {/* Opening Phone Tutorial Coach-Mark Tooltip */}
                     {phoneTutorialActive && !phoneOpen && (
@@ -2886,6 +2972,26 @@ export default function App() {
                     return;
                   }
                   setMiniGame({ kind: 'study', laptopName: 'PC Lab Komputer' });
+                }}
+                onOpenHealthPracticumPanel={() => {
+                  gameStore.markVisitedHealthPracticumPanel();
+                  setHealthPracticumOpen(true);
+                }}
+              />
+
+              <HealthPracticumModal
+                open={healthPracticumOpen}
+                state={state}
+                onClose={() => setHealthPracticumOpen(false)}
+              />
+
+              <HealthPracticumRunnerModal
+                request={activeHealthPracticum}
+                state={state}
+                onCloseToClinic={() => setActiveHealthPracticum(null)}
+                onChangeDifficulty={() => {
+                  setActiveHealthPracticum(null);
+                  setHealthPracticumOpen(true);
                 }}
               />
 

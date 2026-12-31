@@ -133,7 +133,7 @@ export const CAMPUS_INTERIOR_CONFIG: Record<CampusRoomId, CampusRoomDioramaConfi
         orientation: 'bottom',
         recommendedPx: { w: 120, h: 52 },
         target: 'area_kampus',
-        spawnX: 364,
+        spawnX: 697,
         spawnY: 408,
       },
       {

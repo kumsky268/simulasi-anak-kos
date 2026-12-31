@@ -63,6 +63,8 @@ import type {
   HealthPracticumGrade,
   HealthPracticumMode,
   HealthPracticumResult,
+  JobApplicationLocation,
+  JobApplicationState,
   JobConfig,
   KosEventChoice,
   KosTier,
@@ -115,6 +117,7 @@ export interface MiniGamePerformance {
   customTotalPay?: number;
   customBonusPay?: number;
   customMoodBonus?: number;
+  bonusAffinities?: Record<string, number>;
   // Kuliah IT (S1 Teknik Informatika) structured grading fields
   classBaseGrade?: number;
   classFinalGrade?: number;
@@ -1991,6 +1994,39 @@ class GameStore {
       parsed.activeKosEventBadge = null;
       parsed.kosEventTriggeredToday = Boolean(parsed.kosEventTriggeredToday);
       parsed.seenKosEventIds = Array.isArray(parsed.seenKosEventIds) ? parsed.seenKosEventIds : [];
+      if (!parsed.interviewsPassed || typeof parsed.interviewsPassed !== 'object') {
+        parsed.interviewsPassed = {};
+      }
+      if (!parsed.interviewCooldownUntilDay || typeof parsed.interviewCooldownUntilDay !== 'object') {
+        parsed.interviewCooldownUntilDay = {};
+      }
+      const alreadyWorkedHeadChef =
+        Boolean(parsed.hasDoneHeadChefShift) ||
+        parsed.currentJobId === 'boga_head_chef' ||
+        (Array.isArray(parsed.workedJobIdsToday) &&
+          parsed.workedJobIdsToday.includes('boga_head_chef'));
+      if (alreadyWorkedHeadChef) {
+        parsed.hasDoneHeadChefShift = true;
+        parsed.interviewsPassed = {
+          ...parsed.interviewsPassed,
+          chef: true,
+        };
+        if (!parsed.jobApplication) {
+          parsed.jobApplication = {
+            targetJobId: 'boga_head_chef',
+            location: 'kantin',
+            appliedDay: 1,
+            hiredDay: 1,
+            status: 'hired',
+          };
+        }
+      }
+      if (!parsed.jobApplicationCooldowns || typeof parsed.jobApplicationCooldowns !== 'object') {
+        parsed.jobApplicationCooldowns = {};
+      }
+      if (!parsed.completedShiftHistory || typeof parsed.completedShiftHistory !== 'object') {
+        parsed.completedShiftHistory = {};
+      }
       if (
         parsed.seenDialogueIds &&
         typeof parsed.seenDialogueIds === 'object' &&
@@ -3494,6 +3530,52 @@ class GameStore {
           const names = arrived.map((o) => o.name).join(', ');
           this.notify(
             `📦 Paket KosMart sampai! ${names} sudah masuk Lemari Kamar Kos.`,
+            'success'
+          );
+        }
+      }
+
+      // NawaJobs 3-Day Recruitment Progression (H+1 Interview Ready -> H+2 Hari Pertama Kerja)
+      if (nextState.jobApplication) {
+        const app = nextState.jobApplication;
+        const venueName =
+          app.location === 'kantin' ? 'Kantin Nawa Corp' : 'Kafe Kopi Senja';
+        if (app.status === 'applied' && totalDaysPlayed >= app.appliedDay + 1) {
+          nextState.jobApplication = {
+            ...app,
+            status: 'interview_ready',
+          };
+          this.notify(
+            `📩 NawaJobs: Bang Tegar mengundangmu interview Head Chef hari ini di ${venueName}!`,
+            'info'
+          );
+          const alreadyHasInvite = nextState.messages.some(
+            (m) => m.id === `nawajobs_invite_${totalDaysPlayed}_${app.location}`
+          );
+          if (!alreadyHasInvite) {
+            nextState.messages = [
+              ...nextState.messages,
+              {
+                id: `nawajobs_invite_${totalDaysPlayed}_${app.location}`,
+                npcId: 'tegar',
+                sender: 'npc',
+                text: `Halo! CV kamu di NawaJobs sudah gue baca. Hari ini jadwal interview Head Chef untuk ${venueName}. Bisa langsung temui gue di lokasi atau buka aplikasi NawaJobs di HP ya!`,
+                timestamp: `Bln ${month} • 07:15`,
+                unread: true,
+              },
+            ];
+          }
+        } else if (
+          app.status === 'hired_pending' &&
+          typeof app.hiredDay === 'number' &&
+          totalDaysPlayed >= app.hiredDay + 1
+        ) {
+          nextState.jobApplication = {
+            ...app,
+            status: 'hired',
+          };
+          this.notify(
+            `🎉 Hari pertama kerja! Shift Head Chef di ${venueName} kini resmi dibuka!`,
             'success'
           );
         }
@@ -5659,9 +5741,264 @@ class GameStore {
     return (this.state.workedJobIdsToday || []).includes(jobId);
   }
 
-  public canPerformJob(jobId: string): { ok: boolean; message: string; job?: JobConfig } {
+  public getJobApplication(): JobApplicationState | null {
+    const app = this.state.jobApplication;
+    if (!app) return null;
+    const today = this.state.totalDaysPlayed || 1;
+    if (app.status === 'applied' && today >= app.appliedDay + 1) {
+      return { ...app, status: 'interview_ready' };
+    }
+    if (app.status === 'hired_pending' && typeof app.hiredDay === 'number' && today >= app.hiredDay + 1) {
+      return { ...app, status: 'hired' };
+    }
+    return app;
+  }
+
+  public getLocationCooldownDaysLeft(location: JobApplicationLocation): number {
+    const today = this.state.totalDaysPlayed || 1;
+    const until = this.state.jobApplicationCooldowns?.[location] || 0;
+    return Math.max(0, until - today);
+  }
+
+  public applyForChefJob(location: JobApplicationLocation): { ok: boolean; message: string } {
+    if (normalizeMajorId(this.state.majorId) !== 'tata_boga') {
+      return {
+        ok: false,
+        message: 'Lowongan Head Chef di NawaJobs khusus untuk lulusan S1 Tata Boga.',
+      };
+    }
+    if (this.state.phase < 3 && !this.state.graduated) {
+      return {
+        ok: false,
+        message: 'Lulus kuliah (Fase 3) dulu sebelum melamar posisi Head Chef.',
+      };
+    }
+    const currentApp = this.getJobApplication();
+    if (currentApp && currentApp.status === 'hired' && currentApp.location === location) {
+      return {
+        ok: false,
+        message: `Kamu sudah aktif bekerja sebagai Head Chef di ${
+          location === 'kantin' ? 'Kantin Nawa Corp' : 'Kafe Kopi Senja'
+        }!`,
+      };
+    }
+    if (
+      currentApp &&
+      (currentApp.status === 'applied' ||
+        currentApp.status === 'interview_ready' ||
+        currentApp.status === 'hired_pending') &&
+      currentApp.location === location
+    ) {
+      return {
+        ok: false,
+        message: 'Lamaran untuk lokasi ini sedang diproses di NawaJobs.',
+      };
+    }
+    const cdLeft = this.getLocationCooldownDaysLeft(location);
+    if (cdLeft > 0) {
+      return {
+        ok: false,
+        message: `Lokasi ini masih cooldown ${cdLeft} hari lagi setelah penolakan terakhir. Kamu bisa melamar ke lokasi satunya!`,
+      };
+    }
+
+    const today = this.state.totalDaysPlayed || 1;
+    const nextApp: JobApplicationState = {
+      targetJobId: 'boga_head_chef',
+      location,
+      appliedDay: today,
+      status: 'applied',
+    };
+    this.state = {
+      ...this.state,
+      jobApplication: nextApp,
+    };
+    this.saveToStorage();
+    this.emit();
+    const msg = 'CV terkirim ke Bang Tegar! Cek jadwal interview besok di NawaJobs.';
+    this.notify(msg, 'success');
+    return { ok: true, message: msg };
+  }
+
+  public isChefInterviewPassed(venue?: JobApplicationLocation): boolean {
+    const app = this.getJobApplication();
+    if (app) {
+      if (app.status === 'hired') {
+        return venue ? app.location === venue : true;
+      }
+      if (app.status === 'hired_pending') {
+        return false; // Belum hari pertama kerja (mulai besok)
+      }
+      return false;
+    }
+    // Backward compatibility untuk save lama yang sudah pernah shift Head Chef
+    return Boolean(
+      this.state.interviewsPassed?.chef ||
+        this.state.hasDoneHeadChefShift ||
+        this.state.currentJobId === 'boga_head_chef'
+    );
+  }
+
+  public canStartChefInterview(venue?: JobApplicationLocation): {
+    ok: boolean;
+    reason?: string;
+    alreadyPassed?: boolean;
+    cooldownDaysLeft?: number;
+    location?: JobApplicationLocation;
+  } {
+    if (normalizeMajorId(this.state.majorId) !== 'tata_boga') {
+      return {
+        ok: false,
+        reason: 'Interview Head Chef khusus untuk lulusan S1 Tata Boga.',
+      };
+    }
+    if (this.state.phase < 3 && !this.state.graduated) {
+      return {
+        ok: false,
+        reason: 'Selesaikan kuliah hingga lulus (Fase 3) dulu sebelum melamar posisi Head Chef.',
+      };
+    }
+    const app = this.getJobApplication();
+    if (!app) {
+      if (this.isChefInterviewPassed()) {
+        return {
+          ok: false,
+          alreadyPassed: true,
+          reason: 'Kamu sudah aktif sebagai Head Chef bersama Bang Tegar!',
+        };
+      }
+      return {
+        ok: false,
+        reason:
+          'Kirim CV dulu melalui aplikasi NawaJobs di HP untuk memilih lokasi (Kantin Nawa Corp atau Kafe Kopi Senja).',
+      };
+    }
+    const appVenueName =
+      app.location === 'kantin' ? 'Kantin Nawa Corp' : 'Kafe Kopi Senja';
+    if (app.status === 'applied') {
+      return {
+        ok: false,
+        reason: `CV sudah terkirim untuk ${appVenueName}! Jadwal interview Bang Tegar dibuka BESOK (cek NawaJobs).`,
+      };
+    }
+    if (app.status === 'hired_pending') {
+      return {
+        ok: false,
+        alreadyPassed: true,
+        reason: `Lolos! Hari pertama kerja di ${appVenueName} dimulai besok.`,
+      };
+    }
+    if (app.status === 'hired') {
+      return {
+        ok: false,
+        alreadyPassed: true,
+        reason: `Kamu sudah diterima & aktif sebagai Head Chef di ${appVenueName}!`,
+      };
+    }
+    if (app.status === 'rejected') {
+      const cdLeft = this.getLocationCooldownDaysLeft(app.location);
+      return {
+        ok: false,
+        cooldownDaysLeft: cdLeft,
+        reason:
+          cdLeft > 0
+            ? `Lamaran di ${appVenueName} belum lolos (cooldown ${cdLeft} hari). Kamu bisa melamar lokasi satunya di NawaJobs!`
+            : 'Kirim lamaran ulang lewat aplikasi NawaJobs di HP.',
+      };
+    }
+    if (venue && venue !== app.location) {
+      return {
+        ok: false,
+        reason: `Undangan interview hari ini adalah untuk ${appVenueName}.`,
+      };
+    }
+    return { ok: true, location: app.location };
+  }
+
+  public completeChefInterview(result: {
+    passed: boolean;
+    totalScore: number;
+    interviewScore?: number;
+    ipkScore?: number;
+    context: 'kafe' | 'kantin' | 'phone';
+  }): void {
+    const today = this.state.totalDaysPlayed || 1;
+    const prevApp = this.getJobApplication();
+    const loc: JobApplicationLocation =
+      prevApp?.location || (result.context === 'kafe' ? 'kafe' : 'kantin');
+    const venueName = loc === 'kantin' ? 'Kantin Nawa Corp' : 'Kafe Kopi Senja';
+    const nextMet = Array.from(new Set([...(this.state.metNpcs || []), 'tegar']));
+    const nextAff = { ...this.state.affinity };
+    nextAff.tegar = Math.min(100, (nextAff.tegar || 0) + (result.passed ? 8 : 2));
+    const nextInterviews = { ...(this.state.interviewsPassed || {}) };
+    const nextCooldowns = { ...(this.state.jobApplicationCooldowns || {}) };
+
+    let nextApp: JobApplicationState;
+    if (result.passed) {
+      nextInterviews.chef = true;
+      delete nextCooldowns[loc];
+      nextApp = {
+        targetJobId: 'boga_head_chef',
+        location: loc,
+        appliedDay: prevApp?.appliedDay || today,
+        hiredDay: today,
+        status: 'hired_pending',
+        lastScore: result.totalScore,
+        lastInterviewScore: result.interviewScore,
+        lastIpkScore: result.ipkScore,
+      };
+    } else {
+      const cdUntil = today + 2;
+      nextCooldowns[loc] = cdUntil;
+      nextApp = {
+        targetJobId: 'boga_head_chef',
+        location: loc,
+        appliedDay: prevApp?.appliedDay || today,
+        cooldownUntilDay: cdUntil,
+        status: 'rejected',
+        lastScore: result.totalScore,
+        lastInterviewScore: result.interviewScore,
+        lastIpkScore: result.ipkScore,
+      };
+    }
+
+    this.state = {
+      ...this.state,
+      metNpcs: nextMet,
+      affinity: nextAff,
+      mood: this.clampStat(this.state.mood + (result.passed ? 6 : -4)),
+      interviewsPassed: nextInterviews,
+      jobApplication: nextApp,
+      jobApplicationCooldowns: nextCooldowns,
+    };
+    this.saveToStorage();
+    this.emit();
+
+    if (result.passed) {
+      this.notify(
+        `Lolos Interview (${result.totalScore}/100)! Hari pertama kerja di ${venueName} dimulai BESOK.`,
+        'success'
+      );
+    } else {
+      this.notify(
+        `Belum lolos interview (${result.totalScore}/100). Cooldown 2 hari untuk ${venueName}, atau lamar lokasi satunya di NawaJobs.`,
+        'warning'
+      );
+    }
+  }
+
+  public canPerformJob(
+    jobId: string,
+    opts?: { venue?: 'kantin' | 'kafe' | 'remote' }
+  ): { ok: boolean; message: string; job?: JobConfig; needsInterview?: boolean } {
     const job = PROGRESSION.jobs.find((j) => j.id === jobId);
     if (!job) return { ok: false, message: 'Pekerjaan tidak ditemukan.' };
+    if (job.majorId && job.majorId !== normalizeMajorId(this.state.majorId)) {
+      return {
+        ok: false,
+        message: 'Pekerjaan ini khusus untuk jurusan terkait.',
+      };
+    }
     if (this.hasWorkedJobToday(jobId)) {
       return {
         ok: false,
@@ -5676,6 +6013,61 @@ class GameStore {
           job.minPhase === 2
             ? 'Pekerjaan ini terbuka mulai Fase 2 (Semester 4).'
             : `Pekerjaan ini terbuka mulai Fase ${job.minPhase} (Pasca-Lulus).`,
+      };
+    }
+    if (job.id === 'boga_head_chef') {
+      const app = this.getJobApplication();
+      const isLegacyHired = !app && this.isChefInterviewPassed();
+      if (!isLegacyHired) {
+        if (!app || app.status === 'rejected') {
+          return {
+            ok: false,
+            message:
+              'Lamar posisi Head Chef dulu lewat aplikasi NawaJobs di HP (pilih Kantin Nawa Corp atau Kafe Kopi Senja)!',
+          };
+        }
+        const appVenueName =
+          app.location === 'kantin' ? 'Kantin Nawa Corp' : 'Kafe Kopi Senja';
+        if (app.status === 'applied') {
+          return {
+            ok: false,
+            message: `CV untuk ${appVenueName} sudah dikirim! Tunggu jadwal interview besok di NawaJobs.`,
+          };
+        }
+        if (app.status === 'interview_ready') {
+          if (!opts?.venue || opts.venue === 'remote' || opts.venue === app.location) {
+            return {
+              ok: false,
+              needsInterview: true,
+              message: `Undangan interview Bang Tegar untuk ${appVenueName} siap hari ini!`,
+            };
+          }
+          return {
+            ok: false,
+            message: `Undangan interview hari ini ada di ${appVenueName}, bukan di lokasi ini.`,
+          };
+        }
+        if (app.status === 'hired_pending') {
+          return {
+            ok: false,
+            message: `Lolos! Hari pertama kerja di ${appVenueName} dimulai besok.`,
+          };
+        }
+        if (app.status === 'hired') {
+          if (opts?.venue && opts.venue !== 'remote' && opts.venue !== app.location) {
+            return {
+              ok: false,
+              message: `Kontrak Head Chef aktifmu di ${appVenueName}. Ingin pindah? Kirim CV baru di NawaJobs.`,
+            };
+          }
+        }
+      }
+    }
+    if (job.id === 'boga_head_chef' && opts?.venue === 'kantin' && this.state.dayOfWeek > 5) {
+      return {
+        ok: false,
+        message:
+          'Kantin Nawa Corp buka Senin–Jumat! Di akhir pekan kamu bisa istirahat atau ganti penempatan lewat NawaJobs.',
       };
     }
     if (job.id === 'karir_profesional') {
@@ -5747,9 +6139,10 @@ class GameStore {
 
   public performJob(
     jobId: string,
-    perf?: MiniGamePerformance
+    perf?: MiniGamePerformance,
+    opts?: { venue?: 'kantin' | 'kafe' | 'remote' }
   ): { ok: boolean; message: string; earned?: number; bonusPay?: number } {
-    const check = this.canPerformJob(jobId);
+    const check = this.canPerformJob(jobId, opts);
     if (!check.ok || !check.job) return { ok: false, message: check.message };
     const job = check.job;
 
@@ -5835,8 +6228,16 @@ class GameStore {
 
     const bonusMultiplier = perf?.grade === 'A' ? 0.35 : perf?.grade === 'B' ? 0.15 : 0;
     const defaultBonusPay = Math.round((effectiveBasePay * bonusMultiplier) / 1000) * 1000;
+    const tegarPerkExtra =
+      job.id === 'boga_head_chef' &&
+      (this.state.affinity.tegar || 0) >= 70 &&
+      perf?.customTotalPay === undefined
+        ? Math.round((effectiveBasePay * 0.15) / 1000) * 1000
+        : 0;
     const totalPay =
-      perf?.customTotalPay !== undefined ? perf.customTotalPay : effectiveBasePay + defaultBonusPay;
+      perf?.customTotalPay !== undefined
+        ? perf.customTotalPay
+        : effectiveBasePay + defaultBonusPay + tegarPerkExtra;
     const bonusPay =
       perf?.customBonusPay !== undefined
         ? perf.customBonusPay
@@ -5851,8 +6252,21 @@ class GameStore {
             : 0;
 
     const nextAff = { ...this.state.affinity };
+    const nextMetNpcs = new Set(this.state.metNpcs || []);
     if (job.requiredNpcId) {
       nextAff[job.requiredNpcId] = Math.min(100, (nextAff[job.requiredNpcId] || 0) + 6);
+    }
+    if (job.id === 'boga_head_chef') {
+      nextAff.tegar = Math.min(100, (nextAff.tegar || 0) + 4);
+      nextMetNpcs.add('tegar');
+    }
+    if (perf?.bonusAffinities) {
+      for (const [npcId, delta] of Object.entries(perf.bonusAffinities)) {
+        if (typeof delta === 'number' && delta !== 0) {
+          nextAff[npcId] = Math.max(0, Math.min(100, (nextAff[npcId] || 0) + delta));
+          nextMetNpcs.add(npcId);
+        }
+      }
     }
 
     const isLaptopRoomJob =
@@ -5885,6 +6299,10 @@ class GameStore {
             payTargetWallet === 'cash' ? `Upah Tunai: ${job.name}` : `Gaji: ${job.name}`
           )
         : {};
+    const nextInterviews =
+      job.id === 'boga_head_chef'
+        ? { ...(this.state.interviewsPassed || {}), chef: true }
+        : this.state.interviewsPassed;
     this.state = {
       ...this.state,
       ...workPayPatch,
@@ -5898,9 +6316,16 @@ class GameStore {
       hasWorkedOnce: true,
       totalPartTimeShifts: (this.state.totalPartTimeShifts || 0) + 1,
       currentJobId: job.id,
+      hasDoneHeadChefShift: this.state.hasDoneHeadChefShift || job.id === 'boga_head_chef',
+      interviewsPassed: nextInterviews,
+      completedShiftHistory: {
+        ...(this.state.completedShiftHistory || {}),
+        [job.id]: ((this.state.completedShiftHistory || {})[job.id] || 0) + 1,
+      },
       partnerArfiActive: this.state.partnerArfiActive || job.id === 'proyek_arfi',
       partnerGustavoActive: this.state.partnerGustavoActive || job.id === 'bisnis_gustavo',
       affinity: nextAff,
+      metNpcs: Array.from(nextMetNpcs),
     };
     if (isLaptopRoomJob && !freeWifiNow && nextQuotaAfterJob <= 20) {
       this.notify(
@@ -9734,6 +10159,7 @@ class GameStore {
     setMondayMorning?: boolean;
     starterKit?: boolean;
     playGraduationCg?: boolean;
+    preInterviewMode?: boolean;
   }) {
     const rawIpk = typeof opts?.ipk === 'number' && !Number.isNaN(opts.ipk) ? opts.ipk : 3.6;
     const clampedIpk = Number(Math.max(1.5, Math.min(4.0, rawIpk)).toFixed(2));
@@ -9747,6 +10173,7 @@ class GameStore {
     const setMondayMorning = opts?.setMondayMorning ?? true;
     const unlockPartners = opts?.unlockPartners ?? true;
     const starterKit = opts?.starterKit ?? true;
+    const preInterviewMode = opts?.preInterviewMode ?? true;
 
     const nextKosTier: KosTier =
       opts?.kosTier ??
@@ -9763,9 +10190,21 @@ class GameStore {
       });
     }
 
+    // Pilih jam Senin yang pas: di area_kantor -> 09:30 (Bang Tegar standby di Kantin),
+    // di kafe -> 15:30 (Bang Tegar standby di Kafe), lainnya -> 08:00.
     const nextDayOfWeek = setMondayMorning ? 1 : this.state.dayOfWeek;
-    const nextHour = setMondayMorning ? 8 : this.state.hour;
-    const nextMinute = setMondayMorning ? 0 : this.state.minute;
+    const nextHour = setMondayMorning
+      ? targetLocation === 'area_kantor'
+        ? 9
+        : targetLocation === 'kafe'
+          ? 15
+          : 8
+      : this.state.hour;
+    const nextMinute = setMondayMorning
+      ? targetLocation === 'area_kantor' || targetLocation === 'kafe'
+        ? 30
+        : 0
+      : this.state.minute;
     const nextTotalDays = Math.max(this.state.totalDaysPlayed || 1, 65);
     const nextGrades = Array.from({ length: TOTAL_CLASSES_TO_GRADUATE }, () => clampedIpk);
 
@@ -9793,7 +10232,29 @@ class GameStore {
       classesNeededToGraduate: TOTAL_CLASSES_TO_GRADUATE,
       grades: nextGrades,
       ipk: clampedIpk,
-      careerLevel: nextCareerLevel,
+      careerLevel: preInterviewMode ? 1 : nextCareerLevel,
+      careerTotalShifts: preInterviewMode ? 0 : this.state.careerTotalShifts,
+      currentJobId: preInterviewMode ? null : this.state.currentJobId,
+      hasDoneHeadChefShift: preInterviewMode ? false : true,
+      interviewsPassed: preInterviewMode
+        ? {}
+        : { ...(this.state.interviewsPassed || {}), chef: true },
+      interviewCooldownUntilDay: {},
+      jobApplication: preInterviewMode
+        ? null
+        : majorId === 'tata_boga'
+          ? {
+              targetJobId: 'boga_head_chef',
+              location: targetLocation === 'kafe' ? 'kafe' : 'kantin',
+              appliedDay: Math.max(1, nextTotalDays - 2),
+              hiredDay: Math.max(1, nextTotalDays - 1),
+              status: 'hired',
+              lastScore: 88,
+              lastInterviewScore: 62,
+              lastIpkScore: Math.min(30, Number(((clampedIpk / 4.0) * 30).toFixed(1))),
+            }
+          : null,
+      jobApplicationCooldowns: {},
       thesisStage: 'selesai',
       thesisProgress: 100,
       uktDueAmount: 0,
@@ -9834,11 +10295,12 @@ class GameStore {
     this.resetRealtimeAccumulators();
     this.saveToStorage();
     soundFX.fanfare();
-    const rank = getCareerRank(nextCareerLevel);
+    const rank = getCareerRank(preInterviewMode ? 1 : nextCareerLevel);
     const bonusNote =
       pred.salaryBonusPct > 0 ? ` (+${pred.salaryBonusPct}% gaji)` : ' (tanpa bonus IPK)';
+    const stageNote = preInterviewMode ? ' · Belum Interview' : ` · ${rank.title}`;
     this.notify(
-      `[DEV] Lompat ke Fase 3 (${getMajorDef(majorId).shortLabel} · IPK ${clampedIpk.toFixed(2)} ${pred.title}${bonusNote} · ${rank.title})`,
+      `[DEV] Lompat ke Fase 3 (${getMajorDef(majorId).shortLabel} · IPK ${clampedIpk.toFixed(2)} ${pred.title}${bonusNote}${stageNote})`,
       'success'
     );
     this.emit('location');

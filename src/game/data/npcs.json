@@ -2862,6 +2862,132 @@
           }
         ]
       }
+    },
+    {
+      "id": "tegar",
+      "name": "Bang Tegar",
+      "role": "Pemilik Kafe Kopi Senja & Kantin Nawa Corp",
+      "roleLabel": "Pemilik Kafe & Katering",
+      "introNodeId": "tegar_intro",
+      "introPrimaryLocations": ["kafe"],
+      "introNodeByLocation": {
+        "area_kantor": "tegar_intro_kantin"
+      },
+      "offLocationIntroNodeId": "tegar_intro_kantin",
+      "romanceable": false,
+      "group": "publik",
+      "bio": "Pengusaha F&B santai pemilik Kafe Kopi Senja sekaligus pengelola usaha tambahan Kantin & Katering Nawa Corp. Selalu menenteng es kopi hitam, hobi uji rasa, dan jeli melihat potensi chef muda.",
+      "favoriteGifts": [
+        "kopi_arabika",
+        "kue_artisan",
+        "buku_bisnis"
+      ],
+      "perkTitle": "Mentor F&B & Katering",
+      "perkDescription": "Akrab: Bonus tip +15% saat shift Head Chef di Kantin Nawa Corp & Kafe Kopi Senja.",
+      "appearance": {
+        "gender": "cowok",
+        "skinTone": "sawo_matang",
+        "hairStyle": "cepak_rapi",
+        "hairColor": "#2A211C",
+        "outfit": "jaket_denim",
+        "outfitColor": "#8C845E",
+        "pantsColor": "#364152",
+        "accessory": "glasses"
+      },
+      "schedule": [
+        {
+          "startHour": 9,
+          "endHour": 14,
+          "location": "area_kantor",
+          "x": 682,
+          "y": 286,
+          "dir": "down_left",
+          "activity": "Mengontrol dapur & antrean Kantin Nawa Corp",
+          "days": [1, 2, 3, 4, 5]
+        },
+        {
+          "startHour": 15,
+          "endHour": 22,
+          "location": "kafe",
+          "x": 412,
+          "y": 558,
+          "dir": "down_left",
+          "activity": "Meracik kopi & jaga operasional Kafe Kopi Senja",
+          "days": [1, 2, 3, 4, 5]
+        },
+        {
+          "startHour": 9,
+          "endHour": 22,
+          "location": "kafe",
+          "x": 412,
+          "y": 558,
+          "dir": "down_left",
+          "activity": "Mengawasi bar kopi & dapur akhir pekan Kafe Kopi Senja",
+          "days": [6, 7]
+        }
+      ],
+      "dialogues": {
+        "kenalan": [
+          {
+            "text": "Yo, mampir ngopi dulu! Di Kafe Kopi Senja ini, konsistensi rasa kopi sama kitchen-nya itu harga mati.",
+            "expression": "happy",
+            "locations": ["kafe"]
+          },
+          {
+            "text": "Lagi mantau Kantin Nawa Corp nih—usaha tambahan katering gue buat anak-anak kantoran. Jam 12 nanti pasti rame banget!",
+            "expression": "neutral",
+            "locations": ["area_kantor"]
+          },
+          {
+            "text": "Bisnis F&B itu nggak cuma soal enak di lidah, tapi juga food cost rapi dan tempo dapur nggak keteteran pas jam ramai.",
+            "expression": "neutral"
+          },
+          {
+            "text": "Habis cek stok bahan baku pagi-pagi, untung ada es kopi americano buat nyambung nyawa.",
+            "expression": "tired"
+          }
+        ],
+        "teman": [
+          {
+            "text": "Eh, udah makan belum? Kalau lagi lewat area kantor jam makan siang, cobain deh lauk harian di Kantin Nawa Corp!",
+            "expression": "happy"
+          },
+          {
+            "text": "Gue lagi nyusun rotasi menu Senin sampai Jumat buat Kantin biar anak Nawa Corp nggak bosan—dari Ayam Geprek sampai Nasi Goreng Spesial.",
+            "expression": "neutral",
+            "locations": ["area_kantor", "kafe"]
+          },
+          {
+            "text": "Kadang capek juga bolak-balik Kafe sama Kantin tiap hari, makanya gue butuh chef andalan yang bisa pegang dapur dengan tenang.",
+            "expression": "tired"
+          }
+        ],
+        "akrab": [
+          {
+            "text": "Serius deh, ngobrol soal dapur sama lo tuh nyambung banget. Kapan-kapan kita tes resep menu musiman bareng di Kafe!",
+            "expression": "happy"
+          },
+          {
+            "text": "Karena udah klik banget jadi partner F&B, tiap lo pegang shift Head Chef bareng tim gue, ada apresiasi tip ekstra +15%!",
+            "expression": "happy"
+          },
+          {
+            "text": "Jaga kesehatan juga ya—orang dapur paling rawan lupa makan sendiri gara-gara sibuk nyiapin makanan orang lain.",
+            "expression": "neutral"
+          }
+        ],
+        "night": [
+          {
+            "text": "Udah malam nih, bentar lagi Kafe closing. Makasih udah mampir, hati-hati di jalan pulang ya!",
+            "expression": "tired",
+            "locations": ["kafe"]
+          },
+          {
+            "text": "Malam-malam gini paling enak seduh kopi decaf sambil beresin nota belanja besok pagi.",
+            "expression": "tired"
+          }
+        ]
+      }
     }
   ]
 }

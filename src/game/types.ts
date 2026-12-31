@@ -159,6 +159,26 @@ export type ThesisStage =
 
 export type AffinityLevel = 'Kenalan' | 'Teman' | 'Akrab';
 
+export type JobApplicationLocation = 'kantin' | 'kafe';
+export type JobApplicationStatus =
+  | 'applied'
+  | 'interview_ready'
+  | 'hired_pending'
+  | 'hired'
+  | 'rejected';
+
+export interface JobApplicationState {
+  targetJobId: string;
+  location: JobApplicationLocation;
+  appliedDay: number;
+  hiredDay?: number;
+  cooldownUntilDay?: number;
+  status: JobApplicationStatus;
+  lastScore?: number;
+  lastInterviewScore?: number;
+  lastIpkScore?: number;
+}
+
 export interface RoomUpgradeConfig {
   kind: 'bed' | 'laptop';
   level: UpgradeLevel;
@@ -701,6 +721,15 @@ export interface GameState {
   fridayPaidWeekKey: string;
   careerPaydaysCount: number;
   currentJobId: string | null;
+  interviewsPassed?: {
+    chef?: boolean;
+    [key: string]: boolean | undefined;
+  };
+  interviewCooldownUntilDay?: Record<string, number>;
+  hasDoneHeadChefShift?: boolean;
+  jobApplication?: JobApplicationState | null;
+  jobApplicationCooldowns?: Partial<Record<JobApplicationLocation, number>>;
+  completedShiftHistory?: Record<string, number>;
   partnerArfiActive: boolean;
   partnerGustavoActive: boolean;
   rentOverdueDays: number;

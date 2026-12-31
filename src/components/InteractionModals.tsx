@@ -48,6 +48,7 @@ import {
   UTILITY_TOPUP_ITEMS,
 } from '../game/state/GameStore';
 import type { CampusPopupContent } from '../game/data/campusInterior';
+import type { ChefInterviewContext } from '../game/data/chefInterview';
 import { HYGIENE_BATHROOM_TEXT } from '../game/systems/HygieneHelper';
 import type { GameState, RecipeConfig, WalletSource } from '../game/types';
 import { CookingMiniGame } from './CookingMiniGame';
@@ -90,7 +91,9 @@ interface Props {
   onClose: () => void;
   onRunRemoteJob?: (jobId: string, jobName: string) => void;
   onStartClassMiniGame?: () => void;
-  onStartJobMiniGame?: (jobId: string) => void;
+  onStartJobMiniGame?: (jobId: string, venue?: 'kantin' | 'kafe' | 'remote') => void;
+  onOpenChefInterview?: (context: ChefInterviewContext) => void;
+  onOpenNawaJobs?: () => void;
   onStartLabStudy?: () => void;
   onTakeFullShower?: () => void;
   onOpenHealthPracticumPanel?: () => void;
@@ -150,6 +153,8 @@ export function InteractionModals({
   onRunRemoteJob,
   onStartClassMiniGame,
   onStartJobMiniGame,
+  onOpenChefInterview,
+  onOpenNawaJobs,
   onStartLabStudy,
   onTakeFullShower,
   onOpenHealthPracticumPanel,
@@ -269,6 +274,8 @@ export function InteractionModals({
         onClose={onClose}
         onStartClassMiniGame={onStartClassMiniGame}
         onStartJobMiniGame={onStartJobMiniGame}
+        onOpenChefInterview={onOpenChefInterview}
+        onOpenNawaJobs={onOpenNawaJobs}
         onOpenHealthPracticumPanel={onOpenHealthPracticumPanel}
       />
     );
@@ -283,6 +290,8 @@ export function InteractionModals({
         onClose={onClose}
         onStartClassMiniGame={onStartClassMiniGame}
         onStartJobMiniGame={onStartJobMiniGame}
+        onOpenChefInterview={onOpenChefInterview}
+        onOpenNawaJobs={onOpenNawaJobs}
         onOpenHealthPracticumPanel={onOpenHealthPracticumPanel}
       />
     );
@@ -466,7 +475,8 @@ export function InteractionModals({
     const bagCap = gameStore.getBagCapacity();
     const jobs = PROGRESSION.jobs.filter((j) => {
       if (j.majorId && j.majorId !== state.majorId) return false;
-      if (modal.vendor === 'kafe') return j.location === 'kafe';
+      if (modal.vendor === 'kafe') return j.location === 'kafe' || j.id === 'boga_head_chef';
+      if (modal.vendor === 'kantin') return j.id === 'boga_head_chef';
       if (modal.vendor === 'warkop') return j.location === 'warkop';
       if (modal.vendor === 'warteg') return j.location === 'warteg';
       return false;
@@ -475,8 +485,8 @@ export function InteractionModals({
     const titles = {
       warteg: { title: 'Warteg Pak Joko', sub: 'Lauk rumahan hemat untuk anak kos' },
       warkop: { title: 'Warkop Bang Den', sub: 'Kopi, mi instan, oleh-oleh & shift malam' },
-      kafe: { title: 'Kafe Kopi Senja', sub: 'Kopi artisan, oleh-oleh kafe & part-time barista' },
-      kantin: { title: 'Kantin Mbak Sri', sub: 'Warung makan ramah & nasi box hangat' },
+      kafe: { title: 'Kafe Kopi Senja', sub: 'Kopi artisan milik Bang Tegar, oleh-oleh & dapur kafe' },
+      kantin: { title: 'Kantin Nawa Corp', sub: 'Usaha katering Bang Tegar • Nasi box & shift Head Chef' },
     };
 
     const supportsDigital = modal.vendor === 'kafe' || modal.vendor === 'kantin';
@@ -697,7 +707,53 @@ export function InteractionModals({
                     job.requiredAffinity &&
                     (state.affinity[job.requiredNpcId] || 0) < job.requiredAffinity;
                   const workedHere = gameStore.hasWorkedJobToday(job.id);
-                  const locked = Boolean(lockedPhase || lockedNpc || workedHere);
+                  const isHeadChef = job.id === 'boga_head_chef';
+                  const venue: 'kantin' | 'kafe' | undefined = isHeadChef
+                    ? modal.vendor === 'kantin'
+                      ? 'kantin'
+                      : 'kafe'
+                    : undefined;
+                  const jobApp = isHeadChef ? gameStore.getJobApplication() : null;
+                  const hiredAtThisVenue = isHeadChef && gameStore.isChefInterviewPassed(venue);
+                  const isInterviewReadyHere =
+                    isHeadChef &&
+                    !lockedPhase &&
+                    jobApp?.status === 'interview_ready' &&
+                    jobApp.location === venue;
+                  const isAppliedHere =
+                    isHeadChef &&
+                    !lockedPhase &&
+                    jobApp?.status === 'applied' &&
+                    jobApp.location === venue;
+                  const isHiredPendingHere =
+                    isHeadChef &&
+                    !lockedPhase &&
+                    jobApp?.status === 'hired_pending' &&
+                    jobApp.location === venue;
+                  const isHiredOtherVenue =
+                    isHeadChef &&
+                    !lockedPhase &&
+                    jobApp?.status === 'hired' &&
+                    jobApp.location !== venue;
+                  const needsApplyViaNawaJobs =
+                    isHeadChef &&
+                    !lockedPhase &&
+                    !hiredAtThisVenue &&
+                    !isInterviewReadyHere &&
+                    !isAppliedHere &&
+                    !isHiredPendingHere &&
+                    !isHiredOtherVenue;
+                  const kantinWeekendClosed =
+                    isHeadChef && modal.vendor === 'kantin' && state.dayOfWeek > 5;
+                  const locked = isInterviewReadyHere
+                    ? false
+                    : needsApplyViaNawaJobs
+                      ? !onOpenNawaJobs
+                      : isAppliedHere || isHiredPendingHere || isHiredOtherVenue
+                        ? true
+                        : Boolean(lockedPhase || lockedNpc || workedHere || kantinWeekendClosed);
+                  const otherVenueName =
+                    jobApp?.location === 'kantin' ? 'Kantin Nawa Corp' : 'Kafe Kopi Senja';
                   return (
                     <div
                       key={job.id}
@@ -709,8 +765,42 @@ export function InteractionModals({
                             {formatTextForMajor(job.name, state.majorId)}
                           </p>
                           <p className="text-[11px] text-[#7A543E]">
-                            {formatTextForMajor(job.description, state.majorId)}
+                            {isHeadChef && modal.vendor === 'kantin'
+                              ? 'Shift katering & lunch rush Kantin Nawa Corp (Sen–Jum) · Minigame 2 fase drag-and-drop.'
+                              : isHeadChef && modal.vendor === 'kafe'
+                                ? 'Shift golden hour Dapur & Kopi A La Carte Kafe Kopi Senja · Minigame drag-and-drop.'
+                                : formatTextForMajor(job.description, state.majorId)}
                           </p>
+                          {isHiredPendingHere && (
+                            <p className="text-[10px] font-bold text-[#2F6842] mt-0.5">
+                              Lolos! Hari pertama kerja dimulai besok.
+                            </p>
+                          )}
+                          {isAppliedHere && (
+                            <p className="text-[10px] font-bold text-[#1E4F7A] mt-0.5">
+                              CV terkirim ke Bang Tegar! Jadwal interview aktif besok di NawaJobs.
+                            </p>
+                          )}
+                          {isInterviewReadyHere && (
+                            <p className="text-[10px] font-bold text-[#9A4B16] mt-0.5">
+                              Jadwal Interview Bang Tegar siap hari ini!
+                            </p>
+                          )}
+                          {isHiredOtherVenue && (
+                            <p className="text-[10px] font-bold text-[#7A543E] mt-0.5">
+                              Saat ini kamu aktif bekerja sebagai Head Chef di {otherVenueName}.
+                            </p>
+                          )}
+                          {needsApplyViaNawaJobs && (
+                            <p className="text-[10px] font-bold text-[#1E4F7A] mt-0.5">
+                              Kirim CV lewat aplikasi NawaJobs di HP terlebih dahulu (proses 3 hari).
+                            </p>
+                          )}
+                          {kantinWeekendClosed && hiredAtThisVenue && (
+                            <p className="text-[10px] font-bold text-[#8A5A3A] mt-0.5">
+                              Kantin Nawa Corp buka Senin–Jumat.
+                            </p>
+                          )}
                         </div>
                         <span className="text-xs font-bold text-[#3E7A50] tabular-nums whitespace-nowrap">
                           +{formatRupiah(job.pay)}
@@ -723,10 +813,18 @@ export function InteractionModals({
                         <button
                           disabled={locked}
                           onClick={() => {
+                            if (isInterviewReadyHere && venue) {
+                              onOpenChefInterview?.(venue);
+                              return;
+                            }
+                            if (needsApplyViaNawaJobs) {
+                              onOpenNawaJobs?.();
+                              return;
+                            }
                             if (onStartJobMiniGame) {
-                              onStartJobMiniGame(job.id);
+                              onStartJobMiniGame(job.id, venue);
                             } else {
-                              const res = gameStore.performJob(job.id);
+                              const res = gameStore.performJob(job.id, undefined, { venue });
                               if (res.ok) onClose();
                               else gameStore.notify(res.message, 'warning');
                             }
@@ -734,18 +832,34 @@ export function InteractionModals({
                           className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap ${
                             locked
                               ? 'bg-[#C9B8A3] text-[#7A6A5B] cursor-not-allowed'
-                              : 'bg-[#4E7A5B] hover:bg-[#3F654B] text-white'
+                              : isInterviewReadyHere
+                                ? 'bg-[#C96B36] hover:bg-[#B25A28] text-white'
+                                : needsApplyViaNawaJobs
+                                  ? 'bg-[#1E4F7A] hover:bg-[#173E61] text-white'
+                                  : 'bg-[#4E7A5B] hover:bg-[#3F654B] text-white'
                           }`}
                         >
                           {lockedPhase
                             ? job.minPhase === 2
                               ? 'Smt 4 (F2)'
                               : `Fase ${job.minPhase}`
-                            : lockedNpc
-                              ? 'Butuh Akrab'
-                              : workedHere
-                                ? 'Sudah Shift'
-                                : 'Mulai Shift'}
+                            : isHiredPendingHere
+                              ? 'Mulai Kerja Besok'
+                              : isAppliedHere
+                                ? 'Interview Besok'
+                                : isInterviewReadyHere
+                                  ? 'Interview Bang Tegar'
+                                  : isHiredOtherVenue
+                                    ? `Aktif di ${jobApp?.location === 'kantin' ? 'Kantin' : 'Kafe'}`
+                                    : needsApplyViaNawaJobs
+                                      ? 'Lamar via NawaJobs'
+                                      : lockedNpc
+                                        ? 'Butuh Akrab'
+                                        : kantinWeekendClosed
+                                          ? 'Buka Sen–Jum'
+                                          : workedHere
+                                            ? 'Sudah Shift'
+                                            : 'Mulai Shift'}
                         </button>
                       </div>
                     </div>
@@ -894,7 +1008,11 @@ export function InteractionModals({
   }
 
   if (modal.type === 'remote_work') {
-    const remoteJobs = PROGRESSION.jobs.filter((j) => j.type === 'full_time' || j.type === 'business');
+    const remoteJobs = PROGRESSION.jobs.filter(
+      (j) =>
+        (!j.majorId || j.majorId === state.majorId) &&
+        (j.type === 'full_time' || j.type === 'business')
+    );
     return (
       <div
         onPointerDown={(e) => e.stopPropagation()}
@@ -928,13 +1046,31 @@ export function InteractionModals({
                 job.requiredAffinity &&
                 (state.affinity[job.requiredNpcId] || 0) < job.requiredAffinity;
               const isOfficeJob = job.id === 'karir_profesional';
+              const isHeadChef = job.id === 'boga_head_chef';
+              const jobApp = isHeadChef ? gameStore.getJobApplication() : null;
+              const isChefHired = isHeadChef && gameStore.isChefInterviewPassed();
+              const isChefInterviewReady = isHeadChef && jobApp?.status === 'interview_ready';
+              const isChefPendingTomorrow = isHeadChef && jobApp?.status === 'hired_pending';
+              const isChefAppliedTomorrow = isHeadChef && jobApp?.status === 'applied';
+              const needsChefNawaJobs =
+                isHeadChef &&
+                !isChefHired &&
+                !isChefInterviewReady &&
+                !isChefPendingTomorrow &&
+                !isChefAppliedTomorrow;
               const isWeekendClosed = isOfficeJob && state.dayOfWeek > 5;
               const isBeforeOfficeHours = isOfficeJob && !isWeekendClosed && state.hour < OFFICE_START_HOUR;
               const isAfterOfficeHours = isOfficeJob && !isWeekendClosed && state.hour >= OFFICE_END_HOUR;
               const workedHere = gameStore.hasWorkedJobToday(job.id);
-              const disabled = Boolean(
-                lockedNpc || workedHere || isWeekendClosed || isBeforeOfficeHours || isAfterOfficeHours
-              );
+              const disabled = isChefInterviewReady
+                ? false
+                : needsChefNawaJobs
+                  ? !onOpenNawaJobs
+                  : isChefPendingTomorrow || isChefAppliedTomorrow
+                    ? true
+                    : Boolean(
+                        lockedNpc || workedHere || isWeekendClosed || isBeforeOfficeHours || isAfterOfficeHours
+                      );
               const payInfo = gameStore.getEffectiveJobPay(job);
               const hasIpkBonus = payInfo.bonusPct > 0;
               const officeLate =
@@ -964,6 +1100,26 @@ export function InteractionModals({
                       {isOfficeJob ? '08:00–17:00' : `${job.durationHours} jam`} &middot; Energi -{job.energyCost} &middot; +{formatRupiah(payInfo.pay)}
                       {payInfo.isFridayPayroll ? '/hari · Cair Jumat' : ''}
                     </p>
+                    {isChefPendingTomorrow && (
+                      <p className="text-[10px] font-bold text-[#2F6842] mt-0.5">
+                        Lolos! Hari pertama kerja dimulai besok.
+                      </p>
+                    )}
+                    {isChefAppliedTomorrow && (
+                      <p className="text-[10px] font-bold text-[#1E4F7A] mt-0.5">
+                        CV terkirim! Jadwal interview aktif besok di NawaJobs.
+                      </p>
+                    )}
+                    {isChefInterviewReady && (
+                      <p className="text-[10px] font-bold text-[#9A4B16] mt-0.5">
+                        Interview Head Chef Bang Tegar siap hari ini!
+                      </p>
+                    )}
+                    {needsChefNawaJobs && (
+                      <p className="text-[10px] font-bold text-[#1E4F7A] mt-0.5">
+                        Kirim CV via NawaJobs di HP terlebih dahulu.
+                      </p>
+                    )}
                     {officeLate && officeLate.lateMinutes > 0 && !workedHere && (
                       <p className="text-[10px] font-bold text-[#B84A39] mt-0.5 tabular-nums">
                         Telat {officeLate.lateMinutes} mnt (-{officeLate.latePenaltyPct}% / -{formatRupiah(officeLate.deduction)})
@@ -973,12 +1129,22 @@ export function InteractionModals({
                   <button
                     disabled={disabled}
                     onClick={() => {
+                      if (isChefInterviewReady && jobApp) {
+                        onOpenChefInterview?.(jobApp.location);
+                        return;
+                      }
+                      if (needsChefNawaJobs) {
+                        onOpenNawaJobs?.();
+                        return;
+                      }
                       if (onStartJobMiniGame) {
-                        onStartJobMiniGame(job.id);
+                        onStartJobMiniGame(job.id, isHeadChef ? 'remote' : undefined);
                       } else if (onRunRemoteJob) {
                         onRunRemoteJob(job.id, job.name);
                       } else {
-                        const res = gameStore.performJob(job.id);
+                        const res = gameStore.performJob(job.id, undefined, {
+                          venue: isHeadChef ? 'remote' : undefined,
+                        });
                         if (res.ok) onClose();
                         else gameStore.notify(res.message, 'warning');
                       }
@@ -986,20 +1152,32 @@ export function InteractionModals({
                     className={`px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap ${
                       disabled
                         ? 'bg-[#C9B8A3] text-[#7A6A5B] cursor-not-allowed'
-                        : 'bg-[#4E7A5B] hover:bg-[#3F654B] text-white'
+                        : isChefInterviewReady
+                          ? 'bg-[#C96B36] hover:bg-[#B25A28] text-white'
+                          : needsChefNawaJobs
+                            ? 'bg-[#1E4F7A] hover:bg-[#173E61] text-white'
+                            : 'bg-[#4E7A5B] hover:bg-[#3F654B] text-white'
                     }`}
                   >
-                    {lockedNpc
-                      ? 'Butuh Akrab'
-                      : isWeekendClosed
-                        ? 'Libur (Sab–Min)'
-                        : isBeforeOfficeHours
-                          ? 'Buka 08:00'
-                          : isAfterOfficeHours
-                            ? 'Tutup (17:00)'
-                            : workedHere
-                              ? 'Sudah Shift'
-                              : 'Kerjakan'}
+                    {isChefPendingTomorrow
+                      ? 'Mulai Besok'
+                      : isChefAppliedTomorrow
+                        ? 'Interview Besok'
+                        : isChefInterviewReady
+                          ? 'Interview'
+                          : needsChefNawaJobs
+                            ? 'NawaJobs'
+                            : lockedNpc
+                              ? 'Butuh Akrab'
+                        : isWeekendClosed
+                          ? 'Libur (Sab–Min)'
+                          : isBeforeOfficeHours
+                            ? 'Buka 08:00'
+                            : isAfterOfficeHours
+                              ? 'Tutup (17:00)'
+                              : workedHere
+                                ? 'Sudah Shift'
+                                : 'Kerjakan'}
                   </button>
                 </div>
               );

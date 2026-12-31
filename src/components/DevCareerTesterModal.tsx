@@ -19,6 +19,7 @@ export interface DevCareerJumpConfig {
   setMondayMorning: boolean;
   starterKit: boolean;
   playGraduationCg: boolean;
+  preInterviewMode: boolean;
 }
 
 interface DevCareerTesterModalProps {
@@ -39,6 +40,16 @@ const IPK_PRESETS: { label: string; ipk: number; tag: string }[] = [
 
 const TARGET_LOCATIONS: { id: LocationId; label: string; hint: string }[] = [
   {
+    id: 'area_kantor',
+    label: 'Kantin Nawa Corp & Area Kantor (09:30)',
+    hint: 'Bang Tegar hadir · Interview Head Chef, Kantin & Lobby Nawa Corp',
+  },
+  {
+    id: 'kafe',
+    label: 'Kafe Kopi Senja (15:30)',
+    hint: 'Bang Tegar hadir · Interview Head Chef, Line Cook, Arfi & Gustavo',
+  },
+  {
     id: 'kantor_workspace',
     label: 'Ruang Kerja Nawa Corp',
     hint: 'Langsung tes kerja kantor penuh waktu & KPI',
@@ -49,19 +60,9 @@ const TARGET_LOCATIONS: { id: LocationId; label: string; hint: string }[] = [
     hint: 'Workstation remote, kerja kantor & studio desain',
   },
   {
-    id: 'kafe',
-    label: 'Kafe Kopi Senja',
-    hint: 'Tes Proyek Arfi, Bisnis Gustavo & Line Cook',
-  },
-  {
-    id: 'area_kantor',
-    label: 'Kawasan Perkantoran',
-    hint: 'Lobby Nawa Corp, Co-Working & Kantin',
-  },
-  {
     id: 'area_pasar',
     label: 'Pasar Nawasena',
-    hint: 'Area Pasar & jalur Tata Boga',
+    hint: 'Belanja bahan segar & pasar tradisional',
   },
 ];
 
@@ -78,11 +79,12 @@ export function DevCareerTesterModal({
   );
   const [majorId, setMajorId] = useState<MajorId>(initialMajorId);
   const [careerLevel, setCareerLevel] = useState<number>(initialCareerLevel || 1);
-  const [location, setLocation] = useState<LocationId>('kantor_workspace');
+  const [location, setLocation] = useState<LocationId>('area_kantor');
   const [setMondayMorning, setSetMondayMorning] = useState(true);
   const [unlockPartners, setUnlockPartners] = useState(true);
   const [starterKit, setStarterKit] = useState(true);
   const [playGraduationCg, setPlayGraduationCg] = useState(false);
+  const [preInterviewMode, setPreInterviewMode] = useState(true);
 
   useEffect(() => {
     if (!open) return;
@@ -308,12 +310,23 @@ export function DevCareerTesterModal({
             <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
+                checked={preInterviewMode}
+                onChange={(e) => setPreInterviewMode(e.target.checked)}
+                className="accent-[#C96B36]"
+              />
+              <span className="text-[11px] font-bold text-[#8A4414]">
+                Mulai sebelum dapat kerjaan (belum lulus interview kerja)
+              </span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
                 checked={setMondayMorning}
                 onChange={(e) => setSetMondayMorning(e.target.checked)}
                 className="accent-[#365775]"
               />
               <span className="text-[11px] font-semibold">
-                Set Senin 08:00 &amp; reset jatah kerja hari ini
+                Set hari Senin (09:30 Area Kantor / 15:30 Kafe / 08:00 lainnya) &amp; reset jatah shift
               </span>
             </label>
             <label className="flex items-center gap-2 cursor-pointer">
@@ -366,12 +379,13 @@ export function DevCareerTesterModal({
                 setMondayMorning,
                 starterKit,
                 playGraduationCg,
+                preInterviewMode,
               });
             }}
             className="w-full py-2.5 rounded-xl bg-[#3F7A53] hover:bg-[#356947] active:scale-[0.98] border-2 border-[#2C563A] text-white font-display font-bold text-sm shadow-md flex items-center justify-center gap-1.5 transition-transform cursor-pointer"
           >
             <Sparkles className="w-4 h-4" />
-            Langsung Masuk Tahap Kerja
+            {preInterviewMode ? 'Lulus & Tes Mulai Cari Kerja' : 'Langsung Masuk Tahap Kerja'}
           </button>
         </div>
       </div>

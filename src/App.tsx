@@ -32,6 +32,8 @@ import {
 import { ActivityMiniGames, type MiniGameRequest } from './components/ActivityMiniGames';
 import { CgCutsceneViewer } from './components/CgCutsceneViewer';
 import { CharacterCreator } from './components/CharacterCreator';
+import { ChefInterviewModal } from './components/ChefInterviewModal';
+import type { ChefInterviewContext } from './game/data/chefInterview';
 import { CityMinimapModal } from './components/CityMinimapModal';
 import { CreditsModal } from './components/CreditsModal';
 import { MosquitoMiniGame, type MosquitoResult } from './components/MosquitoMiniGame';
@@ -142,6 +144,7 @@ export default function App() {
   passOutSeqRef.current = passOutSeq;
   const [activeModal, setActiveModal] = useState<ModalRequest>(null);
   const [miniGame, setMiniGame] = useState<MiniGameRequest>(null);
+  const [chefInterviewCtx, setChefInterviewCtx] = useState<ChefInterviewContext | null>(null);
   const [dismissedEventId, setDismissedEventId] = useState<string | null>(null);
   const [muted, setMuted] = useState(false);
   const [screenMode, setScreenMode] = useState<'title' | 'create' | 'play'>('title');
@@ -227,6 +230,7 @@ export default function App() {
     setWardrobeOpen(false);
     setActiveModal(null);
     setMiniGame(null);
+    setChefInterviewCtx(null);
 
     if (screenModeRef.current !== 'play') {
       SaveManager.markPlayingSession(true);
@@ -670,7 +674,9 @@ export default function App() {
   // Smooth BGM auto-ducking ('silent' for Mosquito buzz & CPR rhythm, 'ducked' for VN dialogue/CG, 'normal' otherwise)
   useEffect(() => {
     const isDialogOpen =
-      activeModal?.type === 'npc' || activeModal?.type === 'dialogue_node';
+      activeModal?.type === 'npc' ||
+      activeModal?.type === 'dialogue_node' ||
+      Boolean(chefInterviewCtx);
     const duckMode: BgmDuckMode =
       mosquitoGame || activeHealthPracticum?.mode === 'cpr'
         ? 'silent'
@@ -678,7 +684,7 @@ export default function App() {
           ? 'ducked'
           : 'normal';
     soundFX.setBgmDuck(duckMode);
-  }, [mosquitoGame, activeHealthPracticum?.mode, activeModal, activeCutscene]);
+  }, [mosquitoGame, activeHealthPracticum?.mode, activeModal, activeCutscene, chefInterviewCtx]);
 
   useEffect(() => {
     if (!worldLoading || screenMode !== 'play') {
@@ -717,6 +723,7 @@ export default function App() {
     phoneOpen ||
     wardrobeOpen ||
     Boolean(activeModal) ||
+    Boolean(chefInterviewCtx) ||
     Boolean(miniGame) ||
     Boolean(activityBanner) ||
     showingKosEvent;
@@ -738,6 +745,7 @@ export default function App() {
     storageBoxOpen ||
     wardrobeOpen ||
     Boolean(activeModal) ||
+    Boolean(chefInterviewCtx) ||
     Boolean(miniGame) ||
     Boolean(mosquitoGame) ||
     Boolean(ojolOrder) ||
@@ -1132,20 +1140,45 @@ export default function App() {
     [activityBanner, miniGame]
   );
 
+  const openChefInterview = useCallback((context: ChefInterviewContext) => {
+    const requestedVenue =
+      context === 'kantin' || context === 'kafe' ? context : undefined;
+    const check = gameStore.canStartChefInterview(requestedVenue);
+    if (!check.ok) {
+      gameStore.notify(check.reason || 'Belum bisa mulai interview saat ini.', 'warning');
+      return;
+    }
+    setActiveModal(null);
+    setPhoneOpen(false);
+    setChefInterviewCtx(check.location || context);
+  }, []);
+
+  const openNawaJobs = useCallback(() => {
+    setActiveModal(null);
+    setPhoneInitial({ tab: 'nawajobs' });
+    setPhoneOpen(true);
+  }, []);
+
   const startJobMiniGame = useCallback(
-    (jobId: string) => {
+    (jobId: string, venue?: 'kantin' | 'kafe' | 'remote') => {
       if (activityBanner || miniGame) return;
-      const check = gameStore.canPerformJob(jobId);
+      const check = gameStore.canPerformJob(jobId, { venue });
       if (!check.ok) {
+        if (check.needsInterview) {
+          const ctx: ChefInterviewContext =
+            venue === 'kantin' ? 'kantin' : venue === 'kafe' ? 'kafe' : 'phone';
+          openChefInterview(ctx);
+          return;
+        }
         gameStore.notify(check.message, 'warning');
         return;
       }
       const job = PROGRESSION.jobs.find((j) => j.id === jobId);
       if (!job) return;
       setActiveModal(null);
-      setMiniGame({ kind: 'work', job });
+      setMiniGame({ kind: 'work', job, venue });
     },
-    [activityBanner, miniGame]
+    [activityBanner, miniGame, openChefInterview]
   );
 
   const handleMiniGameComplete = useCallback(
@@ -1216,7 +1249,7 @@ export default function App() {
             subtitle: `Performa Nilai ${perf.grade}`,
           });
           bridgeRef.current.playStudyAnimation(() => {
-            const res = gameStore.performJob(req.job.id, perf);
+            const res = gameStore.performJob(req.job.id, perf, { venue: req.venue });
             gameStore.saveToStorage();
             setActivityBanner(null);
             if (!res.ok) {
@@ -1226,7 +1259,7 @@ export default function App() {
             return `Nilai ${perf.grade}! Beres!`;
           });
         } else {
-          const res = gameStore.performJob(req.job.id, perf);
+          const res = gameStore.performJob(req.job.id, perf, { venue: req.venue });
           gameStore.saveToStorage();
           if (!res.ok) gameStore.notify(res.message, 'warning');
         }
@@ -2952,7 +2985,9 @@ export default function App() {
                 }}
                 onStartClassMiniGame={startClassMiniGame}
                 onStartJobMiniGame={startJobMiniGame}
-                onRunRemoteJob={(jobId) => startJobMiniGame(jobId)}
+                onOpenChefInterview={openChefInterview}
+                onOpenNawaJobs={openNawaJobs}
+                onRunRemoteJob={(jobId) => startJobMiniGame(jobId, 'remote')}
                 onTakeFullShower={() => {
                   setActiveModal(null);
                   setShowerOverlay(true);
@@ -3002,6 +3037,18 @@ export default function App() {
                 onCancel={() => setMiniGame(null)}
               />
 
+              <ChefInterviewModal
+                open={Boolean(chefInterviewCtx)}
+                context={chefInterviewCtx || 'kafe'}
+                state={state}
+                onClose={() => setChefInterviewCtx(null)}
+                onComplete={(result) => {
+                  gameStore.completeChefInterview(result);
+                  gameStore.saveToStorage();
+                  setChefInterviewCtx(null);
+                }}
+              />
+
               <KosEventModal
                 eventId={showingKosEvent ? state.pendingKosEventId : null}
                 playerMoney={state.money}
@@ -3021,6 +3068,7 @@ export default function App() {
                 initialKampusSubTab={phoneInitial.kampusSubTab}
                 initialChatNpc={phoneInitial.chatNpc}
                 onStartRemedial={startRemedialMiniGame}
+                onOpenChefInterview={openChefInterview}
                 onClose={() => {
                   setPhoneOpen(false);
                   if (phoneTutorialActive) {

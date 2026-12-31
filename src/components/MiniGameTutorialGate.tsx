@@ -32,6 +32,8 @@ export type MiniGameTutorialId =
   | 'boga_plating_resep'
   | 'boga_potong_bahan'
   | 'boga_racik_bumbu'
+  | 'boga_kantin_nawa'
+  | 'boga_kafe_senja'
   | 'seni_racik_pigmen'
   | 'seni_jiplak_sketsa'
   | 'seni_komposisi_grid'
@@ -364,6 +366,28 @@ export const MINIGAME_TUTORIALS: Record<MiniGameTutorialId, TutorialDef> = {
       'Tekan "Cicipi & Kunci" untuk menyimpan skor tiap ronde!',
     ],
     tip: 'Tier 2+ mengaktifkan 4 bumbu sekaligus dengan toleransi lebih ketat.',
+  },
+  boga_kantin_nawa: {
+    badge: 'Head Chef · Kantin Nawa Corp',
+    emoji: '🍳',
+    title: 'Cara Main: Kantin Nawa Corp (2 Fase • Menu Harian)',
+    steps: [
+      'Fase 1 Persiapan (45d • Stok mulai dari 0): Isi 2 Wajan secara paralel dengan lauk mentah → begitu MATANG, drag langsung ke Etalase (+2 porsi). Sambil menunggu matang, drag bumbu dari keranjang ke Cobek, lalu tap/gesek 3x untuk mengulek sambal → drag ke Etalase (+4 stok).',
+      'Refill cepat Nasi (+5) dari Rice Cooker & Minuman (+5) dari Dispenser ke Etalase. Setelah target minimal terpenuhi, klik "Buka Kantin Sekarang!" tanpa perlu menunggu timer habis.',
+      'Fase 2 Lunch Rush (60d): Pelanggan datang satu per satu di jendela loket kiri. Drag Nasi, Lauk, Sambal & Minuman dari Etalase ke Nampan Rakit, lalu drag Nampan ke pelanggannya (atau ke Sampah jika salah).',
+    ],
+    tip: 'Menu berubah otomatis Senin–Jumat! Layani Tania & Pak Hendra (VIP) untuk Tip 2x + Afinitas, dan jaga Combo tetap menyala!',
+  },
+  boga_kafe_senja: {
+    badge: 'Dapur & Kopi · Kafe Kopi Senja',
+    emoji: '🥐',
+    title: 'Cara Main: Dapur & Kopi Senja (Drag & Drop)',
+    steps: [
+      'Station Kiri: Drag bahan utama ke Oven/Pan, tunggu zona emas matang, lalu drag ke Piring di Nampan dan tambahkan Saus/Garnish.',
+      'Station Kanan: Drag Gelas Kosong ke Mesin Espresso (~2 detik), lalu drag ke Nampan & tambahkan campuran (Es, Susu, Gula Aren, Matcha).',
+      'Drag Nampan yang cocok bon ke Meja Pass (Lonceng Ding!). Buang ke Sampah jika gosong atau salah rakit.',
+    ],
+    tip: 'Perhatikan bon bertanda Kamera (Lia, Dinda, Jesslyn)! Plating akurat tanpa gosong memicu Foto Foodie (Tip 2x + Afinitas)!',
   },
   seni_racik_pigmen: {
     badge: 'Studio Seni · Racik Pigmen',

@@ -2574,3 +2574,60 @@
   }
 }
 
+/* ============================================================================
+ * KANTIN NAWA CORP — ZERO-SCROLL PORTRAIT & LANDSCAPE FIT
+ * ============================================================================ */
+.sak-kantin-overlay {
+  padding: 6px !important;
+  overflow: hidden !important;
+}
+
+.sak-kantin-shell {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 18px;
+  border: 2px solid #5D3D2A;
+  background: #5D351B;
+  box-shadow: 0 20px 50px rgba(20, 10, 4, 0.55);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.sak-kantin-shell .sak-mg-tut {
+  width: min(460px, calc(100vw - 24px));
+  max-width: 100%;
+  max-height: calc(100dvh - 20px);
+}
+
+.sak-kantin-stage {
+  container-type: inline-size;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.sak-mg-tips-btn.sak-kantin-tips-btn,
+.sak-game-shell[data-orientation-mode="landscape"] .sak-mg-tips-btn.sak-kantin-tips-btn {
+  top: 6px !important;
+  left: 6px !important;
+  right: auto !important;
+  bottom: auto !important;
+  height: auto !important;
+  width: auto !important;
+  padding: 2px 7px !important;
+  font-size: 9.5px !important;
+  z-index: 25 !important;
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+  .sak-kantin-shell .sak-mg-tut {
+    width: min(620px, calc(100vw - 24px));
+  }
+}
+
+.sak-game-shell[data-orientation-mode="landscape"] .sak-kantin-shell .sak-mg-tut {
+  width: min(620px, calc(100% - 16px));
+}
+
+

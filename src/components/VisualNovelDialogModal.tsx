@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Banknote,
   Briefcase,
+  ChefHat,
   ChevronRight,
   Gift,
   GraduationCap,
@@ -12,6 +13,7 @@ import {
   Stethoscope,
   X,
 } from 'lucide-react';
+import type { ChefInterviewContext } from '../game/data/chefInterview';
 import {
   getActiveClassroomConfig,
   getHealthPracticumModuleTitle,
@@ -65,7 +67,9 @@ interface Props {
   state: GameState;
   onClose: () => void;
   onStartClassMiniGame?: () => void;
-  onStartJobMiniGame?: (jobId: string) => void;
+  onStartJobMiniGame?: (jobId: string, venue?: 'kantin' | 'kafe' | 'remote') => void;
+  onOpenChefInterview?: (context: ChefInterviewContext) => void;
+  onOpenNawaJobs?: () => void;
   onOpenHealthPracticumPanel?: () => void;
 }
 
@@ -178,6 +182,8 @@ export function VisualNovelDialogModal({
   onClose,
   onStartClassMiniGame,
   onStartJobMiniGame,
+  onOpenChefInterview,
+  onOpenNawaJobs,
   onOpenHealthPracticumPanel,
 }: Props) {
   const npc = npcId ? getNpcById(npcId) : undefined;
@@ -1972,6 +1978,121 @@ export function VisualNovelDialogModal({
                     </button>
                   );
                 })()}
+
+                {npc?.id === 'tegar' &&
+                  state.majorId === 'tata_boga' &&
+                  (state.phase >= 3 || state.graduated) && (() => {
+                    const isAtKantin = state.location === 'area_kantor';
+                    const venue: 'kantin' | 'kafe' = isAtKantin ? 'kantin' : 'kafe';
+                    const venueLabel = isAtKantin ? 'Kantin Nawa Corp' : 'Kafe Kopi Senja';
+                    const jobApp = gameStore.getJobApplication();
+                    const hiredHere = gameStore.isChefInterviewPassed(venue);
+
+                    if (!hiredHere) {
+                      if (jobApp?.status === 'interview_ready' && jobApp.location === venue) {
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onClose();
+                              onOpenChefInterview?.(venue);
+                            }}
+                            className="w-full min-h-[44px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-transform bg-[#C96B36] hover:bg-[#B25A28] active:scale-[0.98] text-white"
+                          >
+                            <ChefHat className="w-4 h-4 shrink-0" />
+                            <span>Interview Head Chef ({venueLabel})</span>
+                          </button>
+                        );
+                      }
+                      if (jobApp?.status === 'hired_pending' && jobApp.location === venue) {
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setFreeText(
+                                `Mantap, kamu sudah lolos buat ${venueLabel}! Istirahat dulu hari ini, besok pagi baru hari pertama shift kamu.`
+                              );
+                              setFreeMood('happy');
+                            }}
+                            className="w-full min-h-[44px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-[#E5F4E9] text-[#2F6842] border border-[#4E7A5B]/35"
+                          >
+                            <ChefHat className="w-4 h-4 shrink-0" />
+                            <span>Lolos! Hari Pertama Kerja Mulai Besok</span>
+                          </button>
+                        );
+                      }
+                      if (jobApp?.status === 'applied' && jobApp.location === venue) {
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setFreeText(
+                                `CV kamu buat ${venueLabel} sudah masuk di meja gue. Besok cek NawaJobs ya, kita langsung ngobrol interview!`
+                              );
+                              setFreeMood('happy');
+                            }}
+                            className="w-full min-h-[44px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-[#E5F0FA] text-[#1E4F7A] border border-[#3B73A8]/35"
+                          >
+                            <ChefHat className="w-4 h-4 shrink-0" />
+                            <span>CV Terkirim · Interview Besok</span>
+                          </button>
+                        );
+                      }
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (onOpenNawaJobs) {
+                              onOpenNawaJobs();
+                            } else {
+                              setFreeText(
+                                'Kalau mau melamar Head Chef (Kantin Nawa Corp atau Kafe Kopi Senja), kirim CV dulu lewat aplikasi NawaJobs di HP kamu ya!'
+                              );
+                              setFreeMood('neutral');
+                            }
+                          }}
+                          className="w-full min-h-[44px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-transform bg-[#1E4F7A] hover:bg-[#173E61] active:scale-[0.98] text-white"
+                        >
+                          <ChefHat className="w-4 h-4 shrink-0" />
+                          <span>Lamar Head Chef via NawaJobs (HP)</span>
+                        </button>
+                      );
+                    }
+
+                    const workedChef = gameStore.hasWorkedJobToday('boga_head_chef');
+                    const shiftCheck = gameStore.canPerformJob('boga_head_chef', { venue });
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!shiftCheck.ok) {
+                            setFreeText(shiftCheck.message);
+                            setFreeMood('serious');
+                            return;
+                          }
+                          if (onStartJobMiniGame) {
+                            onStartJobMiniGame('boga_head_chef', venue);
+                          } else {
+                            const res = gameStore.performJob('boga_head_chef', undefined, { venue });
+                            setFreeText(res.message);
+                            setFreeMood('happy');
+                          }
+                        }}
+                        className={`w-full min-h-[44px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-transform ${
+                          workedChef || !shiftCheck.ok
+                            ? 'bg-[#C9B8A3] text-[#6E5C4E]'
+                            : 'bg-[#4E7A5B] hover:bg-[#3F654B] active:scale-[0.98] text-white'
+                        }`}
+                      >
+                        <ChefHat className="w-4 h-4 shrink-0" />
+                        <span>
+                          {workedChef
+                            ? 'Shift Head Chef Sudah Selesai Hari Ini'
+                            : `Mulai Shift Head Chef ${venueLabel} (+Rp240.000)`}
+                        </span>
+                      </button>
+                    );
+                  })()}
 
                 {canArfiCollab && (() => {
                   const arfiJob = PROGRESSION.jobs.find((j) => j.id === 'proyek_arfi');

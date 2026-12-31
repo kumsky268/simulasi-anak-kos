@@ -156,6 +156,13 @@ export const NPC_SPRITESHEET_DEFS: Record<string, NpcSpritesheetDef> = {
     frameWidth: NPC_SPRITESHEET_FRAME_W,
     frameHeight: NPC_SPRITESHEET_FRAME_H,
   },
+  tegar: {
+    id: 'tegar',
+    textureKey: 'npc_sheet_tegar',
+    url: '/assets/characters/npcs/tegar_walk.png',
+    frameWidth: NPC_SPRITESHEET_FRAME_W,
+    frameHeight: NPC_SPRITESHEET_FRAME_H,
+  },
   rendi: {
     id: 'rendi',
     textureKey: 'npc_sheet_rendi',
@@ -355,6 +362,13 @@ export const CUSTOM_WALKSHEETS: Record<string, WalksheetDef> = {
   pak_joko: {
     id: 'pak_joko',
     url: '/assets/characters/npcs/pak_joko_walk.png',
+    cols: 4,
+    rows: 3,
+    uniformGrid: true,
+  },
+  tegar: {
+    id: 'tegar',
+    url: '/assets/characters/npcs/tegar_walk.png',
     cols: 4,
     rows: 3,
     uniformGrid: true,

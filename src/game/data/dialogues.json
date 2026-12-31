@@ -4821,6 +4821,95 @@
       "lines": [
         "Kenalkan, Ci Popon, pemilik Kos Eksklusif ini. Kamar di sini sudah ber-AC plus WiFi Kosan gratis—kalau butuh apa-apa, langsung bilang Ci ya!"
       ]
+    },
+    "tegar_intro": {
+      "id": "tegar_intro",
+      "speaker": "Pemilik Kafe",
+      "npcId": "tegar",
+      "mood": "happy",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        "Yo, selamat datang di Kafe Kopi Senja! Sambil nyeduh es kopi dulu—lagi cari tempat nongkrong atau tertarik lihat dapur kafe?"
+      ],
+      "choices": [
+        {
+          "label": "Suasananya cozy banget Bang! Kopi sama menu dapurnya kelihatan serius digarap.",
+          "nextNodeId": "tegar_intro_warm",
+          "effects": {
+            "affinityDelta": 6,
+            "moodDelta": 4
+          }
+        },
+        {
+          "label": "Salam kenal Bang, lagi mampir santai dulu sekalian lihat-lihat.",
+          "nextNodeId": "tegar_intro_casual",
+          "effects": {
+            "affinityDelta": 3
+          }
+        }
+      ]
+    },
+    "tegar_intro_kantin": {
+      "id": "tegar_intro_kantin",
+      "speaker": "Pengelola Kantin",
+      "npcId": "tegar",
+      "mood": "happy",
+      "isIntro": true,
+      "pauseClock": true,
+      "lines": [
+        "Eh halo! Lagi mampir ke Kantin Nawa Corp ya? Kebetulan gue lagi mantau dapur sama persiapan makan siang anak-anak kantor."
+      ],
+      "choices": [
+        {
+          "label": "Kantinnya rapi banget Bang! Abang yang pegang operasional di sini?",
+          "nextNodeId": "tegar_intro_kantin_warm",
+          "effects": {
+            "affinityDelta": 6,
+            "moodDelta": 4
+          }
+        },
+        {
+          "label": "Salam kenal Bang, lagi cari makan siang sekalian lihat area perkantoran.",
+          "nextNodeId": "tegar_intro_casual",
+          "effects": {
+            "affinityDelta": 3
+          }
+        }
+      ]
+    },
+    "tegar_intro_warm": {
+      "id": "tegar_intro_warm",
+      "speaker": "Bang Tegar",
+      "npcId": "tegar",
+      "mood": "happy",
+      "isIntro": true,
+      "revealName": true,
+      "lines": [
+        "Haha, thanks! Kenalin, gue Bang Tegar—pemilik Kafe Kopi Senja ini sekaligus pengelola usaha tambahan Kantin & Katering Nawa Corp. Kalau lo anak kuliner atau lulus nanti mau pegang dapur bareng tim gue, tinggal colek aja!"
+      ]
+    },
+    "tegar_intro_kantin_warm": {
+      "id": "tegar_intro_kantin_warm",
+      "speaker": "Bang Tegar",
+      "npcId": "tegar",
+      "mood": "happy",
+      "isIntro": true,
+      "revealName": true,
+      "lines": [
+        "Betul! Kenalin, gue Bang Tegar. Basis utama gue di Kafe Kopi Senja, nah Kantin Nawa Corp ini usaha tambahan katering gue buat anak kantoran. Pagi sampai jam 2 siang gue standby di sini, sore sampai malam balik ke Kafe!"
+      ]
+    },
+    "tegar_intro_casual": {
+      "id": "tegar_intro_casual",
+      "speaker": "Bang Tegar",
+      "npcId": "tegar",
+      "mood": "normal",
+      "isIntro": true,
+      "revealName": true,
+      "lines": [
+        "Santai aja! Gue Bang Tegar, yang punya Kafe Kopi Senja sekaligus usaha tambahan Kantin Nawa Corp. Kalau butuh ngopi, makan siang, atau bahas peluang karier F&B pas lulus nanti, mampir ngobrol kapan aja ya."
+      ]
     }
   }
 }

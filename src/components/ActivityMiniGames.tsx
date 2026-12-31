@@ -21,6 +21,8 @@ import {
 } from '../game/data/majorMiniGameDifficulty';
 import { getMajorDef } from '../game/data/majors';
 import { BaristaMiniGame } from './BaristaMiniGame';
+import { KafeKopiSenjaMiniGame } from './KafeKopiSenjaMiniGame';
+import { KantinNawaMiniGame } from './KantinNawaMiniGame';
 import { KuliahITMiniGame } from './KuliahITMiniGame';
 import { MiniGameTutorialGate, type MiniGameTutorialId } from './MiniGameTutorialGate';
 import { SeniMiniGame } from './SeniMiniGame';
@@ -31,7 +33,7 @@ export type MiniGameRequest =
   | { kind: 'class' }
   | { kind: 'remedial'; slotIndex: number }
   | { kind: 'study'; laptopName: string }
-  | { kind: 'work'; job: JobConfig }
+  | { kind: 'work'; job: JobConfig; venue?: 'kantin' | 'kafe' | 'remote' }
   | null;
 
 interface Props {
@@ -734,6 +736,55 @@ export function ActivityMiniGames({ request, state, onComplete, onCancel }: Prop
         <div className="sak-minigame-card w-full max-w-[420px] max-h-[95%] bg-[#FBF4E7] border-2 border-[#4A2E1B] rounded-2xl shadow-2xl overflow-y-auto cozy-scroll text-[#4A2E1B] flex flex-col">
           <MiniGameTutorialGate tutorialId={tutId} onCancel={onCancel}>
             <KuliahITMiniGame state={state} onFinish={onComplete} onCancel={onCancel} />
+          </MiniGameTutorialGate>
+        </div>
+      </div>
+    );
+  }
+
+  if (
+    request.kind === 'work' &&
+    request.job.id === 'boga_head_chef' &&
+    request.venue === 'kantin'
+  ) {
+    return (
+      <div className="sak-mg-overlay sak-kantin-overlay absolute inset-0 z-50 bg-[#231914]/80 backdrop-blur-[2px] flex items-center justify-center overflow-hidden">
+        <div className="sak-kantin-shell text-[#3E2618]">
+          <MiniGameTutorialGate
+            tutorialId="boga_kantin_nawa"
+            onCancel={onCancel}
+            tipsClassName="sak-kantin-tips-btn"
+          >
+            <KantinNawaMiniGame
+              state={state}
+              job={request.job}
+              onFinish={onComplete}
+              onCancel={onCancel}
+            />
+          </MiniGameTutorialGate>
+        </div>
+      </div>
+    );
+  }
+
+  if (
+    request.kind === 'work' &&
+    ((request.job.id === 'boga_head_chef' && request.venue === 'kafe') ||
+      request.job.id === 'boga_line_cook')
+  ) {
+    const cafeMode: 'head_chef' | 'line_cook' =
+      request.job.id === 'boga_head_chef' ? 'head_chef' : 'line_cook';
+    return (
+      <div className="sak-mg-overlay absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-3">
+        <div className="sak-minigame-card w-full max-w-[440px] max-h-[96%] bg-[#FBF4E7] border-2 border-[#5D3D2A] rounded-2xl shadow-2xl overflow-y-auto cozy-scroll text-[#3B2316] flex flex-col">
+          <MiniGameTutorialGate tutorialId="boga_kafe_senja" onCancel={onCancel}>
+            <KafeKopiSenjaMiniGame
+              state={state}
+              job={request.job}
+              mode={cafeMode}
+              onFinish={onComplete}
+              onCancel={onCancel}
+            />
           </MiniGameTutorialGate>
         </div>
       </div>

@@ -351,7 +351,7 @@
       "id": "boga_head_chef",
       "name": "Head Chef / Pemilik Katering",
       "type": "business",
-      "location": "pasar",
+      "location": "area_kantor",
       "majorId": "tata_boga",
       "minPhase": 3,
       "pay": 240000,
@@ -359,7 +359,7 @@
       "energyCost": 34,
       "hungerCost": 16,
       "moodDelta": 10,
-      "description": "Pimpin layanan katering & kurasi hidangan dari bahan segar Pasar Nawasena."
+      "description": "Pimpin dapur & katering di Kantin Nawa Corp (Sen–Jum) maupun Kafe Kopi Senja bersama Bang Tegar."
     },
     {
       "id": "seni_ilustrator",

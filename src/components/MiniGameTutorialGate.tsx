@@ -379,15 +379,15 @@ export const MINIGAME_TUTORIALS: Record<MiniGameTutorialId, TutorialDef> = {
     tip: 'Menu berubah otomatis Senin–Jumat! Layani Tania & Pak Hendra (VIP) untuk Tip 2x + Afinitas, dan jaga Combo tetap menyala!',
   },
   boga_kafe_senja: {
-    badge: 'Dapur & Kopi · Kafe Kopi Senja',
+    badge: 'Pastry & Line Cook · Kafe Kopi Senja',
     emoji: '🥐',
-    title: 'Cara Main: Dapur & Kopi Senja (Drag & Drop)',
+    title: 'Cara Main: Kafe Kopi Senja',
     steps: [
-      'Station Kiri: Drag bahan utama ke Oven/Pan, tunggu zona emas matang, lalu drag ke Piring di Nampan dan tambahkan Saus/Garnish.',
-      'Station Kanan: Drag Gelas Kosong ke Mesin Espresso (~2 detik), lalu drag ke Nampan & tambahkan campuran (Es, Susu, Gula Aren, Matcha).',
-      'Drag Nampan yang cocok bon ke Meja Pass (Lonceng Ding!). Buang ke Sampah jika gosong atau salah rakit.',
+      'Oven & Pastry: Pilih menu sesuai bon (Croissant, Pancake, Pasta, atau Toast), tunggu matang di zona hijau/emas, lalu tap untuk ditaruh ke Piring dan pilih Topping.',
+      'Mesin Kopi: Tap Seduh Espresso, tunggu selesai lalu tap Ambil Kopi ke Gelas dan tambahkan racikan (Es, Susu, Aren, atau Matcha).',
+      'Tap Sajikan (atau geser nampan ke atas) saat Piring & Kopi sudah cocok dengan bon. Tap Buang jika gosong atau salah rakit.',
     ],
-    tip: 'Perhatikan bon bertanda Kamera (Lia, Dinda, Jesslyn)! Plating akurat tanpa gosong memicu Foto Foodie (Tip 2x + Afinitas)!',
+    tip: 'Bon bertanda Kamera (Lia, Dinda, Jesslyn) memberi Foto Foodie: sajikan sempurna tanpa hampir gosong untuk Tip 2× + Afinitas!',
   },
   seni_racik_pigmen: {
     badge: 'Studio Seni · Racik Pigmen',

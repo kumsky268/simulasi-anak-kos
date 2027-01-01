@@ -773,9 +773,13 @@ export function ActivityMiniGames({ request, state, onComplete, onCancel }: Prop
     request.venue === 'kafe'
   ) {
     return (
-      <div className="sak-mg-overlay absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-3">
-        <div className="sak-minigame-card w-full max-w-[440px] max-h-[96%] bg-[#FBF4E7] border-2 border-[#5D3D2A] rounded-2xl shadow-2xl overflow-y-auto cozy-scroll text-[#3B2316] flex flex-col">
-          <MiniGameTutorialGate tutorialId="boga_kafe_senja" onCancel={onCancel}>
+      <div className="sak-mg-overlay sak-kafe-overlay absolute inset-0 z-50 bg-[#231914]/80 backdrop-blur-[2px] flex items-center justify-center overflow-hidden">
+        <div className="sak-kafe-shell text-[#3B2316]">
+          <MiniGameTutorialGate
+            tutorialId="boga_kafe_senja"
+            onCancel={onCancel}
+            tipsClassName="sak-kantin-tips-btn"
+          >
             <KafeKopiSenjaMiniGame
               state={state}
               job={request.job}

@@ -1640,29 +1640,61 @@ export function InteractionModals({
         return 0;
       });
     const isCoworking = modal.source === 'coworking';
+    const isSeniHiredAtNawa = gameStore.isJobListingHired('seni_desainer_grafis');
+    const isKantorHiredAtNawa =
+      state.majorId !== 'seni_desain' &&
+      (gameStore.isJobListingHired('kantor_junior_specialist') ||
+        ((state.phase >= 3 || Boolean(state.graduated)) &&
+          ((state.careerTotalShifts || 0) > 0 ||
+            (state.careerLevel || 1) > 1 ||
+            (state.weeklyWorkDays || 0) > 0)));
+    const fullTimeOfficeJob = !isCoworking
+      ? officeJobs.find((j) =>
+          isSeniHiredAtNawa ? j.id === 'seni_desainer_grafis' : j.id === 'karir_profesional'
+        )
+      : undefined;
+    const isFocusedFullTime = Boolean(
+      !isCoworking && (isSeniHiredAtNawa || isKantorHiredAtNawa) && fullTimeOfficeJob
+    );
+    const visibleOfficeJobs =
+      isFocusedFullTime && fullTimeOfficeJob ? [fullTimeOfficeJob] : officeJobs;
     return (
       <div
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
         className="sak-modal-backdrop absolute inset-0 z-40 bg-[#231914]/65 backdrop-blur-[2px] flex items-end justify-center p-3"
       >
-        <div className="sak-modal-card w-full max-w-[420px] max-h-[82%] flex flex-col bg-[#FBF4E7] border-2 border-[#4A5D6E] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]">
+        <div
+          className={`${
+            isFocusedFullTime ? 'sak-modal-card-md' : 'sak-modal-card'
+          } w-full max-w-[420px] max-h-[82%] flex flex-col bg-[#FBF4E7] border-2 border-[#4A5D6E] rounded-2xl shadow-2xl overflow-hidden text-[#4A3123]`}
+        >
           <div className="sak-modal-header flex items-center justify-between px-4 py-3 bg-[#4A5D6E] text-white">
             <div>
               <h2 className="font-display font-bold text-base">
-                {isCoworking ? 'Co-Working & Studio Kreatif' : 'Ruang Kerja Nawa Corp'}
+                {isCoworking
+                  ? 'Co-Working & Studio Kreatif'
+                  : isFocusedFullTime
+                    ? 'Ruang Kerja Nawa Corp'
+                    : 'Ruang Kerja Nawa Corp'}
               </h2>
               <p className="text-[11px] text-[#DCE6EE]">
                 {isCoworking
                   ? 'Kerja lepas, proyek kolaborasi & jejaring profesional'
-                  : 'Karier profesional, magang kantor & proyek bisnis'}
+                  : isFocusedFullTime
+                    ? 'Kerja Penuh Waktu · Shift Pagi (08–12) & Siang (13–17)'
+                    : 'Karier profesional, magang kantor & proyek bisnis'}
               </p>
             </div>
             <button onClick={onClose} className="w-8 h-8 rounded-full bg-black/20 flex items-center justify-center">
               <X className="w-4 h-4" />
             </button>
           </div>
-          <div className="sak-modal-body sak-modal-grid-2 p-4 space-y-2.5 overflow-y-auto cozy-scroll">
+          <div
+            className={`sak-modal-body ${
+              isFocusedFullTime ? 'flex flex-col gap-2.5' : 'sak-modal-grid-2 space-y-2.5'
+            } p-3.5 overflow-y-auto cozy-scroll`}
+          >
             {state.graduated && (
               <div className="sak-modal-span-2 flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#EBF4FA] border border-[#3D6582]/30 text-[11px] font-bold text-[#284E6B] tabular-nums">
                 <span>
@@ -1673,7 +1705,7 @@ export function InteractionModals({
                 </span>
               </div>
             )}
-            {officeJobs.map((job) => {
+            {visibleOfficeJobs.map((job) => {
               const lockedPhase = state.phase < job.minPhase;
               const lockedNpc =
                 job.requiredNpcId &&
@@ -1758,11 +1790,15 @@ export function InteractionModals({
               return (
                 <div
                   key={job.id}
-                  className="p-3 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/15 flex items-center justify-between gap-2"
+                  className={`${
+                    isFocusedFullTime
+                      ? 'p-3.5 rounded-2xl bg-[#FFFDF8] border-2 border-[#4A5D6E]/25 flex flex-col gap-3 shadow-xs'
+                      : 'p-3 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/15 flex items-center justify-between gap-2'
+                  }`}
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <p className="text-xs font-bold">
+                      <p className={isFocusedFullTime ? 'text-sm font-display font-bold text-[#284E6B]' : 'text-xs font-bold'}>
                         {formatTextForMajor(
                           payInfo.rankTitle ? `${job.name} · ${payInfo.rankTitle}` : job.name,
                           state.majorId
@@ -1778,12 +1814,17 @@ export function InteractionModals({
                       {formatTextForMajor(job.description, state.majorId)}
                     </p>
                     <p className="text-[11px] font-bold text-[#3E7A50] mt-1 tabular-nums">
-                      {isTwoSessionOffice ? '08–12 · 13–17' : `${job.durationHours} jam`} &middot; Energi -{job.energyCost} &middot; +{formatRupiah(payInfo.pay)}
+                      {isTwoSessionOffice ? '08:00–12:00 · 13:00–17:00' : `${job.durationHours} jam`} &middot; Energi -{job.energyCost} &middot; +{formatRupiah(payInfo.pay)}
                       {payInfo.isFridayPayroll ? '/hari · Cair Jumat' : isSeniDesainer ? '/hari' : ''}
                     </p>
                     {isTwoSessionOffice && state.officeMorningShiftDone && !state.officeAfternoonShiftDone && (
-                      <p className="text-[10px] font-bold text-[#9A5B06] mt-0.5">
+                      <p className="text-[10.5px] font-bold text-[#9A5B06] mt-1">
                         ✓ Sesi Pagi selesai (KPI {state.officeMorningScore ?? 0}) · Lanjut Sesi Siang pukul 13:00!
+                      </p>
+                    )}
+                    {isTwoSessionOffice && isBothSessionsDone && (
+                      <p className="text-[10.5px] font-bold text-[#2F6842] mt-1">
+                        ✓ Sesi Pagi &amp; Siang hari ini sudah selesai!
                       </p>
                     )}
                     {isNawaPending && (
@@ -1835,7 +1876,11 @@ export function InteractionModals({
                         else onClose();
                       }
                     }}
-                    className={`px-3 py-2 rounded-lg text-xs font-bold shrink-0 whitespace-nowrap ${
+                    className={`${
+                      isFocusedFullTime
+                        ? 'w-full min-h-[46px] py-2.5 px-4 rounded-xl text-sm shadow-sm'
+                        : 'px-3 py-2 rounded-lg text-xs shrink-0 whitespace-nowrap'
+                    } font-bold transition-colors ${
                       disabled
                         ? 'bg-[#E5D7BF] text-[#8E6A52] cursor-not-allowed'
                         : isNawaInterviewReady
@@ -1871,8 +1916,8 @@ export function InteractionModals({
                                           ? 'Istirahat (13:00)'
                                           : isTwoSessionOffice
                                             ? state.hour >= 13
-                                              ? 'Sesi Siang'
-                                              : 'Sesi Pagi'
+                                              ? 'Mulai Sesi Siang'
+                                              : 'Mulai Sesi Pagi'
                                             : 'Kerja'}
                   </button>
                 </div>

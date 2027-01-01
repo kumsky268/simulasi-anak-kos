@@ -152,6 +152,9 @@ export default function App() {
   const [chefInterviewCtx, setChefInterviewCtx] = useState<ChefInterviewContext | null>(null);
   const [jobInterviewId, setJobInterviewId] = useState<string | null>(null);
   const [devOfficeEngineId, setDevOfficeEngineId] = useState<OfficeMiniGameEngineId | null>(null);
+  const [devOfficePackId, setDevOfficePackId] = useState<
+    'it' | 'manajemen' | 'ilkom' | 'desain_grafis'
+  >('manajemen');
   const [dismissedEventId, setDismissedEventId] = useState<string | null>(null);
   const [muted, setMuted] = useState(false);
   const [screenMode, setScreenMode] = useState<'title' | 'create' | 'play'>('title');
@@ -3399,8 +3402,9 @@ export default function App() {
               initialCareerLevel={state.careerLevel}
               onClose={() => setDevCareerTesterOpen(false)}
               onApply={handleDevCareerJump}
-              onTestOfficeEngine={(engineId) => {
+              onTestOfficeEngine={(engineId, contentPack) => {
                 setDevCareerTesterOpen(false);
+                setDevOfficePackId(contentPack);
                 setDevOfficeEngineId(engineId);
               }}
             />
@@ -3409,6 +3413,8 @@ export default function App() {
           {devOfficeEngineId && (
             <OfficeMiniGames
               engineId={devOfficeEngineId}
+              contentPack={devOfficePackId}
+              careerLevel={Math.max(1, state.careerLevel || 1)}
               sessionLabel="DEV Test"
               jobTitle="Nawa Corp"
               seed={(state.totalDaysPlayed || 1) * 19 + state.minute}

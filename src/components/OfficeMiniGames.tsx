@@ -2,12 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Clock, Flame, X, XCircle } from 'lucide-react';
 import { soundFX } from '../game/audio/SoundFX';
 import {
+  getOfficeRankScaling,
+  OFFICE_CONTENT_BANKS,
+  OFFICE_CONTENT_PACK_META,
   OFFICE_MINIGAME_META,
-  SEED_BOSS_CHAT_ITEMS,
-  SEED_KANBAN_ITEMS,
-  SEED_SEQUENCE_ITEMS,
-  SEED_SPOT_ERROR_ITEMS,
-  SEED_TRIAGE_ITEMS,
+  type OfficeContentPackId,
   type OfficeMiniGameEngineId,
 } from '../game/data/officeMiniGames';
 import type { MiniGamePerformance } from '../game/state/GameStore';
@@ -15,6 +14,8 @@ import { MiniGameTutorialGate } from './MiniGameTutorialGate';
 
 export interface OfficeMiniGameModalProps {
   engineId: OfficeMiniGameEngineId;
+  contentPack?: OfficeContentPackId;
+  careerLevel?: number;
   sessionLabel?: string;
   jobTitle?: string;
   seed?: number;
@@ -46,6 +47,8 @@ function scoreToGrade(score: number): 'A' | 'B' | 'C' {
 
 interface InnerProps {
   engineId: OfficeMiniGameEngineId;
+  contentPack: OfficeContentPackId;
+  careerLevel: number;
   sessionLabel: string;
   jobTitle: string;
   seed: number;
@@ -55,6 +58,8 @@ interface InnerProps {
 
 function OfficeMiniGameInner({
   engineId,
+  contentPack,
+  careerLevel,
   sessionLabel,
   jobTitle,
   seed,
@@ -62,7 +67,10 @@ function OfficeMiniGameInner({
   onCancel,
 }: InnerProps) {
   const meta = OFFICE_MINIGAME_META[engineId];
-  const [timeLeft, setTimeLeft] = useState(meta.durationSeconds);
+  const packMeta = OFFICE_CONTENT_PACK_META[contentPack];
+  const bank = OFFICE_CONTENT_BANKS[contentPack];
+  const scaling = useMemo(() => getOfficeRankScaling(careerLevel), [careerLevel]);
+  const [timeLeft, setTimeLeft] = useState(scaling.durationSeconds);
   const [index, setIndex] = useState(0);
   const [combo, setCombo] = useState(0);
   const [bestCombo, setBestCombo] = useState(0);
@@ -76,11 +84,26 @@ function OfficeMiniGameInner({
   const advanceTimerRef = useRef<number | null>(null);
   const mountedRef = useRef(true);
 
-  const triagePool = useMemo(() => deterministicShuffle(SEED_TRIAGE_ITEMS, seed + 1), [seed]);
-  const kanbanPool = useMemo(() => deterministicShuffle(SEED_KANBAN_ITEMS, seed + 2), [seed]);
-  const spotPool = useMemo(() => deterministicShuffle(SEED_SPOT_ERROR_ITEMS, seed + 3), [seed]);
-  const seqPool = useMemo(() => deterministicShuffle(SEED_SEQUENCE_ITEMS, seed + 4), [seed]);
-  const chatPool = useMemo(() => deterministicShuffle(SEED_BOSS_CHAT_ITEMS, seed + 5), [seed]);
+  const triagePool = useMemo(
+    () => deterministicShuffle(bank.triage, seed + 1).slice(0, Math.min(scaling.targetItems, bank.triage.length)),
+    [bank.triage, seed, scaling.targetItems]
+  );
+  const kanbanPool = useMemo(
+    () => deterministicShuffle(bank.kanban, seed + 2).slice(0, Math.min(scaling.targetItems, bank.kanban.length)),
+    [bank.kanban, seed, scaling.targetItems]
+  );
+  const spotPool = useMemo(
+    () => deterministicShuffle(bank.spot_error, seed + 3).slice(0, Math.min(scaling.targetItems, bank.spot_error.length)),
+    [bank.spot_error, seed, scaling.targetItems]
+  );
+  const seqPool = useMemo(
+    () => deterministicShuffle(bank.sequence, seed + 4).slice(0, Math.min(scaling.targetItems, bank.sequence.length)),
+    [bank.sequence, seed, scaling.targetItems]
+  );
+  const chatPool = useMemo(
+    () => deterministicShuffle(bank.boss_chat, seed + 5).slice(0, Math.min(scaling.targetItems, bank.boss_chat.length)),
+    [bank.boss_chat, seed, scaling.targetItems]
+  );
 
   const totalRounds =
     engineId === 'triage'
@@ -240,7 +263,7 @@ function OfficeMiniGameInner({
           <span className="text-base shrink-0">{meta.emoji}</span>
           <div className="min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-wider text-white/80 leading-none truncate">
-              {sessionLabel} · {index + 1}/{totalRounds}
+              {sessionLabel} · {packMeta.shortLabel} Lv.{careerLevel} · {index + 1}/{totalRounds}
             </p>
             <h3 className="font-display font-bold text-sm leading-tight truncate">{meta.label}</h3>
           </div>
@@ -345,7 +368,11 @@ function OfficeMiniGameInner({
                   {item.ticket}
                 </p>
               </div>
-              <div className="grid grid-cols-2 gap-2 shrink-0">
+              <div
+                className={`grid gap-2 shrink-0 ${
+                  item.columns.length === 3 ? 'grid-cols-3' : 'grid-cols-2'
+                }`}
+              >
                 {item.columns.map((col) => (
                   <button
                     key={col}
@@ -359,7 +386,7 @@ function OfficeMiniGameInner({
                         ok ? `Masuk kolom ${col}!` : `Seharusnya: ${item.correctColumn}`
                       );
                     }}
-                    className="min-h-[46px] px-3 py-2 rounded-xl bg-[#F4E7D1] hover:bg-[#E8D5B6] active:scale-[0.98] border border-[#4A3123]/20 text-xs font-extrabold text-[#3E2618] cursor-pointer disabled:opacity-60"
+                    className="min-h-[46px] px-2 py-2 rounded-xl bg-[#F4E7D1] hover:bg-[#E8D5B6] active:scale-[0.98] border border-[#4A3123]/20 text-[11px] font-extrabold text-[#3E2618] leading-tight cursor-pointer disabled:opacity-60"
                   >
                     {col}
                   </button>
@@ -499,6 +526,8 @@ function OfficeMiniGameInner({
 
 export function OfficeMiniGames({
   engineId,
+  contentPack = 'manajemen',
+  careerLevel = 1,
   sessionLabel = 'Sesi Kantor',
   jobTitle = 'Nawa Corp',
   seed = 1,
@@ -512,6 +541,8 @@ export function OfficeMiniGames({
         <MiniGameTutorialGate tutorialId={meta.tutorialId} onCancel={onCancel}>
           <OfficeMiniGameInner
             engineId={engineId}
+            contentPack={contentPack}
+            careerLevel={careerLevel}
             sessionLabel={sessionLabel}
             jobTitle={jobTitle}
             seed={seed}

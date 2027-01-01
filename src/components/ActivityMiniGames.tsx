@@ -31,6 +31,10 @@ import { KafeKopiSenjaMiniGame } from './KafeKopiSenjaMiniGame';
 import { KantinNawaMiniGame } from './KantinNawaMiniGame';
 import { KuliahITMiniGame } from './KuliahITMiniGame';
 import { MiniGameTutorialGate, type MiniGameTutorialId } from './MiniGameTutorialGate';
+import {
+  isOfficeBonusDesignEngine,
+  resolveOfficeContentPack,
+} from '../game/data/officeMiniGames';
 import { OfficeMiniGames } from './OfficeMiniGames';
 import { SeniMiniGame } from './SeniMiniGame';
 import { TataBogaMiniGame } from './TataBogaMiniGame';
@@ -838,21 +842,63 @@ export function ActivityMiniGames({ request, state, onComplete, onCancel }: Prop
     request.kind === 'work' &&
     (request.job.id === 'karir_profesional' || request.job.id === 'seni_desainer_grafis')
   ) {
+    const isSeniOffice = request.job.id === 'seni_desainer_grafis';
+    const seniRank = getSeniCareerRank(state.seniTotalShifts || 0);
+    const contentPack = isSeniOffice
+      ? 'desain_grafis'
+      : resolveOfficeContentPack(state.majorId);
+    const careerLevel = isSeniOffice ? seniRank.level : Math.max(1, state.careerLevel || 1);
     const rawSession = getCurrentOfficeSession(state.hour);
     const activeSession: 'morning' | 'afternoon' =
       rawSession === 'afternoon' ? 'afternoon' : 'morning';
-    const engineId = gameStore.pickOfficeSessionEngine(activeSession);
+    const sessionEngine = gameStore.pickOfficeSessionEngine(activeSession, request.job.id);
+    const sessionLabel =
+      activeSession === 'morning' ? 'Sesi Pagi (08–12)' : 'Sesi Siang (13–17)';
     const seed =
       (state.totalDaysPlayed || 1) * 31 + (activeSession === 'afternoon' ? 17 : 5);
+
+    if (isSeniOffice && isOfficeBonusDesignEngine(sessionEngine)) {
+      const forcedTier: DifficultyTier = seniRank.level >= 3 ? 4 : 3;
+      return (
+        <div className="sak-mg-overlay absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-3">
+          <div className="sak-minigame-card w-full max-w-[460px] max-h-[95%] bg-[#EEF1E4] border-2 border-[#3E3426] rounded-2xl shadow-2xl overflow-y-auto cozy-scroll text-[#3E3426] flex flex-col">
+            <MiniGameTutorialGate
+              tutorialId={`seni_${sessionEngine}` as MiniGameTutorialId}
+              onCancel={onCancel}
+            >
+              <SeniMiniGame
+                mode="kerja"
+                variant={sessionEngine}
+                state={state}
+                job={request.job}
+                forcedTier={forcedTier}
+                customTitle={`${sessionLabel} · Brief Desain Klien`}
+                customSubtitle={`Desainer Grafis Nawa Corp · Lv.${seniRank.level}`}
+                customBasePay={seniRank.dailyBasePay}
+                onFinish={(perf) => {
+                  const mappedScore =
+                    perf.grade === 'A' ? 92 : perf.grade === 'B' ? 74 : 52;
+                  onComplete({
+                    ...perf,
+                    officeEngine: sessionEngine,
+                    rawScore: mappedScore,
+                  });
+                }}
+                onCancel={onCancel}
+              />
+            </MiniGameTutorialGate>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <OfficeMiniGames
-        engineId={engineId}
-        sessionLabel={activeSession === 'morning' ? 'Sesi Pagi (08–12)' : 'Sesi Siang (13–17)'}
-        jobTitle={
-          request.job.id === 'seni_desainer_grafis'
-            ? 'Desainer Grafis — Nawa Corp'
-            : 'Nawa Corp'
-        }
+        engineId={sessionEngine as Exclude<typeof sessionEngine, 'komposisi_grid' | 'harmoni_warna'>}
+        contentPack={contentPack}
+        careerLevel={careerLevel}
+        sessionLabel={sessionLabel}
+        jobTitle={isSeniOffice ? 'Desainer Grafis — Nawa Corp' : 'Nawa Corp'}
         seed={seed}
         onFinish={onComplete}
         onCancel={onCancel}

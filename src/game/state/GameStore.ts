@@ -25,7 +25,9 @@ import npcsRaw from '../data/npcs.json';
 import { getJobListingById, getJobListingForVenue } from '../data/jobInterview';
 import {
   pickOfficeMiniGameEngine,
+  pickOfficeSessionEngineFromPool,
   type OfficeMiniGameEngineId,
+  type OfficeSessionEngineId,
 } from '../data/officeMiniGames';
 import progressionRaw from '../data/progression.json';
 import recipesRaw from '../data/recipes.json';
@@ -132,7 +134,7 @@ export interface MiniGamePerformance {
   classPerfectWin?: boolean;
   classSkipped?: boolean;
   // Nawa Corp 2-session office minigame metadata
-  officeEngine?: OfficeMiniGameEngineId;
+  officeEngine?: OfficeSessionEngineId;
   rawScore?: number;
 }
 
@@ -7135,15 +7137,23 @@ class GameStore {
     return { ok: true, message: '', job };
   }
 
-  public pickOfficeSessionEngine(session: 'morning' | 'afternoon'): OfficeMiniGameEngineId {
+  public pickOfficeSessionEngine(
+    session: 'morning' | 'afternoon',
+    jobId?: string | null
+  ): OfficeSessionEngineId {
     const seed =
       (this.state.totalDaysPlayed || 1) * 13 +
       (this.state.dayOfWeek || 1) * 7 +
       (session === 'afternoon' ? 19 : 3);
+    const includeDesignBonus = jobId === 'seni_desainer_grafis';
     if (session === 'afternoon') {
-      return pickOfficeMiniGameEngine(seed, this.state.officeMorningMinigameId);
+      return pickOfficeSessionEngineFromPool(
+        seed,
+        this.state.officeMorningMinigameId,
+        includeDesignBonus
+      );
     }
-    return pickOfficeMiniGameEngine(seed);
+    return pickOfficeSessionEngineFromPool(seed, null, includeDesignBonus);
   }
 
   public devSetOfficeHour(hour: number, resetSessions = false): void {

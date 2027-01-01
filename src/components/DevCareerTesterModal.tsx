@@ -9,8 +9,12 @@ import {
   getGraduationPredicate,
 } from '../game/state/GameStore';
 import {
+  OFFICE_CONTENT_PACK_IDS,
+  OFFICE_CONTENT_PACK_META,
   OFFICE_MINIGAME_ENGINES,
   OFFICE_MINIGAME_META,
+  resolveOfficeContentPack,
+  type OfficeContentPackId,
   type OfficeMiniGameEngineId,
 } from '../game/data/officeMiniGames';
 import type { KosTier, LocationId, MajorId } from '../game/types';
@@ -61,7 +65,7 @@ interface DevCareerTesterModalProps {
   initialCareerLevel: number;
   onClose: () => void;
   onApply: (config: DevCareerJumpConfig) => void;
-  onTestOfficeEngine?: (engineId: OfficeMiniGameEngineId) => void;
+  onTestOfficeEngine?: (engineId: OfficeMiniGameEngineId, contentPack: OfficeContentPackId) => void;
 }
 
 const IPK_PRESETS: { label: string; ipk: number; tag: string }[] = [
@@ -119,10 +123,14 @@ export function DevCareerTesterModal({
   const [starterKit, setStarterKit] = useState(true);
   const [playGraduationCg, setPlayGraduationCg] = useState(false);
   const [preInterviewMode, setPreInterviewMode] = useState(true);
+  const [devOfficePack, setDevOfficePack] = useState<OfficeContentPackId>(() =>
+    resolveOfficeContentPack(initialMajorId)
+  );
 
   useEffect(() => {
     if (!open) return;
     setMajorId(initialMajorId);
+    setDevOfficePack(resolveOfficeContentPack(initialMajorId));
     setIpk(initialIpk >= 1.5 ? Number(initialIpk.toFixed(2)) : 3.6);
     setCareerLevel(Math.max(1, Math.min(CAREER_RANKS.length, initialCareerLevel || 1)));
   }, [open, initialMajorId, initialIpk, initialCareerLevel]);
@@ -455,7 +463,33 @@ export function DevCareerTesterModal({
               {onTestOfficeEngine && (
                 <>
                   <p className="text-[10px] font-bold text-[#284E6B] pt-0.5">
-                    Uji Langsung 5 Engine Kantor:
+                    Pilih Bank Konten Jurusan:
+                  </p>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                    {OFFICE_CONTENT_PACK_IDS.map((packId) => {
+                      const pm = OFFICE_CONTENT_PACK_META[packId];
+                      const active = devOfficePack === packId;
+                      return (
+                        <button
+                          key={packId}
+                          type="button"
+                          onClick={() => {
+                            soundFX.tap();
+                            setDevOfficePack(packId);
+                          }}
+                          className={`px-2 py-1.5 rounded-lg border text-[10px] font-bold truncate cursor-pointer transition-colors ${
+                            active
+                              ? 'bg-[#284E6B] border-[#1B354A] text-white'
+                              : 'bg-[#FFFDF8] hover:bg-[#DCEAF5] border-[#4A5D6E]/30 text-[#284E6B]'
+                          }`}
+                        >
+                          {pm.emoji} {pm.shortLabel}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="text-[10px] font-bold text-[#284E6B] pt-0.5">
+                    Uji Langsung 5 Engine Kantor ({OFFICE_CONTENT_PACK_META[devOfficePack].shortLabel}):
                   </p>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
                     {OFFICE_MINIGAME_ENGINES.map((engId) => {
@@ -466,7 +500,7 @@ export function DevCareerTesterModal({
                           type="button"
                           onClick={() => {
                             soundFX.tap();
-                            onTestOfficeEngine(engId);
+                            onTestOfficeEngine(engId, devOfficePack);
                             onClose();
                           }}
                           className={`px-2 py-1.5 rounded-lg ${meta.accentBg} hover:opacity-90 text-white text-[10px] font-bold truncate cursor-pointer`}

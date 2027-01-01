@@ -3,11 +3,8 @@ import {
   Bell,
   Camera,
   CheckCircle2,
-  ChefHat,
   Clock,
-  Coffee,
   Flame,
-  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
@@ -30,49 +27,51 @@ type CoffeeMixId = 'es_batu' | 'susu' | 'gula_aren' | 'matcha';
 interface FoodMainDef {
   id: FoodMainId;
   label: string;
-  shortLabel: string;
   img: string;
-  accent: string;
 }
 
 interface GarnishDef {
   id: GarnishId;
   label: string;
   shortLabel: string;
+  emoji: string;
   color: string;
   bg: string;
+  border: string;
 }
 
 interface CoffeeMixDef {
   id: CoffeeMixId;
   label: string;
   shortLabel: string;
+  emoji: string;
   color: string;
   bg: string;
+  border: string;
 }
 
 const KAFE_IMG = './assets/minigames/kafe';
 const NPC_IMG = './assets/characters/portraits';
 
 const FOOD_MAINS: FoodMainDef[] = [
-  { id: 'croissant', label: 'Croissant', shortLabel: 'Croissant', img: `${KAFE_IMG}/croissant.png`, accent: '#D98A36' },
-  { id: 'pancake', label: 'Pancake', shortLabel: 'Pancake', img: `${KAFE_IMG}/pancake.png`, accent: '#E0A14A' },
-  { id: 'pasta', label: 'Pasta', shortLabel: 'Pasta', img: `${KAFE_IMG}/pasta.png`, accent: '#D99E26' },
-  { id: 'toast', label: 'Toast', shortLabel: 'Toast', img: `${KAFE_IMG}/toast.png`, accent: '#C98A4B' },
+  { id: 'croissant', label: 'Croissant', img: `${KAFE_IMG}/croissant.png` },
+  { id: 'pancake', label: 'Pancake', img: `${KAFE_IMG}/pancake.png` },
+  { id: 'pasta', label: 'Pasta', img: `${KAFE_IMG}/pasta.png` },
+  { id: 'toast', label: 'Toast', img: `${KAFE_IMG}/toast.png` },
 ];
 
 const GARNISHES: GarnishDef[] = [
-  { id: 'maple', label: 'Sirup Maple', shortLabel: 'Maple', color: '#8A3F06', bg: '#FDE6C4' },
-  { id: 'stroberi', label: 'Stroberi', shortLabel: 'Berry', color: '#A81F2F', bg: '#FFDDE2' },
-  { id: 'krim_keju', label: 'Krim Keju', shortLabel: 'Keju', color: '#8E6200', bg: '#FFF4C4' },
-  { id: 'cokelat', label: 'Cokelat', shortLabel: 'Cokelat', color: '#4A2511', bg: '#EEDAD0' },
+  { id: 'maple', label: '+Maple', shortLabel: 'Maple', emoji: '🍯', color: '#7D3E0A', bg: '#FCE8CA', border: '#D9A76A' },
+  { id: 'stroberi', label: '+Berry', shortLabel: 'Berry', emoji: '🍓', color: '#9E2138', bg: '#FCE1E7', border: '#D88AA0' },
+  { id: 'krim_keju', label: '+Keju', shortLabel: 'Keju', emoji: '🧀', color: '#825B05', bg: '#FBF2C7', border: '#D9BD63' },
+  { id: 'cokelat', label: '+Cokelat', shortLabel: 'Cokelat', emoji: '🍫', color: '#4E2A15', bg: '#EBDBD1', border: '#B28B72' },
 ];
 
 const COFFEE_MIXES: CoffeeMixDef[] = [
-  { id: 'es_batu', label: 'Es Batu', shortLabel: 'Es', color: '#1E5A99', bg: '#DCEEFF' },
-  { id: 'susu', label: 'Susu Segar', shortLabel: 'Susu', color: '#5D4838', bg: '#F5EFE7' },
-  { id: 'gula_aren', label: 'Gula Aren', shortLabel: 'Aren', color: '#7A3810', bg: '#F7DFCC' },
-  { id: 'matcha', label: 'Matcha', shortLabel: 'Matcha', color: '#2F6430', bg: '#DFF0DC' },
+  { id: 'es_batu', label: '+Es', shortLabel: 'Es', emoji: '🧊', color: '#1F558F', bg: '#DCEEFF', border: '#8ABCE6' },
+  { id: 'susu', label: '+Susu', shortLabel: 'Susu', emoji: '🥛', color: '#5A4738', bg: '#F6F1EA', border: '#CFC1B1' },
+  { id: 'gula_aren', label: '+Aren', shortLabel: 'Aren', emoji: '🍯', color: '#7A3B12', bg: '#F7E1CC', border: '#D4A173' },
+  { id: 'matcha', label: '+Matcha', shortLabel: 'Matcha', emoji: '🍵', color: '#2F612F', bg: '#DFEFDC', border: '#8BB888' },
 ];
 
 interface FoodRecipe {
@@ -93,8 +92,8 @@ const FOOD_RECIPES: FoodRecipe[] = [
   { name: 'Croissant Berry', main: 'croissant', garnishes: ['stroberi'] },
   { name: 'Pasta Krim Keju', main: 'pasta', garnishes: ['krim_keju'] },
   { name: 'Toast Maple', main: 'toast', garnishes: ['maple'] },
+  { name: 'Toast Berry', main: 'toast', garnishes: ['stroberi'] },
   { name: 'Toast Krim Keju', main: 'toast', garnishes: ['krim_keju'] },
-  { name: 'Toast Berry Cokelat', main: 'toast', garnishes: ['stroberi', 'cokelat'] },
 ];
 
 const COFFEE_RECIPES: CoffeeRecipe[] = [
@@ -103,7 +102,7 @@ const COFFEE_RECIPES: CoffeeRecipe[] = [
   { name: 'Kopi Susu Aren', mixes: ['susu', 'gula_aren'] },
   { name: 'Es Kopi Aren', mixes: ['es_batu', 'gula_aren'] },
   { name: 'Matcha Latte', mixes: ['susu', 'matcha'] },
-  { name: 'Iced Matcha Coffee', mixes: ['es_batu', 'matcha'] },
+  { name: 'Iced Matcha', mixes: ['es_batu', 'matcha'] },
 ];
 
 interface GuestDef {
@@ -140,20 +139,19 @@ interface EspressoState {
   progress: number;
 }
 
-interface PlateState {
-  main: FoodMainId;
+interface TrayPlateState {
+  main: FoodMainId | null;
   garnishes: GarnishId[];
   quality: 'perfect' | 'near_burnt';
 }
 
-interface CupState {
+interface TrayCupState {
   hasEspresso: boolean;
   mixes: CoffeeMixId[];
 }
 
 interface OrderTicket {
   id: string;
-  ticketNo: number;
   guest: GuestDef;
   food: FoodRecipe;
   coffee: CoffeeRecipe;
@@ -161,10 +159,31 @@ interface OrderTicket {
   maxPatienceSec: number;
 }
 
+type DragPayload =
+  | { kind: 'plate'; label: string; img: string }
+  | { kind: 'glass'; label: string; img: string }
+  | { kind: 'raw_food'; id: FoodMainId; label: string; img: string }
+  | { kind: 'cooked_food'; id: FoodMainId; label: string; img: string }
+  | { kind: 'garnish'; id: GarnishId; label: string; emoji: string }
+  | { kind: 'espresso'; label: string; img: string }
+  | { kind: 'mix'; id: CoffeeMixId; label: string; emoji: string }
+  | { kind: 'tray'; label: string; img: string };
+
+interface ActiveDrag {
+  payload: DragPayload;
+  startX: number;
+  startY: number;
+  x: number;
+  y: number;
+  moved: boolean;
+}
+
+const TARGET_CUSTOMERS = 10;
+
 function sameSet<T extends string>(a: T[], b: T[]): boolean {
   if (a.length !== b.length) return false;
   const s = new Set(a);
-  return b.every((item) => s.has(item));
+  return b.every((x) => s.has(x));
 }
 
 function getMainDef(id: FoodMainId): FoodMainDef {
@@ -187,7 +206,7 @@ export function KafeKopiSenjaMiniGame({
   onCancel,
 }: KafeKopiSenjaMiniGameProps) {
   const isHeadChef = mode === 'head_chef';
-  const shiftDurationSec = isHeadChef ? 55 : 58;
+  const shiftDurationSec = isHeadChef ? 58 : 60;
   const maxActiveTickets = isHeadChef ? 3 : 2;
 
   const [phase, setPhase] = useState<'playing' | 'summary'>('playing');
@@ -195,8 +214,8 @@ export function KafeKopiSenjaMiniGame({
   const [tickets, setTickets] = useState<OrderTicket[]>([]);
   const [oven, setOven] = useState<OvenState>({ main: null, status: 'empty', progress: 0 });
   const [espresso, setEspresso] = useState<EspressoState>({ status: 'empty', progress: 0 });
-  const [trayPlate, setTrayPlate] = useState<PlateState | null>(null);
-  const [trayCup, setTrayCup] = useState<CupState | null>(null);
+  const [trayPlate, setTrayPlate] = useState<TrayPlateState | null>(null);
+  const [trayCup, setTrayCup] = useState<TrayCupState | null>(null);
 
   const [servedCount, setServedCount] = useState(0);
   const [perfectCount, setPerfectCount] = useState(0);
@@ -207,17 +226,26 @@ export function KafeKopiSenjaMiniGame({
   const [bestStreak, setBestStreak] = useState(0);
   const [tipEarned, setTipEarned] = useState(0);
   const [toast, setToast] = useState<{ text: string; tone: 'ok' | 'bad' | 'info' } | null>(null);
+  const [activeDrag, setActiveDrag] = useState<ActiveDrag | null>(null);
+  const [hoverZone, setHoverZone] = useState<string | null>(null);
 
   const ticketSeqRef = useRef(1);
   const spawnAccumRef = useRef(0);
   const toastTimerRef = useRef<number | null>(null);
   const foodieAffinitiesRef = useRef<Record<string, number>>({});
-  const dragStartYRef = useRef<number | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const dragRef = useRef<ActiveDrag | null>(null);
+
+  // Drop zone refs
+  const customerZoneRef = useRef<HTMLDivElement | null>(null);
+  const trayZoneRef = useRef<HTMLDivElement | null>(null);
+  const ovenZoneRef = useRef<HTMLDivElement | null>(null);
+  const trashZoneRef = useRef<HTMLButtonElement | null>(null);
 
   const showToast = useCallback((text: string, tone: 'ok' | 'bad' | 'info' = 'info') => {
     setToast({ text, tone });
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = window.setTimeout(() => setToast(null), 1650);
+    toastTimerRef.current = window.setTimeout(() => setToast(null), 1550);
   }, []);
 
   useEffect(() => {
@@ -235,10 +263,9 @@ export function KafeKopiSenjaMiniGame({
         : REGULAR_GUESTS[Math.floor(Math.random() * REGULAR_GUESTS.length)];
       const food = FOOD_RECIPES[Math.floor(Math.random() * FOOD_RECIPES.length)];
       const coffee = COFFEE_RECIPES[Math.floor(Math.random() * COFFEE_RECIPES.length)];
-      const maxPatienceSec = isHeadChef ? (isFoodie ? 30 : 34) : 40;
+      const maxPatienceSec = isHeadChef ? (isFoodie ? 34 : 38) : 44;
       return {
         id: `kafe_${no}_${Date.now()}`,
-        ticketNo: no,
         guest,
         food,
         coffee,
@@ -249,12 +276,11 @@ export function KafeKopiSenjaMiniGame({
     [isHeadChef]
   );
 
-  // Initial tickets
   useEffect(() => {
     setTickets([createTicket(true), createTicket(false)]);
   }, [createTicket]);
 
-  // Main game loop (timer, oven, espresso, patience)
+  // Game loop
   useEffect(() => {
     if (phase !== 'playing') return;
     const dt = 0.1;
@@ -269,16 +295,16 @@ export function KafeKopiSenjaMiniGame({
 
       setOven((prev) => {
         if (!prev.main || prev.status === 'empty' || prev.status === 'burnt') return prev;
-        const speed = isHeadChef ? 1.55 : 1.25;
+        const speed = isHeadChef ? 1.85 : 1.45;
         const nextProg = Math.min(100, prev.progress + speed);
         let status: OvenStatus = prev.status;
         if (nextProg >= 100) {
           status = 'burnt';
           setBurntCount((b) => b + 1);
           soundFX.playCookResult('burnt');
-        } else if (nextProg >= 78) {
+        } else if (nextProg >= 80) {
           status = 'overcook_warn';
-        } else if (nextProg >= 48) {
+        } else if (nextProg >= 45) {
           status = 'ready';
         } else {
           status = 'cooking';
@@ -288,7 +314,7 @@ export function KafeKopiSenjaMiniGame({
 
       setEspresso((prev) => {
         if (prev.status !== 'brewing') return prev;
-        const nextProg = Math.min(100, prev.progress + 5.2);
+        const nextProg = Math.min(100, prev.progress + 5.8);
         return nextProg >= 100
           ? { status: 'ready', progress: 100 }
           : { status: 'brewing', progress: nextProg };
@@ -308,13 +334,13 @@ export function KafeKopiSenjaMiniGame({
         if (expired > 0) {
           setFailedCount((f) => f + expired);
           setStreak(0);
-          showToast('Pelanggan kabur! Bon kedaluwarsa.', 'bad');
+          showToast('Pelanggan kabur! Bon habis waktu.', 'bad');
         }
         return updated;
       });
 
       spawnAccumRef.current += dt;
-      const spawnInterval = isHeadChef ? 5.5 : 7.0;
+      const spawnInterval = isHeadChef ? 6.0 : 7.5;
       if (spawnAccumRef.current >= spawnInterval) {
         spawnAccumRef.current = 0;
         setTickets((prev) => (prev.length < maxActiveTickets ? [...prev, createTicket()] : prev));
@@ -327,7 +353,7 @@ export function KafeKopiSenjaMiniGame({
   const activeTicket = tickets[0] ?? null;
 
   const isPlateMatched = useMemo(() => {
-    if (!activeTicket || !trayPlate) return false;
+    if (!activeTicket || !trayPlate?.main) return false;
     return (
       trayPlate.main === activeTicket.food.main &&
       sameSet(trayPlate.garnishes, activeTicket.food.garnishes)
@@ -335,68 +361,88 @@ export function KafeKopiSenjaMiniGame({
   }, [activeTicket, trayPlate]);
 
   const isCupMatched = useMemo(() => {
-    if (!activeTicket || !trayCup) return false;
-    return trayCup.hasEspresso && sameSet(trayCup.mixes, activeTicket.coffee.mixes);
+    if (!activeTicket || !trayCup?.hasEspresso) return false;
+    return sameSet(trayCup.mixes, activeTicket.coffee.mixes);
   }, [activeTicket, trayCup]);
 
-  const canServeNow = Boolean(activeTicket && trayPlate && trayCup);
+  const canServeNow = Boolean(activeTicket && trayPlate?.main && trayCup?.hasEspresso);
 
-  // Actions
-  const handleStartOven = (mainId: FoodMainId) => {
-    if (phase !== 'playing') return;
-    if (oven.status === 'burnt') {
-      soundFX.playCookResult('burnt');
-      showToast('Oven gosong! Buang ke Sampah dulu.', 'bad');
-      return;
-    }
-    if (oven.main) {
-      showToast('Oven masih dipakai!', 'info');
-      return;
-    }
+  // Core actions
+  const placePlateOnTray = useCallback(() => {
     soundFX.tap();
-    setOven({ main: mainId, status: 'cooking', progress: 0 });
-  };
+    setTrayPlate((prev) => prev ?? { main: null, garnishes: [], quality: 'perfect' });
+  }, []);
 
-  const handleCollectOven = () => {
+  const placeGlassOnTray = useCallback(() => {
+    soundFX.tap();
+    setTrayCup((prev) => prev ?? { hasEspresso: false, mixes: [] });
+  }, []);
+
+  const startBaking = useCallback(
+    (mainId: FoodMainId) => {
+      if (phase !== 'playing') return;
+      if (oven.status === 'burnt') {
+        soundFX.playCookResult('burnt');
+        showToast('Oven gosong! Drag/tap Buang dulu.', 'bad');
+        return;
+      }
+      if (oven.main) {
+        showToast('Oven masih dipakai!', 'info');
+        return;
+      }
+      soundFX.tap();
+      setOven({ main: mainId, status: 'cooking', progress: 0 });
+    },
+    [phase, oven, showToast]
+  );
+
+  const collectOvenToTray = useCallback(() => {
     if (!oven.main) return;
     if (oven.status === 'burnt') {
       soundFX.tap();
       setOven({ main: null, status: 'empty', progress: 0 });
-      showToast('Gosong dibuang ke sampah.', 'info');
+      showToast('Makanan gosong dibuang.', 'info');
       return;
     }
     if (oven.status === 'cooking') {
-      showToast('Belum matang! Tunggu zona emas.', 'info');
+      showToast('Belum matang! Tunggu bar hijau.', 'info');
       return;
     }
-    if (trayPlate) {
-      showToast('Piring di nampan masih terisi!', 'info');
+    if (trayPlate?.main) {
+      showToast('Piring sudah terisi makanan!', 'info');
       return;
     }
     soundFX.tap();
-    setTrayPlate({
-      main: oven.main,
-      garnishes: [],
-      quality: oven.status === 'overcook_warn' ? 'near_burnt' : 'perfect',
-    });
+    const quality: 'perfect' | 'near_burnt' =
+      oven.status === 'overcook_warn' ? 'near_burnt' : 'perfect';
+    setTrayPlate((prev) => ({
+      main: oven.main!,
+      garnishes: prev?.garnishes ?? [],
+      quality,
+    }));
     setOven({ main: null, status: 'empty', progress: 0 });
-  };
+  }, [oven, trayPlate, showToast]);
 
-  const handleToggleGarnish = (gId: GarnishId) => {
-    if (!trayPlate) {
-      showToast('Taruh makanan matang ke nampan dulu!', 'info');
-      return;
-    }
-    soundFX.tap();
-    setTrayPlate((prev) => {
-      if (!prev) return prev;
-      const has = prev.garnishes.includes(gId);
-      const next = has ? prev.garnishes.filter((x) => x !== gId) : [...prev.garnishes, gId];
-      return { ...prev, garnishes: next };
-    });
-  };
+  const applyGarnish = useCallback(
+    (gId: GarnishId) => {
+      if (!trayPlate?.main) {
+        showToast('Taruh makanan matang ke Piring dulu!', 'info');
+        return;
+      }
+      soundFX.tap();
+      setTrayPlate((prev) => {
+        if (!prev || !prev.main) return prev;
+        const has = prev.garnishes.includes(gId);
+        return {
+          ...prev,
+          garnishes: has ? prev.garnishes.filter((x) => x !== gId) : [...prev.garnishes, gId],
+        };
+      });
+    },
+    [trayPlate, showToast]
+  );
 
-  const handleEspressoAction = () => {
+  const startOrCollectEspresso = useCallback(() => {
     if (phase !== 'playing') return;
     if (espresso.status === 'empty') {
       soundFX.tap();
@@ -404,31 +450,36 @@ export function KafeKopiSenjaMiniGame({
       return;
     }
     if (espresso.status === 'ready') {
-      if (trayCup) {
-        showToast('Gelas di nampan masih terisi!', 'info');
+      if (trayCup?.hasEspresso) {
+        showToast('Gelas di nampan sudah terisi kopi!', 'info');
         return;
       }
       soundFX.tap();
-      setTrayCup({ hasEspresso: true, mixes: [] });
+      setTrayCup((prev) => ({ hasEspresso: true, mixes: prev?.mixes ?? [] }));
       setEspresso({ status: 'empty', progress: 0 });
     }
-  };
+  }, [phase, espresso, trayCup, showToast]);
 
-  const handleToggleMix = (mixId: CoffeeMixId) => {
-    if (!trayCup) {
-      showToast('Seduh & taruh kopi ke nampan dulu!', 'info');
-      return;
-    }
-    soundFX.tap();
-    setTrayCup((prev) => {
-      if (!prev) return prev;
-      const has = prev.mixes.includes(mixId);
-      const next = has ? prev.mixes.filter((x) => x !== mixId) : [...prev.mixes, mixId];
-      return { ...prev, mixes: next };
-    });
-  };
+  const applyMix = useCallback(
+    (mixId: CoffeeMixId) => {
+      if (!trayCup?.hasEspresso) {
+        showToast('Seduh & tuang Espresso ke Gelas dulu!', 'info');
+        return;
+      }
+      soundFX.tap();
+      setTrayCup((prev) => {
+        if (!prev || !prev.hasEspresso) return prev;
+        const has = prev.mixes.includes(mixId);
+        return {
+          ...prev,
+          mixes: has ? prev.mixes.filter((x) => x !== mixId) : [...prev.mixes, mixId],
+        };
+      });
+    },
+    [trayCup, showToast]
+  );
 
-  const handleTrash = () => {
+  const handleTrash = useCallback(() => {
     soundFX.tap();
     if (oven.status === 'burnt') {
       setOven({ main: null, status: 'empty', progress: 0 });
@@ -442,11 +493,11 @@ export function KafeKopiSenjaMiniGame({
       return;
     }
     showToast('Tidak ada yang perlu dibuang.', 'info');
-  };
+  }, [oven.status, trayPlate, trayCup, showToast]);
 
   const handleServe = useCallback(() => {
-    if (!trayPlate || !trayCup) {
-      showToast('Lengkapi Piring & Kopi di nampan dulu!', 'info');
+    if (!trayPlate?.main || !trayCup?.hasEspresso) {
+      showToast('Lengkapi Piring + Kopi di Nampan dulu!', 'info');
       return;
     }
     const matchIdx = tickets.findIndex(
@@ -461,14 +512,14 @@ export function KafeKopiSenjaMiniGame({
       setStreak(0);
       setTrayPlate(null);
       setTrayCup(null);
-      showToast('Pesanan salah! Coba cek bon lagi.', 'bad');
+      showToast('Pesanan salah! Cek bon lagi ya.', 'bad');
       return;
     }
 
     const servedTicket = tickets[matchIdx];
     const isPerfect = trayPlate.quality === 'perfect';
-    const isFoodieHit = servedTicket.guest.isFoodie && isPerfect;
-    const baseTip = isHeadChef ? 14000 : 9000;
+    const isFoodieHit = Boolean(servedTicket.guest.isFoodie && isPerfect);
+    const baseTip = isHeadChef ? 14000 : 10000;
     const streakBonus = Math.min(streak, 4) * 2000;
     const earned = (baseTip + streakBonus) * (isFoodieHit ? 2 : 1);
 
@@ -500,6 +551,113 @@ export function KafeKopiSenjaMiniGame({
       'ok'
     );
   }, [trayPlate, trayCup, tickets, streak, isHeadChef, showToast, createTicket]);
+
+  // Unified Drag & Drop (Mouse + Touch Pointer Events)
+  const hitTest = (x: number, y: number, el: HTMLElement | null): boolean => {
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    return x >= r.left - 12 && x <= r.right + 12 && y >= r.top - 12 && y <= r.bottom + 12;
+  };
+
+  const detectZone = (x: number, y: number): string | null => {
+    if (hitTest(x, y, trashZoneRef.current)) return 'trash';
+    if (hitTest(x, y, customerZoneRef.current)) return 'customer';
+    if (hitTest(x, y, trayZoneRef.current)) return 'tray';
+    if (hitTest(x, y, ovenZoneRef.current)) return 'oven';
+    return null;
+  };
+
+  const beginDrag = (e: React.PointerEvent, payload: DragPayload) => {
+    if (phase !== 'playing') return;
+    e.preventDefault();
+    const drag: ActiveDrag = {
+      payload,
+      startX: e.clientX,
+      startY: e.clientY,
+      x: e.clientX,
+      y: e.clientY,
+      moved: false,
+    };
+    dragRef.current = drag;
+    setActiveDrag(drag);
+    setHoverZone(detectZone(e.clientX, e.clientY));
+  };
+
+  useEffect(() => {
+    if (phase !== 'playing') return;
+    const onMove = (e: PointerEvent) => {
+      const cur = dragRef.current;
+      if (!cur) return;
+      const dist = Math.hypot(e.clientX - cur.startX, e.clientY - cur.startY);
+      const next: ActiveDrag = {
+        ...cur,
+        x: e.clientX,
+        y: e.clientY,
+        moved: cur.moved || dist > 10,
+      };
+      dragRef.current = next;
+      setActiveDrag(next);
+      setHoverZone(detectZone(e.clientX, e.clientY));
+    };
+
+    const onUp = (e: PointerEvent) => {
+      const cur = dragRef.current;
+      if (!cur) return;
+      dragRef.current = null;
+      setActiveDrag(null);
+      setHoverZone(null);
+
+      const zone = detectZone(e.clientX, e.clientY);
+      const p = cur.payload;
+
+      // Drop handling (if dragged onto a target OR quick tap fallback)
+      if (!cur.moved) {
+        if (p.kind === 'plate') placePlateOnTray();
+        else if (p.kind === 'glass') placeGlassOnTray();
+        else if (p.kind === 'raw_food') startBaking(p.id);
+        else if (p.kind === 'cooked_food') collectOvenToTray();
+        else if (p.kind === 'garnish') applyGarnish(p.id);
+        else if (p.kind === 'espresso') startOrCollectEspresso();
+        else if (p.kind === 'mix') applyMix(p.id);
+        return;
+      }
+
+      if (zone === 'trash') {
+        if (p.kind === 'cooked_food' || p.kind === 'tray') {
+          handleTrash();
+        }
+        return;
+      }
+      if (p.kind === 'plate' && zone === 'tray') placePlateOnTray();
+      else if (p.kind === 'glass' && zone === 'tray') placeGlassOnTray();
+      else if (p.kind === 'raw_food' && (zone === 'oven' || zone === 'tray')) startBaking(p.id);
+      else if (p.kind === 'cooked_food' && zone === 'tray') collectOvenToTray();
+      else if (p.kind === 'garnish' && zone === 'tray') applyGarnish(p.id);
+      else if (p.kind === 'espresso' && zone === 'tray') startOrCollectEspresso();
+      else if (p.kind === 'mix' && zone === 'tray') applyMix(p.id);
+      else if (p.kind === 'tray' && zone === 'customer') handleServe();
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+  }, [
+    phase,
+    placePlateOnTray,
+    placeGlassOnTray,
+    startBaking,
+    collectOvenToTray,
+    applyGarnish,
+    startOrCollectEspresso,
+    applyMix,
+    handleTrash,
+    handleServe,
+  ]);
 
   const summary = useMemo(() => {
     const rawScore = Math.max(
@@ -553,7 +711,6 @@ export function KafeKopiSenjaMiniGame({
     });
   };
 
-  // SUMMARY SCREEN
   if (phase === 'summary') {
     const gradeCls =
       summary.grade === 'A'
@@ -577,7 +734,7 @@ export function KafeKopiSenjaMiniGame({
 
         <div className="grid grid-cols-3 gap-2 text-center">
           <div className="p-2.5 rounded-xl bg-[#FFFDF8] border border-[#6D4832]/15">
-            <div className="font-display font-bold text-base text-[#3B2316]">{servedCount}</div>
+            <div className="font-display font-bold text-base">{servedCount}</div>
             <div className="text-[10px] text-[#7A543E]">Tersaji</div>
           </div>
           <div className="p-2.5 rounded-xl bg-[#FFFDF8] border border-[#6D4832]/15">
@@ -622,7 +779,7 @@ export function KafeKopiSenjaMiniGame({
             {summary.grade === 'A'
               ? '“Gokil, tempo kafe sore rapi banget! Kopi pas, pastry cantik, tamu pada seneng.”'
               : summary.grade === 'B'
-                ? '“Lumayan mantap buat shift sore! Tinggal rapihin urutan topping biar makin ngebut.”'
+                ? '“Lumayan mantap buat shift sore! Tinggal rapihin drag & drop topping biar makin ngebut.”'
                 : '“Santai, nanti latihan lagi jaga oven biar nggak gosong ya. Tetap semangat!”'}
           </p>
         </div>
@@ -650,150 +807,130 @@ export function KafeKopiSenjaMiniGame({
   const patiencePct = activeTicket
     ? Math.max(0, Math.min(100, (activeTicket.patienceSec / activeTicket.maxPatienceSec) * 100))
     : 0;
+  const customerPct = Math.min(100, (servedCount / TARGET_CUSTOMERS) * 100);
   const espressoVisual =
-    trayCup && trayCup.mixes.some((m) => m === 'es_batu' || m === 'susu' || m === 'gula_aren' || m === 'matcha')
+    trayCup && trayCup.mixes.length > 0
       ? `${KAFE_IMG}/cup_iced.png`
       : `${KAFE_IMG}/cup_espresso.png`;
-
-  const handleTrayPointerDown = (e: React.PointerEvent) => {
-    dragStartYRef.current = e.clientY;
-  };
-  const handleTrayPointerUp = (e: React.PointerEvent) => {
-    if (dragStartYRef.current !== null && dragStartYRef.current - e.clientY > 28 && canServeNow) {
-      handleServe();
-    }
-    dragStartYRef.current = null;
-  };
+  const comboMult = Math.min(4, Math.max(1, streak + 1));
 
   return (
-    <div className="sak-kafe-stage relative w-full h-full flex flex-col overflow-hidden text-[#3B2316]">
-      {/* TOP HUD */}
-      <div className="shrink-0 flex items-center justify-between gap-1.5 px-2.5 py-1.5 bg-[#4B2C1B] text-[#FFF5E4] border-b border-[#2C180E]">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <span className="px-2 py-0.5 rounded-lg bg-[#D9822B] text-white font-display font-bold text-[11px] flex items-center gap-1 tabular-nums">
-            <Clock className="w-3 h-3" />
-            {Math.ceil(timeLeft)}s
-          </span>
-          <span className="px-2 py-0.5 rounded-lg bg-black/25 text-[11px] font-bold tabular-nums">
-            🍽️ {servedCount}
-          </span>
-          {streak >= 2 && (
-            <span className="px-1.5 py-0.5 rounded-lg bg-[#F59E0B] text-[#3B2316] text-[10px] font-extrabold">
-              🔥{streak}×
-            </span>
-          )}
+    <div
+      ref={stageRef}
+      className="sak-kafe-stage relative w-full h-full flex flex-col overflow-hidden text-[#3B2316]"
+      style={{
+        backgroundImage: `url(${KAFE_IMG}/bg_kafe.jpg)`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+      }}
+    >
+      {/* Subtle warm overlay so cream cards & wood headers pop cleanly */}
+      <div className="pointer-events-none absolute inset-0 bg-[#3B2316]/10" />
+
+      {/* 1. WOOD BANNER HEADER */}
+      <div className="relative z-10 shrink-0 px-3 py-1.5 bg-gradient-to-b from-[#A97144] to-[#8C5932] border-b-2 border-[#5D391F] text-[#FFF9EE] flex items-center justify-between shadow-md">
+        <div className="w-7 shrink-0" />
+        <div className="text-center min-w-0 leading-tight">
+          <h2 className="font-display font-extrabold text-sm sm:text-base tracking-wide drop-shadow-sm truncate">
+            ☕ KAFE KOPI SENJA
+          </h2>
+          <p className="text-[10px] font-semibold text-[#F6E2C5] truncate">
+            Shift Sore: Pastry &amp; Line Cook
+          </p>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          <span className="px-2 py-0.5 rounded-lg bg-[#2F6842] text-white text-[10.5px] font-bold tabular-nums">
-            +{formatRupiah(tipEarned)}
-          </span>
-          <button
-            type="button"
-            onClick={onCancel}
-            aria-label="Keluar"
-            className="w-7 h-7 rounded-lg bg-black/25 hover:bg-black/40 flex items-center justify-center cursor-pointer"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
+        <button
+          type="button"
+          onClick={onCancel}
+          aria-label="Keluar"
+          className="w-7 h-7 rounded-lg bg-[#FFF4E0] hover:bg-white text-[#5D391F] border border-[#5D391F]/50 flex items-center justify-center shadow-sm cursor-pointer shrink-0"
+        >
+          <X className="w-4 h-4 stroke-[2.5]" />
+        </button>
+      </div>
+
+      {/* 2. FLOATING SUB-HUD BAR (Pelanggan / Timer / Combo) */}
+      <div className="relative z-10 shrink-0 px-2 pt-1.5 pb-1 flex items-center justify-between gap-1.5">
+        <div className="bg-[#FFF6E6]/95 border-[1.5px] border-[#8A5B36] rounded-xl px-2 py-1 shadow-sm min-w-[104px]">
+          <div className="text-[9.5px] font-extrabold text-[#4A2E1B] leading-none tabular-nums">
+            Pelanggan: {servedCount} / {TARGET_CUSTOMERS}
+          </div>
+          <div className="mt-1 h-1.5 w-full rounded-full bg-[#DFCEB5] overflow-hidden">
+            <div
+              className="h-full rounded-full bg-[#6E472B] transition-all duration-200"
+              style={{ width: `${customerPct}%` }}
+            />
+          </div>
+          <div className="mt-0.5 text-[9px] font-bold text-[#7A543E] leading-none">
+            Antrean: {Math.max(0, tickets.length - 1)}
+          </div>
+        </div>
+
+        <div className="bg-[#FCECCF]/98 border-2 border-[#7A4B2A] rounded-xl px-3 py-1 shadow flex items-center gap-1 font-display font-extrabold text-sm sm:text-base text-[#4A2A16] tabular-nums">
+          <Clock className="w-4 h-4 text-[#7A4B2A]" />
+          {Math.ceil(timeLeft)}s
+        </div>
+
+        <div className="bg-[#FFF6E6]/95 border-[1.5px] border-[#8A5B36] rounded-xl px-2 py-1 shadow-sm text-[10px] font-extrabold text-[#4A2E1B] tabular-nums whitespace-nowrap">
+          Combo x{comboMult} · <span className="text-[#2F6842]">+{formatRupiah(tipEarned)}</span>
         </div>
       </div>
 
-      {/* MAIN RESPONSIVE BODY: stack vertically in portrait, split 2-column in landscape */}
-      <div className="sak-kafe-body flex-1 min-h-0 flex flex-col overflow-hidden">
-        {/* COUNTER SCENE (Illustrated bg_kafe.jpg) */}
-        <div
-          className="sak-kafe-counter relative flex-1 min-h-0 overflow-hidden bg-cover bg-center flex flex-col justify-between p-2"
-          style={{ backgroundImage: `url(${KAFE_IMG}/bg_kafe.jpg)` }}
-        >
-          {/* Soft warm vignette for legibility */}
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#2A160B]/20 via-transparent to-[#2A160B]/35" />
-
-          {/* TOP: Customer Window + Order Bubble */}
-          <div className="relative z-10 flex items-start justify-between gap-2">
+      {/* 3. MAIN 2-COLUMN WORKSPACE (EXACT MATCH TO REFERENCE MOCKUP) */}
+      <div className="relative z-10 flex-1 min-h-0 px-2 pb-1.5 grid grid-cols-[1.12fr_0.96fr] gap-2 overflow-hidden">
+        {/* LEFT COLUMN: Customer + Showcase + Nampan Rakit + Piring/Gelas/Sajikan/Buang */}
+        <div className="min-h-0 flex flex-col justify-between gap-1.5">
+          {/* Customer & Glass Pastry Showcase */}
+          <div
+            ref={customerZoneRef}
+            className={`relative flex-1 min-h-0 rounded-2xl flex items-end justify-between px-1 pb-0.5 transition-all ${
+              hoverZone === 'customer' && activeDrag?.payload.kind === 'tray'
+                ? 'ring-3 ring-[#2F6842] bg-[#E8F6EC]/45'
+                : ''
+            }`}
+          >
             {activeTicket ? (
-              <div className="flex items-start gap-2 min-w-0 max-w-full">
+              <div className="relative z-10 flex items-end gap-1 min-w-0">
                 {/* Real NPC Portrait */}
                 <div className="relative shrink-0">
                   <img
                     src={`${NPC_IMG}/${activeTicket.guest.id}_${activeGuestExpr}.png`}
                     alt={activeTicket.guest.name}
-                    className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl object-cover bg-[#FBF4E7] border-2 border-[#6D4832] shadow-md"
+                    className="w-16 h-20 sm:w-20 sm:h-24 rounded-2xl object-cover bg-[#FBF4E7] border-2 border-[#6D4832] shadow-md"
                   />
                   {activeTicket.guest.isFoodie && (
-                    <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-[#C25E7C] text-white flex items-center justify-center shadow border border-white">
+                    <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#C25E7C] text-white flex items-center justify-center shadow border border-white">
                       <Camera className="w-3 h-3" />
                     </span>
                   )}
-                  <span className="block -mt-1.5 mx-auto w-fit px-1.5 py-0.2 rounded bg-[#4B2C1B] text-[#FFF5E4] text-[9px] font-bold shadow truncate max-w-[60px]">
+                  <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 px-1.5 py-0.2 rounded bg-[#4B2C1B]/90 text-[#FFF5E4] text-[8.5px] font-bold whitespace-nowrap shadow">
                     {activeTicket.guest.name}
                   </span>
                 </div>
 
                 {/* Order Speech Bubble */}
-                <div className="min-w-0 bg-[#FFFDF8]/96 border-2 border-[#6D4832] rounded-2xl rounded-tl-sm px-2.5 py-1.5 shadow-lg">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <div className="flex items-center gap-1">
-                      {activeFoodMain && (
-                        <img src={activeFoodMain.img} alt={activeFoodMain.label} className="w-6 h-6 object-contain" />
-                      )}
-                      <span className="text-[10.5px] font-extrabold text-[#3B2316] leading-tight">
-                        {activeFoodMain?.shortLabel}
-                      </span>
-                    </div>
-                    <span className="text-[10px] font-bold text-[#9A4B16]">+</span>
-                    <div className="flex items-center gap-1">
-                      <img src={`${KAFE_IMG}/cup_iced.png`} alt="Kopi" className="w-5 h-5 object-contain" />
-                      <span className="text-[10px] font-bold text-[#4A2E1B] leading-tight">Kopi</span>
-                    </div>
-                    {activeTicket.guest.isFoodie && (
-                      <span className="px-1.5 py-0.2 rounded-full bg-[#FFE3EC] text-[#A22F52] text-[8.5px] font-extrabold">
-                        2× Tip
-                      </span>
+                <div className="mb-4 min-w-0 bg-[#FFFDF8]/98 border-2 border-[#7A4B2A] rounded-2xl rounded-bl-sm px-2 py-1.5 shadow-lg max-w-[148px] sm:max-w-[175px]">
+                  <div className="text-[9px] font-extrabold text-[#7A543E] leading-none">
+                    Pesanan:
+                  </div>
+                  <div className="mt-1 flex items-center gap-1 min-w-0">
+                    {activeFoodMain && (
+                      <img src={activeFoodMain.img} alt={activeFoodMain.label} className="w-4 h-4 object-contain shrink-0" />
                     )}
+                    <span className="text-[9.5px] font-extrabold text-[#3B2316] leading-tight truncate">
+                      {activeFoodMain?.label}
+                      {activeTicket.food.garnishes.length > 0
+                        ? ` + ${activeTicket.food.garnishes.map((g) => getGarnishDef(g).shortLabel).join(', ')}`
+                        : ''}
+                    </span>
                   </div>
-
-                  {/* Required garnish & mix chips */}
-                  <div className="mt-1 flex items-center gap-1 flex-wrap">
-                    {activeTicket.food.garnishes.map((gid) => {
-                      const g = getGarnishDef(gid);
-                      const done = trayPlate?.garnishes.includes(gid);
-                      return (
-                        <span
-                          key={gid}
-                          className="px-1.5 py-0.5 rounded-md text-[9px] font-extrabold border transition-opacity"
-                          style={{
-                            background: g.bg,
-                            color: g.color,
-                            borderColor: done ? '#2F6842' : `${g.color}55`,
-                            opacity: done ? 1 : 0.92,
-                          }}
-                        >
-                          {done ? '✓ ' : ''}{g.shortLabel}
-                        </span>
-                      );
-                    })}
-                    {activeTicket.coffee.mixes.map((mid) => {
-                      const m = getMixDef(mid);
-                      const done = trayCup?.mixes.includes(mid);
-                      return (
-                        <span
-                          key={mid}
-                          className="px-1.5 py-0.5 rounded-md text-[9px] font-extrabold border transition-opacity"
-                          style={{
-                            background: m.bg,
-                            color: m.color,
-                            borderColor: done ? '#2F6842' : `${m.color}55`,
-                            opacity: done ? 1 : 0.92,
-                          }}
-                        >
-                          {done ? '✓ ' : ''}{m.shortLabel}
-                        </span>
-                      );
-                    })}
+                  <div className="mt-0.5 flex items-center gap-1 min-w-0">
+                    <img src={`${KAFE_IMG}/cup_espresso.png`} alt="Kopi" className="w-4 h-4 object-contain shrink-0" />
+                    <span className="text-[9.5px] font-bold text-[#4A2E1B] leading-tight truncate">
+                      {activeTicket.coffee.name}
+                    </span>
                   </div>
-
-                  {/* Patience bar */}
-                  <div className="mt-1.5 h-1.5 w-full rounded-full bg-[#E8DAC5] overflow-hidden">
+                  {/* Patience Bar */}
+                  <div className="mt-1 h-1.5 w-full rounded-full bg-[#E6D6BC] overflow-hidden">
                     <div
                       className="h-full rounded-full transition-all duration-100"
                       style={{
@@ -806,29 +943,29 @@ export function KafeKopiSenjaMiniGame({
                 </div>
               </div>
             ) : (
-              <div className="px-3 py-1.5 rounded-xl bg-[#FFFDF8]/90 text-xs font-bold">
-                Menunggu pelanggan...
+              <div className="text-[10px] font-bold bg-[#FFFDF8]/90 px-2 py-1 rounded-xl">
+                Menunggu tamu...
               </div>
             )}
 
-            {/* Next tickets queue pill */}
-            {tickets.length > 1 && (
-              <div className="shrink-0 px-2 py-1 rounded-xl bg-[#4B2C1B]/85 text-[#FFF5E4] text-[9.5px] font-bold shadow">
-                Antrean: {tickets.length - 1}
-              </div>
-            )}
+            {/* Glass Pastry Showcase on Counter */}
+            <img
+              src={`${KAFE_IMG}/pastry_showcase.png`}
+              alt="Etalase Pastry"
+              className="hidden sm:block w-24 md:w-28 h-auto object-contain drop-shadow-md pointer-events-none shrink-0"
+            />
           </div>
 
-          {/* TOAST */}
+          {/* TOAST (centered float) */}
           {toast && (
-            <div className="relative z-20 flex justify-center pointer-events-none">
+            <div className="pointer-events-none flex justify-center -my-1 z-20">
               <div
-                className={`px-3 py-1 rounded-full text-[11px] font-extrabold shadow-lg border ${
+                className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold shadow border ${
                   toast.tone === 'ok'
                     ? 'bg-[#2F6842] text-white border-[#B9E8C6]'
                     : toast.tone === 'bad'
                       ? 'bg-[#A63A2B] text-white border-[#FFC6BD]'
-                      : 'bg-[#FFFDF8] text-[#4A2E1B] border-[#6D4832]/40'
+                      : 'bg-[#FFFDF8] text-[#4A2E1B] border-[#7A4B2A]/40'
                 }`}
               >
                 {toast.text}
@@ -836,38 +973,52 @@ export function KafeKopiSenjaMiniGame({
             </div>
           )}
 
-          {/* CENTER/BOTTOM: Wooden Serving Tray + Serve/Trash buttons */}
-          <div className="relative z-10 flex items-end justify-between gap-2">
-            <div
-              onPointerDown={handleTrayPointerDown}
-              onPointerUp={handleTrayPointerUp}
-              className="flex-1 min-w-0 rounded-2xl bg-[#FBF1DF]/92 border-2 border-[#7A4B2A] shadow-lg px-2.5 py-2 flex items-center justify-around gap-2"
-            >
-              {/* Plate Slot */}
+          {/* NAMPAN RAKIT (Main Drag Target & Draggable to Customer) */}
+          <div
+            ref={trayZoneRef}
+            onPointerDown={(e) => {
+              if (!canServeNow) return;
+              beginDrag(e, {
+                kind: 'tray',
+                label: 'Sajikan Nampan',
+                img: activeFoodMain?.img || `${KAFE_IMG}/croissant.png`,
+              });
+            }}
+            className={`relative rounded-2xl border-[2.5px] px-2 py-2 shadow-lg transition-all flex flex-col items-center justify-center touch-none ${
+              hoverZone === 'tray' && activeDrag
+                ? 'border-[#2F6842] bg-[#E8F6EC]/95 scale-[1.02]'
+                : 'border-[#8C5B34] bg-[#DEB887]/92'
+            } ${canServeNow ? 'cursor-grab active:cursor-grabbing' : ''}`}
+            style={{
+              boxShadow: 'inset 0 2px 6px rgba(93,53,27,0.28), 0 6px 14px rgba(40,20,8,0.25)',
+            }}
+          >
+            <div className="w-full grid grid-cols-2 gap-1.5">
+              {/* Plate slot */}
               <div
-                className={`flex flex-col items-center justify-center rounded-xl px-2 py-1 min-w-[78px] border-2 border-dashed transition-colors ${
+                className={`rounded-xl border-2 border-dashed min-h-[62px] sm:min-h-[70px] flex flex-col items-center justify-center p-1 transition-colors ${
                   isPlateMatched
-                    ? 'border-[#2F6842] bg-[#E8F6EC]'
+                    ? 'border-[#2F6842] bg-[#E7F6EC]'
                     : trayPlate
-                      ? 'border-[#C9822B] bg-[#FFF8EB]'
-                      : 'border-[#A8825E]/60 bg-white/50'
+                      ? 'border-[#A66A36] bg-[#FFF8EC]'
+                      : 'border-[#8A613B]/60 bg-[#F4DFC0]/70'
                 }`}
               >
-                {trayPlate ? (
+                {trayPlate?.main ? (
                   <>
                     <img
                       src={getMainDef(trayPlate.main).img}
                       alt={trayPlate.main}
-                      className="w-10 h-10 object-contain drop-shadow"
+                      className="w-10 h-10 object-contain drop-shadow pointer-events-none"
                     />
-                    <div className="flex items-center gap-0.5 flex-wrap justify-center mt-0.5">
+                    <div className="flex flex-wrap justify-center gap-0.5 mt-0.5">
                       {trayPlate.garnishes.length === 0 ? (
-                        <span className="text-[8.5px] font-bold text-[#7A543E]">+ Topping</span>
+                        <span className="text-[8px] font-bold text-[#7A543E]">Drop Topping</span>
                       ) : (
                         trayPlate.garnishes.map((g) => (
                           <span
                             key={g}
-                            className="px-1 rounded text-[8px] font-extrabold"
+                            className="px-1 rounded text-[7.5px] font-extrabold"
                             style={{ background: getGarnishDef(g).bg, color: getGarnishDef(g).color }}
                           >
                             {getGarnishDef(g).shortLabel}
@@ -876,39 +1027,42 @@ export function KafeKopiSenjaMiniGame({
                       )}
                     </div>
                   </>
+                ) : trayPlate ? (
+                  <span className="text-[8.5px] font-extrabold text-[#6D4832] text-center leading-tight">
+                    🍽️ Piring Siap<br />Drop Makanan
+                  </span>
                 ) : (
-                  <div className="h-12 flex flex-col items-center justify-center text-[#8C6A4A]">
-                    <span className="text-base leading-none">🍽️</span>
-                    <span className="text-[8.5px] font-bold mt-0.5">Piring Kosong</span>
-                  </div>
+                  <span className="text-[8.5px] font-bold text-[#8A613B] text-center">
+                    Slot Piring
+                  </span>
                 )}
               </div>
 
-              {/* Cup Slot */}
+              {/* Glass slot */}
               <div
-                className={`flex flex-col items-center justify-center rounded-xl px-2 py-1 min-w-[70px] border-2 border-dashed transition-colors ${
+                className={`rounded-xl border-2 border-dashed min-h-[62px] sm:min-h-[70px] flex flex-col items-center justify-center p-1 transition-colors ${
                   isCupMatched
-                    ? 'border-[#2F6842] bg-[#E8F6EC]'
+                    ? 'border-[#2F6842] bg-[#E7F6EC]'
                     : trayCup
-                      ? 'border-[#C9822B] bg-[#FFF8EB]'
-                      : 'border-[#A8825E]/60 bg-white/50'
+                      ? 'border-[#A66A36] bg-[#FFF8EC]'
+                      : 'border-[#8A613B]/60 bg-[#F4DFC0]/70'
                 }`}
               >
-                {trayCup ? (
+                {trayCup?.hasEspresso ? (
                   <>
                     <img
                       src={espressoVisual}
                       alt="Kopi"
-                      className="w-10 h-10 object-contain drop-shadow"
+                      className="w-10 h-10 object-contain drop-shadow pointer-events-none"
                     />
-                    <div className="flex items-center gap-0.5 flex-wrap justify-center mt-0.5">
+                    <div className="flex flex-wrap justify-center gap-0.5 mt-0.5">
                       {trayCup.mixes.length === 0 ? (
-                        <span className="text-[8.5px] font-bold text-[#7A543E]">+ Racik</span>
+                        <span className="text-[8px] font-bold text-[#7A543E]">Drop Mix</span>
                       ) : (
                         trayCup.mixes.map((m) => (
                           <span
                             key={m}
-                            className="px-1 rounded text-[8px] font-extrabold"
+                            className="px-1 rounded text-[7.5px] font-extrabold"
                             style={{ background: getMixDef(m).bg, color: getMixDef(m).color }}
                           >
                             {getMixDef(m).shortLabel}
@@ -917,138 +1071,210 @@ export function KafeKopiSenjaMiniGame({
                       )}
                     </div>
                   </>
+                ) : trayCup ? (
+                  <span className="text-[8.5px] font-extrabold text-[#6D4832] text-center leading-tight">
+                    🥛 Gelas Siap<br />Drop Kopi
+                  </span>
                 ) : (
-                  <div className="h-12 flex flex-col items-center justify-center text-[#8C6A4A]">
-                    <Coffee className="w-4 h-4 opacity-70" />
-                    <span className="text-[8.5px] font-bold mt-0.5">Gelas Kosong</span>
-                  </div>
+                  <span className="text-[8.5px] font-bold text-[#8A613B] text-center">
+                    Slot Gelas
+                  </span>
                 )}
               </div>
             </div>
 
-            {/* Serve + Trash column */}
-            <div className="flex flex-col gap-1.5 shrink-0">
+            <span className="mt-1 px-2.5 py-0.2 rounded-full bg-[#FFF7E8] border border-[#8A5B36]/60 text-[8.5px] font-extrabold tracking-wide text-[#5D391F] shadow-sm">
+              {canServeNow ? 'NAMPAN SIAP • DRAG KE TAMU ↑' : 'NAMPAN RAKIT'}
+            </span>
+          </div>
+
+          {/* BOTTOM LEFT: PIRING / GELAS Wooden Boxes + SAJIKAN / BUANG Buttons */}
+          <div className="shrink-0 grid grid-cols-[1fr_1fr_1.15fr] gap-1.5 items-stretch">
+            {/* PIRING box */}
+            <button
+              type="button"
+              onPointerDown={(e) =>
+                beginDrag(e, {
+                  kind: 'plate',
+                  label: 'Piring',
+                  img: `${KAFE_IMG}/stack_plates.png`,
+                })
+              }
+              className="touch-none rounded-xl bg-[#D9B689]/90 hover:bg-[#E4C498] border-2 border-[#7A4B2A] p-1 flex flex-col items-center justify-between shadow-sm cursor-grab active:cursor-grabbing"
+            >
+              <img
+                src={`${KAFE_IMG}/stack_plates.png`}
+                alt="Piring"
+                className="w-10 h-10 sm:w-12 sm:h-12 object-contain pointer-events-none"
+              />
+              <span className="px-1.5 rounded bg-[#FFF7E8] text-[8.5px] font-extrabold text-[#5D391F]">
+                PIRING
+              </span>
+            </button>
+
+            {/* GELAS box */}
+            <button
+              type="button"
+              onPointerDown={(e) =>
+                beginDrag(e, {
+                  kind: 'glass',
+                  label: 'Gelas',
+                  img: `${KAFE_IMG}/stack_glasses.png`,
+                })
+              }
+              className="touch-none rounded-xl bg-[#D9B689]/90 hover:bg-[#E4C498] border-2 border-[#7A4B2A] p-1 flex flex-col items-center justify-between shadow-sm cursor-grab active:cursor-grabbing"
+            >
+              <img
+                src={`${KAFE_IMG}/stack_glasses.png`}
+                alt="Gelas"
+                className="w-10 h-10 sm:w-12 sm:h-12 object-contain pointer-events-none"
+              />
+              <span className="px-1.5 rounded bg-[#FFF7E8] text-[8.5px] font-extrabold text-[#5D391F]">
+                GELAS
+              </span>
+            </button>
+
+            {/* SAJIKAN & BUANG buttons */}
+            <div className="flex flex-col gap-1 justify-between">
               <button
                 type="button"
                 onClick={handleServe}
                 disabled={!canServeNow}
-                className={`px-3 py-2 rounded-xl font-display font-bold text-xs flex items-center justify-center gap-1 shadow-md transition-all cursor-pointer ${
+                className={`flex-1 rounded-xl font-display font-extrabold text-[11px] flex items-center justify-center gap-1 shadow-md border-b-[3px] transition-all cursor-pointer ${
                   canServeNow
-                    ? isPlateMatched && isCupMatched
-                      ? 'bg-[#2F6842] hover:bg-[#255435] text-white scale-[1.03]'
-                      : 'bg-[#D9822B] hover:bg-[#BE6F20] text-white'
-                    : 'bg-[#9E8872]/80 text-[#FBF4E7]/80 cursor-not-allowed'
+                    ? 'bg-[#5A9346] hover:bg-[#4E803C] border-[#38602B] text-white'
+                    : 'bg-[#7A9A6B]/70 border-[#58724B] text-[#FFF8EC]/80 cursor-not-allowed'
                 }`}
               >
                 <Bell className="w-3.5 h-3.5" />
-                Sajikan
+                SAJIKAN
               </button>
               <button
+                ref={trashZoneRef}
                 type="button"
                 onClick={handleTrash}
-                aria-label="Buang ke sampah"
-                className="px-3 py-1.5 rounded-xl bg-[#A63A2B] hover:bg-[#8E2F22] text-white text-[10px] font-bold flex items-center justify-center gap-1 shadow cursor-pointer"
+                className={`flex-1 rounded-xl font-display font-extrabold text-[11px] flex items-center justify-center gap-1 shadow-md border-b-[3px] transition-all cursor-pointer ${
+                  hoverZone === 'trash'
+                    ? 'bg-[#D64B3C] border-[#8E2B20] text-white scale-[1.04]'
+                    : 'bg-[#C4493C] hover:bg-[#AE3F33] border-[#882D24] text-white'
+                }`}
               >
-                <Trash2 className="w-3 h-3" />
-                Buang
+                <Trash2 className="w-3.5 h-3.5" />
+                BUANG
               </button>
             </div>
           </div>
         </div>
 
-        {/* BOTTOM / RIGHT: Work Stations (Oven/Pastry + Espresso/Mix) — compact, zero scroll */}
-        <div className="sak-kafe-stations shrink-0 bg-[#EFE0C7] border-t-2 border-[#6D4832] p-2 grid grid-cols-2 gap-2">
-          {/* LEFT STATION: OVEN & TOPPING */}
-          <div className="rounded-xl bg-[#FFFDF8] border border-[#6D4832]/25 p-1.5 flex flex-col gap-1.5 justify-between">
+        {/* RIGHT COLUMN: OVEN & PASTRY Card + MESIN KOPI Card */}
+        <div className="min-h-0 flex flex-col gap-1.5">
+          {/* CARD 1: OVEN & PASTRY */}
+          <div
+            ref={ovenZoneRef}
+            className={`rounded-2xl bg-[#FFF6E7]/96 border-2 p-2 shadow-lg flex flex-col gap-1.5 transition-all ${
+              hoverZone === 'oven' && activeDrag?.payload.kind === 'raw_food'
+                ? 'border-[#D9822B] ring-2 ring-[#F5B041]'
+                : 'border-[#96653D]'
+            }`}
+          >
             <div className="flex items-center justify-between gap-1">
-              <span className="text-[9.5px] font-extrabold uppercase tracking-wide text-[#9A4B16] flex items-center gap-1">
-                <Flame className="w-3 h-3" />
-                Oven &amp; Pastry
+              <span className="text-[10.5px] font-extrabold tracking-wide text-[#5D391F] flex items-center gap-1">
+                <Flame className="w-3.5 h-3.5 text-[#C96B36]" />
+                OVEN &amp; PASTRY
               </span>
               {oven.main && (
-                <button
-                  type="button"
-                  onClick={handleCollectOven}
-                  className={`px-1.5 py-0.5 rounded-md text-[9px] font-extrabold cursor-pointer ${
+                <span
+                  className={`px-1.5 py-0.2 rounded-full text-[8.5px] font-extrabold ${
                     oven.status === 'burnt'
-                      ? 'bg-[#A63A2B] text-white'
+                      ? 'bg-[#C4493C] text-white'
                       : oven.status === 'ready' || oven.status === 'overcook_warn'
                         ? 'bg-[#2F6842] text-white animate-pulse'
-                        : 'bg-[#E8DAC5] text-[#6D4832]'
+                        : 'bg-[#EFE0C7] text-[#6D4832]'
                   }`}
                 >
                   {oven.status === 'burnt'
-                    ? 'Buang!'
+                    ? 'Gosong!'
                     : oven.status === 'ready' || oven.status === 'overcook_warn'
-                      ? 'Ambil!'
+                      ? 'Drag ke Piring!'
                       : `${Math.round(oven.progress)}%`}
-                </button>
+                </span>
               )}
             </div>
 
             {oven.main ? (
-              <button
-                type="button"
-                onClick={handleCollectOven}
-                className="w-full rounded-lg border-2 p-1 flex flex-col items-center gap-1 cursor-pointer"
-                style={{
-                  borderColor:
-                    oven.status === 'burnt'
-                      ? '#A63A2B'
-                      : oven.status === 'ready'
-                        ? '#2F6842'
-                        : oven.status === 'overcook_warn'
-                          ? '#D9822B'
-                          : '#C9B39B',
-                  background: oven.status === 'burnt' ? '#FDE4E1' : '#FFF7E8',
-                }}
-              >
-                <div className="flex items-center gap-1.5">
-                  <img src={getMainDef(oven.main).img} alt={oven.main} className="w-8 h-8 object-contain" />
-                  <span className="text-[10px] font-extrabold leading-tight">
-                    {oven.status === 'burnt'
-                      ? 'Gosong!'
+              <div
+                onPointerDown={(e) =>
+                  beginDrag(e, {
+                    kind: 'cooked_food',
+                    id: oven.main!,
+                    label: getMainDef(oven.main!).label,
+                    img: getMainDef(oven.main!).img,
+                  })
+                }
+                className={`touch-none rounded-xl border-2 p-1.5 flex items-center gap-2 cursor-grab active:cursor-grabbing ${
+                  oven.status === 'burnt'
+                    ? 'bg-[#FDE4E1] border-[#C4493C]'
+                    : oven.status === 'ready'
+                      ? 'bg-[#E8F6EC] border-[#2F6842]'
                       : oven.status === 'overcook_warn'
-                        ? 'Hampir Gosong!'
+                        ? 'bg-[#FFF0D6] border-[#D9822B]'
+                        : 'bg-[#FFF9EE] border-[#C9A67E]'
+                }`}
+              >
+                <img
+                  src={getMainDef(oven.main).img}
+                  alt={oven.main}
+                  className="w-10 h-10 object-contain pointer-events-none shrink-0"
+                />
+                <div className="flex-1 min-w-0">
+                  <div className="text-[10px] font-extrabold text-[#3B2316] truncate">
+                    {oven.status === 'burnt'
+                      ? 'Gosong! Buang!'
+                      : oven.status === 'overcook_warn'
+                        ? 'Hampir Gosong! Drag!'
                         : oven.status === 'ready'
-                          ? 'Matang! Tap'
-                          : 'Memanggang...'}
-                  </span>
+                          ? `${getMainDef(oven.main).label} Matang!`
+                          : `Memanggang ${getMainDef(oven.main).label}...`}
+                  </div>
+                  <div className="mt-1 h-2 w-full rounded-full bg-[#E5D3B8] overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all duration-100"
+                      style={{
+                        width: `${oven.progress}%`,
+                        background:
+                          oven.status === 'burnt'
+                            ? '#C4493C'
+                            : oven.status === 'overcook_warn'
+                              ? '#D9822B'
+                              : oven.status === 'ready'
+                                ? '#2F6842'
+                                : '#C9822B',
+                      }}
+                    />
+                  </div>
                 </div>
-                <div className="w-full h-1.5 rounded-full bg-[#E8DAC5] overflow-hidden">
-                  <div
-                    className="h-full rounded-full transition-all duration-100"
-                    style={{
-                      width: `${oven.progress}%`,
-                      background:
-                        oven.status === 'burnt'
-                          ? '#A63A2B'
-                          : oven.status === 'overcook_warn'
-                            ? '#D9822B'
-                            : oven.status === 'ready'
-                              ? '#2F6842'
-                              : '#C9822B',
-                    }}
-                  />
-                </div>
-              </button>
+              </div>
             ) : (
               <div className="grid grid-cols-2 gap-1">
                 {FOOD_MAINS.map((m) => (
                   <button
                     key={m.id}
                     type="button"
-                    onClick={() => handleStartOven(m.id)}
-                    className="rounded-lg bg-[#F8EFE0] hover:bg-[#F2E2C9] active:scale-[0.97] border border-[#6D4832]/20 py-1 px-1 flex items-center gap-1 cursor-pointer"
+                    onPointerDown={(e) =>
+                      beginDrag(e, { kind: 'raw_food', id: m.id, label: m.label, img: m.img })
+                    }
+                    className="touch-none rounded-xl bg-[#FDF8EF] hover:bg-[#F5E7CE] border border-[#C9A67E] py-1 px-1.5 flex items-center gap-1.5 shadow-2xs cursor-grab active:cursor-grabbing"
                   >
-                    <img src={m.img} alt={m.label} className="w-5 h-5 object-contain shrink-0" />
-                    <span className="text-[9.5px] font-bold truncate">{m.shortLabel}</span>
+                    <img src={m.img} alt={m.label} className="w-5 h-5 object-contain pointer-events-none shrink-0" />
+                    <span className="text-[10px] font-extrabold text-[#4A2E1B] truncate">
+                      {m.label}
+                    </span>
                   </button>
                 ))}
               </div>
             )}
 
-            {/* Garnish Pills */}
+            {/* 2x2 Topping pills (draggable!) */}
             <div className="grid grid-cols-2 gap-1">
               {GARNISHES.map((g) => {
                 const active = Boolean(trayPlate?.garnishes.includes(g.id));
@@ -1056,72 +1282,92 @@ export function KafeKopiSenjaMiniGame({
                   <button
                     key={g.id}
                     type="button"
-                    onClick={() => handleToggleGarnish(g.id)}
-                    className="rounded-md py-1 px-1 text-[9.5px] font-extrabold border transition-transform active:scale-[0.96] cursor-pointer truncate"
+                    onPointerDown={(e) =>
+                      beginDrag(e, { kind: 'garnish', id: g.id, label: g.shortLabel, emoji: g.emoji })
+                    }
+                    className="touch-none rounded-xl py-1 px-1.5 text-[10px] font-extrabold border flex items-center justify-center gap-1 shadow-2xs cursor-grab active:cursor-grabbing truncate"
                     style={{
                       background: active ? '#2F6842' : g.bg,
                       color: active ? '#FFFFFF' : g.color,
-                      borderColor: active ? '#2F6842' : `${g.color}40`,
+                      borderColor: active ? '#2F6842' : g.border,
                     }}
                   >
-                    {active ? '✓ ' : '+ '}{g.shortLabel}
+                    <span className="pointer-events-none">{active ? '✓' : g.emoji}</span>
+                    <span className="truncate">{g.label}</span>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* RIGHT STATION: ESPRESSO & MIX */}
-          <div className="rounded-xl bg-[#FFFDF8] border border-[#6D4832]/25 p-1.5 flex flex-col gap-1.5 justify-between">
+          {/* CARD 2: MESIN KOPI */}
+          <div className="flex-1 min-h-0 rounded-2xl bg-[#FFF6E7]/96 border-2 border-[#96653D] p-2 shadow-lg flex flex-col justify-between gap-1.5">
             <div className="flex items-center justify-between gap-1">
-              <span className="text-[9.5px] font-extrabold uppercase tracking-wide text-[#5C3A21] flex items-center gap-1">
-                <Coffee className="w-3 h-3" />
-                Mesin Kopi
+              <span className="text-[10.5px] font-extrabold tracking-wide text-[#5D391F]">
+                ☕ MESIN KOPI
               </span>
               {espresso.status === 'ready' && (
-                <span className="px-1.5 py-0.5 rounded-md bg-[#2F6842] text-white text-[9px] font-extrabold animate-pulse">
-                  Siap!
+                <span className="px-1.5 py-0.2 rounded-full bg-[#2F6842] text-white text-[8.5px] font-extrabold animate-pulse">
+                  Drag ke Gelas!
                 </span>
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={handleEspressoAction}
-              disabled={espresso.status === 'brewing'}
-              className={`w-full rounded-lg border-2 p-1.5 flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
-                espresso.status === 'ready'
-                  ? 'border-[#2F6842] bg-[#E8F6EC]'
-                  : espresso.status === 'brewing'
-                    ? 'border-[#C9822B] bg-[#FFF7E8] cursor-wait'
-                    : 'border-[#6D4832]/25 bg-[#F8EFE0] hover:bg-[#F1E2C8]'
+            {/* Red Vintage Espresso Machine PNG */}
+            <div
+              onPointerDown={(e) => {
+                if (espresso.status === 'ready') {
+                  beginDrag(e, {
+                    kind: 'espresso',
+                    label: 'Espresso',
+                    img: `${KAFE_IMG}/cup_espresso.png`,
+                  });
+                }
+              }}
+              className={`relative flex-1 min-h-0 flex items-center justify-center ${
+                espresso.status === 'ready' ? 'touch-none cursor-grab active:cursor-grabbing' : ''
               }`}
             >
-              <div className="flex items-center gap-1.5">
+              <img
+                src={`${KAFE_IMG}/espresso_machine.png`}
+                alt="Mesin Espresso"
+                className="h-full max-h-[112px] w-auto object-contain drop-shadow pointer-events-none"
+              />
+              {espresso.status === 'ready' && (
                 <img
                   src={`${KAFE_IMG}/cup_espresso.png`}
-                  alt="Espresso"
-                  className="w-8 h-8 object-contain"
+                  alt="Espresso Siap"
+                  className="absolute bottom-0 left-1/2 -translate-x-1/2 w-10 h-10 object-contain drop-shadow-lg animate-bounce pointer-events-none"
                 />
-                <span className="text-[10px] font-extrabold leading-tight text-left">
-                  {espresso.status === 'ready'
-                    ? 'Ambil Kopi'
-                    : espresso.status === 'brewing'
-                      ? `Seduh ${Math.round(espresso.progress)}%`
-                      : 'Seduh Espresso'}
-                </span>
-              </div>
-              {espresso.status === 'brewing' && (
-                <div className="w-full h-1.5 rounded-full bg-[#E8DAC5] overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-[#6D4832] transition-all duration-100"
-                    style={{ width: `${espresso.progress}%` }}
-                  />
-                </div>
               )}
+            </div>
+
+            {/* Seduh Espresso Button */}
+            <button
+              type="button"
+              onClick={startOrCollectEspresso}
+              disabled={espresso.status === 'brewing'}
+              className={`w-full rounded-xl py-1 px-2 border-[1.5px] font-extrabold text-[10.5px] flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer ${
+                espresso.status === 'ready'
+                  ? 'bg-[#E7F6EC] border-[#2F6842] text-[#2F6842]'
+                  : espresso.status === 'brewing'
+                    ? 'bg-[#FBF0D9] border-[#C9822B] text-[#8A4B12] cursor-wait'
+                    : 'bg-[#F5E7CE] hover:bg-[#EEDBBA] border-[#B98D61] text-[#4A2E1B]'
+              }`}
+            >
+              <img
+                src={`${KAFE_IMG}/cup_espresso.png`}
+                alt=""
+                className="w-4 h-4 object-contain pointer-events-none"
+              />
+              {espresso.status === 'ready'
+                ? 'Ambil Espresso!'
+                : espresso.status === 'brewing'
+                  ? `Menyeduh... ${Math.round(espresso.progress)}%`
+                  : 'Seduh Espresso'}
             </button>
 
-            {/* Coffee Mix Pills */}
+            {/* 2x2 Coffee Mix pills (draggable!) */}
             <div className="grid grid-cols-2 gap-1">
               {COFFEE_MIXES.map((m) => {
                 const active = Boolean(trayCup?.mixes.includes(m.id));
@@ -1129,15 +1375,18 @@ export function KafeKopiSenjaMiniGame({
                   <button
                     key={m.id}
                     type="button"
-                    onClick={() => handleToggleMix(m.id)}
-                    className="rounded-md py-1 px-1 text-[9.5px] font-extrabold border transition-transform active:scale-[0.96] cursor-pointer truncate"
+                    onPointerDown={(e) =>
+                      beginDrag(e, { kind: 'mix', id: m.id, label: m.shortLabel, emoji: m.emoji })
+                    }
+                    className="touch-none rounded-xl py-1 px-1.5 text-[10px] font-extrabold border flex items-center justify-center gap-1 shadow-2xs cursor-grab active:cursor-grabbing truncate"
                     style={{
                       background: active ? '#2F6842' : m.bg,
                       color: active ? '#FFFFFF' : m.color,
-                      borderColor: active ? '#2F6842' : `${m.color}40`,
+                      borderColor: active ? '#2F6842' : m.border,
                     }}
                   >
-                    {active ? '✓ ' : '+ '}{m.shortLabel}
+                    <span className="pointer-events-none">{active ? '✓' : m.emoji}</span>
+                    <span className="truncate">{m.label}</span>
                   </button>
                 );
               })}
@@ -1146,17 +1395,30 @@ export function KafeKopiSenjaMiniGame({
         </div>
       </div>
 
-      {/* Tiny helper hint strip at the very bottom (only when no active toast) */}
-      <div className="shrink-0 px-2.5 py-1 bg-[#4B2C1B] text-[#EAD8C0] text-[9.5px] flex items-center justify-between">
-        <span className="flex items-center gap-1 truncate">
-          <ChefHat className="w-3 h-3 text-[#F9D276] shrink-0" />
-          Panggang &amp; seduh → tambah topping/mix → Sajikan
-        </span>
-        <span className="flex items-center gap-0.5 text-[#F9D276] font-bold shrink-0 ml-1">
-          <Sparkles className="w-3 h-3" />
-          Pastry &amp; Line Cook
-        </span>
+      {/* 4. BOTTOM TIP RIBBON */}
+      <div className="relative z-10 shrink-0 px-2 pb-1.5 flex justify-center">
+        <div className="px-3 py-1 rounded-full bg-[#FFF7E8]/95 border border-[#8A5B36]/70 text-[9.5px] font-extrabold text-[#5D391F] shadow-sm truncate max-w-full">
+          🍞 Panggang &amp; Seduh → Drag ke Nampan → Tambah Topping → Sajikan ke Pelanggan! ✨
+        </div>
       </div>
+
+      {/* FLOATING DRAG GHOST */}
+      {activeDrag && activeDrag.moved && (
+        <div
+          className="fixed z-[120] pointer-events-none -translate-x-1/2 -translate-y-1/2"
+          style={{ left: activeDrag.x, top: activeDrag.y }}
+        >
+          {'img' in activeDrag.payload ? (
+            <div className="bg-[#FFFDF8]/95 border-2 border-[#7A4B2A] rounded-2xl p-1.5 shadow-2xl flex items-center gap-1">
+              <img src={activeDrag.payload.img} alt="" className="w-10 h-10 object-contain" />
+            </div>
+          ) : (
+            <div className="bg-[#FFFDF8]/95 border-2 border-[#7A4B2A] rounded-full px-2.5 py-1 shadow-2xl text-xs font-extrabold text-[#4A2E1B]">
+              {activeDrag.payload.emoji} {activeDrag.payload.label}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

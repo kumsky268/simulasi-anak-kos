@@ -1537,6 +1537,7 @@ export function createInitialGameState(
       sender: 'npc',
       text: PHONE_TUTORIAL_CONFIG.ayahMessageText,
       timestamp: 'Bln 1 • Sen • 07:00',
+      sentDay: 1,
       unread: true,
       emergency: true,
       quickReplies: [
@@ -2896,6 +2897,7 @@ class GameStore {
             sender: 'npc',
             text: PHONE_TUTORIAL_CONFIG.ayahMessageText,
             timestamp: 'Bln 1 • Sen • 07:00',
+            sentDay: 1,
             unread: true,
           },
           ...cleaned,
@@ -2994,6 +2996,7 @@ class GameStore {
             sender: 'npc',
             text: FAMILY_ARC.cg2.urgentMessage.text,
             timestamp: formatClock(s),
+            sentDay: s.totalDaysPlayed || 1,
             unread: true,
             emergency: true,
             quickReplies: FAMILY_ARC.cg2.urgentMessage.quickReplies,
@@ -3079,6 +3082,7 @@ class GameStore {
       sender: 'npc',
       text: FAMILY_ARC.cg2.followUpMessage.text,
       timestamp: formatClock(this.state),
+      sentDay: this.state.totalDaysPlayed || 1,
       unread: true,
       emergency: true,
       quickReplies: FAMILY_ARC.cg2.followUpMessage.quickReplies,
@@ -3116,6 +3120,7 @@ class GameStore {
       sender: 'npc',
       text: FAMILY_ARC.cg3.preMessage.text,
       timestamp: formatClock(this.state),
+      sentDay: this.state.totalDaysPlayed || 1,
       unread: false,
       emergency: true,
       quickReplies: FAMILY_ARC.cg3.preMessage.quickReplies,
@@ -3169,6 +3174,7 @@ class GameStore {
       sender: 'npc',
       text: replyText,
       timestamp: formatClock(this.state),
+      sentDay: this.state.totalDaysPlayed || 1,
       unread: true,
       emergency: true,
     };
@@ -3199,6 +3205,7 @@ class GameStore {
       sender: 'npc',
       text: FAMILY_ARC.cg5.emergencyMessage.text,
       timestamp: formatClock(this.state),
+      sentDay: this.state.totalDaysPlayed || 1,
       unread: false,
       emergency: true,
       quickReplies: FAMILY_ARC.cg5.emergencyMessage.quickReplies,
@@ -3254,6 +3261,7 @@ class GameStore {
       sender: 'npc',
       text: replyText,
       timestamp: formatClock(this.state),
+      sentDay: this.state.totalDaysPlayed || 1,
       unread: true,
       emergency: true,
     };
@@ -3550,6 +3558,7 @@ class GameStore {
       text: formatTextForMajor(msg.text, this.state.majorId),
       id: `msg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       timestamp: formatClock(this.state),
+      sentDay: msg.sentDay ?? (this.state.totalDaysPlayed || 1),
       unread: msg.sender === 'npc',
     };
     this.state = {
@@ -3600,6 +3609,7 @@ class GameStore {
       sender: 'player',
       text: chosen.replyText,
       timestamp: ts,
+      sentDay: this.state.totalDaysPlayed || 1,
       unread: false,
     };
     const followMsg: WasapMessage = {
@@ -3608,6 +3618,7 @@ class GameStore {
       sender: 'npc',
       text: chosen.npcFollowUp,
       timestamp: ts,
+      sentDay: this.state.totalDaysPlayed || 1,
       unread: false,
       emergency: Boolean(target.emergency),
     };
@@ -3711,6 +3722,7 @@ class GameStore {
             sender: 'npc',
             text,
             timestamp: formatClock(nextState),
+            sentDay: nextState.totalDaysPlayed || 1,
             unread: true,
           };
           nextState.messages = [reminderMsg, ...nextState.messages].slice(0, 45);
@@ -3877,6 +3889,7 @@ class GameStore {
                 sender: 'npc',
                 text: inviteText,
                 timestamp: `Bln ${month} • 07:15`,
+                sentDay: totalDaysPlayed || 1,
                 unread: true,
               },
             ];
@@ -3936,6 +3949,7 @@ class GameStore {
                   sender: 'npc',
                   text: reminderText,
                   timestamp: `Bln ${month} • 07:15`,
+                  sentDay: totalDaysPlayed || 1,
                   unread: true,
                 },
               ];
@@ -4041,6 +4055,7 @@ class GameStore {
           sender: 'npc',
           text: sib.text,
           timestamp: `Bln ${month} • 07:30`,
+          sentDay: totalDaysPlayed || 1,
           unread: true,
           quickReplies: sib.quickReplies,
         });
@@ -4060,6 +4075,7 @@ class GameStore {
           sender: 'npc',
           text: pc.text,
           timestamp: `Bln ${month} • 07:15`,
+          sentDay: totalDaysPlayed || 1,
           unread: true,
           quickReplies: pc.quickReplies,
         });
@@ -4701,6 +4717,7 @@ class GameStore {
               sender: 'npc' as const,
               text: FAMILY_ARC.cg5.recoveredMessage,
               timestamp: `Bln ${newMonth} • Sen • 07:00`,
+              sentDay: s.totalDaysPlayed || 1,
               unread: true,
               emergency: true,
             },
@@ -4725,6 +4742,7 @@ class GameStore {
             sender: 'npc' as const,
             text: FAMILY_ARC.cg5.graceReminderMessage,
             timestamp: `Bln ${newMonth} • Sen • 07:00`,
+            sentDay: s.totalDaysPlayed || 1,
             unread: true,
             emergency: true,
           },
@@ -4758,6 +4776,7 @@ class GameStore {
           sender: 'npc' as const,
           text: `Terima kasih Nak, transfer sewa ${kosCfg.name} sebesar ${formatRupiah(rentDue)} untuk Bulan ${newMonth} sudah Ibu terima!`,
           timestamp: `Bln ${newMonth} • Sen • 07:00`,
+          sentDay: s.totalDaysPlayed || 1,
           unread: true,
         },
         ...s.messages,
@@ -4781,6 +4800,7 @@ class GameStore {
           sender: 'npc' as const,
           text: `Nak, sewa bulan ini (${formatRupiah(rentDue)}) belum cukup ya? Ibu kasih kelonggaran dulu, yuk ambil part-time di Kafe/Warkop biar cepat lunas!`,
           timestamp: `Bln ${newMonth} • Sen • 07:00`,
+          sentDay: s.totalDaysPlayed || 1,
           unread: true,
         },
         ...s.messages,
@@ -4806,6 +4826,7 @@ class GameStore {
             sender: 'npc' as const,
             text: `Pengingat akademik: "${s.weeklyAssignmentTitle}" minggu lalu belum selesai 100%. Minggu ini jangan lupa kerjakan di Lab Komputer atau Laptop kos ya!`,
             timestamp: `Bln ${newMonth} • Sen • 07:00`,
+            sentDay: s.totalDaysPlayed || 1,
             unread: true,
           },
           ...s.messages,
@@ -4846,6 +4867,7 @@ class GameStore {
               sender: 'npc' as const,
               text: `Perhatian: Tunggakan UKT (${formatRupiah(s.uktDueAmount || 0)}) melewati masa tenggang. Status akademikmu kini SP ${nextWarn}/3. Segera cicil atau lunasi di tab Profil HP!`,
               timestamp: `Bln ${newMonth} • Sen • 07:00`,
+              sentDay: s.totalDaysPlayed || 1,
               unread: true,
               emergency: true,
             },
@@ -4942,6 +4964,7 @@ class GameStore {
         sender: 'npc' as const,
         text: `Slip Gaji Jumat (${daysWorked} hari kerja · KPI ${weekKpiAvg}): Transfer ${formatRupiah(payout)} sudah masuk rekening! Periode kerja: Tahun ${nextYear} · Q${nextQuarter}.${promoText}`,
         timestamp: `Bln ${cycleMonth} • Jum • ${String(updated.hour).padStart(2, '0')}:${String(updated.minute).padStart(2, '0')}`,
+        sentDay: updated.totalDaysPlayed || 1,
         unread: true,
       },
       ...updated.messages,

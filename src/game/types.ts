@@ -564,6 +564,8 @@ export interface WasapMessage {
   sender: 'npc' | 'player';
   text: string;
   timestamp: string;
+  /** Total hari berjalan in-game (`totalDaysPlayed`) saat pesan dikirim. Opsional agar save lama tetap kompatibel. */
+  sentDay?: number;
   unread?: boolean;
   emergency?: boolean;
   quickReplies?: {

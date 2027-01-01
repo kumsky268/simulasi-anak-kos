@@ -141,6 +141,47 @@ interface Props {
   onOpenJobInterview?: (jobId: string) => void;
 }
 
+function formatWasapTimeOnly(timestamp?: string): string {
+  if (!timestamp) return '';
+  const timeMatch = timestamp.match(/\b(\d{1,2}:\d{2})\b/);
+  if (timeMatch) return timeMatch[1].padStart(5, '0');
+  const tail = timestamp.split('•').pop()?.trim();
+  return tail || timestamp;
+}
+
+function formatWasapDateLabel(
+  msg: { sentDay?: number; timestamp?: string },
+  currentTotalDays: number
+): string {
+  const monthMatch = msg.timestamp?.match(/Bln\s+\d+/i);
+  const monthLabel = monthMatch ? monthMatch[0] : '';
+
+  if (typeof msg.sentDay === 'number' && Number.isFinite(msg.sentDay)) {
+    const diff = Math.max(0, Math.floor(currentTotalDays - msg.sentDay));
+    if (diff === 0) return 'Hari Ini';
+    if (diff === 1) return 'Kemarin';
+    if (monthLabel) return `${monthLabel} • ${diff} hari lalu`;
+    return `${diff} hari lalu`;
+  }
+
+  return monthLabel || 'Sebelumnya';
+}
+
+function formatWasapListTimestamp(
+  msg: { sentDay?: number; timestamp?: string },
+  currentTotalDays: number
+): string {
+  if (typeof msg.sentDay === 'number' && Number.isFinite(msg.sentDay)) {
+    const diff = Math.max(0, Math.floor(currentTotalDays - msg.sentDay));
+    if (diff === 0) return formatWasapTimeOnly(msg.timestamp);
+    if (diff === 1) return 'Kemarin';
+    const monthMatch = msg.timestamp?.match(/Bln\s+\d+/i);
+    return monthMatch ? monthMatch[0] : `${diff} hr lalu`;
+  }
+  const monthMatch = msg.timestamp?.match(/Bln\s+\d+/i);
+  return monthMatch ? monthMatch[0] : formatWasapTimeOnly(msg.timestamp);
+}
+
 export function SmartphoneModal({
   open,
   state,
@@ -771,47 +812,64 @@ export function SmartphoneModal({
                         )}
 
                         <div className="space-y-2.5">
-                          {state.messages
-                            .filter((m) => m.npcId === activeChatNpc)
-                            .slice()
-                            .reverse()
-                            .map((msg) => (
-                              <div
-                                key={msg.id}
-                                className={`flex flex-col ${
-                                  msg.sender === 'player' ? 'items-end' : 'items-start'
-                                }`}
-                              >
-                                <div
-                                  className={`max-w-[85%] px-3 py-2 rounded-2xl text-xs leading-relaxed ${
-                                    msg.sender === 'player'
-                                      ? 'bg-[#DCF2D8] text-[#2A422B] rounded-br-sm'
-                                      : 'bg-[#FFFDF8] border border-[#4A3123]/15 text-[#4A3123] rounded-bl-sm'
-                                  }`}
-                                >
-                                  {formatTextForMajor(msg.text, state.majorId)}
-                                  <div className="text-[10px] text-[#8B6F5B] mt-1">
-                                    {msg.timestamp}
+                          {(() => {
+                            const curDays = Math.max(1, state.totalDaysPlayed || 1);
+                            const chatMsgs = state.messages
+                              .filter((m) => m.npcId === activeChatNpc)
+                              .slice()
+                              .reverse();
+                            let prevDateLabel = '';
+                            return chatMsgs.map((msg) => {
+                              const dateLabel = formatWasapDateLabel(msg, curDays);
+                              const showDatePill = dateLabel !== prevDateLabel;
+                              prevDateLabel = dateLabel;
+                              return (
+                                <div key={msg.id} className="space-y-2">
+                                  {showDatePill && (
+                                    <div className="flex justify-center pt-1 pb-0.5">
+                                      <span className="px-2.5 py-0.5 rounded-full bg-[#EDE2CF] border border-[#4A3123]/12 text-[10px] font-bold text-[#6E523E] shadow-xs">
+                                        {dateLabel}
+                                      </span>
+                                    </div>
+                                  )}
+                                  <div
+                                    className={`flex flex-col ${
+                                      msg.sender === 'player' ? 'items-end' : 'items-start'
+                                    }`}
+                                  >
+                                    <div
+                                      className={`max-w-[85%] px-3 py-2 rounded-2xl text-xs leading-relaxed ${
+                                        msg.sender === 'player'
+                                          ? 'bg-[#DCF2D8] text-[#2A422B] rounded-br-sm'
+                                          : 'bg-[#FFFDF8] border border-[#4A3123]/15 text-[#4A3123] rounded-bl-sm'
+                                      }`}
+                                    >
+                                      {formatTextForMajor(msg.text, state.majorId)}
+                                      <div className="text-[10px] text-[#8B6F5B] mt-1 text-right tabular-nums">
+                                        {formatWasapTimeOnly(msg.timestamp)}
+                                      </div>
+                                    </div>
+
+                                    {msg.quickReplies && msg.quickReplies.length > 0 && (
+                                      <div className="mt-2 flex flex-col gap-1.5 w-full">
+                                        {msg.quickReplies.map((qr, idx) => (
+                                          <button
+                                            key={idx}
+                                            type="button"
+                                            onClick={() => gameStore.replyToWasap(msg.id, idx)}
+                                            className="px-3 py-2 rounded-xl bg-[#4E8254] hover:bg-[#3F6B44] text-white text-xs font-semibold text-left"
+                                          >
+                                            Balas: &ldquo;{formatTextForMajor(qr.label, state.majorId)}
+                                            &rdquo;
+                                          </button>
+                                        ))}
+                                      </div>
+                                    )}
                                   </div>
                                 </div>
-
-                                {msg.quickReplies && msg.quickReplies.length > 0 && (
-                                  <div className="mt-2 flex flex-col gap-1.5 w-full">
-                                    {msg.quickReplies.map((qr, idx) => (
-                                      <button
-                                        key={idx}
-                                        type="button"
-                                        onClick={() => gameStore.replyToWasap(msg.id, idx)}
-                                        className="px-3 py-2 rounded-xl bg-[#4E8254] hover:bg-[#3F6B44] text-white text-xs font-semibold text-left"
-                                      >
-                                        Balas: &ldquo;{formatTextForMajor(qr.label, state.majorId)}
-                                        &rdquo;
-                                      </button>
-                                    ))}
-                                  </div>
-                                )}
-                              </div>
-                            ))}
+                              );
+                            });
+                          })()}
                         </div>
                       </div>
                     ) : (
@@ -935,8 +993,11 @@ export function SmartphoneModal({
                                         </span>
                                       ) : null}
                                     </span>
-                                    <span className="text-[10px] text-[#8B6F5B] shrink-0">
-                                      {latest.timestamp.split('•').pop()?.trim()}
+                                    <span className="text-[10px] text-[#8B6F5B] shrink-0 tabular-nums">
+                                      {formatWasapListTimestamp(
+                                        latest,
+                                        Math.max(1, state.totalDaysPlayed || 1)
+                                      )}
                                     </span>
                                   </div>
                                   <p className="text-[11px] text-[#7A543E] truncate mt-0.5">

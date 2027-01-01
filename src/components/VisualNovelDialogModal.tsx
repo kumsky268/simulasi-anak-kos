@@ -1584,11 +1584,12 @@ export function VisualNovelDialogModal({
                   </button>
                 </div>
 
-                {/* Tombol Konfesi manual: untuk MC Cowok (tetap nembak duluan) atau kombinasi selain MC Cewek vs NPC Cowok */}
+                {/* Tombol Konfesi manual: khusus MC Cowok ke NPC Cewek (MC Cewek ditembak duluan oleh NPC Cowok) */}
                 {npc.romanceable &&
                   (state.affinity[npc.id] || 0) >= 80 &&
                   !state.partnerNpcId &&
-                  !(state.appearance.gender === 'cewek' && npc.appearance.gender === 'cowok') && (
+                  state.appearance.gender === 'cowok' &&
+                  npc.appearance.gender === 'cewek' && (
                   <button
                     type="button"
                       onClick={() => {

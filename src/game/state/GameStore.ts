@@ -7996,6 +7996,9 @@ class GameStore {
     if (!npc || !npc.romanceable || npcId === 'endang' || npcId === 'gunawan') {
       return { ok: false, message: 'Dosen/mentor senior ini tidak dapat diajak pacaran.' };
     }
+    if (this.state.appearance.gender === npc.appearance.gender) {
+      return { ok: false, message: 'Saat ini fitur pacaran hanya tersedia untuk lawan jenis.' };
+    }
     if (this.state.partnerNpcId) {
       const current = getNpcById(this.state.partnerNpcId)?.name || 'pasanganmu';
       return {

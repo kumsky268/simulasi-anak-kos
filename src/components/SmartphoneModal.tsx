@@ -976,12 +976,20 @@ export function SmartphoneModal({
                           const level = getAffinityLevel(score);
                           const buddyId = state.appearance.gender === 'cewek' ? 'lia' : 'rendi';
                           const isDay1BuddyAtCampus =
+                            state.phase < 3 &&
+                            !state.graduated &&
                             Boolean(state.storyFlags?.intro_buddy_campus_done) &&
                             state.totalDaysPlayed === 1 &&
                             state.hour >= 7 &&
                             state.hour <= 15 &&
                             npc.id === buddyId;
-                          const slot = getNpcActiveSlot(npc, state.hour, state.dayOfWeek);
+                          const slot = getNpcActiveSlot(
+                            npc,
+                            state.hour,
+                            state.dayOfWeek,
+                            state.phase,
+                            state.graduated
+                          );
                           const locName = isDay1BuddyAtCampus
                             ? LOCATIONS.kampus?.name || 'Kampus Universitas'
                             : slot

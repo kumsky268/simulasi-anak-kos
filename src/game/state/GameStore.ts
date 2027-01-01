@@ -1277,19 +1277,25 @@ export function getNpcActiveSlot(
   npc: NpcConfig,
   hour: number,
   dayOfWeek: number,
-  phase: LifePhase = 1
+  phase: LifePhase = 1,
+  graduated = false
 ) {
+  const isPhase3 = phase >= 3 || graduated;
+  const activeSchedule =
+    isPhase3 && npc.phase3Schedule && npc.phase3Schedule.length > 0
+      ? npc.phase3Schedule
+      : npc.schedule;
   const phaseOk = (s: NpcScheduleSlot) =>
     (!s.minPhase || phase >= s.minPhase) && (!s.maxPhase || phase <= s.maxPhase);
   // Check day-specific slots first (e.g., Arfi weekend at Kafe, Pak Hendra Phase 3 Boss Office)
-  const dayMatch = npc.schedule.find(
+  const dayMatch = activeSchedule.find(
     (s) =>
       phaseOk(s) && s.days && s.days.includes(dayOfWeek) && hour >= s.startHour && hour <= s.endHour
   );
   if (dayMatch) return dayMatch;
   // Otherwise general schedule slot
   return (
-    npc.schedule.find((s) => phaseOk(s) && !s.days && hour >= s.startHour && hour <= s.endHour) ||
+    activeSchedule.find((s) => phaseOk(s) && !s.days && hour >= s.startHour && hour <= s.endHour) ||
     null
   );
 }
@@ -1342,10 +1348,12 @@ export function getNpcsInLocation(
   dayOfWeek: number,
   state?: Pick<
     GameState,
-    'storyFlags' | 'appearance' | 'totalDaysPlayed' | 'phase' | 'metNpcs' | 'majorId'
+    'storyFlags' | 'appearance' | 'totalDaysPlayed' | 'phase' | 'graduated' | 'metNpcs' | 'majorId'
   >
 ) {
+  const isPhase3OrGrad = (state?.phase ?? 1) >= 3 || Boolean(state?.graduated);
   const day1BuddyInCampus =
+    !isPhase3OrGrad &&
     Boolean(state?.storyFlags?.intro_buddy_campus_done) &&
     (state?.totalDaysPlayed ?? 1) === 1 &&
     hour >= 7 &&
@@ -1438,7 +1446,13 @@ export function getNpcsInLocation(
         },
       };
     }
-    const slot = getNpcActiveSlot(npc, hour, dayOfWeek, state?.phase ?? 1);
+    const slot = getNpcActiveSlot(
+      npc,
+      hour,
+      dayOfWeek,
+      state?.phase ?? 1,
+      Boolean(state?.graduated)
+    );
     // Pak Bambang stays in campus_classroom (Senin–Kamis, 07:00–16:00)
     if (location === 'campus_classroom' && npc.id === 'pak_bambang') {
       if (dayOfWeek < 1 || dayOfWeek > 4 || hour < 7 || hour > 16) return null;

@@ -470,6 +470,8 @@ export interface NpcConfig {
   perkTitle: string;
   perkDescription: string;
   schedule: NpcScheduleSlot[];
+  /** Opsional: jadwal khusus pasca-wisuda (Fase 3 / graduated). */
+  phase3Schedule?: NpcScheduleSlot[];
   dialogues: {
     kenalan: NpcDialogueEntry[];
     teman: NpcDialogueEntry[];

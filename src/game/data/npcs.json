@@ -6,7 +6,9 @@
       "role": "Teman Satu Jurusan • Kos Bu Retno",
       "roleLabel": "Mahasiswa",
       "introNodeId": "rendi_intro",
-      "introPrimaryLocations": ["gang_kos"],
+      "introPrimaryLocations": [
+        "gang_kos"
+      ],
       "offLocationIntroNodeId": "rendi_intro_offsite",
       "romanceable": true,
       "group": "kos_tier1",
@@ -215,7 +217,128 @@
             "expression": "tired"
           }
         ]
-      }
+      },
+      "phase3Schedule": [
+        {
+          "startHour": 6,
+          "endHour": 7,
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "location": "gang_kos",
+          "x": 362,
+          "y": 356,
+          "dir": "down_right",
+          "activity": "Siap-siap berangkat kerja ke Nawa Corp"
+        },
+        {
+          "startHour": 8,
+          "endHour": 11,
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "location": "kantor_workspace",
+          "x": 248,
+          "y": 552,
+          "dir": "up_right",
+          "activity": "Bekerja di Ruang Kerja Nawa Corp"
+        },
+        {
+          "startHour": 12,
+          "endHour": 13,
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "location": "area_kantor",
+          "x": 645,
+          "y": 515,
+          "dir": "up_left",
+          "activity": "Istirahat makan siang dekat Kantin Nawa Corp"
+        },
+        {
+          "startHour": 14,
+          "endHour": 17,
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "location": "kantor_workspace",
+          "x": 248,
+          "y": 552,
+          "dir": "up_right",
+          "activity": "Lanjut kerja proyek sore di Nawa Corp"
+        },
+        {
+          "startHour": 18,
+          "endHour": 22,
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "location": "warkop",
+          "x": 312,
+          "y": 506,
+          "dir": "down_left",
+          "activity": "Ngopi & melepas penat sepulang kerja"
+        },
+        {
+          "startHour": 7,
+          "endHour": 11,
+          "days": [
+            6,
+            7
+          ],
+          "location": "gang_kos",
+          "x": 362,
+          "y": 356,
+          "dir": "down_right",
+          "activity": "Santai akhir pekan di Gang Kos"
+        },
+        {
+          "startHour": 12,
+          "endHour": 16,
+          "days": [
+            6,
+            7
+          ],
+          "location": "warteg",
+          "x": 382,
+          "y": 554,
+          "dir": "up_left",
+          "activity": "Makan siang akhir pekan di Warteg"
+        },
+        {
+          "startHour": 17,
+          "endHour": 22,
+          "days": [
+            6,
+            7
+          ],
+          "location": "warkop",
+          "x": 312,
+          "y": 506,
+          "dir": "down_left",
+          "activity": "Ngopi malam minggu di Warkop Bang Den"
+        }
+      ]
     },
     {
       "id": "lia",
@@ -223,7 +346,9 @@
       "role": "Anak Outdoor • Kos Bu Retno",
       "roleLabel": "Mahasiswi",
       "introNodeId": "lia_intro",
-      "introPrimaryLocations": ["gang_kos"],
+      "introPrimaryLocations": [
+        "gang_kos"
+      ],
       "offLocationIntroNodeId": "lia_intro_offsite",
       "romanceable": true,
       "group": "kos_tier1",
@@ -339,7 +464,9 @@
           {
             "text": "Halo! Baru ngekos di sini? Pagi-pagi udara gang ini enak lho buat stretching.",
             "expression": "happy",
-            "locations": ["gang_kos"]
+            "locations": [
+              "gang_kos"
+            ]
           },
           {
             "text": "Kalau mau jalan pagi, jalur taman belakang Kafe Kopi Senja paling sejuk.",
@@ -414,7 +541,128 @@
             "expression": "tired"
           }
         ]
-      }
+      },
+      "phase3Schedule": [
+        {
+          "startHour": 6,
+          "endHour": 7,
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "location": "gang_kos",
+          "x": 418,
+          "y": 562,
+          "dir": "down_right",
+          "activity": "Sarapan sebelum berangkat kerja"
+        },
+        {
+          "startHour": 8,
+          "endHour": 11,
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "location": "area_kantor",
+          "x": 420,
+          "y": 455,
+          "dir": "down_right",
+          "activity": "Koordinasi kerja lapangan di Area Kantor"
+        },
+        {
+          "startHour": 12,
+          "endHour": 13,
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "location": "area_kantor",
+          "x": 495,
+          "y": 575,
+          "dir": "up_right",
+          "activity": "Makan siang & istirahat di Kantin Nawa Corp"
+        },
+        {
+          "startHour": 14,
+          "endHour": 17,
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "location": "kafe",
+          "x": 196,
+          "y": 608,
+          "dir": "down_left",
+          "activity": "Bekerja & rapat ringan di Kafe Kopi Senja"
+        },
+        {
+          "startHour": 18,
+          "endHour": 22,
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "location": "area_kafe",
+          "x": 495,
+          "y": 552,
+          "dir": "down_right",
+          "activity": "Jalan santai menikmati angin sore sepulang kerja"
+        },
+        {
+          "startHour": 7,
+          "endHour": 11,
+          "days": [
+            6,
+            7
+          ],
+          "location": "gang_kos",
+          "x": 418,
+          "y": 562,
+          "dir": "down_right",
+          "activity": "Santai pagi akhir pekan di kos"
+        },
+        {
+          "startHour": 12,
+          "endHour": 17,
+          "days": [
+            6,
+            7
+          ],
+          "location": "area_kafe",
+          "x": 495,
+          "y": 552,
+          "dir": "down_right",
+          "activity": "Jalan-jalan & sketsa di Taman"
+        },
+        {
+          "startHour": 18,
+          "endHour": 21,
+          "days": [
+            6,
+            7
+          ],
+          "location": "kafe",
+          "x": 196,
+          "y": 608,
+          "dir": "down_left",
+          "activity": "Ngopi santai akhir pekan di Kafe Senja"
+        }
+      ]
     },
     {
       "id": "dinda",
@@ -533,7 +781,9 @@
           "Senang lihat kamu rajin masuk kelas reguler. Nanti kalau sudah pindah ke Kos Ci Popon, kita tetanggaan!",
           {
             "text": "Menu kopi susu di kafe ini enak banget buat balikin fokus habis kuliah.",
-            "locations": ["kafe"]
+            "locations": [
+              "kafe"
+            ]
           },
           "Kalau lagi jenuh baca materi, pindah suasana sebentar biasanya bikin fokus cepat balik lagi."
         ],
@@ -571,7 +821,99 @@
             "expression": "tired"
           }
         ]
-      }
+      },
+      "phase3Schedule": [
+        {
+          "startHour": 9,
+          "endHour": 11,
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "location": "kafe",
+          "x": 484,
+          "y": 548,
+          "dir": "down_left",
+          "activity": "Kerja remote & riset konten di Kafe Senja"
+        },
+        {
+          "startHour": 12,
+          "endHour": 13,
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "location": "area_kantor",
+          "x": 545,
+          "y": 390,
+          "dir": "down_left",
+          "activity": "Makan siang bareng teman di Kantin Nawa Corp"
+        },
+        {
+          "startHour": 14,
+          "endHour": 17,
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "location": "kafe",
+          "x": 484,
+          "y": 548,
+          "dir": "down_left",
+          "activity": "Selesaikan naskah & revisi klien di Kafe"
+        },
+        {
+          "startHour": 18,
+          "endHour": 21,
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "location": "kafe",
+          "x": 484,
+          "y": 548,
+          "dir": "down_left",
+          "activity": "Ngopi santai & baca buku sepulang kerja"
+        },
+        {
+          "startHour": 10,
+          "endHour": 15,
+          "days": [
+            6,
+            7
+          ],
+          "location": "area_kafe",
+          "x": 332,
+          "y": 516,
+          "dir": "down_right",
+          "activity": "Jalan santai akhir pekan di Taman"
+        },
+        {
+          "startHour": 16,
+          "endHour": 20,
+          "days": [
+            6,
+            7
+          ],
+          "location": "kafe",
+          "x": 484,
+          "y": 548,
+          "dir": "down_left",
+          "activity": "Ngopi & me-time di Kafe Senja"
+        }
+      ]
     },
     {
       "id": "ferry",
@@ -1134,7 +1476,14 @@
               "cowok": "Eh, anak kelas reguler masih di kampus jam segini? Gue Arfi, ambil kelas karyawan habis pulang kantor.",
               "cewek": "Hai, masih di kampus jam segini? Aku Arfi, ambil kelas karyawan habis pulang kantor."
             },
-            "locations": ["kampus", "campus_classroom", "campus_hallway", "campus_lab", "campus_tata_boga", "campus_seni"]
+            "locations": [
+              "kampus",
+              "campus_classroom",
+              "campus_hallway",
+              "campus_lab",
+              "campus_tata_boga",
+              "campus_seni"
+            ]
           },
           {
             "text": "Lagi santai habis beres kegiatan? Gue Arfi, biasanya bolak-balik kantor sama kelas karyawan.",
@@ -1405,7 +1754,14 @@
       "role": "Dosen Wali • Kampus",
       "roleLabel": "Dosen",
       "introNodeId": "pak_bambang_intro",
-      "introPrimaryLocations": ["kampus", "campus_classroom", "campus_hallway", "campus_lab", "campus_tata_boga", "campus_seni"],
+      "introPrimaryLocations": [
+        "kampus",
+        "campus_classroom",
+        "campus_hallway",
+        "campus_lab",
+        "campus_tata_boga",
+        "campus_seni"
+      ],
       "introNodeByLocation": {
         "warteg": "pak_bambang_intro_warteg",
         "kafe": "pak_bambang_intro_kafe",
@@ -1531,7 +1887,14 @@
           {
             "text": "Selamat datang di kampus. Kelas reguler berjalan Senin sampai Kamis pagi–siang. Jaga presensi Anda.",
             "expression": "neutral",
-            "locations": ["kampus", "campus_classroom", "campus_hallway", "campus_lab", "campus_tata_boga", "campus_seni"]
+            "locations": [
+              "kampus",
+              "campus_classroom",
+              "campus_hallway",
+              "campus_lab",
+              "campus_tata_boga",
+              "campus_seni"
+            ]
           },
           {
             "text": "Bekerja paruh waktu boleh saja, asal kewajiban kuliah tidak terbengkalai.",
@@ -1870,7 +2233,9 @@
               "cewek": "Mbak {playerName}, mejanya yang di pojok adem tuh kalau mau nugas pakai laptop. Kalau butuh colokan bilang aja."
             },
             "expression": "neutral",
-            "locations": ["warkop"]
+            "locations": [
+              "warkop"
+            ]
           },
           {
             "text": "Hufft... semalam ramai banget sampai jam dua, mata masih agak sepet nih.",
@@ -1885,7 +2250,9 @@
               "cewek": "Ini tempatnya selalu rapi buat nugas kok, Mbak {playerName}. Oh iya, Mas Arfi juga sering mampir habis kelas karyawan."
             },
             "expression": "neutral",
-            "locations": ["warkop"]
+            "locations": [
+              "warkop"
+            ]
           },
           {
             "text": "Kalau duit mepet tapi Energi drop, kopi warkop Abang paling ramah kantong!",
@@ -1904,7 +2271,9 @@
               "cewek": "Khusus pelanggan baik warkop, Abang kasih diskon 25% tiap jajan di sini ya Mbak {playerName}. Semangat kuliahnya!"
             },
             "expression": "happy",
-            "locations": ["warkop"]
+            "locations": [
+              "warkop"
+            ]
           },
           {
             "text": "Kafe Kopi Senja lagi sering cari barista part-time tuh, lumayan banget buat nabung pindah kos!",
@@ -1980,7 +2349,9 @@
       "role": "Ibu Kos • Kos Eksklusif",
       "roleLabel": "Ibu Kos",
       "introNodeId": "ci_popon_intro",
-      "introPrimaryLocations": ["area_kafe"],
+      "introPrimaryLocations": [
+        "area_kafe"
+      ],
       "offLocationIntroNodeId": "ci_popon_intro_offsite",
       "group": "kos_tier2",
       "bio": "Pemilik Kos Ci Popon yang rapi, blak-blakan, dan peduli kenyamanan penghuni. Fasilitas WiFi gratis selalu dijaga kencang.",
@@ -2275,7 +2646,12 @@
       "role": "Dosen Praktikum IT • Lab Komputer",
       "roleLabel": "Dosen Praktikum IT",
       "introNodeId": "dimas_intro",
-      "introPrimaryLocations": ["campus_lab", "kampus", "campus_hallway", "campus_classroom"],
+      "introPrimaryLocations": [
+        "campus_lab",
+        "kampus",
+        "campus_hallway",
+        "campus_classroom"
+      ],
       "introNodeByLocation": {
         "warteg": "dimas_intro_warteg",
         "warkop": "dimas_intro_warkop",
@@ -2393,7 +2769,9 @@
               "cewek": "Santai aja di lab ya. Kalau kodenya error merah semua, tarik napas dulu—nanti kita cek pelan-pelan bareng."
             },
             "expression": "neutral",
-            "locations": ["campus_lab"]
+            "locations": [
+              "campus_lab"
+            ]
           },
           {
             "text": "Kopi hitam + gorengan itu bahan bakar resmi anak IT biar logika nggak ngadat.",
@@ -2416,7 +2794,9 @@
           {
             "text": "Ac lab dingin banget ya, tapi justru enak buat fokus ngerjain proyek.",
             "expression": "tired",
-            "locations": ["campus_lab"]
+            "locations": [
+              "campus_lab"
+            ]
           }
         ],
         "akrab": [
@@ -2435,14 +2815,18 @@
               "cewek": "Kapan pun revisi tugas akhir bikin kamu mumet, bawa aja laptopmu ke sini. Aku siapin kopi hangat terus kita bedah bareng."
             },
             "expression": "happy",
-            "excludeLocations": ["warteg"]
+            "excludeLocations": [
+              "warteg"
+            ]
           }
         ],
         "night": [
           {
             "text": "Lab udah mau tutup, jangan sampai ketiduran di depan monitor ya.",
             "expression": "tired",
-            "locations": ["campus_lab"]
+            "locations": [
+              "campus_lab"
+            ]
           },
           {
             "text": "Malam-malam masih semangat aja nih! Ngopi secukupnya, jangan sampai lupa istirahat ya.",
@@ -2453,12 +2837,16 @@
           {
             "text": "Hai, mampir ke lab mau nugas atau kangen sama aku nih? Haha, dua-duanya boleh banget kok!",
             "expression": "happy",
-            "locations": ["campus_lab"]
+            "locations": [
+              "campus_lab"
+            ]
           },
           {
             "text": "Kopi hitam di pojok lab tetap hangat, tapi jujur yang paling bikin hari-hariku hangat ya kehadiran kamu.",
             "expression": "happy",
-            "locations": ["campus_lab"]
+            "locations": [
+              "campus_lab"
+            ]
           },
           {
             "text": "Kalau revisi atau tugas mingguan lagi bikin pusing, sini duduk di sebelahku—kita beresin pelan-pelan bareng.",
@@ -2477,7 +2865,12 @@
       "role": "Manajer Kantor • Nawa Corp",
       "roleLabel": "Manajer Kantor",
       "introNodeId": "hendra_intro",
-      "introPrimaryLocations": ["area_kantor", "kantor", "kantor_boss", "kantor_workspace"],
+      "introPrimaryLocations": [
+        "area_kantor",
+        "kantor",
+        "kantor_boss",
+        "kantor_workspace"
+      ],
       "offLocationIntroNodeId": "hendra_intro_offsite",
       "group": "publik",
       "bio": "Manajer operasional yang tegas namun suportif terhadap anak muda yang disiplin dan berinisiatif tinggi.",
@@ -2647,7 +3040,12 @@
           {
             "text": "Selamat datang di Nawa Corp. Di sini ketepatan waktu dan kualitas deliverables sangat kami hargai.",
             "expression": "neutral",
-            "locations": ["area_kantor", "kantor", "kantor_boss", "kantor_workspace"]
+            "locations": [
+              "area_kantor",
+              "kantor",
+              "kantor_boss",
+              "kantor_workspace"
+            ]
           },
           {
             "text": "Kalau ada kendala teknis di sprint, langsung eskalasi lebih awal—jangan tunggu mendekati deadline.",
@@ -2686,7 +3084,12 @@
           {
             "text": "Sudah jam pulang kantor. Matikan monitor dan istirahat yang cukup buat besok.",
             "expression": "tired",
-            "locations": ["area_kantor", "kantor", "kantor_boss", "kantor_workspace"]
+            "locations": [
+              "area_kantor",
+              "kantor",
+              "kantor_boss",
+              "kantor_workspace"
+            ]
           },
           {
             "text": "Sudah malam, pastikan kamu tetap jaga ritme istirahat supaya besok tetap prima.",
@@ -2701,7 +3104,12 @@
       "role": "Rekan Kerja • Nawa Corp",
       "roleLabel": "Rekan Kerja Kantor",
       "introNodeId": "tania_intro",
-      "introPrimaryLocations": ["kantor_workspace", "kantor", "area_kantor", "kantor_boss"],
+      "introPrimaryLocations": [
+        "kantor_workspace",
+        "kantor",
+        "area_kantor",
+        "kantor_boss"
+      ],
       "offLocationIntroNodeId": "tania_intro_offsite",
       "romanceable": true,
       "minPhase": 3,
@@ -2789,7 +3197,12 @@
           {
             "text": "Hai! Anak baru di tim ya? Tenang aja, ritme kantor sini seru kok asal kopinya aman!",
             "expression": "happy",
-            "locations": ["kantor_workspace", "kantor", "area_kantor", "kantor_boss"]
+            "locations": [
+              "kantor_workspace",
+              "kantor",
+              "area_kantor",
+              "kantor_boss"
+            ]
           },
           {
             "text": "Kalau bingung alur tiket sprint atau mau cari makan siang bareng, colek aku aja ya.",
@@ -2836,7 +3249,12 @@
           {
             "text": "Akhirnya jam pulang! Jangan lembur sendirian ya, yuk pulang bareng.",
             "expression": "tired",
-            "locations": ["kantor_workspace", "kantor", "area_kantor", "kantor_boss"]
+            "locations": [
+              "kantor_workspace",
+              "kantor",
+              "area_kantor",
+              "kantor_boss"
+            ]
           },
           {
             "text": "Malam-malam gini paling enak santai bentar habis seharian kerja. Jangan pulang kemalaman ya!",
@@ -2869,7 +3287,9 @@
       "role": "Pemilik Kafe Kopi Senja & Kantin Nawa Corp",
       "roleLabel": "Pemilik Kafe & Katering",
       "introNodeId": "tegar_intro",
-      "introPrimaryLocations": ["kafe"],
+      "introPrimaryLocations": [
+        "kafe"
+      ],
       "introNodeByLocation": {
         "area_kantor": "tegar_intro_kantin"
       },
@@ -2903,7 +3323,13 @@
           "y": 286,
           "dir": "down_left",
           "activity": "Mengontrol dapur & antrean Kantin Nawa Corp",
-          "days": [1, 2, 3, 4, 5]
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
         },
         {
           "startHour": 12,
@@ -2913,7 +3339,13 @@
           "y": 558,
           "dir": "down_left",
           "activity": "Meracik kopi & jaga operasional Kafe Kopi Senja",
-          "days": [1, 2, 3, 4, 5]
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
         },
         {
           "startHour": 9,
@@ -2923,7 +3355,10 @@
           "y": 558,
           "dir": "down_left",
           "activity": "Mengawasi bar kopi & dapur akhir pekan Kafe Kopi Senja",
-          "days": [6, 7]
+          "days": [
+            6,
+            7
+          ]
         }
       ],
       "dialogues": {
@@ -2931,12 +3366,16 @@
           {
             "text": "Yo, mampir ngopi dulu! Di Kafe Kopi Senja ini, konsistensi rasa kopi sama kitchen-nya itu harga mati.",
             "expression": "happy",
-            "locations": ["kafe"]
+            "locations": [
+              "kafe"
+            ]
           },
           {
             "text": "Lagi mantau Kantin Nawa Corp nih—usaha tambahan katering gue buat anak-anak kantoran. Jam 12 nanti pasti rame banget!",
             "expression": "neutral",
-            "locations": ["area_kantor"]
+            "locations": [
+              "area_kantor"
+            ]
           },
           {
             "text": "Bisnis F&B itu nggak cuma soal enak di lidah, tapi juga food cost rapi dan tempo dapur nggak keteteran pas jam ramai.",
@@ -2955,7 +3394,10 @@
           {
             "text": "Gue lagi nyusun rotasi menu Senin sampai Jumat buat Kantin biar anak Nawa Corp nggak bosan—dari Ayam Geprek sampai Ayam Bakar Madu.",
             "expression": "neutral",
-            "locations": ["area_kantor", "kafe"]
+            "locations": [
+              "area_kantor",
+              "kafe"
+            ]
           },
           {
             "text": "Kadang capek juga bolak-balik Kafe sama Kantin tiap hari, makanya gue butuh chef andalan yang bisa pegang dapur dengan tenang.",
@@ -2980,7 +3422,9 @@
           {
             "text": "Udah malam nih, bentar lagi Kafe closing. Makasih udah mampir, hati-hati di jalan pulang ya!",
             "expression": "tired",
-            "locations": ["kafe"]
+            "locations": [
+              "kafe"
+            ]
           },
           {
             "text": "Malam-malam gini paling enak seduh kopi decaf sambil beresin nota belanja besok pagi.",

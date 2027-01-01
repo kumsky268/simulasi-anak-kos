@@ -37,7 +37,12 @@ export type MiniGameTutorialId =
   | 'seni_racik_pigmen'
   | 'seni_jiplak_sketsa'
   | 'seni_komposisi_grid'
-  | 'seni_harmoni_warna';
+  | 'seni_harmoni_warna'
+  | 'office_triage'
+  | 'office_kanban'
+  | 'office_spot_error'
+  | 'office_sequence'
+  | 'office_boss_chat';
 
 interface TutorialDef {
   badge: string;
@@ -433,6 +438,56 @@ export const MINIGAME_TUTORIALS: Record<MiniGameTutorialId, TutorialDef> = {
       'Selesaikan 4 ronde cepat untuk menguji kepekaan mata!',
     ],
     tip: 'Tier tinggi memperbesar grid (hingga 4×4) dengan beda nada makin halus.',
+  },
+  office_triage: {
+    badge: 'Nawa Corp · Stempel Berkas',
+    emoji: '📑',
+    title: 'Cara Main: Stempel Berkas',
+    steps: [
+      'Periksa pengirim, isi pengajuan, dan tanda tangan pada kertas dokumen di meja.',
+      'Hentakkan stempel hijau ACC jika sah & sesuai SOP, atau stempel merah TOLAK jika mencurigakan.',
+    ],
+    tip: 'Jawab beruntun benar untuk membangun combo & skor KPI lebih tinggi!',
+  },
+  office_kanban: {
+    badge: 'Nawa Corp · Ban Berjalan Tiket',
+    emoji: '⚙️',
+    title: 'Cara Main: Ban Berjalan Tiket',
+    steps: [
+      'Tiket tugas akan meluncur turun di ban berjalan menuju garis merah.',
+      'Ketuk 1 dari 3 keranjang kategori yang sesuai (sesuai jurusanmu) sebelum tiket jatuh!',
+    ],
+    tip: 'Semakin tinggi combo, kecepatan ban berjalan ikut naik — tetap fokus!',
+  },
+  office_spot_error: {
+    badge: 'Nawa Corp · Inspeksi Glitch',
+    emoji: '🖥️',
+    title: 'Cara Main: Inspeksi Glitch',
+    steps: [
+      'Perhatikan layar monitor QC 3×3 dan scan bar waktu di atasnya.',
+      'Ketuk langsung blok yang bermasalah (error/typo/anomali) sebelum scan bar habis!',
+    ],
+    tip: 'Cek ikon & teks di setiap baris — selalu ada tepat 1 baris atau blok yang janggal.',
+  },
+  office_sequence: {
+    badge: 'Nawa Corp · Sambung Node Alur',
+    emoji: '🔌',
+    title: 'Cara Main: Sambung Node Alur',
+    steps: [
+      'Ada 4 node langkah kerja yang tersebar di papan sirkuit.',
+      'Ketuk node secara berurutan dari langkah 1 hingga 4 agar kabel hijau menyala penuh!',
+    ],
+    tip: 'Urutan yang benar akan langsung tersambung kabel hijau bercahaya.',
+  },
+  office_boss_chat: {
+    badge: 'Nawa Corp · Wasap Sprint',
+    emoji: '📱',
+    title: 'Cara Main: Wasap Sprint',
+    steps: [
+      'Pesan mendadak dari Pak Hendra atau klien masuk ke layar HP mini.',
+      'Pilih 1 dari 3 balasan paling profesional sebelum bar kesabaran di atas habis!',
+    ],
+    tip: 'Jangan sampai keburu Read Doang — jawab cepat, tenang, dan solutif.',
   },
 };
 

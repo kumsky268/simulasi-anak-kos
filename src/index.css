@@ -2740,4 +2740,31 @@
   }
 }
 
+/* Nawa Corp Arcade Office Minigames Animations */
+@keyframes sakOfficeShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  50% { transform: translateX(5px); }
+  75% { transform: translateX(-3px); }
+}
+.sak-office-shake {
+  animation: sakOfficeShake 0.26s ease;
+}
+
+@keyframes sakPaperSlideIn {
+  from { transform: translateY(-20px) rotate(-1.8deg); opacity: 0; }
+  to { transform: translateY(0) rotate(0deg); opacity: 1; }
+}
+.sak-paper-in {
+  animation: sakPaperSlideIn 0.22s ease-out;
+}
+
+@keyframes sakStampSlam {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(-14deg) scale(2.05); }
+  100% { opacity: 1; transform: translate(-50%, -50%) rotate(-14deg) scale(1); }
+}
+.sak-stamp-slam {
+  animation: sakStampSlam 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.1) forwards;
+}
+
 

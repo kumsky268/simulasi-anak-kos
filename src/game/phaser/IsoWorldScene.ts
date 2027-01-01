@@ -29,6 +29,7 @@ import {
   isCampusDioramaLocation,
 } from '../data/campusInteriorConfig';
 import { soundFX } from '../audio/SoundFX';
+import { getPendingStorySceneForLocation } from '../systems/NpcStorySystem';
 import {
   DATE_SPOT_TELEPORT_CONFIG,
   gameStore,
@@ -243,6 +244,9 @@ export class IsoWorldScene extends Phaser.Scene {
   private ambientModeKey = '';
   private customWalksheetsReady = false;
   private activityBusy = false;
+  private storyApproachRunning = false;
+  private storyApproachTimer: Phaser.Time.TimerEvent | null = null;
+  private storyFlagsAttempted = new Set<string>();
   private callbacks: IsoWorldSceneCallbacks;
   private inFlightNpcSheetLoads = new Map<string, Promise<void>>();
   private inFlightAnimalLoads = new Map<string, Promise<void>>();
@@ -5003,6 +5007,14 @@ export class IsoWorldScene extends Phaser.Scene {
   }
 
   private rebuildNpcs() {
+    if (this.storyApproachTimer) {
+      this.storyApproachTimer.remove(false);
+      this.storyApproachTimer = null;
+    }
+    if (this.storyApproachRunning) {
+      this.storyApproachRunning = false;
+      gameStore.worldInputLocked = false;
+    }
     this.renderedNpcs.forEach((n) => n.char.destroy());
     this.renderedNpcs = [];
     this.clearPasarCrowd();
@@ -5121,6 +5133,90 @@ export class IsoWorldScene extends Phaser.Scene {
     this.spawnMapOverlays();
     this.hydrateCurrentNpcsAndAnimals();
     this.syncHealthNpcMarkers();
+    this.scheduleAutoStoryApproach();
+  }
+
+  private scheduleAutoStoryApproach() {
+    if (this.storyApproachTimer) {
+      this.storyApproachTimer.remove(false);
+      this.storyApproachTimer = null;
+    }
+    this.storyApproachTimer = this.time.delayedCall(950, () => {
+      this.storyApproachTimer = null;
+      this.tryTriggerAutoStoryApproach();
+    });
+  }
+
+  private tryTriggerAutoStoryApproach() {
+    if (!this.player || !this.player.active) return;
+    if (this.storyApproachRunning || this.activityBusy) return;
+    if (gameStore.worldInputLocked || gameStore.activeDateSession) return;
+    if (!gameStore.state.started || gameStore.state.phase < 1) return;
+
+    const ev = getPendingStorySceneForLocation(
+      gameStore.state,
+      this.renderedNpcs.map((n) => n.id)
+    );
+    if (!ev || this.storyFlagsAttempted.has(ev.flag)) return;
+
+    const npc = this.renderedNpcs.find((n) => n.id === ev.npcId);
+    if (!npc || !npc.char.active) return;
+
+    this.storyFlagsAttempted.add(ev.flag);
+    this.storyApproachRunning = true;
+    npc.storyLocked = true;
+    gameStore.worldInputLocked = true;
+    this.joystickVec = { x: 0, y: 0 };
+
+    const px = this.player.x;
+    const py = this.player.y;
+    const dx = px - npc.x;
+    const dy = py - npc.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const stopDist = 48;
+    const targetX = dist > stopDist ? px - (dx / dist) * stopDist : npc.x;
+    const targetY = dist > stopDist ? py - (dy / dist) * stopDist : npc.y;
+
+    npc.char.showBubble('Eh, bentar!', 1500);
+
+    const openDialog = () => {
+      this.storyApproachRunning = false;
+      npc.storyLocked = false;
+      if (!this.scene || !this.player?.active || !npc.char.active) {
+        gameStore.worldInputLocked = false;
+        return;
+      }
+      // Face NPC toward player
+      const fdx = (this.player?.x ?? px) - npc.char.x;
+      const fdy = (this.player?.y ?? py) - npc.char.y;
+      npc.char.setDirection(
+        Math.abs(fdx) > Math.abs(fdy)
+          ? fdx >= 0
+            ? 'down_right'
+            : 'down_left'
+          : fdy >= 0
+            ? 'down_right'
+            : 'up_right'
+      );
+      window.dispatchEvent(
+        new CustomEvent('sak-open-dialogue-node', {
+          detail: { nodeId: ev.startNodeId, npcId: ev.npcId },
+        })
+      );
+    };
+
+    if (dist <= stopDist + 8) {
+      this.time.delayedCall(350, openDialog);
+      return;
+    }
+
+    this.walkCharacterAlongPath(
+      npc.char,
+      [{ x: targetX, y: targetY }],
+      125,
+      openDialog,
+      npc
+    );
   }
 
   /**
@@ -6490,6 +6586,11 @@ export class IsoWorldScene extends Phaser.Scene {
             gameStore.state.plantWateredDay === (gameStore.state.totalDaysPlayed || 1)
               ? 'Tanaman Sudah Disiram'
               : 'Siram Tanaman (+5 Mood)';
+        } else if (
+          item.data.action === 'study' &&
+          (gameStore.state.phase >= 3 || Boolean(gameStore.state.graduated))
+        ) {
+          dynamicLabel = 'Meja Kerja / Freelance';
         }
         bestOther = {
           score: effectiveScore,

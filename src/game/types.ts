@@ -159,7 +159,7 @@ export type ThesisStage =
 
 export type AffinityLevel = 'Kenalan' | 'Teman' | 'Akrab';
 
-export type JobApplicationLocation = 'kantin' | 'kafe';
+export type JobApplicationLocation = 'kantin' | 'kafe' | 'kantor';
 export type JobApplicationStatus =
   | 'applied'
   | 'interview_ready'
@@ -168,6 +168,8 @@ export type JobApplicationStatus =
   | 'rejected';
 
 export interface JobApplicationState {
+  /** Generic NawaJobs listing ID (contoh: 'boga_kantin_head_chef') */
+  jobId?: string;
   targetJobId: string;
   location: JobApplicationLocation;
   appliedDay: number;
@@ -177,6 +179,8 @@ export interface JobApplicationState {
   lastScore?: number;
   lastInterviewScore?: number;
   lastIpkScore?: number;
+  /** True once the one-time first-day work Wasap reminder has been sent */
+  firstDayReminderSent?: boolean;
 }
 
 export interface RoomUpgradeConfig {
@@ -466,6 +470,8 @@ export interface NpcConfig {
   perkTitle: string;
   perkDescription: string;
   schedule: NpcScheduleSlot[];
+  /** Opsional: jadwal khusus pasca-wisuda (Fase 3 / graduated). */
+  phase3Schedule?: NpcScheduleSlot[];
   dialogues: {
     kenalan: NpcDialogueEntry[];
     teman: NpcDialogueEntry[];
@@ -558,6 +564,8 @@ export interface WasapMessage {
   sender: 'npc' | 'player';
   text: string;
   timestamp: string;
+  /** Total hari berjalan in-game (`totalDaysPlayed`) saat pesan dikirim. Opsional agar save lama tetap kompatibel. */
+  sentDay?: number;
   unread?: boolean;
   emergency?: boolean;
   quickReplies?: {
@@ -729,6 +737,25 @@ export interface GameState {
   hasDoneHeadChefShift?: boolean;
   jobApplication?: JobApplicationState | null;
   jobApplicationCooldowns?: Partial<Record<JobApplicationLocation, number>>;
+  /** Generic NawaJobs application records indexed by listing jobId */
+  jobApplications?: Record<string, JobApplicationState>;
+  /** Generic interview rejection cooldowns indexed by listing jobId */
+  jobListingCooldowns?: Record<string, number>;
+  /** Total completed shifts across S1 Seni Rupa & Desain NawaJobs roles */
+  seniTotalShifts?: number;
+  /** Current S1 Seni Rupa & Desain career rank level (1-3) */
+  seniCareerLevel?: number;
+  /** Total completed shifts across S1 Tata Boga NawaJobs roles (Kantin + Kafe) */
+  bogaTotalShifts?: number;
+  /** Current S1 Tata Boga career rank level (1-3) */
+  bogaCareerLevel?: number;
+  /** 2-session Nawa Corp office shift trackers (reset daily) */
+  officeMorningShiftDone?: boolean;
+  officeAfternoonShiftDone?: boolean;
+  officeMorningMinigameId?: string | null;
+  officeAfternoonMinigameId?: string | null;
+  officeMorningScore?: number | null;
+  officeShiftJobId?: string | null;
   completedShiftHistory?: Record<string, number>;
   partnerArfiActive: boolean;
   partnerGustavoActive: boolean;
@@ -831,6 +858,8 @@ export interface GameState {
   clinicDebtRemaining?: number;
   // Bu Retno situational care cooldown tracker
   retnoLastCareDay?: number;
+  /** Menyimpan hari (`totalDaysPlayed`) paling awal setiap Bab cerita NPC boleh terpicu (hari esok setelah afinitas cukup). */
+  npcStoryReadyAfterDay?: Record<string, number>;
   // Smartphone
   messages: WasapMessage[];
   redeemedCodes?: string[];

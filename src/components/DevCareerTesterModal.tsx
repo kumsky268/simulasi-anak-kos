@@ -5,8 +5,18 @@ import { PLAYABLE_MAJORS } from '../game/data/majors';
 import {
   CAREER_RANKS,
   formatRupiah,
+  gameStore,
   getGraduationPredicate,
 } from '../game/state/GameStore';
+import {
+  OFFICE_CONTENT_PACK_IDS,
+  OFFICE_CONTENT_PACK_META,
+  OFFICE_MINIGAME_ENGINES,
+  OFFICE_MINIGAME_META,
+  resolveOfficeContentPack,
+  type OfficeContentPackId,
+  type OfficeMiniGameEngineId,
+} from '../game/data/officeMiniGames';
 import type { KosTier, LocationId, MajorId } from '../game/types';
 
 const DEV_MODE_STORAGE_KEY = 'sak_dev_mode_v1';
@@ -55,6 +65,7 @@ interface DevCareerTesterModalProps {
   initialCareerLevel: number;
   onClose: () => void;
   onApply: (config: DevCareerJumpConfig) => void;
+  onTestOfficeEngine?: (engineId: OfficeMiniGameEngineId, contentPack: OfficeContentPackId) => void;
 }
 
 const IPK_PRESETS: { label: string; ipk: number; tag: string }[] = [
@@ -99,6 +110,7 @@ export function DevCareerTesterModal({
   initialCareerLevel,
   onClose,
   onApply,
+  onTestOfficeEngine,
 }: DevCareerTesterModalProps) {
   const [ipk, setIpk] = useState<number>(() =>
     initialIpk >= 1.5 ? Number(initialIpk.toFixed(2)) : 3.6
@@ -111,10 +123,14 @@ export function DevCareerTesterModal({
   const [starterKit, setStarterKit] = useState(true);
   const [playGraduationCg, setPlayGraduationCg] = useState(false);
   const [preInterviewMode, setPreInterviewMode] = useState(true);
+  const [devOfficePack, setDevOfficePack] = useState<OfficeContentPackId>(() =>
+    resolveOfficeContentPack(initialMajorId)
+  );
 
   useEffect(() => {
     if (!open) return;
     setMajorId(initialMajorId);
+    setDevOfficePack(resolveOfficeContentPack(initialMajorId));
     setIpk(initialIpk >= 1.5 ? Number(initialIpk.toFixed(2)) : 3.6);
     setCareerLevel(Math.max(1, Math.min(CAREER_RANKS.length, initialCareerLevel || 1)));
   }, [open, initialMajorId, initialIpk, initialCareerLevel]);
@@ -389,9 +405,204 @@ export function DevCareerTesterModal({
               </span>
             </label>
           </div>
+          {/* Jalur Kantor Quick Tester */}
+          <div className="p-3 rounded-xl bg-[#EBF4FA] border border-[#4A5D6E]/35 space-y-2">
+            <p className="text-[11px] font-extrabold text-[#284E6B]">
+              Pintasan Tes Jalur Kantor (IT / Manajemen / Ilkom)
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                soundFX.tap();
+                gameStore.devSimulateKantorHire(careerLevel);
+                onClose();
+              }}
+              className="w-full px-2 py-1.5 rounded-lg bg-[#4A5D6E] hover:bg-[#3B4B59] text-white text-[10.5px] font-bold cursor-pointer"
+            >
+              Simulasi Lolos Interview Pak Hendra (Nawa Corp)
+            </button>
+            <div className="grid grid-cols-4 gap-1.5">
+              {[1, 2, 3, 4].map((lv) => (
+                <button
+                  key={lv}
+                  type="button"
+                  onClick={() => {
+                    soundFX.tap();
+                    gameStore.devSetKantorRank(lv);
+                  }}
+                  className="px-1.5 py-1.5 rounded-lg bg-[#FFFDF8] hover:bg-[#DCEAF5] border border-[#4A5D6E]/35 text-[#284E6B] text-[10px] font-bold cursor-pointer"
+                >
+                  Lv.{lv}
+                </button>
+              ))}
+            </div>
+            <div className="pt-1 border-t border-[#4A5D6E]/15 space-y-1.5">
+              <p className="text-[10px] font-bold text-[#284E6B]">
+                Simulasi Sesi Pagi → Istirahat → Siang:
+              </p>
+              <div className="grid grid-cols-3 gap-1.5">
+                {[
+                  { label: 'Pagi 08:30', hour: 8, reset: true },
+                  { label: 'Istirahat 12:15', hour: 12, reset: false },
+                  { label: 'Siang 13:30', hour: 13, reset: false },
+                ].map((s) => (
+                  <button
+                    key={s.hour}
+                    type="button"
+                    onClick={() => {
+                      soundFX.tap();
+                      gameStore.devSetOfficeHour(s.hour, s.reset);
+                      onClose();
+                    }}
+                    className="px-1.5 py-1.5 rounded-lg bg-[#FFFDF8] hover:bg-[#DCEAF5] border border-[#4A5D6E]/30 text-[#284E6B] text-[10px] font-bold cursor-pointer"
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+              {onTestOfficeEngine && (
+                <>
+                  <p className="text-[10px] font-bold text-[#284E6B] pt-0.5">
+                    Pilih Bank Konten Jurusan:
+                  </p>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                    {OFFICE_CONTENT_PACK_IDS.map((packId) => {
+                      const pm = OFFICE_CONTENT_PACK_META[packId];
+                      const active = devOfficePack === packId;
+                      return (
+                        <button
+                          key={packId}
+                          type="button"
+                          onClick={() => {
+                            soundFX.tap();
+                            setDevOfficePack(packId);
+                          }}
+                          className={`px-2 py-1.5 rounded-lg border text-[10px] font-bold truncate cursor-pointer transition-colors ${
+                            active
+                              ? 'bg-[#284E6B] border-[#1B354A] text-white'
+                              : 'bg-[#FFFDF8] hover:bg-[#DCEAF5] border-[#4A5D6E]/30 text-[#284E6B]'
+                          }`}
+                        >
+                          {pm.emoji} {pm.shortLabel}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="text-[10px] font-bold text-[#284E6B] pt-0.5">
+                    Uji Langsung 5 Engine Kantor ({OFFICE_CONTENT_PACK_META[devOfficePack].shortLabel}):
+                  </p>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                    {OFFICE_MINIGAME_ENGINES.map((engId) => {
+                      const meta = OFFICE_MINIGAME_META[engId];
+                      return (
+                        <button
+                          key={engId}
+                          type="button"
+                          onClick={() => {
+                            soundFX.tap();
+                            onTestOfficeEngine(engId, devOfficePack);
+                            onClose();
+                          }}
+                          className={`px-2 py-1.5 rounded-lg ${meta.accentBg} hover:opacity-90 text-white text-[10px] font-bold truncate cursor-pointer`}
+                        >
+                          {meta.emoji} {meta.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Tata Boga Quick Tester */}
+          <div className="p-3 rounded-xl bg-[#FBEFE2] border border-[#C96B36]/35 space-y-2">
+            <p className="text-[11px] font-extrabold text-[#7A3F1A]">
+              Pintasan Pangkat Gaji S1 Tata Boga (Kantin + Kafe)
+            </p>
+            <div className="grid grid-cols-3 gap-1.5">
+              {[
+                { label: 'Lv.1 (0 shift)', shifts: 0 },
+                { label: 'Lv.2 (8 shift)', shifts: 8 },
+                { label: 'Lv.3 (16 shift)', shifts: 16 },
+              ].map((preset) => (
+                <button
+                  key={preset.shifts}
+                  type="button"
+                  onClick={() => {
+                    soundFX.tap();
+                    gameStore.devSetBogaRank(preset.shifts);
+                  }}
+                  className="px-2 py-1.5 rounded-lg bg-[#FFFDF8] hover:bg-[#F5DEC6] border border-[#C96B36]/35 text-[#7A3F1A] text-[10px] font-bold cursor-pointer"
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Seni Rupa Quick Tester */}
+          <div className="p-3 rounded-xl bg-[#EEF1E4] border border-[#5E7350]/35 space-y-2">
+            <p className="text-[11px] font-extrabold text-[#3E4E34]">
+              Pintasan Tes S1 Seni Rupa &amp; Desain (NawaJobs)
+            </p>
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  soundFX.tap();
+                  gameStore.devSimulateSeniHire('seni_desainer_grafis');
+                  onClose();
+                }}
+                className="px-2 py-1.5 rounded-lg bg-[#365775] hover:bg-[#2A455E] text-white text-[10.5px] font-bold cursor-pointer"
+              >
+                Terima Pak Hendra (Kantor)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  soundFX.tap();
+                  gameStore.devSimulateSeniHire('seni_ilustrator_stylist');
+                  onClose();
+                }}
+                className="px-2 py-1.5 rounded-lg bg-[#9E5A63] hover:bg-[#854951] text-white text-[10.5px] font-bold cursor-pointer"
+              >
+                Terima Jessyln (Kafe)
+              </button>
+            </div>
+            <div className="grid grid-cols-3 gap-1.5">
+              {[
+                { label: 'Lv.1 (0 shift)', shifts: 0 },
+                { label: 'Lv.2 (8 shift)', shifts: 8 },
+                { label: 'Lv.3 (16 shift)', shifts: 16 },
+              ].map((preset) => (
+                <button
+                  key={preset.shifts}
+                  type="button"
+                  onClick={() => {
+                    soundFX.tap();
+                    gameStore.devSetSeniRank(preset.shifts);
+                  }}
+                  className="px-2 py-1.5 rounded-lg bg-[#FFFDF8] hover:bg-[#E1E7D2] border border-[#5E7350]/35 text-[#3E4E34] text-[10px] font-bold cursor-pointer"
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
-        <div className="sak-modal-footer px-4 py-3 bg-[#F3E6D3] border-t border-[#4A3123]/15 shrink-0">
+        <div className="sak-modal-footer px-4 py-3 bg-[#F3E6D3] border-t border-[#4A3123]/15 shrink-0 space-y-2">
+          <button
+            type="button"
+            onClick={() => {
+              soundFX.tap();
+              gameStore.resetJobInterviewCooldowns();
+            }}
+            className="w-full py-1.5 rounded-xl bg-[#FFFDF8] hover:bg-[#EFE2CE] border border-[#6D4832]/30 text-[#5D3D2A] font-bold text-[11px] transition-colors cursor-pointer"
+          >
+            Reset Cooldown Interview NawaJobs
+          </button>
           <button
             type="button"
             onClick={() => {

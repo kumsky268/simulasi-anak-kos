@@ -22,6 +22,7 @@ import {
   type HealthPracticumWeekSchedule,
 } from '../data/majors';
 import npcsRaw from '../data/npcs.json';
+import { getJobListingForVenue } from '../data/jobInterview';
 import progressionRaw from '../data/progression.json';
 import recipesRaw from '../data/recipes.json';
 import {
@@ -2023,6 +2024,33 @@ class GameStore {
       }
       if (!parsed.jobApplicationCooldowns || typeof parsed.jobApplicationCooldowns !== 'object') {
         parsed.jobApplicationCooldowns = {};
+      }
+      if (!parsed.jobApplications || typeof parsed.jobApplications !== 'object') {
+        parsed.jobApplications = {};
+      }
+      if (!parsed.jobListingCooldowns || typeof parsed.jobListingCooldowns !== 'object') {
+        parsed.jobListingCooldowns = {};
+      }
+      // Auto-migrate legacy Bang Tegar / Tata Boga application into generic Record<jobId, JobApplicationState>
+      if (parsed.jobApplication) {
+        const legacyListing = getJobListingForVenue(parsed.jobApplication.location);
+        const legacyJobId =
+          parsed.jobApplication.jobId || legacyListing?.jobId || 'boga_kantin_head_chef';
+        if (!parsed.jobApplications[legacyJobId]) {
+          parsed.jobApplications[legacyJobId] = {
+            ...parsed.jobApplication,
+            jobId: legacyJobId,
+          };
+        }
+      }
+      for (const venue of ['kantin', 'kafe'] as const) {
+        const cdDay = parsed.jobApplicationCooldowns?.[venue];
+        if (typeof cdDay === 'number' && cdDay > 0) {
+          const listing = getJobListingForVenue(venue);
+          if (listing && !parsed.jobListingCooldowns[listing.jobId]) {
+            parsed.jobListingCooldowns[listing.jobId] = cdDay;
+          }
+        }
       }
       if (!parsed.completedShiftHistory || typeof parsed.completedShiftHistory !== 'object') {
         parsed.completedShiftHistory = {};
@@ -5743,43 +5771,105 @@ class GameStore {
     return (this.state.workedJobIdsToday || []).includes(jobId);
   }
 
+  public getJobApplicationsMap(): Record<string, JobApplicationState> {
+    const today = this.state.totalDaysPlayed || 1;
+    const rawMap: Record<string, JobApplicationState> = {
+      ...(this.state.jobApplications || {}),
+    };
+    // Fallback compatibility: ensure legacy single jobApplication is always represented
+    if (this.state.jobApplication) {
+      const legacyListing = getJobListingForVenue(this.state.jobApplication.location);
+      const legacyJobId =
+        this.state.jobApplication.jobId || legacyListing?.jobId || 'boga_kantin_head_chef';
+      if (!rawMap[legacyJobId]) {
+        rawMap[legacyJobId] = { ...this.state.jobApplication, jobId: legacyJobId };
+      }
+    }
+    const resolved: Record<string, JobApplicationState> = {};
+    for (const [id, app] of Object.entries(rawMap)) {
+      if (app.status === 'applied' && today >= app.appliedDay + 1) {
+        resolved[id] = { ...app, status: 'interview_ready' };
+      } else if (
+        app.status === 'hired_pending' &&
+        typeof app.hiredDay === 'number' &&
+        today >= app.hiredDay + 1
+      ) {
+        resolved[id] = { ...app, status: 'hired' };
+      } else {
+        resolved[id] = app;
+      }
+    }
+    return resolved;
+  }
+
+  public getJobApplicationByListing(jobId: string): JobApplicationState | null {
+    return this.getJobApplicationsMap()[jobId] || null;
+  }
+
+  public getJobListingCooldownDaysLeft(jobId: string): number {
+    const today = this.state.totalDaysPlayed || 1;
+    const until = this.state.jobListingCooldowns?.[jobId] || 0;
+    return Math.max(0, until - today);
+  }
+
+  public resetJobInterviewCooldowns(): void {
+    this.state = {
+      ...this.state,
+      jobApplicationCooldowns: {},
+      jobListingCooldowns: {},
+    };
+    this.saveToStorage();
+    this.emit();
+    this.notify('[DEV] Semua cooldown interview NawaJobs direset.', 'info');
+  }
+
   public getJobApplication(): JobApplicationState | null {
     const app = this.state.jobApplication;
-    if (!app) return null;
-    const today = this.state.totalDaysPlayed || 1;
-    if (app.status === 'applied' && today >= app.appliedDay + 1) {
-      return { ...app, status: 'interview_ready' };
+    if (app) {
+      const today = this.state.totalDaysPlayed || 1;
+      if (app.status === 'applied' && today >= app.appliedDay + 1) {
+        return { ...app, status: 'interview_ready' };
+      }
+      if (
+        app.status === 'hired_pending' &&
+        typeof app.hiredDay === 'number' &&
+        today >= app.hiredDay + 1
+      ) {
+        return { ...app, status: 'hired' };
+      }
+      return app;
     }
-    if (app.status === 'hired_pending' && typeof app.hiredDay === 'number' && today >= app.hiredDay + 1) {
-      return { ...app, status: 'hired' };
-    }
-    return app;
+    // Fall back to first active record in generic map if present
+    const all = Object.values(this.getJobApplicationsMap());
+    return all.length > 0 ? all[0] : null;
   }
 
   public getLocationCooldownDaysLeft(location: JobApplicationLocation): number {
     const today = this.state.totalDaysPlayed || 1;
-    const until = this.state.jobApplicationCooldowns?.[location] || 0;
-    return Math.max(0, until - today);
+    const listing = getJobListingForVenue(location);
+    const genericUntil = listing ? this.state.jobListingCooldowns?.[listing.jobId] || 0 : 0;
+    const legacyUntil = this.state.jobApplicationCooldowns?.[location] || 0;
+    return Math.max(0, Math.max(genericUntil, legacyUntil) - today);
   }
 
   public applyForChefJob(location: JobApplicationLocation): { ok: boolean; message: string } {
     if (normalizeMajorId(this.state.majorId) !== 'tata_boga') {
       return {
         ok: false,
-        message: 'Lowongan Head Chef di NawaJobs khusus untuk lulusan S1 Tata Boga.',
+        message: 'Lowongan Head Chef / Pastry & Line Cook di NawaJobs khusus untuk lulusan S1 Tata Boga.',
       };
     }
     if (this.state.phase < 3 && !this.state.graduated) {
       return {
         ok: false,
-        message: 'Lulus kuliah (Fase 3) dulu sebelum melamar posisi Head Chef.',
+        message: 'Lulus kuliah (Fase 3) dulu sebelum melamar posisi di NawaJobs.',
       };
     }
     const currentApp = this.getJobApplication();
     if (currentApp && currentApp.status === 'hired' && currentApp.location === location) {
       return {
         ok: false,
-        message: `Kamu sudah aktif bekerja sebagai Head Chef di ${
+        message: `Kamu sudah aktif bekerja di ${
           location === 'kantin' ? 'Kantin Nawa Corp' : 'Kafe Kopi Senja'
         }!`,
       };
@@ -5805,15 +5895,23 @@ class GameStore {
     }
 
     const today = this.state.totalDaysPlayed || 1;
+    const listing = getJobListingForVenue(location);
+    const jobId = listing?.jobId || (location === 'kantin' ? 'boga_kantin_head_chef' : 'boga_kafe_pastry_cook');
     const nextApp: JobApplicationState = {
+      jobId,
       targetJobId: 'boga_head_chef',
       location,
       appliedDay: today,
       status: 'applied',
     };
+    const nextApps: Record<string, JobApplicationState> = {
+      ...(this.state.jobApplications || {}),
+      [jobId]: nextApp,
+    };
     this.state = {
       ...this.state,
       jobApplication: nextApp,
+      jobApplications: nextApps,
     };
     this.saveToStorage();
     this.emit();
@@ -5934,12 +6032,18 @@ class GameStore {
     nextAff.tegar = Math.min(100, (nextAff.tegar || 0) + (result.passed ? 8 : 2));
     const nextInterviews = { ...(this.state.interviewsPassed || {}) };
     const nextCooldowns = { ...(this.state.jobApplicationCooldowns || {}) };
+    const nextListingCooldowns = { ...(this.state.jobListingCooldowns || {}) };
+    const listing = getJobListingForVenue(loc);
+    const jobId = listing?.jobId || (loc === 'kantin' ? 'boga_kantin_head_chef' : 'boga_kafe_pastry_cook');
+    const cooldownDays = listing?.cooldownDays ?? 2;
 
     let nextApp: JobApplicationState;
     if (result.passed) {
       nextInterviews.chef = true;
       delete nextCooldowns[loc];
+      delete nextListingCooldowns[jobId];
       nextApp = {
+        jobId,
         targetJobId: 'boga_head_chef',
         location: loc,
         appliedDay: prevApp?.appliedDay || today,
@@ -5950,9 +6054,11 @@ class GameStore {
         lastIpkScore: result.ipkScore,
       };
     } else {
-      const cdUntil = today + 2;
+      const cdUntil = today + cooldownDays;
       nextCooldowns[loc] = cdUntil;
+      nextListingCooldowns[jobId] = cdUntil;
       nextApp = {
+        jobId,
         targetJobId: 'boga_head_chef',
         location: loc,
         appliedDay: prevApp?.appliedDay || today,
@@ -5964,6 +6070,11 @@ class GameStore {
       };
     }
 
+    const nextApps: Record<string, JobApplicationState> = {
+      ...(this.state.jobApplications || {}),
+      [jobId]: nextApp,
+    };
+
     this.state = {
       ...this.state,
       metNpcs: nextMet,
@@ -5972,6 +6083,8 @@ class GameStore {
       interviewsPassed: nextInterviews,
       jobApplication: nextApp,
       jobApplicationCooldowns: nextCooldowns,
+      jobApplications: nextApps,
+      jobListingCooldowns: nextListingCooldowns,
     };
     this.saveToStorage();
     this.emit();
@@ -10289,6 +10402,8 @@ class GameStore {
             }
           : null,
       jobApplicationCooldowns: {},
+      jobApplications: {},
+      jobListingCooldowns: {},
       thesisStage: 'selesai',
       thesisProgress: 100,
       uktDueAmount: 0,

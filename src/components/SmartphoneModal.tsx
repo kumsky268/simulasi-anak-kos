@@ -166,11 +166,7 @@ export function SmartphoneModal({
 
   useEffect(() => {
     if (!open) return;
-    const safeInitialTab =
-      initialTab === 'nawajobs' && state.majorId !== 'tata_boga'
-        ? 'home'
-        : initialTab || 'home';
-    setTab(safeInitialTab);
+    setTab(initialTab || 'home');
     setShopFilter(initialShopFilter || 'outfit');
     setWasapSubTab(initialWasapSubTab || 'chat');
     setDompetSubTab(initialDompetSubTab || 'keuangan');
@@ -589,13 +585,12 @@ export function SmartphoneModal({
                   <div className="pt-3 pb-1 sak-phone-home-grid-wrap">
                     <div className="sak-phone-home-grid grid grid-cols-4 gap-y-2.5 gap-x-2">
                       {(() => {
-                        const jobApp = gameStore.getJobApplication();
-                        const nawaJobsBadge =
-                          jobApp?.status === 'interview_ready'
-                            ? '!'
-                            : jobApp?.status === 'hired_pending'
-                              ? '✓'
-                              : null;
+                        const appsList = Object.values(gameStore.getJobApplicationsMap());
+                        const nawaJobsBadge = appsList.some((a) => a.status === 'interview_ready')
+                          ? '!'
+                          : appsList.some((a) => a.status === 'hired_pending')
+                            ? '✓'
+                            : null;
                         return (
                           [
                             {
@@ -618,17 +613,13 @@ export function SmartphoneModal({
                                     ? '1'
                                     : null,
                             },
-                            ...(state.majorId === 'tata_boga'
-                              ? [
-                                  {
-                                    id: 'nawajobs' as const,
-                                    label: 'NawaJobs',
-                                    icon: Briefcase,
-                                    iconBg: 'from-[#27689E] to-[#143B5E]',
-                                    badge: nawaJobsBadge,
-                                  },
-                                ]
-                              : []),
+                            {
+                              id: 'nawajobs',
+                              label: 'NawaJobs',
+                              icon: Briefcase,
+                              iconBg: 'from-[#27689E] to-[#143B5E]',
+                              badge: nawaJobsBadge,
+                            },
                             {
                               id: 'karier',
                               label: 'Profil',
@@ -3428,24 +3419,31 @@ export function SmartphoneModal({
                             </div>
                           </div>
 
+                          {!isPhase3Unlocked && (
+                            <div className="p-2.5 rounded-xl bg-[#FFF5D6] border border-[#E5AE3C]/55 text-[11px] text-[#8A510A] font-bold flex items-center gap-1.5">
+                              <span>🔒</span>
+                              <span>Terkunci — Lulus Kuliah Dulu (Terbuka di Fase 3)</span>
+                            </div>
+                          )}
+
                           {!isTataBoga ? (
                             <div className="p-3.5 rounded-2xl bg-[#FFFDF8] border border-[#4A3123]/15 space-y-1.5">
-                              <p className="text-xs font-extrabold text-[#4A2E1B]">
-                                Lowongan Khusus Jurusan {majorCfg.name}
-                              </p>
+                              <div className="flex items-center justify-between gap-2">
+                                <p className="text-xs font-extrabold text-[#4A2E1B]">
+                                  Lowongan Jurusan {majorCfg.name}
+                                </p>
+                                <span className="px-2 py-0.5 rounded-full bg-[#EFE3CE] text-[#6D4832] text-[9.5px] font-bold whitespace-nowrap">
+                                  {isPhase3Unlocked ? 'Siap Tahap 2' : 'Preview'}
+                                </span>
+                              </div>
                               <p className="text-[11px] text-[#6D4832] leading-relaxed">
-                                Portal lowongan khusus S1 Tata Boga sudah aktif di NawaJobs. Untuk jurusan{' '}
-                                <strong>{majorCfg.name}</strong>, kamu tetap bisa mengambil pekerjaan profesional langsung di Kantor Nawa Corp / Klinik / Studio sesuai jurusanmu!
+                                Lowongan interview khusus <strong>{majorCfg.name}</strong> akan
+                                ditambahkan pada Tahap 2. Saat ini kamu tetap bisa mengambil jalur
+                                kerja jurusanmu langsung di Kantor Nawa Corp / Klinik / Studio!
                               </p>
                             </div>
                           ) : (
                             <div className="space-y-2.5">
-                              {!isPhase3Unlocked && (
-                                <div className="p-2.5 rounded-xl bg-[#FFF5D6] border border-[#E5AE3C]/50 text-[11px] text-[#8A510A] font-semibold">
-                                  Lowongan Head Chef (Fase 3) terbuka saat memasuki Fase 3 atau setelah lulus S1 Tata Boga.
-                                </div>
-                              )}
-
                               {venues.map((v) => {
                                 const isThisTarget = jobApp?.location === v.loc;
                                 const isHiredHere = isThisTarget && jobApp?.status === 'hired';

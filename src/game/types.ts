@@ -168,6 +168,8 @@ export type JobApplicationStatus =
   | 'rejected';
 
 export interface JobApplicationState {
+  /** Generic NawaJobs listing ID (contoh: 'boga_kantin_head_chef') */
+  jobId?: string;
   targetJobId: string;
   location: JobApplicationLocation;
   appliedDay: number;
@@ -729,6 +731,10 @@ export interface GameState {
   hasDoneHeadChefShift?: boolean;
   jobApplication?: JobApplicationState | null;
   jobApplicationCooldowns?: Partial<Record<JobApplicationLocation, number>>;
+  /** Generic NawaJobs application records indexed by listing jobId */
+  jobApplications?: Record<string, JobApplicationState>;
+  /** Generic interview rejection cooldowns indexed by listing jobId */
+  jobListingCooldowns?: Record<string, number>;
   completedShiftHistory?: Record<string, number>;
   partnerArfiActive: boolean;
   partnerGustavoActive: boolean;

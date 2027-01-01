@@ -5,6 +5,7 @@ import { PLAYABLE_MAJORS } from '../game/data/majors';
 import {
   CAREER_RANKS,
   formatRupiah,
+  gameStore,
   getGraduationPredicate,
 } from '../game/state/GameStore';
 import type { KosTier, LocationId, MajorId } from '../game/types';
@@ -391,7 +392,17 @@ export function DevCareerTesterModal({
           </div>
         </div>
 
-        <div className="sak-modal-footer px-4 py-3 bg-[#F3E6D3] border-t border-[#4A3123]/15 shrink-0">
+        <div className="sak-modal-footer px-4 py-3 bg-[#F3E6D3] border-t border-[#4A3123]/15 shrink-0 space-y-2">
+          <button
+            type="button"
+            onClick={() => {
+              soundFX.tap();
+              gameStore.resetJobInterviewCooldowns();
+            }}
+            className="w-full py-1.5 rounded-xl bg-[#FFFDF8] hover:bg-[#EFE2CE] border border-[#6D4832]/30 text-[#5D3D2A] font-bold text-[11px] transition-colors cursor-pointer"
+          >
+            Reset Cooldown Interview NawaJobs
+          </button>
           <button
             type="button"
             onClick={() => {

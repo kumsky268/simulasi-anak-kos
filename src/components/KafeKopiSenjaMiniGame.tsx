@@ -178,7 +178,7 @@ interface ActiveDrag {
   moved: boolean;
 }
 
-const TARGET_CUSTOMERS = 10;
+const TARGET_CUSTOMERS = 8;
 
 function sameSet<T extends string>(a: T[], b: T[]): boolean {
   if (a.length !== b.length) return false;
@@ -206,7 +206,7 @@ export function KafeKopiSenjaMiniGame({
   onCancel,
 }: KafeKopiSenjaMiniGameProps) {
   const isHeadChef = mode === 'head_chef';
-  const shiftDurationSec = isHeadChef ? 58 : 60;
+  const shiftDurationSec = isHeadChef ? 65 : 68;
   const maxActiveTickets = isHeadChef ? 3 : 2;
 
   const [phase, setPhase] = useState<'playing' | 'summary'>('playing');
@@ -295,7 +295,7 @@ export function KafeKopiSenjaMiniGame({
 
       setOven((prev) => {
         if (!prev.main || prev.status === 'empty' || prev.status === 'burnt') return prev;
-        const speed = isHeadChef ? 1.85 : 1.45;
+        const speed = isHeadChef ? 1.4 : 1.2;
         const nextProg = Math.min(100, prev.progress + speed);
         let status: OvenStatus = prev.status;
         if (nextProg >= 100) {
@@ -323,9 +323,9 @@ export function KafeKopiSenjaMiniGame({
       setTickets((prev) => {
         let expired = 0;
         const updated = prev
-          .map((t) => ({ ...t, patienceSec: t.patienceSec - dt }))
-          .filter((t) => {
-            if (t.patienceSec <= 0) {
+          .map((t, idx) => (idx === 0 ? { ...t, patienceSec: t.patienceSec - dt } : t))
+          .filter((t, idx) => {
+            if (idx === 0 && t.patienceSec <= 0) {
               expired += 1;
               return false;
             }
@@ -915,7 +915,7 @@ export function KafeKopiSenjaMiniGame({
                 )}
               </div>
 
-              <div className="mt-1 flex items-center gap-1.5">
+              <div className="mt-1 flex items-center gap-1.5 flex-wrap">
                 {activeFoodMain && (
                   <img
                     src={activeFoodMain.img}
@@ -925,13 +925,28 @@ export function KafeKopiSenjaMiniGame({
                 )}
                 <span className="text-[12px] font-extrabold text-[#3B2316] leading-tight whitespace-nowrap">
                   {activeFoodMain?.label}
-                  {activeTicket.food.garnishes.length > 0
-                    ? ` + ${activeTicket.food.garnishes.map((g) => getGarnishDef(g).shortLabel).join(', ')}`
-                    : ''}
                 </span>
+                {activeTicket.food.garnishes.map((gid) => {
+                  const g = getGarnishDef(gid);
+                  const done = Boolean(trayPlate?.garnishes.includes(gid));
+                  return (
+                    <span
+                      key={gid}
+                      className="px-1.5 py-0.5 rounded-md text-[9.5px] font-extrabold border whitespace-nowrap leading-none"
+                      style={{
+                        background: done ? '#2F6842' : g.bg,
+                        color: done ? '#FFFFFF' : g.color,
+                        borderColor: done ? '#2F6842' : g.border,
+                      }}
+                    >
+                      {done ? '✓ ' : '+'}
+                      {g.shortLabel}
+                    </span>
+                  );
+                })}
               </div>
 
-              <div className="mt-0.5 flex items-center gap-1.5">
+              <div className="mt-1 flex items-center gap-1.5 flex-wrap">
                 <img
                   src={`${KAFE_IMG}/cup_espresso.png`}
                   alt="Kopi"
@@ -940,6 +955,28 @@ export function KafeKopiSenjaMiniGame({
                 <span className="text-[11.5px] font-bold text-[#4A2E1B] leading-tight whitespace-nowrap">
                   {activeTicket.coffee.name}
                 </span>
+                <span className="text-[9.5px] font-bold text-[#7A543E] whitespace-nowrap">
+                  (Espresso
+                </span>
+                {activeTicket.coffee.mixes.map((mid) => {
+                  const m = getMixDef(mid);
+                  const done = Boolean(trayCup?.hasEspresso && trayCup.mixes.includes(mid));
+                  return (
+                    <span
+                      key={mid}
+                      className="px-1.5 py-0.5 rounded-md text-[9px] font-extrabold border whitespace-nowrap leading-none"
+                      style={{
+                        background: done ? '#2F6842' : m.bg,
+                        color: done ? '#FFFFFF' : m.color,
+                        borderColor: done ? '#2F6842' : m.border,
+                      }}
+                    >
+                      {done ? '✓ ' : '+'}
+                      {m.shortLabel}
+                    </span>
+                  );
+                })}
+                <span className="text-[9.5px] font-bold text-[#7A543E]">)</span>
               </div>
 
               {/* Patience progress bar */}
@@ -1098,7 +1135,7 @@ export function KafeKopiSenjaMiniGame({
             </div>
 
             <span className="mt-1.5 px-2.5 py-0.5 rounded-full bg-[#FFF7E8] border border-[#8A5B36]/60 text-[9px] font-extrabold tracking-wide text-[#5D391F] shadow-sm whitespace-nowrap">
-              {canServeNow ? 'DRAG KE PELANGGAN ↑' : 'NAMPAN RAKIT'}
+              {canServeNow ? 'NAMPAN SIAP • KLIK SAJIKAN' : 'NAMPAN RAKIT'}
             </span>
           </div>
 
@@ -1106,14 +1143,8 @@ export function KafeKopiSenjaMiniGame({
           <div className="shrink-0 grid grid-cols-[1fr_1fr_1.15fr] gap-1.5 items-stretch">
             <button
               type="button"
-              onPointerDown={(e) =>
-                beginDrag(e, {
-                  kind: 'plate',
-                  label: 'Piring',
-                  img: `${KAFE_IMG}/stack_plates.png`,
-                })
-              }
-              className="touch-none rounded-xl bg-[#D9B689]/92 hover:bg-[#E4C498] border-2 border-[#7A4B2A] p-1 flex flex-col items-center justify-between shadow-sm cursor-grab active:cursor-grabbing"
+              onClick={placePlateOnTray}
+              className="rounded-xl bg-[#D9B689]/92 hover:bg-[#E4C498] active:scale-[0.97] border-2 border-[#7A4B2A] p-1 flex flex-col items-center justify-between shadow-sm cursor-pointer transition-transform"
             >
               <img
                 src={`${KAFE_IMG}/stack_plates.png`}
@@ -1127,14 +1158,8 @@ export function KafeKopiSenjaMiniGame({
 
             <button
               type="button"
-              onPointerDown={(e) =>
-                beginDrag(e, {
-                  kind: 'glass',
-                  label: 'Gelas',
-                  img: `${KAFE_IMG}/stack_glasses.png`,
-                })
-              }
-              className="touch-none rounded-xl bg-[#D9B689]/92 hover:bg-[#E4C498] border-2 border-[#7A4B2A] p-1 flex flex-col items-center justify-between shadow-sm cursor-grab active:cursor-grabbing"
+              onClick={placeGlassOnTray}
+              className="rounded-xl bg-[#D9B689]/92 hover:bg-[#E4C498] active:scale-[0.97] border-2 border-[#7A4B2A] p-1 flex flex-col items-center justify-between shadow-sm cursor-pointer transition-transform"
             >
               <img
                 src={`${KAFE_IMG}/stack_glasses.png`}
@@ -1182,11 +1207,7 @@ export function KafeKopiSenjaMiniGame({
           {/* CARD 1: OVEN & PASTRY */}
           <div
             ref={ovenZoneRef}
-            className={`sak-kafe-card rounded-2xl bg-[#FFF6E7]/96 border-2 p-1.5 shadow-lg flex flex-col gap-1.5 transition-all ${
-              hoverZone === 'oven' && activeDrag?.payload.kind === 'raw_food'
-                ? 'border-[#D9822B] ring-2 ring-[#F5B041]'
-                : 'border-[#96653D]'
-            }`}
+            className="sak-kafe-card rounded-2xl bg-[#FFF6E7]/96 border-2 border-[#96653D] p-1.5 shadow-lg flex flex-col gap-1.5 transition-all"
           >
             <div className="flex items-center justify-between gap-1 px-0.5">
               <span className="text-[10.5px] font-extrabold tracking-wide text-[#5D391F] flex items-center gap-1 whitespace-nowrap">
@@ -1213,16 +1234,10 @@ export function KafeKopiSenjaMiniGame({
             </div>
 
             {oven.main ? (
-              <div
-                onPointerDown={(e) =>
-                  beginDrag(e, {
-                    kind: 'cooked_food',
-                    id: oven.main!,
-                    label: getMainDef(oven.main!).label,
-                    img: getMainDef(oven.main!).img,
-                  })
-                }
-                className={`touch-none rounded-xl border-2 p-1.5 flex items-center gap-1.5 cursor-grab active:cursor-grabbing ${
+              <button
+                type="button"
+                onClick={collectOvenToTray}
+                className={`w-full text-left rounded-xl border-2 p-1.5 flex items-center gap-1.5 cursor-pointer active:scale-[0.98] transition-transform ${
                   oven.status === 'burnt'
                     ? 'bg-[#FDE4E1] border-[#C4493C]'
                     : oven.status === 'ready'
@@ -1240,11 +1255,11 @@ export function KafeKopiSenjaMiniGame({
                 <div className="flex-1 min-w-0">
                   <div className="text-[10px] font-extrabold text-[#3B2316] leading-tight">
                     {oven.status === 'burnt'
-                      ? 'Gosong! Buang'
+                      ? 'Gosong! Klik Buang'
                       : oven.status === 'overcook_warn'
-                        ? 'Hampir Gosong!'
+                        ? 'Hampir Gosong! Klik'
                         : oven.status === 'ready'
-                          ? `${getMainDef(oven.main).label} Matang`
+                          ? `${getMainDef(oven.main).label} Matang! Klik`
                           : getMainDef(oven.main).label}
                   </div>
                   <div className="mt-1 h-2 w-full rounded-full bg-[#E5D3B8] overflow-hidden">
@@ -1264,17 +1279,15 @@ export function KafeKopiSenjaMiniGame({
                     />
                   </div>
                 </div>
-              </div>
+              </button>
             ) : (
               <div className="grid grid-cols-2 gap-1">
                 {FOOD_MAINS.map((m) => (
                   <button
                     key={m.id}
                     type="button"
-                    onPointerDown={(e) =>
-                      beginDrag(e, { kind: 'raw_food', id: m.id, label: m.label, img: m.img })
-                    }
-                    className="touch-none rounded-lg bg-[#FDF8EF] hover:bg-[#F5E7CE] border border-[#C9A67E] py-1 px-1 flex items-center justify-center gap-1 shadow-2xs cursor-grab active:cursor-grabbing whitespace-nowrap"
+                    onClick={() => startBaking(m.id)}
+                    className="rounded-lg bg-[#FDF8EF] hover:bg-[#F5E7CE] active:scale-[0.96] border border-[#C9A67E] py-1 px-1 flex items-center justify-center gap-1 shadow-2xs cursor-pointer whitespace-nowrap transition-transform"
                   >
                     <img src={m.img} alt={m.label} className="w-4 h-4 object-contain pointer-events-none shrink-0" />
                     <span className="text-[10px] font-extrabold text-[#4A2E1B] leading-none">
@@ -1293,10 +1306,8 @@ export function KafeKopiSenjaMiniGame({
                   <button
                     key={g.id}
                     type="button"
-                    onPointerDown={(e) =>
-                      beginDrag(e, { kind: 'garnish', id: g.id, label: g.shortLabel, emoji: g.emoji })
-                    }
-                    className="touch-none rounded-lg py-1 px-1 text-[10px] font-extrabold border flex items-center justify-center gap-0.5 shadow-2xs cursor-grab active:cursor-grabbing whitespace-nowrap"
+                    onClick={() => applyGarnish(g.id)}
+                    className="rounded-lg py-1 px-1 text-[10px] font-extrabold border flex items-center justify-center gap-0.5 shadow-2xs cursor-pointer active:scale-[0.96] whitespace-nowrap transition-transform"
                     style={{
                       background: active ? '#2F6842' : g.bg,
                       color: active ? '#FFFFFF' : g.color,
@@ -1327,19 +1338,10 @@ export function KafeKopiSenjaMiniGame({
             <button
               type="button"
               onClick={startOrCollectEspresso}
-              onPointerDown={(e) => {
-                if (espresso.status === 'ready') {
-                  beginDrag(e, {
-                    kind: 'espresso',
-                    label: 'Espresso',
-                    img: `${KAFE_IMG}/cup_espresso.png`,
-                  });
-                }
-              }}
               disabled={espresso.status === 'brewing'}
-              className={`w-full rounded-xl py-1.5 px-2 border-[1.5px] font-extrabold text-[10.5px] flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer whitespace-nowrap ${
+              className={`w-full rounded-xl py-1.5 px-2 border-[1.5px] font-extrabold text-[10.5px] flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer whitespace-nowrap active:scale-[0.98] ${
                 espresso.status === 'ready'
-                  ? 'bg-[#E7F6EC] border-[#2F6842] text-[#2F6842] touch-none cursor-grab active:cursor-grabbing'
+                  ? 'bg-[#E7F6EC] border-[#2F6842] text-[#2F6842]'
                   : espresso.status === 'brewing'
                     ? 'bg-[#FBF0D9] border-[#C9822B] text-[#8A4B12] cursor-wait'
                     : 'bg-[#F5E7CE] hover:bg-[#EEDBBA] border-[#B98D61] text-[#4A2E1B]'
@@ -1364,10 +1366,8 @@ export function KafeKopiSenjaMiniGame({
                   <button
                     key={m.id}
                     type="button"
-                    onPointerDown={(e) =>
-                      beginDrag(e, { kind: 'mix', id: m.id, label: m.shortLabel, emoji: m.emoji })
-                    }
-                    className="touch-none rounded-lg py-1 px-1 text-[10px] font-extrabold border flex items-center justify-center gap-0.5 shadow-2xs cursor-grab active:cursor-grabbing whitespace-nowrap"
+                    onClick={() => applyMix(m.id)}
+                    className="rounded-lg py-1 px-1 text-[10px] font-extrabold border flex items-center justify-center gap-0.5 shadow-2xs cursor-pointer active:scale-[0.96] whitespace-nowrap transition-transform"
                     style={{
                       background: active ? '#2F6842' : m.bg,
                       color: active ? '#FFFFFF' : m.color,
@@ -1387,7 +1387,7 @@ export function KafeKopiSenjaMiniGame({
       {/* 5. SINGLE-LINE FOOTER */}
       <div className="sak-kafe-footer relative z-10 shrink-0 px-2 pb-1.5 flex justify-center">
         <div className="px-3 py-1 rounded-full bg-[#FFF7E8]/95 border border-[#8A5B36]/70 text-[10px] sm:text-[11px] font-extrabold text-[#5D391F] shadow-sm whitespace-nowrap">
-          Panggang &amp; Seduh → Drag ke Nampan → Tambah Topping → Sajikan!
+          Panggang &amp; Seduh → Klik Topping/Mix → Klik SAJIKAN!
         </div>
       </div>
 

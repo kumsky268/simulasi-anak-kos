@@ -383,9 +383,10 @@ export const MINIGAME_TUTORIALS: Record<MiniGameTutorialId, TutorialDef> = {
     emoji: '🥐',
     title: 'Cara Main: Kafe Kopi Senja',
     steps: [
-      'Oven & Pastry: Pilih menu sesuai bon (Croissant, Pancake, Pasta, atau Toast), tunggu matang di zona hijau/emas, lalu tap untuk ditaruh ke Piring dan pilih Topping.',
-      'Mesin Kopi: Tap Seduh Espresso, tunggu selesai lalu tap Ambil Kopi ke Gelas dan tambahkan racikan (Es, Susu, Aren, atau Matcha).',
-      'Tap Sajikan (atau geser nampan ke atas) saat Piring & Kopi sudah cocok dengan bon. Tap Buang jika gosong atau salah rakit.',
+      'Klik PIRING & GELAS di bawah kiri untuk menyiapkan Nampan Rakit.',
+      'Oven & Pastry: Klik menu (Croissant/Pancake/Pasta/Toast), tunggu matang di bar hijau lalu klik Ambil! dan klik topping sesuai pesanan.',
+      'Mesin Kopi: Klik Seduh Espresso, lalu klik Ambil Espresso! dan klik racikan (+Es/+Susu/+Aren/+Matcha) sesuai petunjuk di bawah nama kopi.',
+      'Klik SAJIKAN saat pesanan cocok (atau klik BUANG jika gosong/salah).',
     ],
     tip: 'Bon bertanda Kamera (Lia, Dinda, Jesslyn) memberi Foto Foodie: sajikan sempurna tanpa hampir gosong untuk Tip 2× + Afinitas!',
   },

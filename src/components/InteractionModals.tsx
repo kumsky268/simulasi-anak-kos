@@ -473,14 +473,22 @@ export function InteractionModals({
     const giftItems = allVendorItems.filter((i) => i.category === 'hadiah');
     const bagUsed = gameStore.getBagUsedCount();
     const bagCap = gameStore.getBagCapacity();
-    const jobs = PROGRESSION.jobs.filter((j) => {
-      if (j.majorId && j.majorId !== state.majorId) return false;
-      if (modal.vendor === 'kafe') return j.location === 'kafe' || j.id === 'boga_head_chef';
-      if (modal.vendor === 'kantin') return j.id === 'boga_head_chef';
-      if (modal.vendor === 'warkop') return j.location === 'warkop';
-      if (modal.vendor === 'warteg') return j.location === 'warteg';
-      return false;
-    });
+    const jobs = PROGRESSION.jobs
+      .filter((j) => {
+        if (j.majorId && j.majorId !== state.majorId) return false;
+        if (modal.vendor === 'kafe') return j.location === 'kafe' || j.id === 'boga_head_chef';
+        if (modal.vendor === 'kantin') return j.id === 'boga_head_chef';
+        if (modal.vendor === 'warkop') return j.location === 'warkop';
+        if (modal.vendor === 'warteg') return j.location === 'warteg';
+        return false;
+      })
+      .sort((a, b) => {
+        if (modal.vendor === 'kafe' && gameStore.isChefInterviewPassed('kafe')) {
+          if (a.id === 'boga_head_chef') return -1;
+          if (b.id === 'boga_head_chef') return 1;
+        }
+        return 0;
+      });
 
     const titles = {
       warteg: { title: 'Warteg Pak Joko', sub: 'Lauk rumahan hemat untuk anak kos' },

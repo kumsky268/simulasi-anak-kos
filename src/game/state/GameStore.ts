@@ -1655,6 +1655,17 @@ export interface ToastNotice {
 
 type Listener = () => void;
 
+export const BASE_GAME_MINUTE_INTERVAL_MS = 1050;
+export const EARLY_DAYS_TIME_PACING_FACTOR = 0.75; // Hari 1-2: 25% lebih santai (~1400ms / menit in-game)
+
+export function getGameMinuteIntervalMs(totalDaysPlayed?: number): number {
+  const day = Math.max(1, Math.floor(totalDaysPlayed || 1));
+  if (day <= 2) {
+    return Math.round(BASE_GAME_MINUTE_INTERVAL_MS / EARLY_DAYS_TIME_PACING_FACTOR);
+  }
+  return BASE_GAME_MINUTE_INTERVAL_MS;
+}
+
 class GameStore {
   public state: GameState;
   public activeInteraction: ActiveInteraction | null = null;
@@ -1678,6 +1689,18 @@ class GameStore {
   private lastSmellMoodPenaltyMs = 0;
   private microChoiceDoneToday = new Set<string>();
   private unsavedMinutes = 0;
+  // Ephemeral runtime pause flags (NEVER persisted to localStorage or Supabase)
+  private manualPaused = false;
+  private autoPaused = false;
+
+  public setRuntimePauseFlags(flags: { manualPaused?: boolean; autoPaused?: boolean }): void {
+    if (typeof flags.manualPaused === 'boolean') this.manualPaused = flags.manualPaused;
+    if (typeof flags.autoPaused === 'boolean') this.autoPaused = flags.autoPaused;
+  }
+
+  public isWorldClockPaused(): boolean {
+    return this.manualPaused || this.autoPaused;
+  }
   private warnedLowHunger = false;
   private warnedLowEnergy = false;
   private warnedLowMood = false;
@@ -4148,7 +4171,7 @@ class GameStore {
    * Only syncs Phaser scene ('time') on hour transitions so NPC walking stays silky-smooth.
    */
   public tickRealTime(minutesDelta = 1) {
-    if (!this.state.started || minutesDelta <= 0) return;
+    if (!this.state.started || minutesDelta <= 0 || this.manualPaused || this.autoPaused) return;
 
     const prevHour = this.state.hour;
     const totalMinutes =

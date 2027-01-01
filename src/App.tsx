@@ -104,6 +104,7 @@ import {
   ACADEMIC_CONFIG,
   CLASS_ON_TIME_MINUTES,
   formatClock,
+  getGameMinuteIntervalMs,
   formatCompactRupiah,
   formatRupiah,
   gameStore,
@@ -707,12 +708,12 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [worldLoading, screenMode]);
 
-  const isWorldTimePaused =
+  const isManualPaused = isPaused;
+  const isAutoPaused =
     screenMode !== 'play' ||
     worldLoading ||
     minimapOpen ||
     showControlPicker ||
-    isPaused ||
     storyBusy ||
     Boolean(activeCutscene) ||
     Boolean(mosquitoGame) ||
@@ -734,12 +735,26 @@ export default function App() {
     Boolean(passOutSeq) ||
     phoneOpen ||
     wardrobeOpen ||
+    creditsOpen ||
+    devCareerTesterOpen ||
     Boolean(activeModal) ||
     Boolean(chefInterviewCtx) ||
     Boolean(jobInterviewId) ||
     Boolean(miniGame) ||
     Boolean(activityBanner) ||
     showingKosEvent;
+  const isWorldTimePaused = isManualPaused || isAutoPaused;
+
+  // Keep GameStore runtime pause flags synced (never persisted to localStorage / Supabase)
+  useEffect(() => {
+    gameStore.setRuntimePauseFlags({
+      manualPaused: isManualPaused,
+      autoPaused: isAutoPaused,
+    });
+    return () => {
+      gameStore.setRuntimePauseFlags({ autoPaused: false });
+    };
+  }, [isManualPaused, isAutoPaused]);
 
   // Keep Phaser world input cleanly locked during overlays, cutscenes, story walks, or mandatory phone tutorial
   const isWorldInputLocked =
@@ -747,7 +762,7 @@ export default function App() {
     worldLoading ||
     minimapOpen ||
     showControlPicker ||
-    isPaused ||
+    isManualPaused ||
     storyBusy ||
     Boolean(activeCutscene) ||
     Boolean(passOutSeq) ||
@@ -757,6 +772,8 @@ export default function App() {
     guideOpen ||
     storageBoxOpen ||
     wardrobeOpen ||
+    creditsOpen ||
+    devCareerTesterOpen ||
     Boolean(activeModal) ||
     Boolean(chefInterviewCtx) ||
     Boolean(jobInterviewId) ||
@@ -957,16 +974,17 @@ export default function App() {
     return () => window.removeEventListener('sak-android-back', onAndroidBack);
   }, [activeCutscene, storyBusy, mosquitoGame, ojolOrder, sanajekTransition, showerOverlay, creditsOpen, phoneTutorialActive, miniGame, phoneOpen, guideOpen, bagOpen, wardrobeOpen, activeHealthPracticum, healthPracticumOpen, activeModal, screenMode, isPaused]);
 
-  // Auto-advancing in-game clock (+1 in-game minute every 1050ms = 63s per in-game hour, ~29% slower)
-  // with gradual Energy, Hunger & Mood decay while exploring; pauses cleanly in menus/mini-games
+  // Auto-advancing in-game clock (Hari 1–2: 0.75x / 1400ms per menit game, Hari 3+: 1.0x / 1050ms)
+  // with gradual Energy, Hunger & Mood decay while exploring; pauses cleanly in manual pause or auto-pause modals
+  const clockIntervalMs = getGameMinuteIntervalMs(state.totalDaysPlayed);
   useEffect(() => {
     if (isWorldTimePaused) return;
     const timer = window.setInterval(() => {
       if (document.hidden) return;
       gameStore.tickRealTime(1);
-    }, 1050);
+    }, clockIntervalMs);
     return () => window.clearInterval(timer);
-  }, [isWorldTimePaused]);
+  }, [isWorldTimePaused, clockIntervalMs]);
 
   // Pre-class reminder toast (30 in-game minutes before 08:00 on class days)
   const classReminderDayRef = useRef<string>('');
@@ -2319,6 +2337,14 @@ export default function App() {
                     <span className="font-display font-semibold text-xs tracking-wide tabular-nums whitespace-nowrap">
                       {formatClock(state)}
                     </span>
+                    {isAutoPaused && !isManualPaused && (
+                      <span
+                        className="px-1 py-0.5 rounded bg-black/25 text-[#F8D38C] text-[9px] font-bold leading-none whitespace-nowrap shrink-0"
+                        title="Jam dunia dijeda otomatis selama menu/dialog terbuka"
+                      >
+                        Jeda
+                      </span>
+                    )}
                     <button
                       type="button"
                       disabled={storyBusy || phoneTutorialActive}

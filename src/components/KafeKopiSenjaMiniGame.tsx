@@ -827,13 +827,13 @@ export function KafeKopiSenjaMiniGame({
       />
 
       {/* 1. COMPACT WOOD HEADER */}
-      <div className="relative z-10 shrink-0 px-3 py-1.5 bg-gradient-to-b from-[#A97144] to-[#8C5932] border-b-2 border-[#5D391F] text-[#FFF9EE] flex items-center justify-between shadow-md">
+      <div className="sak-kafe-header relative z-10 shrink-0 px-3 py-1.5 bg-gradient-to-b from-[#A97144] to-[#8C5932] border-b-2 border-[#5D391F] text-[#FFF9EE] flex items-center justify-between shadow-md">
         <div className="w-7 shrink-0" />
-        <div className="text-center min-w-0 leading-tight">
+        <div className="text-center min-w-0 leading-tight sak-kafe-header-title">
           <h2 className="font-display font-extrabold text-sm sm:text-base tracking-wide drop-shadow-sm whitespace-nowrap">
             ☕ KAFE KOPI SENJA
           </h2>
-          <p className="text-[10px] font-semibold text-[#F6E2C5] whitespace-nowrap">
+          <p className="sak-kafe-header-sub text-[10px] font-semibold text-[#F6E2C5] whitespace-nowrap">
             Shift Sore: Pastry &amp; Line Cook
           </p>
         </div>
@@ -848,7 +848,7 @@ export function KafeKopiSenjaMiniGame({
       </div>
 
       {/* 2. SUB-HUD (Pelanggan / Antrean · Timer · Combo) */}
-      <div className="relative z-10 shrink-0 px-2 pt-1.5 pb-1 flex items-center justify-between gap-1.5">
+      <div className="sak-kafe-subhud relative z-10 shrink-0 px-2 pt-1.5 pb-1 flex items-center justify-between gap-1.5">
         <div className="bg-[#FFF6E6]/95 border-[1.5px] border-[#8A5B36] rounded-xl px-2 py-1 shadow-sm min-w-[106px]">
           <div className="text-[9.5px] font-extrabold text-[#4A2E1B] leading-none tabular-nums whitespace-nowrap">
             Pelanggan: {servedCount} / {TARGET_CUSTOMERS}
@@ -874,10 +874,10 @@ export function KafeKopiSenjaMiniGame({
         </div>
       </div>
 
-      {/* 3. FULL-WIDTH CUSTOMER COUNTER (TRANSPARENT CUTOUT + WIDE ORDER BUBBLE) */}
+      {/* 3. FULL-WIDTH CUSTOMER COUNTER (TRANSPARENT CUTOUT + W-FIT ORDER BUBBLE) */}
       <div
         ref={customerZoneRef}
-        className={`relative z-10 shrink-0 mx-2 px-1 pt-0.5 flex items-end gap-2 min-h-[104px] sm:min-h-[120px] rounded-2xl transition-all ${
+        className={`sak-kafe-counter-row relative z-10 shrink-0 mx-2 px-1 pt-0.5 flex items-end gap-2 min-h-[104px] sm:min-h-[116px] rounded-2xl transition-all ${
           hoverZone === 'customer' && activeDrag?.payload.kind === 'tray'
             ? 'ring-3 ring-[#2F6842] bg-[#E8F6EC]/45'
             : ''
@@ -886,7 +886,7 @@ export function KafeKopiSenjaMiniGame({
         {activeTicket ? (
           <>
             {/* Left: Transparent NPC Cutout (NO white box, NO border, NO rounded frame, NO shadow) */}
-            <div className="relative shrink-0 w-[86px] sm:w-[104px] h-[102px] sm:h-[118px] flex items-end justify-center bg-transparent">
+            <div className="sak-kafe-npc-box relative shrink-0 w-[86px] sm:w-[100px] h-[102px] sm:h-[114px] flex items-end justify-center bg-transparent">
               <img
                 src={`${NPC_CUTOUT_IMG}/${activeTicket.guest.id}_${activeGuestExpr}.png`}
                 alt={activeTicket.guest.name}
@@ -897,13 +897,13 @@ export function KafeKopiSenjaMiniGame({
                   <Camera className="w-3 h-3" />
                 </span>
               )}
-              <span className="absolute bottom-1 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-[#4B2C1B]/92 text-[#FFF5E4] text-[9.5px] font-bold whitespace-nowrap shadow">
+              <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-[#4B2C1B]/92 text-[#FFF5E4] text-[9.5px] font-bold whitespace-nowrap shadow">
                 {activeTicket.guest.name}
               </span>
             </div>
 
-            {/* Right: Wide, Unclipped Order Speech Bubble */}
-            <div className="flex-1 min-w-[180px] mb-2.5 bg-[#FFFDF8]/96 border-2 border-[#7A4B2A] rounded-2xl rounded-bl-sm px-3 py-2 shadow-md">
+            {/* Right: Fit-content Order Speech Bubble (never full-width stretch, never clips text) */}
+            <div className="sak-kafe-bubble w-fit min-w-[180px] max-w-[320px] mb-2 bg-[#FFFDF8]/96 border-2 border-[#7A4B2A] rounded-2xl rounded-bl-sm px-3 py-1.5 shadow-md">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[10px] font-extrabold text-[#7A543E] leading-none">
                   Pesanan:
@@ -923,7 +923,7 @@ export function KafeKopiSenjaMiniGame({
                     className="w-5 h-5 object-contain shrink-0"
                   />
                 )}
-                <span className="text-[12px] font-extrabold text-[#3B2316] leading-tight">
+                <span className="text-[12px] font-extrabold text-[#3B2316] leading-tight whitespace-nowrap">
                   {activeFoodMain?.label}
                   {activeTicket.food.garnishes.length > 0
                     ? ` + ${activeTicket.food.garnishes.map((g) => getGarnishDef(g).shortLabel).join(', ')}`
@@ -937,7 +937,7 @@ export function KafeKopiSenjaMiniGame({
                   alt="Kopi"
                   className="w-4 h-4 object-contain shrink-0"
                 />
-                <span className="text-[11.5px] font-bold text-[#4A2E1B] leading-tight">
+                <span className="text-[11.5px] font-bold text-[#4A2E1B] leading-tight whitespace-nowrap">
                   {activeTicket.coffee.name}
                 </span>
               </div>
@@ -979,10 +979,10 @@ export function KafeKopiSenjaMiniGame({
         </div>
       )}
 
-      {/* 4. LOWER WORKSPACE — 2 PROPORTIONAL COLUMNS (~58% LEFT / ~42% RIGHT) */}
-      <div className="relative z-10 flex-1 min-h-0 px-2 pb-1.5 pt-1 flex gap-2 overflow-hidden">
-        {/* LEFT COLUMN (~58%): NAMPAN RAKIT + (PIRING | GELAS | SAJIKAN/BUANG) */}
-        <div className="w-[54%] min-w-0 min-h-0 flex flex-col justify-between gap-2">
+      {/* 4. LOWER WORKSPACE — 2 PROPORTIONAL COLUMNS */}
+      <div className="sak-kafe-work relative z-10 flex-1 min-h-0 px-2 pb-1.5 pt-1 flex gap-2 overflow-hidden">
+        {/* LEFT COLUMN: NAMPAN RAKIT + (PIRING | GELAS | SAJIKAN/BUANG) */}
+        <div className="sak-kafe-col-left w-[52%] min-w-0 min-h-0 flex flex-col justify-between gap-2">
           {/* NAMPAN RAKIT */}
           <div
             ref={trayZoneRef}
@@ -1177,12 +1177,12 @@ export function KafeKopiSenjaMiniGame({
           </div>
         </div>
 
-        {/* RIGHT COLUMN (~46% for unclipped Indonesian labels on 390px phones): OVEN & PASTRY + MESIN KOPI */}
-        <div className="w-[46%] min-w-0 min-h-0 flex flex-col justify-between gap-2">
+        {/* RIGHT COLUMN: OVEN & PASTRY + MESIN KOPI */}
+        <div className="sak-kafe-col-right w-[48%] min-w-0 min-h-0 flex flex-col justify-between gap-2">
           {/* CARD 1: OVEN & PASTRY */}
           <div
             ref={ovenZoneRef}
-            className={`rounded-2xl bg-[#FFF6E7]/96 border-2 p-1.5 shadow-lg flex flex-col gap-1.5 transition-all ${
+            className={`sak-kafe-card rounded-2xl bg-[#FFF6E7]/96 border-2 p-1.5 shadow-lg flex flex-col gap-1.5 transition-all ${
               hoverZone === 'oven' && activeDrag?.payload.kind === 'raw_food'
                 ? 'border-[#D9822B] ring-2 ring-[#F5B041]'
                 : 'border-[#96653D]'
@@ -1312,7 +1312,7 @@ export function KafeKopiSenjaMiniGame({
           </div>
 
           {/* CARD 2: MESIN KOPI */}
-          <div className="rounded-2xl bg-[#FFF6E7]/96 border-2 border-[#96653D] p-1.5 shadow-lg flex flex-col justify-between gap-1.5">
+          <div className="sak-kafe-card rounded-2xl bg-[#FFF6E7]/96 border-2 border-[#96653D] p-1.5 shadow-lg flex flex-col justify-between gap-1.5">
             <div className="flex items-center justify-between gap-1 px-0.5">
               <span className="text-[10.5px] font-extrabold tracking-wide text-[#5D391F] whitespace-nowrap">
                 ☕ MESIN KOPI
@@ -1385,7 +1385,7 @@ export function KafeKopiSenjaMiniGame({
       </div>
 
       {/* 5. SINGLE-LINE FOOTER */}
-      <div className="relative z-10 shrink-0 px-2 pb-1.5 flex justify-center">
+      <div className="sak-kafe-footer relative z-10 shrink-0 px-2 pb-1.5 flex justify-center">
         <div className="px-3 py-1 rounded-full bg-[#FFF7E8]/95 border border-[#8A5B36]/70 text-[10px] sm:text-[11px] font-extrabold text-[#5D391F] shadow-sm whitespace-nowrap">
           Panggang &amp; Seduh → Drag ke Nampan → Tambah Topping → Sajikan!
         </div>

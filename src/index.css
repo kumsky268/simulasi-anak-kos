@@ -2669,49 +2669,75 @@
   overflow: hidden;
 }
 
-/* Landscape: split side-by-side (left illustrated counter, right stations) */
+/* Landscape desktop/tall: generous shell so stacked cards fit with breathing room */
 @media (orientation: landscape) {
   .sak-kafe-shell {
-    width: min(860px, calc(100vw - 16px));
-    height: min(480px, calc(100dvh - 12px));
-  }
-
-  .sak-kafe-body {
-    flex-direction: row !important;
-  }
-
-  .sak-kafe-counter {
-    flex: 1.25 1 0% !important;
-  }
-
-  .sak-kafe-stations {
-    flex: 1 1 0%;
-    border-top: none !important;
-    border-left: 2px solid #6D4832;
-    grid-template-columns: 1fr !important;
-    align-content: space-between;
+    width: min(920px, calc(100vw - 16px));
+    height: min(620px, calc(100dvh - 12px));
   }
 }
 
 .sak-game-shell[data-orientation-mode="landscape"] .sak-kafe-shell {
-  width: min(860px, calc(100% - 12px));
-  height: min(480px, calc(100% - 12px));
+  width: min(920px, calc(100% - 12px));
+  height: min(620px, calc(100% - 12px));
 }
 
-.sak-game-shell[data-orientation-mode="landscape"] .sak-kafe-body {
-  flex-direction: row !important;
-}
+/* Short landscape (HP horizontal ~844x390): compact header/counter + side-by-side right station cards */
+@media (orientation: landscape) and (max-height: 540px) {
+  .sak-kafe-header {
+    padding: 3px 10px !important;
+  }
 
-.sak-game-shell[data-orientation-mode="landscape"] .sak-kafe-counter {
-  flex: 1.25 1 0% !important;
-}
+  .sak-kafe-header-sub {
+    display: none !important;
+  }
 
-.sak-game-shell[data-orientation-mode="landscape"] .sak-kafe-stations {
-  flex: 1 1 0%;
-  border-top: none !important;
-  border-left: 2px solid #6D4832;
-  grid-template-columns: 1fr !important;
-  align-content: space-between;
+  .sak-kafe-subhud {
+    padding-top: 3px !important;
+    padding-bottom: 2px !important;
+  }
+
+  .sak-kafe-counter-row {
+    min-height: 68px !important;
+    padding-top: 0 !important;
+  }
+
+  .sak-kafe-npc-box {
+    width: 68px !important;
+    height: 68px !important;
+  }
+
+  .sak-kafe-bubble {
+    margin-bottom: 4px !important;
+    padding: 4px 9px !important;
+  }
+
+  .sak-kafe-col-left {
+    width: 44% !important;
+    gap: 5px !important;
+  }
+
+  .sak-kafe-col-right {
+    width: 56% !important;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 6px !important;
+    align-content: start !important;
+  }
+
+  .sak-kafe-card {
+    padding: 6px !important;
+    gap: 5px !important;
+  }
+
+  .sak-kafe-footer {
+    padding-bottom: 4px !important;
+  }
+
+  .sak-kafe-footer > div {
+    padding: 2px 10px !important;
+    font-size: 9.5px !important;
+  }
 }
 
 

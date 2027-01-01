@@ -37,7 +37,12 @@ export type MiniGameTutorialId =
   | 'seni_racik_pigmen'
   | 'seni_jiplak_sketsa'
   | 'seni_komposisi_grid'
-  | 'seni_harmoni_warna';
+  | 'seni_harmoni_warna'
+  | 'office_triage'
+  | 'office_kanban'
+  | 'office_spot_error'
+  | 'office_sequence'
+  | 'office_boss_chat';
 
 interface TutorialDef {
   badge: string;
@@ -433,6 +438,56 @@ export const MINIGAME_TUTORIALS: Record<MiniGameTutorialId, TutorialDef> = {
       'Selesaikan 4 ronde cepat untuk menguji kepekaan mata!',
     ],
     tip: 'Tier tinggi memperbesar grid (hingga 4×4) dengan beda nada makin halus.',
+  },
+  office_triage: {
+    badge: 'Nawa Corp · Triage Kasus',
+    emoji: '⚖️',
+    title: 'Cara Main: Triage Kasus',
+    steps: [
+      'Baca kartu pengajuan yang masuk secara singkat.',
+      'Tekan Setujui jika sah & sesuai SOP, atau Tolak jika berisiko.',
+    ],
+    tip: 'Jawab beruntun benar untuk membangun combo & skor KPI lebih tinggi!',
+  },
+  office_kanban: {
+    badge: 'Nawa Corp · Sortir Kanban',
+    emoji: '🗂️',
+    title: 'Cara Main: Sortir Kanban',
+    steps: [
+      'Baca tiket tugas yang muncul di layar.',
+      'Ketuk 1 kategori/kolom tujuan yang paling tepat sebelum waktu habis.',
+    ],
+    tip: 'Perhatikan label divisi dan kata kunci pada tiket.',
+  },
+  office_spot_error: {
+    badge: 'Nawa Corp · Cari Anomali',
+    emoji: '🔍',
+    title: 'Cara Main: Cari Anomali',
+    steps: [
+      'Periksa 4–5 baris teks, angka, atau checklist di layar.',
+      'Ketuk 1 baris yang berisi kesalahan, typo, atau nominal janggal.',
+    ],
+    tip: 'Teliti angka total & ejaan kata kunci sebelum mengetuk.',
+  },
+  office_sequence: {
+    badge: 'Nawa Corp · Urutan SOP',
+    emoji: '🧩',
+    title: 'Cara Main: Urutan SOP',
+    steps: [
+      'Baca 3–4 langkah kerja yang diacak.',
+      'Ketuk berurutan dari tahap pertama sampai terakhir.',
+    ],
+    tip: 'Jika keliru, urutan otomatis reset pada ronde itu — coba lagi!',
+  },
+  office_boss_chat: {
+    badge: 'Nawa Corp · Chat Cepat',
+    emoji: '💬',
+    title: 'Cara Main: Chat Atasan & Klien',
+    steps: [
+      'Baca pesan singkat dari Pak Hendra atau klien.',
+      'Pilih 1 dari 3 balasan paling profesional & solutif.',
+    ],
+    tip: 'Hindari menyalahkan tim atau memberi janji tanpa estimasi jelas.',
   },
 };
 

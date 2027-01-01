@@ -745,6 +745,13 @@ export interface GameState {
   bogaTotalShifts?: number;
   /** Current S1 Tata Boga career rank level (1-3) */
   bogaCareerLevel?: number;
+  /** 2-session Nawa Corp office shift trackers (reset daily) */
+  officeMorningShiftDone?: boolean;
+  officeAfternoonShiftDone?: boolean;
+  officeMorningMinigameId?: string | null;
+  officeAfternoonMinigameId?: string | null;
+  officeMorningScore?: number | null;
+  officeShiftJobId?: string | null;
   completedShiftHistory?: Record<string, number>;
   partnerArfiActive: boolean;
   partnerGustavoActive: boolean;

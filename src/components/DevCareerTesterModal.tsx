@@ -8,6 +8,11 @@ import {
   gameStore,
   getGraduationPredicate,
 } from '../game/state/GameStore';
+import {
+  OFFICE_MINIGAME_ENGINES,
+  OFFICE_MINIGAME_META,
+  type OfficeMiniGameEngineId,
+} from '../game/data/officeMiniGames';
 import type { KosTier, LocationId, MajorId } from '../game/types';
 
 const DEV_MODE_STORAGE_KEY = 'sak_dev_mode_v1';
@@ -56,6 +61,7 @@ interface DevCareerTesterModalProps {
   initialCareerLevel: number;
   onClose: () => void;
   onApply: (config: DevCareerJumpConfig) => void;
+  onTestOfficeEngine?: (engineId: OfficeMiniGameEngineId) => void;
 }
 
 const IPK_PRESETS: { label: string; ipk: number; tag: string }[] = [
@@ -100,6 +106,7 @@ export function DevCareerTesterModal({
   initialCareerLevel,
   onClose,
   onApply,
+  onTestOfficeEngine,
 }: DevCareerTesterModalProps) {
   const [ipk, setIpk] = useState<number>(() =>
     initialIpk >= 1.5 ? Number(initialIpk.toFixed(2)) : 3.6
@@ -420,6 +427,57 @@ export function DevCareerTesterModal({
                   Lv.{lv}
                 </button>
               ))}
+            </div>
+            <div className="pt-1 border-t border-[#4A5D6E]/15 space-y-1.5">
+              <p className="text-[10px] font-bold text-[#284E6B]">
+                Simulasi Sesi Pagi → Istirahat → Siang:
+              </p>
+              <div className="grid grid-cols-3 gap-1.5">
+                {[
+                  { label: 'Pagi 08:30', hour: 8, reset: true },
+                  { label: 'Istirahat 12:15', hour: 12, reset: false },
+                  { label: 'Siang 13:30', hour: 13, reset: false },
+                ].map((s) => (
+                  <button
+                    key={s.hour}
+                    type="button"
+                    onClick={() => {
+                      soundFX.tap();
+                      gameStore.devSetOfficeHour(s.hour, s.reset);
+                      onClose();
+                    }}
+                    className="px-1.5 py-1.5 rounded-lg bg-[#FFFDF8] hover:bg-[#DCEAF5] border border-[#4A5D6E]/30 text-[#284E6B] text-[10px] font-bold cursor-pointer"
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+              {onTestOfficeEngine && (
+                <>
+                  <p className="text-[10px] font-bold text-[#284E6B] pt-0.5">
+                    Uji Langsung 5 Engine Kantor:
+                  </p>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                    {OFFICE_MINIGAME_ENGINES.map((engId) => {
+                      const meta = OFFICE_MINIGAME_META[engId];
+                      return (
+                        <button
+                          key={engId}
+                          type="button"
+                          onClick={() => {
+                            soundFX.tap();
+                            onTestOfficeEngine(engId);
+                            onClose();
+                          }}
+                          className={`px-2 py-1.5 rounded-lg ${meta.accentBg} hover:opacity-90 text-white text-[10px] font-bold truncate cursor-pointer`}
+                        >
+                          {meta.emoji} {meta.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
             </div>
           </div>
 

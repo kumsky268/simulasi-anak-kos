@@ -1715,14 +1715,21 @@ export function InteractionModals({
                 !isNawaInterviewReady &&
                 !isNawaApplied &&
                 !isNawaPending;
-              const isWeekendClosed = (isOfficeJob || isSeniDesainer) && state.dayOfWeek > 5;
+              const isTwoSessionOffice = isOfficeJob || isSeniDesainer;
+              const isWeekendClosed = isTwoSessionOffice && state.dayOfWeek > 5;
               const isBeforeOfficeHours =
-                isOfficeJob && !isWeekendClosed && state.hour < OFFICE_START_HOUR;
+                isTwoSessionOffice && !isWeekendClosed && state.hour < OFFICE_START_HOUR;
               const isAfterOfficeHours =
-                isOfficeJob && !isWeekendClosed && state.hour >= OFFICE_END_HOUR;
-              const isBeforeSeniHours = isSeniDesainer && !isWeekendClosed && state.hour < 8;
-              const isAfterSeniHours = isSeniDesainer && !isWeekendClosed && state.hour >= 14;
-              const workedHere = gameStore.hasWorkedJobToday(job.id);
+                isTwoSessionOffice && !isWeekendClosed && state.hour >= OFFICE_END_HOUR;
+              const isLunchBreak =
+                isTwoSessionOffice &&
+                !isWeekendClosed &&
+                (state.hour === 12 || (state.hour >= 8 && state.hour < 12 && state.officeMorningShiftDone));
+              const isBothSessionsDone =
+                isTwoSessionOffice &&
+                Boolean(state.officeMorningShiftDone && state.officeAfternoonShiftDone);
+              const workedHere =
+                gameStore.hasWorkedJobToday(job.id) || isBothSessionsDone;
               const disabled = isNawaInterviewReady
                 ? false
                 : needsNawaJobs
@@ -1735,13 +1742,13 @@ export function InteractionModals({
                       isWeekendClosed ||
                       isBeforeOfficeHours ||
                       isAfterOfficeHours ||
-                      isBeforeSeniHours ||
-                      isAfterSeniHours;
+                      isLunchBreak;
               const payInfo = gameStore.getEffectiveJobPay(job);
               const hasIpkBonus = payInfo.bonusPct > 0;
               const officeLate =
                 isOfficeJob &&
                 isNawaHired &&
+                !state.officeMorningShiftDone &&
                 !lockedPhase &&
                 !isWeekendClosed &&
                 !isBeforeOfficeHours &&
@@ -1771,9 +1778,14 @@ export function InteractionModals({
                       {formatTextForMajor(job.description, state.majorId)}
                     </p>
                     <p className="text-[11px] font-bold text-[#3E7A50] mt-1 tabular-nums">
-                      {isOfficeJob ? '08:00–17:00' : isSeniDesainer ? '08:00–14:00' : `${job.durationHours} jam`} &middot; Energi -{job.energyCost} &middot; +{formatRupiah(payInfo.pay)}
-                      {payInfo.isFridayPayroll ? '/hari · Cair Jumat' : isSeniDesainer ? '/shift' : ''}
+                      {isTwoSessionOffice ? '08–12 · 13–17' : `${job.durationHours} jam`} &middot; Energi -{job.energyCost} &middot; +{formatRupiah(payInfo.pay)}
+                      {payInfo.isFridayPayroll ? '/hari · Cair Jumat' : isSeniDesainer ? '/hari' : ''}
                     </p>
+                    {isTwoSessionOffice && state.officeMorningShiftDone && !state.officeAfternoonShiftDone && (
+                      <p className="text-[10px] font-bold text-[#9A5B06] mt-0.5">
+                        ✓ Sesi Pagi selesai (KPI {state.officeMorningScore ?? 0}) · Lanjut Sesi Siang pukul 13:00!
+                      </p>
+                    )}
                     {isNawaPending && (
                       <p className="text-[10px] font-bold text-[#2F6842] mt-0.5">
                         Lolos! Hari pertama kerja dimulai besok.
@@ -1849,15 +1861,19 @@ export function InteractionModals({
                                 ? 'Perlu Akrab'
                                 : isWeekendClosed
                                   ? 'Libur'
-                                  : isBeforeOfficeHours || isBeforeSeniHours
+                                  : isBeforeOfficeHours
                                     ? 'Buka 08:00'
                                     : isAfterOfficeHours
                                       ? 'Tutup 17:00'
-                                      : isAfterSeniHours
-                                        ? 'Tutup 14:00'
-                                        : workedHere
-                                          ? 'Sudah Shift'
-                                          : 'Kerja'}
+                                      : workedHere
+                                        ? 'Selesai'
+                                        : isLunchBreak
+                                          ? 'Istirahat (13:00)'
+                                          : isTwoSessionOffice
+                                            ? state.hour >= 13
+                                              ? 'Sesi Siang'
+                                              : 'Sesi Pagi'
+                                            : 'Kerja'}
                   </button>
                 </div>
               );

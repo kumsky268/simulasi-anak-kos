@@ -23,6 +23,10 @@ import {
 } from '../data/majors';
 import npcsRaw from '../data/npcs.json';
 import { getJobListingById, getJobListingForVenue } from '../data/jobInterview';
+import {
+  pickOfficeMiniGameEngine,
+  type OfficeMiniGameEngineId,
+} from '../data/officeMiniGames';
 import progressionRaw from '../data/progression.json';
 import recipesRaw from '../data/recipes.json';
 import {
@@ -127,6 +131,18 @@ export interface MiniGamePerformance {
   classRendiBonus?: number;
   classPerfectWin?: boolean;
   classSkipped?: boolean;
+  // Nawa Corp 2-session office minigame metadata
+  officeEngine?: OfficeMiniGameEngineId;
+  rawScore?: number;
+}
+
+export type OfficeShiftSession = 'morning' | 'break' | 'afternoon' | 'closed';
+
+export function getCurrentOfficeSession(hour: number): OfficeShiftSession {
+  if (hour >= 8 && hour < 12) return 'morning';
+  if (hour >= 12 && hour < 13) return 'break';
+  if (hour >= 13 && hour < 17) return 'afternoon';
+  return 'closed';
 }
 
 export const PLAYER_MAJOR = 'S1 Teknik Informatika (IT)';
@@ -3690,6 +3706,34 @@ class GameStore {
         );
       }
 
+      // If rolling over after finishing ONLY morning office shift (no afternoon shift), pay 50% proportional base pay
+      if (nextState.officeMorningShiftDone && !nextState.officeAfternoonShiftDone) {
+        const shiftJobId = nextState.officeShiftJobId || 'karir_profesional';
+        const halfBase =
+          shiftJobId === 'seni_desainer_grafis'
+            ? Math.round(getSeniCareerRank(nextState.seniTotalShifts || 0).dailyBasePay * 0.5)
+            : Math.round(getCareerRank(nextState.careerLevel).dailyBasePay * 0.5);
+        if (shiftJobId === 'seni_desainer_grafis') {
+          const bankPatch = this.buildWalletPatch(
+            nextState,
+            'bank',
+            halfBase,
+            'Gaji Proporsional Sesi Pagi (50%): Desainer Grafis'
+          );
+          nextState = { ...nextState, ...bankPatch };
+          this.notify(
+            `Sesi Pagi Nawa Corp kemarin dibayar proporsional 50% (+${formatRupiah(halfBase)} masuk ATM).`,
+            'info'
+          );
+        } else {
+          nextState.weeklyPendingSalary = (nextState.weeklyPendingSalary || 0) + halfBase;
+          this.notify(
+            `Sesi Pagi Nawa Corp kemarin masuk Slip Gaji Jumat proporsional 50% (+${formatRupiah(halfBase)}).`,
+            'info'
+          );
+        }
+      }
+
       // If rolling past Friday (day 5) with pending Friday career salary, disburse automatically!
       if (dayOfWeek === 5 && nextState.weeklyPendingSalary > 0) {
         nextState = this.disburseFridayPayroll(nextState, month);
@@ -3700,6 +3744,12 @@ class GameStore {
       nextState.attendedClassToday = false;
       nextState.workedToday = false;
       nextState.workedJobIdsToday = [];
+      nextState.officeMorningShiftDone = false;
+      nextState.officeAfternoonShiftDone = false;
+      nextState.officeMorningMinigameId = null;
+      nextState.officeAfternoonMinigameId = null;
+      nextState.officeMorningScore = null;
+      nextState.officeShiftJobId = null;
       nextState.ojolTripsToday = 0;
       nextState.vitaminsBoughtToday = 0;
       nextState.vitaminsUsedToday = 0;
@@ -6937,10 +6987,29 @@ class GameStore {
             message: 'Divisi Desain Nawa Corp buka Senin–Jumat! Istirahat dulu di akhir pekan ya.',
           };
         }
-        if (this.state.hour < 8 || this.state.hour >= 14) {
+        const session = getCurrentOfficeSession(this.state.hour);
+        if (session === 'closed') {
           return {
             ok: false,
-            message: 'Shift Desainer Grafis di Nawa Corp hanya dibuka pukul 08:00–14:00 (Senin–Jumat).',
+            message: 'Jam kantor Nawa Corp: Sesi Pagi 08:00–12:00 & Sesi Siang 13:00–17:00 (Sen–Jum).',
+          };
+        }
+        if (this.state.officeMorningShiftDone && this.state.officeAfternoonShiftDone) {
+          return {
+            ok: false,
+            message: 'Kamu sudah menyelesaikan Sesi Pagi & Sesi Siang hari ini!',
+          };
+        }
+        if (session === 'break' || (session === 'morning' && this.state.officeMorningShiftDone)) {
+          return {
+            ok: false,
+            message: 'Jam Istirahat (12:00–13:00)! Makan atau ngobrol dulu — Sesi Siang dibuka pukul 13:00.',
+          };
+        }
+        if (session === 'afternoon' && this.state.officeAfternoonShiftDone) {
+          return {
+            ok: false,
+            message: 'Sesi Siang sudah selesai hari ini!',
           };
         }
       } else if (job.id === 'seni_ilustrator_stylist') {
@@ -6994,16 +7063,29 @@ class GameStore {
             'Hari ini akhir pekan (Sabtu–Minggu), kantor libur! Kamu tetap bisa jalankan proyek Arfi/Gustavo atau part-time lain.',
         };
       }
-      if (this.state.hour < OFFICE_START_HOUR) {
+      const session = getCurrentOfficeSession(this.state.hour);
+      if (session === 'closed') {
         return {
           ok: false,
-          message: 'Jam kerja kantor baru dimulai pukul 08:00 (08:00–17:00). Tunggu sebentar ya!',
+          message: 'Jam kerja kantor: Sesi Pagi 08:00–12:00 & Sesi Siang 13:00–17:00 (Sen–Jum).',
         };
       }
-      if (this.state.hour >= OFFICE_END_HOUR) {
+      if (this.state.officeMorningShiftDone && this.state.officeAfternoonShiftDone) {
         return {
           ok: false,
-          message: 'Jam kerja kantor sudah selesai (08:00–17:00). Masuk lagi besok mulai pukul 08:00 ya!',
+          message: 'Kamu sudah menyelesaikan Sesi Pagi & Sesi Siang hari ini!',
+        };
+      }
+      if (session === 'break' || (session === 'morning' && this.state.officeMorningShiftDone)) {
+        return {
+          ok: false,
+          message: 'Jam Istirahat (12:00–13:00)! Makan siang dulu — Sesi Siang dibuka pukul 13:00.',
+        };
+      }
+      if (session === 'afternoon' && this.state.officeAfternoonShiftDone) {
+        return {
+          ok: false,
+          message: 'Sesi Siang sudah selesai hari ini!',
         };
       }
     }
@@ -7053,6 +7135,46 @@ class GameStore {
     return { ok: true, message: '', job };
   }
 
+  public pickOfficeSessionEngine(session: 'morning' | 'afternoon'): OfficeMiniGameEngineId {
+    const seed =
+      (this.state.totalDaysPlayed || 1) * 13 +
+      (this.state.dayOfWeek || 1) * 7 +
+      (session === 'afternoon' ? 19 : 3);
+    if (session === 'afternoon') {
+      return pickOfficeMiniGameEngine(seed, this.state.officeMorningMinigameId);
+    }
+    return pickOfficeMiniGameEngine(seed);
+  }
+
+  public devSetOfficeHour(hour: number, resetSessions = false): void {
+    const clampedHour = Math.max(0, Math.min(23, Math.floor(hour)));
+    this.state = {
+      ...this.state,
+      hour: clampedHour,
+      minute: clampedHour === 8 ? 30 : clampedHour === 12 ? 15 : clampedHour === 13 ? 30 : 0,
+      dayOfWeek: Math.min(5, Math.max(1, this.state.dayOfWeek || 1)),
+      ...(resetSessions
+        ? {
+            officeMorningShiftDone: false,
+            officeAfternoonShiftDone: false,
+            officeMorningMinigameId: null,
+            officeAfternoonMinigameId: null,
+            officeMorningScore: null,
+            officeShiftJobId: null,
+            workedJobIdsToday: (this.state.workedJobIdsToday || []).filter(
+              (id) => id !== 'karir_profesional' && id !== 'seni_desainer_grafis'
+            ),
+          }
+        : {}),
+    };
+    this.saveToStorage();
+    this.emit('time');
+    this.notify(
+      `[DEV] Jam diset ke ${String(clampedHour).padStart(2, '0')}:${String(this.state.minute).padStart(2, '0')}.`,
+      'info'
+    );
+  }
+
   public performJob(
     jobId: string,
     perf?: MiniGamePerformance,
@@ -7065,21 +7187,72 @@ class GameStore {
     const effectivePayInfo = this.getEffectiveJobPay(job);
     const effectiveBasePay = effectivePayInfo.pay;
     const isFridayCareerJob = job.id === 'karir_profesional';
+    const isTwoSessionOfficeJob =
+      job.id === 'karir_profesional' || job.id === 'seni_desainer_grafis';
+    const officeSessionNow = isTwoSessionOfficeJob
+      ? getCurrentOfficeSession(this.state.hour)
+      : 'closed';
+    const sessionScore =
+      typeof perf?.rawScore === 'number'
+        ? perf.rawScore
+        : perf?.grade === 'A'
+          ? 92
+          : perf?.grade === 'B'
+            ? 78
+            : 60;
+
+    // 2-Session Office Flow: Sesi Pagi (08:00-12:00) -> Jam Istirahat (12:00)
+    if (
+      isTwoSessionOfficeJob &&
+      officeSessionNow === 'morning' &&
+      !this.state.officeMorningShiftDone
+    ) {
+      const taniaSave =
+        job.id === 'karir_profesional' && (this.state.affinity.tania || 0) >= 70 ? 3 : 0;
+      const halfEnergy = Math.max(8, Math.round(job.energyCost * 0.5) - taniaSave);
+      const halfHunger = Math.max(6, Math.round(job.hungerCost * 0.5));
+      this.state = {
+        ...this.state,
+        hour: 12,
+        minute: 0,
+        energy: this.clampStat(this.state.energy - halfEnergy),
+        hunger: this.clampStat(this.state.hunger - halfHunger),
+        mood: this.clampStat(this.state.mood + (perf?.grade === 'A' ? 4 : 2)),
+        officeMorningShiftDone: true,
+        officeMorningScore: sessionScore,
+        officeMorningMinigameId: perf?.officeEngine || this.pickOfficeSessionEngine('morning'),
+        officeShiftJobId: job.id,
+        hasWorkedOnce: true,
+        workedToday: true,
+      };
+      this.resetRealtimeAccumulators();
+      soundFX.coin();
+      this.saveToStorage();
+      this.emit('time');
+      const msg = `Sesi Pagi selesai (KPI ${sessionScore})! Istirahat 12:00–13:00 — lanjut Sesi Siang pukul 13:00 untuk gaji penuh.`;
+      this.notify(msg, 'success');
+      return { ok: true, message: msg };
+    }
+
+    const combinedAfternoonScore =
+      isTwoSessionOfficeJob && typeof this.state.officeMorningScore === 'number'
+        ? Math.round((this.state.officeMorningScore + sessionScore) / 2)
+        : sessionScore;
     const nextWorkedIds = Array.from(new Set([...(this.state.workedJobIdsToday || []), job.id]));
 
     // Full-time Career (Phase 3): Senin-Jumat 08:00-17:00, lateness cuts daily pay, pays out every Friday!
     if (isFridayCareerJob) {
       const officeLate = calculateOfficeLateness(
-        this.state.hour,
-        this.state.minute,
+        this.state.officeMorningShiftDone ? 8 : this.state.hour,
+        this.state.officeMorningShiftDone ? 0 : this.state.minute,
         effectiveBasePay
       );
       const dailyBaseAfterLate = officeLate.adjustedBasePay;
       const hendraKpiBonus = (this.state.affinity.hendra || 0) >= 70 ? 5 : 0;
       const taniaEnergySave = (this.state.affinity.tania || 0) >= 70 ? 5 : 0;
-      const baseKpiScore = perf?.grade === 'A' ? 95 : perf?.grade === 'B' ? 82 : 68;
+      const baseKpiScore = combinedAfternoonScore;
       const kpiScore = Math.min(100, baseKpiScore + hendraKpiBonus);
-      const kpiBonusPct = perf?.grade === 'A' ? 0.25 : perf?.grade === 'B' ? 0.1 : 0;
+      const kpiBonusPct = kpiScore >= 85 ? 0.25 : kpiScore >= 68 ? 0.1 : 0;
       const bonusPay = Math.round((dailyBaseAfterLate * kpiBonusPct) / 1000) * 1000;
       const dailyTotal = dailyBaseAfterLate + bonusPay;
       const perfMood = perf?.grade === 'A' ? 8 : perf?.grade === 'B' ? 3 : 0;
@@ -7110,6 +7283,9 @@ class GameStore {
         weeklyWorkDays: nextWorkDays,
         weeklyPendingSalary: nextPending,
         weeklyKpiScores: nextWeekKpis,
+        officeAfternoonShiftDone: true,
+        officeAfternoonMinigameId: perf?.officeEngine || this.pickOfficeSessionEngine('afternoon'),
+        officeShiftJobId: job.id,
       };
 
       const isFridayNow = this.state.dayOfWeek === 5;
@@ -7274,6 +7450,15 @@ class GameStore {
       seniCareerLevel: nextSeniRank.level,
       bogaTotalShifts: nextBogaShifts,
       bogaCareerLevel: nextBogaRank.level,
+      ...(job.id === 'seni_desainer_grafis'
+        ? {
+            officeAfternoonShiftDone: true,
+            officeAfternoonMinigameId: perf?.officeEngine || this.pickOfficeSessionEngine('afternoon'),
+            officeShiftJobId: job.id,
+            hour: OFFICE_END_HOUR,
+            minute: 0,
+          }
+        : {}),
       completedShiftHistory: {
         ...(this.state.completedShiftHistory || {}),
         [job.id]: ((this.state.completedShiftHistory || {})[job.id] || 0) + 1,
@@ -7289,7 +7474,12 @@ class GameStore {
         'warning'
       );
     }
-    this.advanceTime(job.durationHours, { skipDecay: true });
+    if (job.id === 'seni_desainer_grafis') {
+      this.resetRealtimeAccumulators();
+      this.emit('time');
+    } else {
+      this.advanceTime(job.durationHours, { skipDecay: true });
+    }
     this.markDailyGoalComplete('work');
     soundFX.coin();
     const tipText = bonusPay > 0 ? ` (termasuk bonus/tip +${formatRupiah(bonusPay)})` : '';

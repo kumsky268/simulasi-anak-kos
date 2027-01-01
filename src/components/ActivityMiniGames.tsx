@@ -11,7 +11,12 @@ import {
   XCircle,
 } from 'lucide-react';
 import { soundFX } from '../game/audio/SoundFX';
-import { getSeniCareerRank, type MiniGamePerformance } from '../game/state/GameStore';
+import {
+  gameStore,
+  getCurrentOfficeSession,
+  getSeniCareerRank,
+  type MiniGamePerformance,
+} from '../game/state/GameStore';
 import type { GameState, JobConfig } from '../game/types';
 import {
   pickDailyVariant,
@@ -26,6 +31,7 @@ import { KafeKopiSenjaMiniGame } from './KafeKopiSenjaMiniGame';
 import { KantinNawaMiniGame } from './KantinNawaMiniGame';
 import { KuliahITMiniGame } from './KuliahITMiniGame';
 import { MiniGameTutorialGate, type MiniGameTutorialId } from './MiniGameTutorialGate';
+import { OfficeMiniGames } from './OfficeMiniGames';
 import { SeniMiniGame } from './SeniMiniGame';
 import { TataBogaMiniGame } from './TataBogaMiniGame';
 import { WarkopMiniGame } from './WarkopMiniGame';
@@ -830,35 +836,55 @@ export function ActivityMiniGames({ request, state, onComplete, onCancel }: Prop
 
   if (
     request.kind === 'work' &&
+    (request.job.id === 'karir_profesional' || request.job.id === 'seni_desainer_grafis')
+  ) {
+    const rawSession = getCurrentOfficeSession(state.hour);
+    const activeSession: 'morning' | 'afternoon' =
+      rawSession === 'afternoon' ? 'afternoon' : 'morning';
+    const engineId = gameStore.pickOfficeSessionEngine(activeSession);
+    const seed =
+      (state.totalDaysPlayed || 1) * 31 + (activeSession === 'afternoon' ? 17 : 5);
+    return (
+      <OfficeMiniGames
+        engineId={engineId}
+        sessionLabel={activeSession === 'morning' ? 'Sesi Pagi (08–12)' : 'Sesi Siang (13–17)'}
+        jobTitle={
+          request.job.id === 'seni_desainer_grafis'
+            ? 'Desainer Grafis — Nawa Corp'
+            : 'Nawa Corp'
+        }
+        seed={seed}
+        onFinish={onComplete}
+        onCancel={onCancel}
+      />
+    );
+  }
+
+  if (
+    request.kind === 'work' &&
     (request.job.id === 'seni_ilustrator' ||
-      request.job.id === 'seni_desainer_grafis' ||
       request.job.id === 'seni_ilustrator_stylist')
   ) {
-    const isDesainerGrafis = request.job.id === 'seni_desainer_grafis';
     const isIlustratorStylist = request.job.id === 'seni_ilustrator_stylist';
-    const isNawaJobsRole = isDesainerGrafis || isIlustratorStylist;
+    const isNawaJobsRole = isIlustratorStylist;
     const seniRank = getSeniCareerRank(state.seniTotalShifts || 0);
     const forcedTier: DifficultyTier | undefined = isNawaJobsRole
       ? seniRank.level >= 3
         ? 4
         : 3
       : undefined;
-    const variantPool = isDesainerGrafis
-      ? (['komposisi_grid', 'harmoni_warna'] as const)
-      : isIlustratorStylist
-        ? (['racik_pigmen', 'jiplak_sketsa'] as const)
-        : SENI_VARIANTS;
-    const jobSeed = state.totalDaysPlayed + (isDesainerGrafis ? 1 : isIlustratorStylist ? 2 : 0);
+    const variantPool = isIlustratorStylist
+      ? (['racik_pigmen', 'jiplak_sketsa'] as const)
+      : SENI_VARIANTS;
+    const jobSeed = state.totalDaysPlayed + (isIlustratorStylist ? 2 : 0);
     const variant = pickWorkVariant(
       variantPool,
       state.lastWorkVariantByMajor?.seni_desain,
       jobSeed
     );
-    const customTitle = isDesainerGrafis
-      ? 'Brief Desain Klien — Nawa Corp'
-      : isIlustratorStylist
-        ? 'Pesanan Ilustrasi & Visual Styling'
-        : undefined;
+    const customTitle = isIlustratorStylist
+      ? 'Pesanan Ilustrasi & Visual Styling'
+      : undefined;
     const customSubtitle = isNawaJobsRole
       ? `${seniRank.title} · Tier ${forcedTier === 4 ? 'Ahli' : 'Lanjut'}`
       : undefined;

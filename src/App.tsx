@@ -34,6 +34,8 @@ import { CgCutsceneViewer } from './components/CgCutsceneViewer';
 import { CharacterCreator } from './components/CharacterCreator';
 import { ChefInterviewModal } from './components/ChefInterviewModal';
 import { JobInterviewModal } from './components/JobInterviewModal';
+import { OfficeMiniGames } from './components/OfficeMiniGames';
+import type { OfficeMiniGameEngineId } from './game/data/officeMiniGames';
 import type { ChefInterviewContext } from './game/data/chefInterview';
 import { CityMinimapModal } from './components/CityMinimapModal';
 import { CreditsModal } from './components/CreditsModal';
@@ -149,6 +151,7 @@ export default function App() {
   const [miniGame, setMiniGame] = useState<MiniGameRequest>(null);
   const [chefInterviewCtx, setChefInterviewCtx] = useState<ChefInterviewContext | null>(null);
   const [jobInterviewId, setJobInterviewId] = useState<string | null>(null);
+  const [devOfficeEngineId, setDevOfficeEngineId] = useState<OfficeMiniGameEngineId | null>(null);
   const [dismissedEventId, setDismissedEventId] = useState<string | null>(null);
   const [muted, setMuted] = useState(false);
   const [screenMode, setScreenMode] = useState<'title' | 'create' | 'play'>('title');
@@ -740,6 +743,7 @@ export default function App() {
     Boolean(activeModal) ||
     Boolean(chefInterviewCtx) ||
     Boolean(jobInterviewId) ||
+    Boolean(devOfficeEngineId) ||
     Boolean(miniGame) ||
     Boolean(activityBanner) ||
     showingKosEvent;
@@ -777,6 +781,7 @@ export default function App() {
     Boolean(activeModal) ||
     Boolean(chefInterviewCtx) ||
     Boolean(jobInterviewId) ||
+    Boolean(devOfficeEngineId) ||
     Boolean(miniGame) ||
     Boolean(mosquitoGame) ||
     Boolean(ojolOrder) ||
@@ -3394,6 +3399,27 @@ export default function App() {
               initialCareerLevel={state.careerLevel}
               onClose={() => setDevCareerTesterOpen(false)}
               onApply={handleDevCareerJump}
+              onTestOfficeEngine={(engineId) => {
+                setDevCareerTesterOpen(false);
+                setDevOfficeEngineId(engineId);
+              }}
+            />
+          )}
+
+          {devOfficeEngineId && (
+            <OfficeMiniGames
+              engineId={devOfficeEngineId}
+              sessionLabel="DEV Test"
+              jobTitle="Nawa Corp"
+              seed={(state.totalDaysPlayed || 1) * 19 + state.minute}
+              onFinish={(perf) => {
+                setDevOfficeEngineId(null);
+                gameStore.notify(
+                  `[DEV] ${perf.scoreLabel} (Grade ${perf.grade})`,
+                  'success'
+                );
+              }}
+              onCancel={() => setDevOfficeEngineId(null)}
             />
           )}
 

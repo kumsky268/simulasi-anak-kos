@@ -49,6 +49,7 @@ import { JoggingMiniGame } from './components/JoggingMiniGame';
 import { AnimalInteractionModal, type AnimalId } from './components/AnimalInteractionModal';
 import {
   DevCareerTesterModal,
+  isDevModeEnabled,
   type DevCareerJumpConfig,
 } from './components/DevCareerTesterModal';
 import { DevMapEditorBar } from './components/DevMapEditorBar';
@@ -1966,7 +1967,7 @@ export default function App() {
               <span className="text-right text-[#FFF5E4]">Buka HP</span>
             </div>
 
-            {import.meta.env.DEV && (
+            {isDevModeEnabled() && (
               <div className="pt-3 border-t border-[#5D4334]/60 space-y-2">
                 <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#F0B462]">
                   Dev Tester Karier
@@ -2191,7 +2192,7 @@ export default function App() {
               onControlModeChange={(mode) => setControlMode(mode)}
               onOpenCredits={() => setCreditsOpen(true)}
               onOpenDevCareerTester={
-                import.meta.env.DEV ? () => setDevCareerTesterOpen(true) : undefined
+                isDevModeEnabled() ? () => setDevCareerTesterOpen(true) : undefined
               }
             />
           )}
@@ -2224,7 +2225,7 @@ export default function App() {
             onOpenCredits={() => setCreditsOpen(true)}
             onControlModeChange={(mode) => setControlMode(mode)}
             onOpenDevCareerTester={
-              import.meta.env.DEV ? () => setDevCareerTesterOpen(true) : undefined
+              isDevModeEnabled() ? () => setDevCareerTesterOpen(true) : undefined
             }
           />
 
@@ -3302,7 +3303,7 @@ export default function App() {
           <DevMapEditorBar visible={screenMode === 'play'} />
 
           {/* DEV-only Post-Graduation Career & IPK Tester Modal */}
-          {import.meta.env.DEV && (
+          {isDevModeEnabled() && (
             <DevCareerTesterModal
               open={devCareerTesterOpen}
               initialMajorId={state.majorId || 'it'}

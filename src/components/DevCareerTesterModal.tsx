@@ -9,6 +9,32 @@ import {
 } from '../game/state/GameStore';
 import type { KosTier, LocationId, MajorId } from '../game/types';
 
+const DEV_MODE_STORAGE_KEY = 'sak_dev_mode_v1';
+
+/**
+ * Mode DEV aktif otomatis saat `npm run dev`, atau bisa diaktifkan di build
+ * produksi/preview dengan menambahkan `?dev=1` pada URL (matikan dengan `?dev=0`).
+ */
+export function isDevModeEnabled(): boolean {
+  if (import.meta.env.DEV) return true;
+  if (typeof window === 'undefined') return false;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get('dev');
+    if (q === '1' || q === 'true') {
+      window.localStorage.setItem(DEV_MODE_STORAGE_KEY, '1');
+      return true;
+    }
+    if (q === '0' || q === 'false') {
+      window.localStorage.removeItem(DEV_MODE_STORAGE_KEY);
+      return false;
+    }
+    return window.localStorage.getItem(DEV_MODE_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 export interface DevCareerJumpConfig {
   ipk: number;
   majorId: MajorId;
@@ -93,7 +119,7 @@ export function DevCareerTesterModal({
     setCareerLevel(Math.max(1, Math.min(CAREER_RANKS.length, initialCareerLevel || 1)));
   }, [open, initialMajorId, initialIpk, initialCareerLevel]);
 
-  if (!import.meta.env.DEV || !open) return null;
+  if (!isDevModeEnabled() || !open) return null;
 
   const pred = getGraduationPredicate(ipk);
   const selectedRank = CAREER_RANKS[Math.max(0, Math.min(CAREER_RANKS.length - 1, careerLevel - 1))];

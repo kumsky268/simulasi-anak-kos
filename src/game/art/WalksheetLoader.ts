@@ -373,6 +373,48 @@ export const CUSTOM_WALKSHEETS: Record<string, WalksheetDef> = {
     rows: 3,
     uniformGrid: true,
   },
+  hendra: {
+    id: 'hendra',
+    url: '/assets/characters/npcs/hendra_walk.png?v=2',
+    cols: 4,
+    rows: 3,
+    uniformGrid: true,
+  },
+  ci_popon: {
+    id: 'ci_popon',
+    url: '/assets/characters/npcs/ci_popon_walk.png',
+    cols: 4,
+    rows: 3,
+    uniformGrid: true,
+  },
+  kang_igap: {
+    id: 'kang_igap',
+    url: '/assets/characters/npcs/kang_igap_walk.png?v=2',
+    cols: 4,
+    rows: 3,
+    uniformGrid: true,
+  },
+  karin: {
+    id: 'karin',
+    url: '/assets/characters/npcs/karin_walk.png?v=2',
+    cols: 4,
+    rows: 3,
+    uniformGrid: true,
+  },
+  dimas: {
+    id: 'dimas',
+    url: '/assets/characters/npcs/dimas_walk.png?v=2',
+    cols: 4,
+    rows: 3,
+    uniformGrid: true,
+  },
+  tania: {
+    id: 'tania',
+    url: '/assets/characters/npcs/tania_walk.png?v=2',
+    cols: 4,
+    rows: 3,
+    uniformGrid: true,
+  },
 };
 
 export const WS_FRAME_W = 160;

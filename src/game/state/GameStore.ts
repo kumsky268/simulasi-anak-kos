@@ -2198,7 +2198,23 @@ class GameStore {
           appliedDay: 1,
           hiredDay: 1,
           status: 'hired',
+          firstDayReminderSent: true,
         };
+      }
+      // Backward compatibility: players who already worked >= 1 shift in a hired NawaJobs role
+      // should NOT receive a sudden "hari pertama kerja" Wasap reminder upon loading.
+      for (const [listingId, app] of Object.entries(parsed.jobApplications)) {
+        if (!app || app.status !== 'hired' || app.firstDayReminderSent) continue;
+        const listing = getJobListingById(listingId);
+        const workJobId = listing?.workJobId || app.targetJobId;
+        const hasWorkedThisRole =
+          (workJobId ? (parsed.completedShiftHistory?.[workJobId] || 0) > 0 : false) ||
+          (listingId === 'kantor_junior_specialist' && (parsed.careerTotalShifts || 0) > 0) ||
+          ((listingId === 'boga_kantin_head_chef' || listingId === 'boga_kafe_pastry_cook') &&
+            Boolean(parsed.hasDoneHeadChefShift));
+        if (hasWorkedThisRole) {
+          parsed.jobApplications[listingId] = { ...app, firstDayReminderSent: true };
+        }
       }
       if (
         parsed.seenDialogueIds &&
@@ -3791,9 +3807,60 @@ class GameStore {
             nextLegacyApp = updated;
           }
           this.notify(
-            `🎉 Hari pertama kerja! Shift ${roleName} di ${venueName} kini resmi dibuka!`,
+            `🎉 Hari pertama kerja! Shift ${roleName} di ${listing.workplaceLabel} kini resmi dibuka!`,
             'success'
           );
+        }
+
+        // Unified one-time First-Day Work Wasap reminder (07:15) respecting active workDays
+        const currentApp = nextJobApps[listingId];
+        if (
+          currentApp &&
+          currentApp.status === 'hired' &&
+          currentApp.firstDayReminderSent !== true
+        ) {
+          const activeWorkDays =
+            Array.isArray(listing.workDays) && listing.workDays.length > 0
+              ? listing.workDays
+              : [1, 2, 3, 4, 5, 6, 7];
+          if (activeWorkDays.includes(nextState.dayOfWeek)) {
+            const firstDayMsgId = `nawajobs_firstday_${listingId}`;
+            const alreadySent = nextState.messages.some((m) => m.id === firstDayMsgId);
+            if (!alreadySent) {
+              const template = listing.firstDayMessageTemplate;
+              const reminderText = template
+                ? template
+                    .replace(/\{role\}/g, listing.title)
+                    .replace(/\{workplace\}/g, listing.workplaceLabel)
+                    .replace(/\{startHour\}/g, listing.startHourLabel)
+                    .replace(/\{schedule\}/g, listing.scheduleLabel)
+                : interviewerId === 'hendra'
+                  ? `Selamat pagi. Hari ini hari pertama kamu sebagai ${listing.title} di ${listing.workplaceLabel}. Jam masuk pukul ${listing.startHourLabel}—mohon hadir tepat waktu ya.`
+                  : interviewerId === 'jessyln'
+                    ? `Hai! Jangan lupa hari ini hari pertama kamu sebagai ${listing.title} di ${listing.workplaceLabel} ya ✨ Masuk mulai pukul ${listing.startHourLabel}, ditunggu di lokasi!`
+                    : `Pagi! Hari ini hari pertama shift kamu sebagai ${listing.title} di ${listing.workplaceLabel}. Mulai jam ${listing.startHourLabel} ya—sampai ketemu di lokasi!`;
+              nextState.messages = [
+                ...nextState.messages,
+                {
+                  id: firstDayMsgId,
+                  npcId: interviewerId,
+                  sender: 'npc',
+                  text: reminderText,
+                  timestamp: `Bln ${month} • 07:15`,
+                  unread: true,
+                },
+              ];
+            }
+            const marked: JobApplicationState = {
+              ...currentApp,
+              jobId: listingId,
+              firstDayReminderSent: true,
+            };
+            nextJobApps[listingId] = marked;
+            if (isTataBogaListing) {
+              nextLegacyApp = marked;
+            }
+          }
         }
       }
       nextState.jobApplications = nextJobApps;

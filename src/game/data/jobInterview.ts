@@ -45,6 +45,14 @@ export interface JobListingConfig {
   /** ID NPC pewawancara di src/game/data/npcs.json */
   interviewerNpcId: string;
   scheduleLabel: string;
+  /** Active work days (1=Senin .. 7=Minggu) */
+  workDays: number[];
+  /** Shift start hour label for first-day reminder (contoh: '08:00') */
+  startHourLabel: string;
+  /** Short readable workplace label (contoh: 'Kantor Nawa Corp') */
+  workplaceLabel: string;
+  /** Optional custom template: supports {role}, {workplace}, {startHour}, {schedule} */
+  firstDayMessageTemplate?: string;
   gameplayHint: string;
   baseSalary: number;
   hasTip: boolean;
@@ -369,6 +377,9 @@ export const JOB_LISTINGS: JobListingConfig[] = [
     allowedMajors: ['tata_boga'],
     interviewerNpcId: 'tegar',
     scheduleLabel: 'Senin–Jumat · 08:00–14:00 (2 Fase: Persiapan + Lunch Rush)',
+    workDays: [1, 2, 3, 4, 5],
+    startHourLabel: '08:00',
+    workplaceLabel: 'Kantin Nawa Corp',
     gameplayHint:
       'Menu rotasi harian (Ayam Geprek, Soto Betawi, Teriyaki, Rendang, Ayam Bakar Madu) · Drag-and-drop',
     baseSalary: 180000,
@@ -409,6 +420,9 @@ export const JOB_LISTINGS: JobListingConfig[] = [
     allowedMajors: ['tata_boga'],
     interviewerNpcId: 'tegar',
     scheduleLabel: 'Setiap Hari · 12:00–20:00 (Golden Hour)',
+    workDays: [1, 2, 3, 4, 5, 6, 7],
+    startHourLabel: '12:00',
+    workplaceLabel: 'Kafe Kopi Senja',
     gameplayHint: 'Oven & Pastry + Mesin Kopi (Klik Cepat, wajib interview)',
     baseSalary: 180000,
     hasTip: true,
@@ -448,6 +462,9 @@ export const JOB_LISTINGS: JobListingConfig[] = [
     allowedMajors: ['seni_desain'],
     interviewerNpcId: 'hendra',
     scheduleLabel: 'Senin–Jumat · 08:00–14:00',
+    workDays: [1, 2, 3, 4, 5],
+    startHourLabel: '08:00',
+    workplaceLabel: 'Kantor Nawa Corp',
     gameplayHint: 'Rotasi Brief Desain: Komposisi Grid 3×3 & Uji Harmoni Warna (Tier 3–4)',
     baseSalary: 180000,
     hasTip: true,
@@ -627,6 +644,9 @@ export const JOB_LISTINGS: JobListingConfig[] = [
     allowedMajors: ['seni_desain'],
     interviewerNpcId: 'jessyln',
     scheduleLabel: 'Setiap Hari · 11:00–19:00',
+    workDays: [1, 2, 3, 4, 5, 6, 7],
+    startHourLabel: '11:00',
+    workplaceLabel: 'Kafe Kopi Senja',
     gameplayHint: 'Rotasi Komisi Visual: Lab Racik Pigmen & Jiplak Sketsa (Tier 3–4)',
     baseSalary: 180000,
     hasTip: true,
@@ -806,6 +826,9 @@ export const JOB_LISTINGS: JobListingConfig[] = [
     allowedMajors: ['it', 'manajemen', 'komunikasi', 'kesehatan'],
     interviewerNpcId: 'hendra',
     scheduleLabel: 'Senin–Jumat · 08:00–17:00 (Slip Gaji Jumat)',
+    workDays: [1, 2, 3, 4, 5],
+    startHourLabel: '08:00',
+    workplaceLabel: 'Kantor Nawa Corp',
     gameplayHint: 'Terhubung langsung ke tangga promosi CAREER_RANKS (Rp180rb → Rp420rb/hari + Bonus KPI & IPK)',
     baseSalary: 180000,
     hasTip: true,

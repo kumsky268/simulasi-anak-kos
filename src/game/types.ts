@@ -179,6 +179,8 @@ export interface JobApplicationState {
   lastScore?: number;
   lastInterviewScore?: number;
   lastIpkScore?: number;
+  /** True once the one-time first-day work Wasap reminder has been sent */
+  firstDayReminderSent?: boolean;
 }
 
 export interface RoomUpgradeConfig {

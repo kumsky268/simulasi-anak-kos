@@ -3355,7 +3355,7 @@ export function SmartphoneModal({
                       title: 'Head Chef — Kantin Nawa Corp',
                       subtitle: 'Katering & Lunch Rush Pegawai · Usaha Sampingan Bang Tegar',
                       schedule: 'Senin–Jumat · 2 Fase (Persiapan Pagi + Lunch Rush)',
-                      gameplay: 'Menu rotasi harian (Ayam Geprek, Soto Betawi, Teriyaki, Rendang, Nasgor) · Drag-and-drop',
+                      gameplay: 'Menu rotasi harian (Ayam Geprek, Soto Betawi, Teriyaki, Rendang, Ayam Bakar Madu) · Drag-and-drop',
                       cooldown: kantinCooldown,
                       accentBg: 'bg-[#C96B36]',
                     },

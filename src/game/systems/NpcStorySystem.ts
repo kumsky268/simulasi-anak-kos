@@ -1,4 +1,4 @@
-import type { GameState } from '../types';
+import type { GameState, Gender } from '../types';
 
 export interface NpcStoryEventDef {
   npcId: string;
@@ -7,17 +7,23 @@ export interface NpcStoryEventDef {
   title: string;
   minAffinity: number;
   startNodeId: string;
+  /** Opsional: batasi bab ini untuk gender MC tertentu (Romansa vs Persahabatan). */
+  playerGender?: Gender;
   /** Optional extra gate (e.g., wait until recipe gift unlocked so events never collide) */
   extraCheck?: (state: GameState) => boolean;
 }
 
 /**
  * Registry Cerita Bertahap & Heart Events per NPC.
- * Dimulai dari Bu Retno (4 Bab mendalam), dan siap diperluas satu per satu untuk 10 Romanceable NPC.
+ * - Bu Retno (non-romance): 4 Bab bersama untuk semua gender MC.
+ * - 10 Romanceable NPC: bercabang penuh menurut gender MC:
+ *   - Lawan jenis: Jalur Romansa (3 Bab + Konfesi Unik)
+ *   - Sesama jenis: Jalur Persahabatan / Bromance / Bestie (3 Bab)
+ * Flag progres (`story_<npc>_<1..3>_done`) dipertahankan sama agar save lama 100% aman.
  */
 export const NPC_STORY_EVENTS: NpcStoryEventDef[] = [
   // =========================================================================
-  // BU RETNO — "Ibu Kos Kedua di Perantauan" (4 Bab)
+  // BU RETNO — "Ibu Kos Kedua di Perantauan" (4 Bab, Bersama)
   // =========================================================================
   {
     npcId: 'bu_retno',
@@ -57,10 +63,11 @@ export const NPC_STORY_EVENTS: NpcStoryEventDef[] = [
   },
 
   // =========================================================================
-  // RENDI — "Teman Seperjuangan Kos Bu Retno" (3 Bab + Konfesi Unik)
+  // RENDI (Cowok) — Romansa (MC Cewek) & Bromance (MC Cowok)
   // =========================================================================
   {
     npcId: 'rendi',
+    playerGender: 'cewek',
     flag: 'story_rendi_1_done',
     chapter: 1,
     title: 'Headphone, Es Kopi & Burnout Diam-diam',
@@ -69,6 +76,7 @@ export const NPC_STORY_EVENTS: NpcStoryEventDef[] = [
   },
   {
     npcId: 'rendi',
+    playerGender: 'cewek',
     flag: 'story_rendi_2_done',
     chapter: 2,
     title: 'Catatan Rahasia & Janji Lulus Bareng',
@@ -78,6 +86,7 @@ export const NPC_STORY_EVENTS: NpcStoryEventDef[] = [
   },
   {
     npcId: 'rendi',
+    playerGender: 'cewek',
     flag: 'story_rendi_3_done',
     chapter: 3,
     title: 'Di Balik Candaan Rendi',
@@ -85,12 +94,42 @@ export const NPC_STORY_EVENTS: NpcStoryEventDef[] = [
     startNodeId: 'rendi_story_3_1',
     extraCheck: (state) => Boolean(state.storyFlags?.story_rendi_2_done),
   },
+  {
+    npcId: 'rendi',
+    playerGender: 'cowok',
+    flag: 'story_rendi_1_done',
+    chapter: 1,
+    title: 'Mabar Tengah Malam & Solidaritas Kos',
+    minAffinity: 15,
+    startNodeId: 'rendi_friend_1_1',
+  },
+  {
+    npcId: 'rendi',
+    playerGender: 'cowok',
+    flag: 'story_rendi_2_done',
+    chapter: 2,
+    title: 'Traktiran Tanggal Tua & Obrolan Warkop',
+    minAffinity: 35,
+    startNodeId: 'rendi_friend_2_1',
+    extraCheck: (state) => Boolean(state.storyFlags?.story_rendi_1_done),
+  },
+  {
+    npcId: 'rendi',
+    playerGender: 'cowok',
+    flag: 'story_rendi_3_done',
+    chapter: 3,
+    title: 'Saudara Seperjuangan di Nawasena',
+    minAffinity: 70,
+    startNodeId: 'rendi_friend_3_1',
+    extraCheck: (state) => Boolean(state.storyFlags?.story_rendi_2_done),
+  },
 
   // =========================================================================
-  // LIA — "Anak Outdoor & Penjaga Semangat Kos" (3 Bab + Konfesi Unik)
+  // LIA (Cewek) — Romansa (MC Cowok) & Bestie (MC Cewek)
   // =========================================================================
   {
     npcId: 'lia',
+    playerGender: 'cowok',
     flag: 'story_lia_1_done',
     chapter: 1,
     title: 'Sepatu Gunung Berdebu & Cerita Puncak',
@@ -99,6 +138,7 @@ export const NPC_STORY_EVENTS: NpcStoryEventDef[] = [
   },
   {
     npcId: 'lia',
+    playerGender: 'cowok',
     flag: 'story_lia_2_done',
     chapter: 2,
     title: 'Foto Matahari Terbit & Rasa Takut Sepi',
@@ -111,6 +151,7 @@ export const NPC_STORY_EVENTS: NpcStoryEventDef[] = [
   },
   {
     npcId: 'lia',
+    playerGender: 'cowok',
     flag: 'story_lia_3_done',
     chapter: 3,
     title: 'Puncak yang Ingin Didaki Berdua',
@@ -118,12 +159,44 @@ export const NPC_STORY_EVENTS: NpcStoryEventDef[] = [
     startNodeId: 'lia_story_3_1',
     extraCheck: (state) => Boolean(state.storyFlags?.story_lia_2_done),
   },
+  {
+    npcId: 'lia',
+    playerGender: 'cewek',
+    flag: 'story_lia_1_done',
+    chapter: 1,
+    title: 'Obrolan Teras & Tips Anak Rantau',
+    minAffinity: 15,
+    startNodeId: 'lia_friend_1_1',
+  },
+  {
+    npcId: 'lia',
+    playerGender: 'cewek',
+    flag: 'story_lia_2_done',
+    chapter: 2,
+    title: 'Album Petualangan & Saling Menguatkan',
+    minAffinity: 35,
+    startNodeId: 'lia_friend_2_1',
+    extraCheck: (state) =>
+      Boolean(state.storyFlags?.story_lia_1_done) &&
+      Boolean(state.unlockedRecipes?.includes('omelet_sayur')),
+  },
+  {
+    npcId: 'lia',
+    playerGender: 'cewek',
+    flag: 'story_lia_3_done',
+    chapter: 3,
+    title: 'Sahabat Satu Frekuensi',
+    minAffinity: 70,
+    startNodeId: 'lia_friend_3_1',
+    extraCheck: (state) => Boolean(state.storyFlags?.story_lia_2_done),
+  },
 
   // =========================================================================
-  // DINDA — "Mahasiswi Terorganisir & Teman Diskusi" (3 Bab + Konfesi Unik)
+  // DINDA (Cewek) — Romansa (MC Cowok) & Bestie (MC Cewek)
   // =========================================================================
   {
     npcId: 'dinda',
+    playerGender: 'cowok',
     flag: 'story_dinda_1_done',
     chapter: 1,
     title: 'Agenda Warna-warni & Es Matcha',
@@ -132,6 +205,7 @@ export const NPC_STORY_EVENTS: NpcStoryEventDef[] = [
   },
   {
     npcId: 'dinda',
+    playerGender: 'cowok',
     flag: 'story_dinda_2_done',
     chapter: 2,
     title: 'Diskusi Sore & Catatan Rapi',
@@ -141,6 +215,7 @@ export const NPC_STORY_EVENTS: NpcStoryEventDef[] = [
   },
   {
     npcId: 'dinda',
+    playerGender: 'cowok',
     flag: 'story_dinda_3_done',
     chapter: 3,
     title: 'Jadwal yang Menyisakan Ruang Untukmu',
@@ -148,12 +223,42 @@ export const NPC_STORY_EVENTS: NpcStoryEventDef[] = [
     startNodeId: 'dinda_story_3_1',
     extraCheck: (state) => Boolean(state.storyFlags?.story_dinda_2_done),
   },
+  {
+    npcId: 'dinda',
+    playerGender: 'cewek',
+    flag: 'story_dinda_1_done',
+    chapter: 1,
+    title: 'Catatan Rapi & Sesi Curhat Matcha',
+    minAffinity: 15,
+    startNodeId: 'dinda_friend_1_1',
+  },
+  {
+    npcId: 'dinda',
+    playerGender: 'cewek',
+    flag: 'story_dinda_2_done',
+    chapter: 2,
+    title: 'Ritual Tenang di Tengah Tugas',
+    minAffinity: 35,
+    startNodeId: 'dinda_friend_2_1',
+    extraCheck: (state) => Boolean(state.storyFlags?.story_dinda_1_done),
+  },
+  {
+    npcId: 'dinda',
+    playerGender: 'cewek',
+    flag: 'story_dinda_3_done',
+    chapter: 3,
+    title: 'Teman Bertumbuh Paling Terpercaya',
+    minAffinity: 70,
+    startNodeId: 'dinda_friend_3_1',
+    extraCheck: (state) => Boolean(state.storyFlags?.story_dinda_2_done),
+  },
 
   // =========================================================================
-  // FERRY — "Pelari Pagi Disiplin" (3 Bab + Konfesi Unik)
+  // FERRY (Cowok) — Romansa (MC Cewek) & Bromance (MC Cowok)
   // =========================================================================
   {
     npcId: 'ferry',
+    playerGender: 'cewek',
     flag: 'story_ferry_1_done',
     chapter: 1,
     title: 'Ritme Lari & Awal Mula Disiplin',
@@ -162,6 +267,7 @@ export const NPC_STORY_EVENTS: NpcStoryEventDef[] = [
   },
   {
     npcId: 'ferry',
+    playerGender: 'cewek',
     flag: 'story_ferry_2_done',
     chapter: 2,
     title: 'Botol Minum & Semangat Baru',
@@ -171,6 +277,7 @@ export const NPC_STORY_EVENTS: NpcStoryEventDef[] = [
   },
   {
     npcId: 'ferry',
+    playerGender: 'cewek',
     flag: 'story_ferry_3_done',
     chapter: 3,
     title: 'Bukan Lagi Lomba Siapa Paling Cepat',
@@ -178,12 +285,42 @@ export const NPC_STORY_EVENTS: NpcStoryEventDef[] = [
     startNodeId: 'ferry_story_3_1',
     extraCheck: (state) => Boolean(state.storyFlags?.story_ferry_2_done),
   },
+  {
+    npcId: 'ferry',
+    playerGender: 'cowok',
+    flag: 'story_ferry_1_done',
+    chapter: 1,
+    title: 'Jogging Subuh & Tantangan Konsistensi',
+    minAffinity: 15,
+    startNodeId: 'ferry_friend_1_1',
+  },
+  {
+    npcId: 'ferry',
+    playerGender: 'cowok',
+    flag: 'story_ferry_2_done',
+    chapter: 2,
+    title: 'Catatan Latihan & Mindset Tahan Banting',
+    minAffinity: 35,
+    startNodeId: 'ferry_friend_2_1',
+    extraCheck: (state) => Boolean(state.storyFlags?.story_ferry_1_done),
+  },
+  {
+    npcId: 'ferry',
+    playerGender: 'cowok',
+    flag: 'story_ferry_3_done',
+    chapter: 3,
+    title: 'Partner Sparring Hidup Sehat',
+    minAffinity: 70,
+    startNodeId: 'ferry_friend_3_1',
+    extraCheck: (state) => Boolean(state.storyFlags?.story_ferry_2_done),
+  },
 
   // =========================================================================
-  // GUSTAVO — "Visioner Investasi & Bisnis" (3 Bab + Konfesi Unik)
+  // GUSTAVO (Cowok) — Romansa (MC Cewek) & Bromance (MC Cowok)
   // =========================================================================
   {
     npcId: 'gustavo',
+    playerGender: 'cewek',
     flag: 'story_gustavo_1_done',
     chapter: 1,
     title: 'Kopi Hitam & Pelajaran Gagal Pertama',
@@ -192,6 +329,7 @@ export const NPC_STORY_EVENTS: NpcStoryEventDef[] = [
   },
   {
     npcId: 'gustavo',
+    playerGender: 'cewek',
     flag: 'story_gustavo_2_done',
     chapter: 2,
     title: 'Analisis Pasar & Traktiran Kafe',
@@ -201,6 +339,7 @@ export const NPC_STORY_EVENTS: NpcStoryEventDef[] = [
   },
   {
     npcId: 'gustavo',
+    playerGender: 'cewek',
     flag: 'story_gustavo_3_done',
     chapter: 3,
     title: 'Investasi Terbaik di Nawasena',
@@ -208,12 +347,42 @@ export const NPC_STORY_EVENTS: NpcStoryEventDef[] = [
     startNodeId: 'gustavo_story_3_1',
     extraCheck: (state) => Boolean(state.storyFlags?.story_gustavo_2_done),
   },
+  {
+    npcId: 'gustavo',
+    playerGender: 'cowok',
+    flag: 'story_gustavo_1_done',
+    chapter: 1,
+    title: 'Kopi Hitam & Rugi Pertama',
+    minAffinity: 15,
+    startNodeId: 'gustavo_friend_1_1',
+  },
+  {
+    npcId: 'gustavo',
+    playerGender: 'cowok',
+    flag: 'story_gustavo_2_done',
+    chapter: 2,
+    title: 'Obrolan Arus Kas & Peluang Usaha',
+    minAffinity: 35,
+    startNodeId: 'gustavo_friend_2_1',
+    extraCheck: (state) => Boolean(state.storyFlags?.story_gustavo_1_done),
+  },
+  {
+    npcId: 'gustavo',
+    playerGender: 'cowok',
+    flag: 'story_gustavo_3_done',
+    chapter: 3,
+    title: 'Rekan Bisnis yang Saling Percaya',
+    minAffinity: 70,
+    startNodeId: 'gustavo_friend_3_1',
+    extraCheck: (state) => Boolean(state.storyFlags?.story_gustavo_2_done),
+  },
 
   // =========================================================================
-  // JESSYLN — "Sosok Modis & Pemilik Misty" (3 Bab + Konfesi Unik)
+  // JESSYLN (Cewek) — Romansa (MC Cowok) & Bestie (MC Cewek)
   // =========================================================================
   {
     npcId: 'jessyln',
+    playerGender: 'cowok',
     flag: 'story_jessyln_1_done',
     chapter: 1,
     title: 'Misty, Estetika & Standar Tinggi',
@@ -222,6 +391,7 @@ export const NPC_STORY_EVENTS: NpcStoryEventDef[] = [
   },
   {
     npcId: 'jessyln',
+    playerGender: 'cowok',
     flag: 'story_jessyln_2_done',
     chapter: 2,
     title: 'Inspirasi Gaya & Sore di Kafe',
@@ -231,6 +401,7 @@ export const NPC_STORY_EVENTS: NpcStoryEventDef[] = [
   },
   {
     npcId: 'jessyln',
+    playerGender: 'cowok',
     flag: 'story_jessyln_3_done',
     chapter: 3,
     title: 'Di Balik Kesan Elegan',
@@ -238,12 +409,42 @@ export const NPC_STORY_EVENTS: NpcStoryEventDef[] = [
     startNodeId: 'jessyln_story_3_1',
     extraCheck: (state) => Boolean(state.storyFlags?.story_jessyln_2_done),
   },
+  {
+    npcId: 'jessyln',
+    playerGender: 'cewek',
+    flag: 'story_jessyln_1_done',
+    chapter: 1,
+    title: 'Misty, Sketsa & Selera Estetik',
+    minAffinity: 15,
+    startNodeId: 'jessyln_friend_1_1',
+  },
+  {
+    npcId: 'jessyln',
+    playerGender: 'cewek',
+    flag: 'story_jessyln_2_done',
+    chapter: 2,
+    title: 'Tukar Inspirasi Outfit & Kopi Sore',
+    minAffinity: 35,
+    startNodeId: 'jessyln_friend_2_1',
+    extraCheck: (state) => Boolean(state.storyFlags?.story_jessyln_1_done),
+  },
+  {
+    npcId: 'jessyln',
+    playerGender: 'cewek',
+    flag: 'story_jessyln_3_done',
+    chapter: 3,
+    title: 'Teman Kreatif Paling Asyik',
+    minAffinity: 70,
+    startNodeId: 'jessyln_friend_3_1',
+    extraCheck: (state) => Boolean(state.storyFlags?.story_jessyln_2_done),
+  },
 
   // =========================================================================
-  // ARFI — "Senior IT Misterius Malam Hari" (3 Bab + Konfesi Unik)
+  // ARFI (Cowok) — Romansa (MC Cewek) & Bromance (MC Cowok)
   // =========================================================================
   {
     npcId: 'arfi',
+    playerGender: 'cewek',
     flag: 'story_arfi_1_done',
     chapter: 1,
     title: 'Siluet Tengah Malam & Kopi Tanpa Gula',
@@ -252,6 +453,7 @@ export const NPC_STORY_EVENTS: NpcStoryEventDef[] = [
   },
   {
     npcId: 'arfi',
+    playerGender: 'cewek',
     flag: 'story_arfi_2_done',
     chapter: 2,
     title: 'Lembur Sunyi & Mentor Karier',
@@ -261,6 +463,7 @@ export const NPC_STORY_EVENTS: NpcStoryEventDef[] = [
   },
   {
     npcId: 'arfi',
+    playerGender: 'cewek',
     flag: 'story_arfi_3_done',
     chapter: 3,
     title: 'Cahaya di Tengah Rutinitas Gelap',
@@ -268,12 +471,42 @@ export const NPC_STORY_EVENTS: NpcStoryEventDef[] = [
     startNodeId: 'arfi_story_3_1',
     extraCheck: (state) => Boolean(state.storyFlags?.story_arfi_2_done),
   },
+  {
+    npcId: 'arfi',
+    playerGender: 'cowok',
+    flag: 'story_arfi_1_done',
+    chapter: 1,
+    title: 'Kopi Pahit & Jam Lembur IT',
+    minAffinity: 15,
+    startNodeId: 'arfi_friend_1_1',
+  },
+  {
+    npcId: 'arfi',
+    playerGender: 'cowok',
+    flag: 'story_arfi_2_done',
+    chapter: 2,
+    title: 'Bedah Kode & Saran Senior',
+    minAffinity: 35,
+    startNodeId: 'arfi_friend_2_1',
+    extraCheck: (state) => Boolean(state.storyFlags?.story_arfi_1_done),
+  },
+  {
+    npcId: 'arfi',
+    playerGender: 'cowok',
+    flag: 'story_arfi_3_done',
+    chapter: 3,
+    title: 'Mentor & Rekan Andalan',
+    minAffinity: 70,
+    startNodeId: 'arfi_friend_3_1',
+    extraCheck: (state) => Boolean(state.storyFlags?.story_arfi_2_done),
+  },
 
   // =========================================================================
-  // DR. KARIN — "Dokter Muda Klinik 24 Jam" (3 Bab + Konfesi Unik)
+  // DR. KARIN (Cewek) — Romansa (MC Cowok) & Bestie (MC Cewek)
   // =========================================================================
   {
     npcId: 'karin',
+    playerGender: 'cowok',
     flag: 'story_karin_1_done',
     chapter: 1,
     title: 'Shift Malam Klinik & Alasan Jadi Dokter',
@@ -282,6 +515,7 @@ export const NPC_STORY_EVENTS: NpcStoryEventDef[] = [
   },
   {
     npcId: 'karin',
+    playerGender: 'cowok',
     flag: 'story_karin_2_done',
     chapter: 2,
     title: 'Termos Teh & Dokter yang Lupa Istirahat',
@@ -294,6 +528,7 @@ export const NPC_STORY_EVENTS: NpcStoryEventDef[] = [
   },
   {
     npcId: 'karin',
+    playerGender: 'cowok',
     flag: 'story_karin_3_done',
     chapter: 3,
     title: 'Resep yang Tak Ada di Buku Medis',
@@ -301,12 +536,44 @@ export const NPC_STORY_EVENTS: NpcStoryEventDef[] = [
     startNodeId: 'karin_story_3_1',
     extraCheck: (state) => Boolean(state.storyFlags?.story_karin_2_done),
   },
+  {
+    npcId: 'karin',
+    playerGender: 'cewek',
+    flag: 'story_karin_1_done',
+    chapter: 1,
+    title: 'Cerita Jaga Malam & Teh Jahe',
+    minAffinity: 15,
+    startNodeId: 'karin_friend_1_1',
+  },
+  {
+    npcId: 'karin',
+    playerGender: 'cewek',
+    flag: 'story_karin_2_done',
+    chapter: 2,
+    title: 'Jeda Sebentar di Antara Pasien',
+    minAffinity: 35,
+    startNodeId: 'karin_friend_2_1',
+    extraCheck: (state) =>
+      Boolean(state.storyFlags?.story_karin_1_done) &&
+      Boolean(state.unlockedRecipes?.includes('sup_hangat_jahe')),
+  },
+  {
+    npcId: 'karin',
+    playerGender: 'cewek',
+    flag: 'story_karin_3_done',
+    chapter: 3,
+    title: 'Saling Jaga Kesehatan di Perantauan',
+    minAffinity: 70,
+    startNodeId: 'karin_friend_3_1',
+    extraCheck: (state) => Boolean(state.storyFlags?.story_karin_2_done),
+  },
 
   // =========================================================================
-  // MAS DIMAS — "Dosen Praktikum IT & Pecinta Kopi Lab" (3 Bab + Konfesi Unik)
+  // MAS DIMAS (Cowok) — Romansa (MC Cewek) & Bromance (MC Cowok)
   // =========================================================================
   {
     npcId: 'dimas',
+    playerGender: 'cewek',
     flag: 'story_dimas_1_done',
     chapter: 1,
     title: 'Bug Tengah Malam & Kopi Hitam Lab',
@@ -315,6 +582,7 @@ export const NPC_STORY_EVENTS: NpcStoryEventDef[] = [
   },
   {
     npcId: 'dimas',
+    playerGender: 'cewek',
     flag: 'story_dimas_2_done',
     chapter: 2,
     title: 'Jajan Sore & Obrolan di Luar Lab',
@@ -324,6 +592,7 @@ export const NPC_STORY_EVENTS: NpcStoryEventDef[] = [
   },
   {
     npcId: 'dimas',
+    playerGender: 'cewek',
     flag: 'story_dimas_3_done',
     chapter: 3,
     title: 'Lebih dari Sekadar Mentor',
@@ -331,12 +600,42 @@ export const NPC_STORY_EVENTS: NpcStoryEventDef[] = [
     startNodeId: 'dimas_story_3_1',
     extraCheck: (state) => Boolean(state.storyFlags?.story_dimas_2_done),
   },
+  {
+    npcId: 'dimas',
+    playerGender: 'cowok',
+    flag: 'story_dimas_1_done',
+    chapter: 1,
+    title: 'Oprek Lab & Kopi Sachet Panas',
+    minAffinity: 15,
+    startNodeId: 'dimas_friend_1_1',
+  },
+  {
+    npcId: 'dimas',
+    playerGender: 'cowok',
+    flag: 'story_dimas_2_done',
+    chapter: 2,
+    title: 'Nongkrong Warkop di Luar Jam Kuliah',
+    minAffinity: 35,
+    startNodeId: 'dimas_friend_2_1',
+    extraCheck: (state) => Boolean(state.storyFlags?.story_dimas_1_done),
+  },
+  {
+    npcId: 'dimas',
+    playerGender: 'cowok',
+    flag: 'story_dimas_3_done',
+    chapter: 3,
+    title: 'Kakak Tingkat & Partner Diskusi',
+    minAffinity: 70,
+    startNodeId: 'dimas_friend_3_1',
+    extraCheck: (state) => Boolean(state.storyFlags?.story_dimas_2_done),
+  },
 
   // =========================================================================
-  // TANIA — "Rekan Kerja Ceria Nusantara Digital" (3 Bab + Konfesi Unik)
+  // TANIA (Cewek) — Romansa (MC Cowok) & Bestie (MC Cewek)
   // =========================================================================
   {
     npcId: 'tania',
+    playerGender: 'cowok',
     flag: 'story_tania_1_done',
     chapter: 1,
     title: 'Es Kopi Susu & Tekanan Deadline Kantor',
@@ -345,6 +644,7 @@ export const NPC_STORY_EVENTS: NpcStoryEventDef[] = [
   },
   {
     npcId: 'tania',
+    playerGender: 'cowok',
     flag: 'story_tania_2_done',
     chapter: 2,
     title: 'Croissant Terbaik & Mimpi Besar',
@@ -354,11 +654,41 @@ export const NPC_STORY_EVENTS: NpcStoryEventDef[] = [
   },
   {
     npcId: 'tania',
+    playerGender: 'cowok',
     flag: 'story_tania_3_done',
     chapter: 3,
     title: 'Teman Pulang Kerja Favorit',
     minAffinity: 70,
     startNodeId: 'tania_story_3_1',
+    extraCheck: (state) => Boolean(state.storyFlags?.story_tania_2_done),
+  },
+  {
+    npcId: 'tania',
+    playerGender: 'cewek',
+    flag: 'story_tania_1_done',
+    chapter: 1,
+    title: 'Geng Kopi Susu Jam Istirahat',
+    minAffinity: 15,
+    startNodeId: 'tania_friend_1_1',
+  },
+  {
+    npcId: 'tania',
+    playerGender: 'cewek',
+    flag: 'story_tania_2_done',
+    chapter: 2,
+    title: 'Berbagi Mimpi & Rekomendasi Kafe',
+    minAffinity: 35,
+    startNodeId: 'tania_friend_2_1',
+    extraCheck: (state) => Boolean(state.storyFlags?.story_tania_1_done),
+  },
+  {
+    npcId: 'tania',
+    playerGender: 'cewek',
+    flag: 'story_tania_3_done',
+    chapter: 3,
+    title: 'Partner Andalan di Nawa Corp',
+    minAffinity: 70,
+    startNodeId: 'tania_friend_3_1',
     extraCheck: (state) => Boolean(state.storyFlags?.story_tania_2_done),
   },
 ];
@@ -383,19 +713,23 @@ export function getNpcConfessionNodeId(npcId: string): string | null {
   return NPC_CONFESSION_NODE_IDS[npcId] || null;
 }
 
-export function getEventsForNpc(npcId: string): NpcStoryEventDef[] {
-  return NPC_STORY_EVENTS.filter((e) => e.npcId === npcId);
+export function getEventsForNpc(npcId: string, playerGender?: Gender): NpcStoryEventDef[] {
+  return NPC_STORY_EVENTS.filter(
+    (e) =>
+      e.npcId === npcId &&
+      (!e.playerGender || !playerGender || e.playerGender === playerGender)
+  );
 }
 
 /**
  * Mengembalikan chapter cerita berikutnya yang sudah memenuhi syarat afinitas
- * namun belum pernah diputar oleh pemain.
+ * namun belum pernah diputar oleh pemain (sesuai gender MC).
  */
 export function pickPendingNpcStoryEvent(
   npcId: string,
   state: GameState
 ): NpcStoryEventDef | null {
-  const events = getEventsForNpc(npcId);
+  const events = getEventsForNpc(npcId, state.appearance?.gender);
   if (events.length === 0) return null;
 
   const score = state.affinity[npcId] || 0;
@@ -419,7 +753,7 @@ export function getNpcStoryProgress(
   readyEvent: NpcStoryEventDef | null;
   nextThreshold: number | null;
 } {
-  const events = getEventsForNpc(npcId);
+  const events = getEventsForNpc(npcId, state.appearance?.gender);
   if (events.length === 0) {
     return { total: 0, completed: 0, readyEvent: null, nextThreshold: null };
   }

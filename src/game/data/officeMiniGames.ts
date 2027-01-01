@@ -279,7 +279,7 @@ export const OFFICE_CONTENT_BANKS: Record<OfficeContentPackId, OfficeContentBank
         title: 'Tambah Dependency Tak Dikenal',
         detail: 'Package npm baru tanpa dokumentasi, 3 unduhan, dan minta script postinstall.',
         shouldApprove: false,
-        reason: 'Rrawan supply-chain malware.',
+        reason: 'Rawan supply-chain malware.',
       },
     ],
     kanban: [

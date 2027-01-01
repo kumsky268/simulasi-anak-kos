@@ -6204,6 +6204,13 @@ class GameStore {
     if ((this.state.laptopLevel || 0) < 1) {
       return { ok: false, message: 'Kamu belum punya laptop di kamar kos.' };
     }
+    const inTimedKos = this.state.location === 'kos_tier1' || this.state.location === 'kos_tier2';
+    if (inTimedKos && !hasIncludedElectricity(this.state.kosTier) && this.state.electricityToken === 0) {
+      return { ok: false, message: 'Listrik kamar habis! Isi token dulu di Warung Madura atau lewat HP.' };
+    }
+    if (!hasFreeWifi(this.state.location, this.state.kosTier) && this.state.internetQuota === 0) {
+      return { ok: false, message: 'Kuota habis! Beli paket data dulu sebelum ambil proyek freelance.' };
+    }
     const est = this.getFreelanceDeskEstimate(hours);
     if (this.state.energy < est.energyCost) {
       return {
@@ -6238,6 +6245,7 @@ class GameStore {
     };
     this.advanceTime(est.hours, { skipDecay: true });
     this.markDailyGoalComplete('work');
+    this.saveToStorage();
     soundFX.coin();
     this.notify(
       `Proyek freelance (${est.hours} jam) di ${laptopCfg.name} selesai! +${formatRupiah(est.pay)} masuk ATM`,
@@ -6253,6 +6261,13 @@ class GameStore {
   public upskillAtDesk(hours: number): { ok: boolean; message: string; kpiGain?: number } {
     if ((this.state.laptopLevel || 0) < 1) {
       return { ok: false, message: 'Kamu belum punya laptop di kamar kos.' };
+    }
+    const inTimedKos = this.state.location === 'kos_tier1' || this.state.location === 'kos_tier2';
+    if (inTimedKos && !hasIncludedElectricity(this.state.kosTier) && this.state.electricityToken === 0) {
+      return { ok: false, message: 'Listrik kamar habis! Isi token dulu di Warung Madura atau lewat HP.' };
+    }
+    if (!hasFreeWifi(this.state.location, this.state.kosTier) && this.state.internetQuota === 0) {
+      return { ok: false, message: 'Kuota habis! Beli paket data dulu sebelum upskill online.' };
     }
     const est = this.getFreelanceDeskEstimate(hours);
     const energyCost = Math.max(5, est.energyCost - 2);
@@ -6282,6 +6297,7 @@ class GameStore {
       internetQuota: nextQuota,
     };
     this.advanceTime(est.hours, { skipDecay: true });
+    this.saveToStorage();
     soundFX.coin();
     this.notify(
       actualGain > 0

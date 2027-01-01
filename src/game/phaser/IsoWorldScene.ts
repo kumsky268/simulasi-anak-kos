@@ -5011,7 +5011,10 @@ export class IsoWorldScene extends Phaser.Scene {
       this.storyApproachTimer.remove(false);
       this.storyApproachTimer = null;
     }
-    this.storyApproachRunning = false;
+    if (this.storyApproachRunning) {
+      this.storyApproachRunning = false;
+      gameStore.worldInputLocked = false;
+    }
     this.renderedNpcs.forEach((n) => n.char.destroy());
     this.renderedNpcs = [];
     this.clearPasarCrowd();
@@ -5179,7 +5182,7 @@ export class IsoWorldScene extends Phaser.Scene {
     const openDialog = () => {
       this.storyApproachRunning = false;
       npc.storyLocked = false;
-      if (!npc.char.active) {
+      if (!this.scene || !this.player?.active || !npc.char.active) {
         gameStore.worldInputLocked = false;
         return;
       }

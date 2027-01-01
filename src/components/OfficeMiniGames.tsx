@@ -131,6 +131,7 @@ function OfficeMiniGameInner({
 
   const advanceTimerRef = useRef<number | null>(null);
   const typingTimerRef = useRef<number | null>(null);
+  const shakeTimersRef = useRef<number[]>([]);
   const mountedRef = useRef(true);
 
   const triagePool = useMemo(
@@ -186,6 +187,12 @@ function OfficeMiniGameInner({
             : chatPool.length;
 
   const currentSeqItem = seqPool[Math.min(index, seqPool.length - 1)];
+  const currentChatItem = chatPool[Math.min(index, chatPool.length - 1)];
+  const shuffledChatOptions = useMemo(() => {
+    if (engineId !== 'boss_chat' || !currentChatItem) return [];
+    return deterministicShuffle([...currentChatItem.options], seed + index * 29 + 13);
+  }, [engineId, currentChatItem, seed, index]);
+
   const positionedSeqNodes = useMemo(() => {
     if (engineId !== 'sequence' || !currentSeqItem) return [];
     const indexed = currentSeqItem.steps.map((text, correctIdx) => ({ text, correctIdx }));
@@ -198,13 +205,16 @@ function OfficeMiniGameInner({
   }, [engineId, currentSeqItem, seed, index]);
 
   const triggerShake = () => {
+    shakeTimersRef.current.forEach((id) => window.clearTimeout(id));
+    shakeTimersRef.current = [];
     setShaking(false);
-    window.setTimeout(() => {
+    const t1 = window.setTimeout(() => {
       if (mountedRef.current) setShaking(true);
     }, 10);
-    window.setTimeout(() => {
+    const t2 = window.setTimeout(() => {
       if (mountedRef.current) setShaking(false);
     }, 300);
+    shakeTimersRef.current.push(t1, t2);
   };
 
   const finishGame = (accPoints: number, count: number) => {
@@ -220,6 +230,8 @@ function OfficeMiniGameInner({
       mountedRef.current = false;
       if (advanceTimerRef.current !== null) window.clearTimeout(advanceTimerRef.current);
       if (typingTimerRef.current !== null) window.clearTimeout(typingTimerRef.current);
+      shakeTimersRef.current.forEach((id) => window.clearTimeout(id));
+      shakeTimersRef.current = [];
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
     };
   }, []);
@@ -535,12 +547,13 @@ function OfficeMiniGameInner({
                     type="button"
                     disabled={Boolean(feedback)}
                     onClick={() => {
+                      const ok = !item.shouldApprove;
                       setStampState('no');
-                      triggerShake();
+                      if (ok) triggerShake();
                       advanceRound(
-                        !item.shouldApprove,
-                        !item.shouldApprove ? 100 : 10,
-                        !item.shouldApprove ? `Tepat! ${item.reason}` : `Salah cap: ${item.reason}`,
+                        ok,
+                        ok ? 100 : 10,
+                        ok ? `Tepat! ${item.reason}` : `Salah cap: ${item.reason}`,
                         560
                       );
                     }}
@@ -552,12 +565,13 @@ function OfficeMiniGameInner({
                     type="button"
                     disabled={Boolean(feedback)}
                     onClick={() => {
+                      const ok = item.shouldApprove;
                       setStampState('ok');
-                      triggerShake();
+                      if (ok) triggerShake();
                       advanceRound(
-                        item.shouldApprove,
-                        item.shouldApprove ? 100 : 10,
-                        item.shouldApprove ? `Tepat! ${item.reason}` : `Salah cap: ${item.reason}`,
+                        ok,
+                        ok ? 100 : 10,
+                        ok ? `Tepat! ${item.reason}` : `Salah cap: ${item.reason}`,
                         560
                       );
                     }}
@@ -579,7 +593,7 @@ function OfficeMiniGameInner({
                 <div className="flex-1 min-h-[160px] rounded-2xl border-2 border-[#2A221D] relative overflow-hidden bg-[repeating-linear-gradient(to_bottom,#3A322D_0px,#3A322D_18px,#4A4039_18px,#4A4039_22px)]">
                   <div
                     style={{ top: `${beltY}%` }}
-                    className="absolute left-1/2 -translate-x-1/2 w-[86%] max-w-[300px] bg-[#FFFDF8] border-2 border-[#4A3123] rounded-xl px-3 py-2 shadow-lg text-center transition-[top] duration-75"
+                    className="absolute left-1/2 -translate-x-1/2 w-[86%] max-w-[300px] bg-[#FFFDF8] border-2 border-[#4A3123] rounded-xl px-3 py-2 shadow-lg text-center"
                   >
                     <span className="inline-block px-2 py-0.5 rounded-full bg-[#F4E4C8] text-[#5C3A21] text-[9.5px] font-extrabold mb-1">
                       #{item.tag}
@@ -797,7 +811,7 @@ function OfficeMiniGameInner({
                 </div>
 
                 <div className="space-y-1.5 shrink-0">
-                  {item.options.map((opt, i) => (
+                  {shuffledChatOptions.map((opt, i) => (
                     <button
                       key={i}
                       type="button"

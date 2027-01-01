@@ -77,6 +77,8 @@ import {
   getGraduationPredicate,
   getNpcActiveSlot,
   getNpcById,
+  BOGA_CAREER_RANKS,
+  getBogaCareerRank,
   getSeniCareerRank,
   SENI_CAREER_RANKS,
   getWalletBalances,
@@ -2467,6 +2469,19 @@ export function SmartphoneModal({
                                 : jobApp?.status === 'rejected'
                                   ? { label: 'Ditolak', cls: 'bg-[#FBE7E4] text-[#9A3024] border-[#C85343]/35' }
                                   : { label: 'Lamar di NawaJobs', cls: 'bg-[#FFF3CC] text-[#9A5B06] border-[#E5AE3C]/45' };
+                      const totalBogaShifts = state.bogaTotalShifts || 0;
+                      const bogaRank = getBogaCareerRank(totalBogaShifts);
+                      const nextBogaTarget = bogaRank.nextShiftsNeeded;
+                      const bogaProgressPct = nextBogaTarget
+                        ? Math.min(
+                            100,
+                            Math.round(
+                              ((totalBogaShifts - bogaRank.minShifts) /
+                                (nextBogaTarget - bogaRank.minShifts)) *
+                                100
+                            )
+                          )
+                        : 100;
                       return (
                         <div className="p-3.5 rounded-2xl bg-[#FFFDF8] border-2 border-[#C96B36]/45 shadow-xs space-y-2.5">
                           <div className="flex items-start justify-between gap-2">
@@ -2479,7 +2494,7 @@ export function SmartphoneModal({
                                   Jalur Karier S1 Tata Boga
                                 </p>
                                 <p className="text-xs font-extrabold text-[#4A2E1B] truncate">
-                                  {roleLabel} · {venueLabel}
+                                  Lv.{bogaRank.level} · {bogaRank.title}
                                 </p>
                               </div>
                             </div>
@@ -2490,9 +2505,38 @@ export function SmartphoneModal({
                             </span>
                           </div>
 
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between text-[10.5px] font-bold text-[#7A3F1A] tabular-nums">
+                              <span>
+                                Gaji: {formatRupiah(bogaRank.dailyBasePay)}/shift + Tip
+                              </span>
+                              <span>
+                                {nextBogaTarget
+                                  ? `${totalBogaShifts}/${nextBogaTarget} shift ke Lv.${bogaRank.level + 1}`
+                                  : `${totalBogaShifts} shift · Puncak`}
+                              </span>
+                            </div>
+                            <div className="w-full h-2 rounded-full bg-[#F5DEC6] overflow-hidden">
+                              <div
+                                className="h-full bg-[#C96B36] transition-all"
+                                style={{ width: `${bogaProgressPct}%` }}
+                              />
+                            </div>
+                            <div className="flex items-center justify-between text-[9.5px] text-[#8A5A3A]">
+                              {BOGA_CAREER_RANKS.map((r) => (
+                                <span
+                                  key={r.level}
+                                  className={r.level <= bogaRank.level ? 'font-bold text-[#7A3F1A]' : ''}
+                                >
+                                  Lv.{r.level} ({r.dailyBasePay / 1000}rb)
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+
                           <p className="text-[11px] text-[#5C3D2B] leading-relaxed">
                             {jobApp?.status === 'hired'
-                              ? `Aktif sebagai ${roleLabel} di ${venueLabel} (+Rp180.000/shift). Datang ke lokasi untuk memulai shift!`
+                              ? `Aktif sebagai ${roleLabel} di ${venueLabel} (${formatRupiah(bogaRank.dailyBasePay)}/shift + Tip${(state.affinity.tegar || 0) >= 70 ? ', Bonus Bang Tegar +15% aktif' : ''}).`
                               : jobApp?.status === 'hired_pending'
                                 ? `Lolos interview! Hari pertama kerja di ${venueLabel} dimulai besok.`
                                 : jobApp?.status === 'interview_ready'
@@ -3514,8 +3558,12 @@ export function SmartphoneModal({
                           <div className="p-3 rounded-2xl bg-gradient-to-br from-[#1E4F7A] to-[#13324F] text-white shadow-sm flex items-center gap-2.5">
                             <div className="w-11 h-11 rounded-xl overflow-hidden border-2 border-white/30 bg-[#EFE0C7] shrink-0">
                               <img
-                                src="./assets/characters/portraits/tegar_happy.png"
-                                alt="Bang Tegar"
+                                src={
+                                  isTataBoga
+                                    ? './assets/characters/portraits/tegar_happy.png'
+                                    : './assets/characters/portraits/hendra_neutral.png'
+                                }
+                                alt={isTataBoga ? 'Bang Tegar' : 'Pak Hendra'}
                                 className="w-full h-full object-cover"
                               />
                             </div>
@@ -3566,6 +3614,13 @@ export function SmartphoneModal({
                               state.majorId === 'seni_desain'
                                 ? getSeniCareerRank(state.seniTotalShifts || 0)
                                 : null;
+                            const bogaRank = isTataBoga
+                              ? getBogaCareerRank(state.bogaTotalShifts || 0)
+                              : null;
+                            const kantorRank =
+                              !isTataBoga && state.majorId !== 'seni_desain'
+                                ? getCareerRank(state.careerLevel)
+                                : null;
 
                             return (
                               <div className="space-y-2.5">
@@ -3599,7 +3654,14 @@ export function SmartphoneModal({
                                       : listing.interviewerNpcId === 'jessyln'
                                         ? 'Jessyln'
                                         : 'Bang Tegar';
-                                  const displaySalary = seniRank ? seniRank.dailyBasePay : listing.baseSalary;
+                                  const isKantorListing = listing.jobId === 'kantor_junior_specialist';
+                                  const displaySalary = bogaRank
+                                    ? bogaRank.dailyBasePay
+                                    : seniRank
+                                      ? seniRank.dailyBasePay
+                                      : isKantorListing && kantorRank
+                                        ? kantorRank.dailyBasePay
+                                        : listing.baseSalary;
 
                                   let btnLabel = 'Kirim CV';
                                   if (!isPhase3Unlocked) btnLabel = 'Terkunci (Fase 3)';
@@ -3631,8 +3693,10 @@ export function SmartphoneModal({
                                           >
                                             {isTataBoga ? (
                                               <ChefHat className="w-4 h-4" />
-                                            ) : (
+                                            ) : state.majorId === 'seni_desain' ? (
                                               <Palette className="w-4 h-4" />
+                                            ) : (
+                                              <Briefcase className="w-4 h-4" />
                                             )}
                                           </div>
                                           <div className="min-w-0">
@@ -3645,7 +3709,7 @@ export function SmartphoneModal({
                                           </div>
                                         </div>
                                         <span className="text-[11px] font-extrabold text-[#2F6842] bg-[#E5F4E9] px-2 py-0.5 rounded-lg whitespace-nowrap shrink-0 tabular-nums">
-                                          Rp{Math.round(displaySalary / 1000)}rb/shift
+                                          Rp{Math.round(displaySalary / 1000)}rb/{isKantorListing ? 'hari' : 'shift'}
                                         </span>
                                       </div>
 

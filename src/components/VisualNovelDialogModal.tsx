@@ -2046,6 +2046,62 @@ export function VisualNovelDialogModal({
                     return null;
                   })()}
 
+                {npc?.id === 'hendra' &&
+                  state.majorId !== 'tata_boga' &&
+                  state.majorId !== 'seni_desain' &&
+                  (state.phase >= 3 || state.graduated) && (() => {
+                    const app = gameStore.getJobApplicationByListing('kantor_junior_specialist');
+                    if (!app) return null;
+                    if (app.status === 'interview_ready') {
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onClose();
+                            onOpenJobInterview?.('kantor_junior_specialist');
+                          }}
+                          className="w-full min-h-[44px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-transform bg-[#C96B36] hover:bg-[#B25A28] active:scale-[0.98] text-white"
+                        >
+                          <span>💼</span>
+                          <span>Mulai Interview Junior Specialist (Nawa Corp)</span>
+                        </button>
+                      );
+                    }
+                    if (app.status === 'applied') {
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFreeText(
+                              'CV kamu untuk posisi Junior Specialist Nawa Corp sudah saya terima. Jadwal interview dibuka besok—cek NawaJobs & Wasap ya.'
+                            );
+                            setFreeMood('happy');
+                          }}
+                          className="w-full min-h-[44px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-[#E5F0FA] text-[#1E4F7A] border border-[#3B73A8]/35"
+                        >
+                          <span>CV Terkirim · Interview Besok</span>
+                        </button>
+                      );
+                    }
+                    if (app.status === 'hired_pending') {
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFreeText(
+                              'Selamat, kamu lolos seleksi Junior Specialist Nawa Corp! Hari pertama kerja dimulai besok pukul 08:00.'
+                            );
+                            setFreeMood('happy');
+                          }}
+                          className="w-full min-h-[44px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-[#E5F4E9] text-[#2F6842] border border-[#4E7A5B]/35"
+                        >
+                          <span>Lolos! Hari Pertama Kerja Mulai Besok</span>
+                        </button>
+                      );
+                    }
+                    return null;
+                  })()}
+
                 {npc?.id === 'tegar' &&
                   state.majorId === 'tata_boga' &&
                   (state.phase >= 3 || state.graduated) && (() => {

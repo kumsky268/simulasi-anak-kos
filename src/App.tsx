@@ -1189,6 +1189,8 @@ export default function App() {
             const ctx: ChefInterviewContext =
               venue === 'kantin' ? 'kantin' : venue === 'kafe' ? 'kafe' : 'phone';
             openChefInterview(ctx);
+          } else if (jobId === 'karir_profesional') {
+            openJobInterview('kantor_junior_specialist');
           } else {
             openJobInterview(jobId);
           }

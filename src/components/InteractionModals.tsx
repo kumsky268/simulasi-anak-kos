@@ -1681,20 +1681,40 @@ export function InteractionModals({
                 (state.affinity[job.requiredNpcId] || 0) < job.requiredAffinity;
               const isOfficeJob = job.id === 'karir_profesional';
               const isSeniDesainer = job.id === 'seni_desainer_grafis';
-              const seniApp = isSeniDesainer
-                ? gameStore.getJobApplicationByListing('seni_desainer_grafis')
+              const nawaListingId = isSeniDesainer
+                ? 'seni_desainer_grafis'
+                : isOfficeJob
+                  ? 'kantor_junior_specialist'
+                  : null;
+              const nawaApp = nawaListingId
+                ? gameStore.getJobApplicationByListing(nawaListingId)
                 : null;
-              const isSeniHired = isSeniDesainer && seniApp?.status === 'hired';
-              const isSeniInterviewReady = isSeniDesainer && !lockedPhase && seniApp?.status === 'interview_ready';
-              const isSeniApplied = isSeniDesainer && !lockedPhase && seniApp?.status === 'applied';
-              const isSeniPending = isSeniDesainer && !lockedPhase && seniApp?.status === 'hired_pending';
-              const needsSeniNawaJobs =
-                isSeniDesainer &&
+              const hasLegacyOfficeHistory =
+                isOfficeJob &&
+                ((state.careerTotalShifts || 0) > 0 ||
+                  (state.careerLevel || 1) > 1 ||
+                  (state.weeklyWorkDays || 0) > 0);
+              const isNawaHired =
+                Boolean(nawaListingId) && (hasLegacyOfficeHistory || nawaApp?.status === 'hired');
+              const isNawaInterviewReady =
+                Boolean(nawaListingId) &&
                 !lockedPhase &&
-                !isSeniHired &&
-                !isSeniInterviewReady &&
-                !isSeniApplied &&
-                !isSeniPending;
+                !isNawaHired &&
+                nawaApp?.status === 'interview_ready';
+              const isNawaApplied =
+                Boolean(nawaListingId) && !lockedPhase && !isNawaHired && nawaApp?.status === 'applied';
+              const isNawaPending =
+                Boolean(nawaListingId) &&
+                !lockedPhase &&
+                !isNawaHired &&
+                nawaApp?.status === 'hired_pending';
+              const needsNawaJobs =
+                Boolean(nawaListingId) &&
+                !lockedPhase &&
+                !isNawaHired &&
+                !isNawaInterviewReady &&
+                !isNawaApplied &&
+                !isNawaPending;
               const isWeekendClosed = (isOfficeJob || isSeniDesainer) && state.dayOfWeek > 5;
               const isBeforeOfficeHours =
                 isOfficeJob && !isWeekendClosed && state.hour < OFFICE_START_HOUR;
@@ -1703,11 +1723,11 @@ export function InteractionModals({
               const isBeforeSeniHours = isSeniDesainer && !isWeekendClosed && state.hour < 8;
               const isAfterSeniHours = isSeniDesainer && !isWeekendClosed && state.hour >= 14;
               const workedHere = gameStore.hasWorkedJobToday(job.id);
-              const disabled = isSeniInterviewReady
+              const disabled = isNawaInterviewReady
                 ? false
-                : needsSeniNawaJobs
+                : needsNawaJobs
                   ? !onOpenNawaJobs
-                  : isSeniApplied || isSeniPending
+                  : isNawaApplied || isNawaPending
                     ? true
                     : lockedPhase ||
                       Boolean(lockedNpc) ||
@@ -1720,7 +1740,12 @@ export function InteractionModals({
               const payInfo = gameStore.getEffectiveJobPay(job);
               const hasIpkBonus = payInfo.bonusPct > 0;
               const officeLate =
-                isOfficeJob && !lockedPhase && !isWeekendClosed && !isBeforeOfficeHours && !isAfterOfficeHours
+                isOfficeJob &&
+                isNawaHired &&
+                !lockedPhase &&
+                !isWeekendClosed &&
+                !isBeforeOfficeHours &&
+                !isAfterOfficeHours
                   ? calculateOfficeLateness(state.hour, state.minute, payInfo.pay)
                   : null;
               return (
@@ -1749,22 +1774,22 @@ export function InteractionModals({
                       {isOfficeJob ? '08:00–17:00' : isSeniDesainer ? '08:00–14:00' : `${job.durationHours} jam`} &middot; Energi -{job.energyCost} &middot; +{formatRupiah(payInfo.pay)}
                       {payInfo.isFridayPayroll ? '/hari · Cair Jumat' : isSeniDesainer ? '/shift' : ''}
                     </p>
-                    {isSeniPending && (
+                    {isNawaPending && (
                       <p className="text-[10px] font-bold text-[#2F6842] mt-0.5">
                         Lolos! Hari pertama kerja dimulai besok.
                       </p>
                     )}
-                    {isSeniApplied && (
+                    {isNawaApplied && (
                       <p className="text-[10px] font-bold text-[#1E4F7A] mt-0.5">
                         CV terkirim ke Pak Hendra! Interview dibuka besok.
                       </p>
                     )}
-                    {isSeniInterviewReady && (
+                    {isNawaInterviewReady && (
                       <p className="text-[10px] font-bold text-[#9A4B16] mt-0.5">
                         Jadwal interview Pak Hendra siap hari ini!
                       </p>
                     )}
-                    {needsSeniNawaJobs && (
+                    {needsNawaJobs && (
                       <p className="text-[10px] font-bold text-[#1E4F7A] mt-0.5">
                         Kirim CV lewat aplikasi NawaJobs di HP terlebih dahulu.
                       </p>
@@ -1778,11 +1803,11 @@ export function InteractionModals({
                   <button
                     disabled={disabled}
                     onClick={() => {
-                      if (isSeniInterviewReady) {
-                        onOpenJobInterview?.('seni_desainer_grafis');
+                      if (isNawaInterviewReady && nawaListingId) {
+                        onOpenJobInterview?.(nawaListingId);
                         return;
                       }
-                      if (needsSeniNawaJobs) {
+                      if (needsNawaJobs) {
                         onOpenNawaJobs?.();
                         return;
                       }
@@ -1801,9 +1826,9 @@ export function InteractionModals({
                     className={`px-3 py-2 rounded-lg text-xs font-bold shrink-0 whitespace-nowrap ${
                       disabled
                         ? 'bg-[#E5D7BF] text-[#8E6A52] cursor-not-allowed'
-                        : isSeniInterviewReady
+                        : isNawaInterviewReady
                           ? 'bg-[#C96B36] hover:bg-[#B25A28] text-white'
-                          : needsSeniNawaJobs
+                          : needsNawaJobs
                             ? 'bg-[#1E4F7A] hover:bg-[#173E61] text-white'
                             : 'bg-[#4A5D6E] hover:bg-[#3B4B59] text-white'
                     }`}
@@ -1812,13 +1837,13 @@ export function InteractionModals({
                       ? job.minPhase === 2
                         ? 'Smt 4 (F2)'
                         : 'Lulus (F3)'
-                      : isSeniPending
+                      : isNawaPending
                         ? 'Mulai Besok'
-                        : isSeniApplied
+                        : isNawaApplied
                           ? 'Interview Besok'
-                          : isSeniInterviewReady
+                          : isNawaInterviewReady
                             ? 'Mulai Interview'
-                            : needsSeniNawaJobs
+                            : needsNawaJobs
                               ? 'NawaJobs'
                               : lockedNpc
                                 ? 'Perlu Akrab'

@@ -390,6 +390,65 @@ export function DevCareerTesterModal({
               </span>
             </label>
           </div>
+          {/* Jalur Kantor Quick Tester */}
+          <div className="p-3 rounded-xl bg-[#EBF4FA] border border-[#4A5D6E]/35 space-y-2">
+            <p className="text-[11px] font-extrabold text-[#284E6B]">
+              Pintasan Tes Jalur Kantor (IT / Manajemen / Ilkom)
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                soundFX.tap();
+                gameStore.devSimulateKantorHire(careerLevel);
+                onClose();
+              }}
+              className="w-full px-2 py-1.5 rounded-lg bg-[#4A5D6E] hover:bg-[#3B4B59] text-white text-[10.5px] font-bold cursor-pointer"
+            >
+              Simulasi Lolos Interview Pak Hendra (Nawa Corp)
+            </button>
+            <div className="grid grid-cols-4 gap-1.5">
+              {[1, 2, 3, 4].map((lv) => (
+                <button
+                  key={lv}
+                  type="button"
+                  onClick={() => {
+                    soundFX.tap();
+                    gameStore.devSetKantorRank(lv);
+                  }}
+                  className="px-1.5 py-1.5 rounded-lg bg-[#FFFDF8] hover:bg-[#DCEAF5] border border-[#4A5D6E]/35 text-[#284E6B] text-[10px] font-bold cursor-pointer"
+                >
+                  Lv.{lv}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Tata Boga Quick Tester */}
+          <div className="p-3 rounded-xl bg-[#FBEFE2] border border-[#C96B36]/35 space-y-2">
+            <p className="text-[11px] font-extrabold text-[#7A3F1A]">
+              Pintasan Pangkat Gaji S1 Tata Boga (Kantin + Kafe)
+            </p>
+            <div className="grid grid-cols-3 gap-1.5">
+              {[
+                { label: 'Lv.1 (0 shift)', shifts: 0 },
+                { label: 'Lv.2 (8 shift)', shifts: 8 },
+                { label: 'Lv.3 (16 shift)', shifts: 16 },
+              ].map((preset) => (
+                <button
+                  key={preset.shifts}
+                  type="button"
+                  onClick={() => {
+                    soundFX.tap();
+                    gameStore.devSetBogaRank(preset.shifts);
+                  }}
+                  className="px-2 py-1.5 rounded-lg bg-[#FFFDF8] hover:bg-[#F5DEC6] border border-[#C96B36]/35 text-[#7A3F1A] text-[10px] font-bold cursor-pointer"
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           {/* Seni Rupa Quick Tester */}
           <div className="p-3 rounded-xl bg-[#EEF1E4] border border-[#5E7350]/35 space-y-2">
             <p className="text-[11px] font-extrabold text-[#3E4E34]">

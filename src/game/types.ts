@@ -739,6 +739,10 @@ export interface GameState {
   seniTotalShifts?: number;
   /** Current S1 Seni Rupa & Desain career rank level (1-3) */
   seniCareerLevel?: number;
+  /** Total completed shifts across S1 Tata Boga NawaJobs roles (Kantin + Kafe) */
+  bogaTotalShifts?: number;
+  /** Current S1 Tata Boga career rank level (1-3) */
+  bogaCareerLevel?: number;
   completedShiftHistory?: Record<string, number>;
   partnerArfiActive: boolean;
   partnerGustavoActive: boolean;

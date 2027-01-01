@@ -796,6 +796,185 @@ export const JOB_LISTINGS: JobListingConfig[] = [
       },
     ],
   },
+  {
+    jobId: 'kantor_junior_specialist',
+    workJobId: 'karir_profesional',
+    venue: 'kantor',
+    title: 'Junior Specialist',
+    workplaceName: 'Nawa Corp',
+    subtitle: 'Operasional, Analisis & Kolaborasi Tim · Jalur Karier Lv.1–Lv.4',
+    allowedMajors: ['it', 'manajemen', 'komunikasi', 'kesehatan'],
+    interviewerNpcId: 'hendra',
+    scheduleLabel: 'Senin–Jumat · 08:00–17:00 (Slip Gaji Jumat)',
+    gameplayHint: 'Terhubung langsung ke tangga promosi CAREER_RANKS (Rp180rb → Rp420rb/hari + Bonus KPI & IPK)',
+    baseSalary: 180000,
+    hasTip: true,
+    locationId: 'kantor_workspace',
+    accentBg: 'bg-[#4A5D6E]',
+    cooldownDays: DEFAULT_INTERVIEW_COOLDOWN_DAYS,
+    passThreshold: DEFAULT_INTERVIEW_PASS_THRESHOLD,
+    opener: {
+      venueTitle: 'Nawa Corp · Kantor Pusat',
+      venueSubtitle: 'Interview Junior Specialist · Bersama Pak Hendra',
+      greetingLines: [
+        'Silakan duduk. Saya sudah mempelajari CV kamu dari NawaJobs serta pencapaian IPK selama kuliah.',
+        'Sebagai Junior Specialist di Nawa Corp, kamu akan langsung bekerja lintas tim dengan ritme Senin–Jumat 08:00–17:00. Kami menilai disiplin waktu, komunikasi klien, dan ketenangan saat memecahkan masalah.',
+        'Saya siapkan 3 studi kasus kantor nyata. Bobot penilaian: 70% jawaban interview dan 30% IPK kelulusan. Siap?',
+      ],
+      expression: 'neutral',
+    },
+    phoneOpener: {
+      venueTitle: 'Interview NawaJobs · Pak Hendra',
+      venueSubtitle: 'Seleksi Junior Specialist · Nawa Corp',
+      greetingLines: [
+        'Halo, ini Pak Hendra dari Nawa Corp. CV kamu lewat NawaJobs sudah saya terima.',
+        'Kita mulai 3 studi kasus seputar prioritas deadline, komunikasi tim/klien, dan problem solving ya. Bobot: 70% interview + 30% IPK.',
+      ],
+      expression: 'neutral',
+    },
+    questions: [
+      {
+        id: 'kantor_q_deadline_conflict',
+        topic: 'Prioritas Deadline & Eskalasi',
+        prompt:
+          'Pukul 14:00 dua manajer berbeda meminta laporan mendadak yang sama-sama diklaim "harus selesai hari ini pukul 17:00", padahal masing-masing butuh 2,5 jam. Apa langkahmu?',
+        options: [
+          {
+            label:
+              'Konfirmasi dampak bisnis dan batas waktu sebenarnya ke kedua pihak bersama atasan langsung, kunci urutan prioritas secara tertulis, lalu berikan estimasi realistis untuk tugas kedua.',
+            score: 23.34,
+            tier: 'best',
+            reaction:
+              'Dewasa dan transparan! Di Nawa Corp, eskalasi prioritas yang jujur jauh lebih dihargai daripada janji manis yang berujung gagal deadline.',
+            expression: 'happy',
+          },
+          {
+            label:
+              'Kerjakan keduanya setengah jadi agar masing-masing manajer menerima draf pukul 17:00 meski data belum terverifikasi.',
+            score: 8,
+            tier: 'mid',
+            reaction:
+              'Mengirim data belum terverifikasi justru berisiko membuat rapat pimpinan salah ambil keputusan. Lebih baik kunci satu selesai rapi dan satu lagi dijadwalkan jelas.',
+            expression: 'neutral',
+          },
+          {
+            label:
+              'Diam saja dan kerjakan permintaan dari manajer yang paling senior tanpa memberi tahu manajer satunya.',
+            score: 0,
+            tier: 'blunder',
+            reaction:
+              'Menghilang tanpa kabar bikin tim lain terjebak menunggu pukul 5 sore. Komunikasi proaktif adalah syarat dasar kerja profesional.',
+            expression: 'tired',
+          },
+        ],
+      },
+      {
+        id: 'kantor_q_client_comm',
+        topic: 'Komunikasi & Ekspektasi Klien',
+        prompt:
+          'Kamu menemukan celah teknis/administrasi yang membuat jadwal peluncuran klien berpotensi mundur 1 hari. Bagaimana kamu menyampaikannya?',
+        options: [
+          {
+            label:
+              'Sampaikan segera dengan fakta singkat, akar penyebab, dampak, serta 2 opsi solusi (jadwal revisi realistis atau peluncuran bertahap) agar klien bisa memilih dengan tenang.',
+            score: 23.33,
+            tier: 'best',
+            reaction:
+              'Tepat sekali! Klien paling menghargai keterbukaan yang disertai opsi solusi—bukan kejutan buruk di detik terakhir.',
+            expression: 'happy',
+          },
+          {
+            label:
+              'Tunda pemberitahuan hingga keesokan pagi sambil berharap tim bisa menyelesaikannya lewat lembur diam-diam.',
+            score: 8,
+            tier: 'mid',
+            reaction:
+              'Berharap keajaiban lembur itu taruhan besar. Kalau tetap meleset pagi harinya, kepercayaan klien langsung turun drastis.',
+            expression: 'neutral',
+          },
+          {
+            label:
+              'Kirim email panjang yang menyalahkan bagian lain di internal perusahaan supaya posisi kamu terlihat aman.',
+            score: 0,
+            tier: 'blunder',
+            reaction:
+              'Di mata klien, kita adalah satu Nawa Corp. Saling menyalahkan di depan klien merusak kredibilitas seluruh perusahaan.',
+            expression: 'tired',
+          },
+        ],
+      },
+      {
+        id: 'kantor_q_teamwork_feedback',
+        topic: 'Kerja Tim & Penerimaan Kritik',
+        prompt:
+          'Saat presentasi mingguan, rekan tim mengkritik hasil analisis kamu karena dianggap terlalu rumit bagi divisi non-teknis. Bagaimana reaksimu?',
+        options: [
+          {
+            label:
+              'Catat masukannya tanpa defensif, tanyakan bagian mana yang paling membingungkan, lalu sederhanakan ringkasan eksekutifnya agar mudah dipakai semua divisi.',
+            score: 23.33,
+            tier: 'best',
+            reaction:
+              'Sikap kolaboratif yang sangat baik! Hasil kerja terbaik adalah yang bisa dipahami dan dieksekusi oleh seluruh tim.',
+            expression: 'happy',
+          },
+          {
+            label:
+              'Pertahankan slide apa adanya tetapi tambahkan satu paragraf penjelasan di bagian catatan kaki.',
+            score: 8,
+            tier: 'mid',
+            reaction:
+              'Sedikit membantu, tapi audiens sibuk biasanya tidak membaca catatan kaki. Struktur pesannya sendiri yang perlu disederhanakan.',
+            expression: 'neutral',
+          },
+          {
+            label:
+              'Balas dengan menjelaskan bahwa metode rumit itu sudah standar industri dan menyarankan rekan tersebut belajar lebih dalam.',
+            score: 0,
+            tier: 'blunder',
+            reaction:
+              'Bersikap merendahkan rekan kerja langsung mematikan atmosfer diskusi sehat di kantor.',
+            expression: 'tired',
+          },
+        ],
+      },
+      {
+        id: 'kantor_q_problem_solving',
+        topic: 'Problem Solving di Bawah Tekanan',
+        prompt:
+          'Data bulanan untuk rapat direksi pukul 10:00 tiba-tiba menunjukkan selisih 18% dibanding laporan minggu lalu. Apa tindakan pertamamu pada pukul 08:30?',
+        options: [
+          {
+            label:
+              'Lakukan pengecekan cepat pada filter periode, duplikasi entri, dan sumber data mentah; jika memang valid, siapkan catatan penyebab sementara sebelum rapat dimulai.',
+            score: 23.33,
+            tier: 'best',
+            reaction:
+              'Tajam dan sistematis! Verifikasi akar masalah dulu sebelum panik atau mengambil kesimpulan buru-buru.',
+            expression: 'happy',
+          },
+          {
+            label:
+              'Ubah angka sementara agar selisihnya terlihat wajar lalu koreksi diam-diam setelah rapat direksi selesai.',
+            score: 0,
+            tier: 'blunder',
+            reaction:
+              'Manipulasi data laporan adalah pelanggaran berat! Sekali ketahuan, kepercayaan manajemen tidak bisa dipulihkan.',
+            expression: 'tired',
+          },
+          {
+            label:
+              'Langsung batalkan jadwal rapat direksi lewat grup chat tanpa mengecek apakah masalahnya hanya salah rumus spreadsheet.',
+            score: 8,
+            tier: 'mid',
+            reaction:
+              'Terlalu reaktif. Biasakan audit singkat 15 menit pada sumber data sebelum mengusulkan penundaan rapat penting.',
+            expression: 'neutral',
+          },
+        ],
+      },
+    ],
+  },
 ];
 
 export function getJobListingById(jobId?: string | null): JobListingConfig | undefined {

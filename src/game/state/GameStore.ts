@@ -423,6 +423,49 @@ export function getSeniCareerRank(totalShifts: number): SeniCareerRankConfig {
   return SENI_CAREER_RANKS[0];
 }
 
+export interface BogaCareerRankConfig {
+  level: 1 | 2 | 3;
+  title: string;
+  dailyBasePay: number;
+  minShifts: number;
+  nextShiftsNeeded: number | null;
+  description: string;
+}
+
+export const BOGA_CAREER_RANKS: BogaCareerRankConfig[] = [
+  {
+    level: 1,
+    title: 'Commis / Junior Cook',
+    dailyBasePay: 180000,
+    minShifts: 0,
+    nextShiftsNeeded: 8,
+    description: 'Posisi awal dapur Kantin Nawa Corp atau Kafe Kopi Senja bersama Bang Tegar.',
+  },
+  {
+    level: 2,
+    title: 'Chef de Partie',
+    dailyBasePay: 240000,
+    minShifts: 8,
+    nextShiftsNeeded: 16,
+    description: 'Kepala seksi dapur yang mengendalikan ritme rush hour & standar rasa konsisten.',
+  },
+  {
+    level: 3,
+    title: 'Executive Chef',
+    dailyBasePay: 320000,
+    minShifts: 16,
+    nextShiftsNeeded: null,
+    description: 'Puncak karier kuliner! Gaji pokok maksimal di Kantin & Kafe (+Tip & Bonus Bang Tegar).',
+  },
+];
+
+export function getBogaCareerRank(totalShifts: number): BogaCareerRankConfig {
+  const shifts = Math.max(0, Math.floor(totalShifts || 0));
+  if (shifts >= 16) return BOGA_CAREER_RANKS[2];
+  if (shifts >= 8) return BOGA_CAREER_RANKS[1];
+  return BOGA_CAREER_RANKS[0];
+}
+
 export function getAcademicProgress(classesAttended: number): {
   completedSemesters: number;
   currentSemester: number;
@@ -2113,6 +2156,29 @@ class GameStore {
         parsed.seniTotalShifts = 16;
       }
       parsed.seniCareerLevel = getSeniCareerRank(parsed.seniTotalShifts).level;
+      if (typeof parsed.bogaTotalShifts !== 'number' || !Number.isFinite(parsed.bogaTotalShifts)) {
+        parsed.bogaTotalShifts =
+          (parsed.completedShiftHistory['boga_head_chef'] || 0) +
+          (parsed.completedShiftHistory['boga_kantin_head_chef'] || 0) +
+          (parsed.completedShiftHistory['boga_kafe_pastry_cook'] || 0);
+      }
+      parsed.bogaCareerLevel = getBogaCareerRank(parsed.bogaTotalShifts).level;
+      // Backward compatibility: legacy office workers in Nawa Corp do not need to re-interview
+      const hadLegacyOfficeJob =
+        (parsed.careerTotalShifts || 0) > 0 ||
+        parsed.currentJobId === 'karir_profesional' ||
+        (parsed.careerLevel || 1) > 1 ||
+        (parsed.weeklyWorkDays || 0) > 0;
+      if (hadLegacyOfficeJob && !parsed.jobApplications['kantor_junior_specialist']) {
+        parsed.jobApplications['kantor_junior_specialist'] = {
+          jobId: 'kantor_junior_specialist',
+          targetJobId: 'karir_profesional',
+          location: 'kantor',
+          appliedDay: 1,
+          hiredDay: 1,
+          status: 'hired',
+        };
+      }
       if (
         parsed.seenDialogueIds &&
         typeof parsed.seenDialogueIds === 'object' &&
@@ -3660,7 +3726,7 @@ class GameStore {
               : 'Bang Tegar';
         const inviteLocationHint =
           interviewerId === 'hendra'
-            ? 'area kantor / Ruang Kerja Nawa Corp (07:00–12:00)'
+            ? 'area kantor (07:00–09:00) atau Kantor Nawa Corp (09:00–12:00)'
             : interviewerId === 'jessyln'
               ? 'Kafe Kopi Senja (10:00–21:00)'
               : venueName;
@@ -5032,6 +5098,14 @@ class GameStore {
         };
       }
     }
+    if (job.id === 'boga_head_chef') {
+      const rank = getBogaCareerRank(this.state.bogaTotalShifts || 0);
+      return {
+        pay: rank.dailyBasePay,
+        bonusPct: 0,
+        rankTitle: rank.title,
+      };
+    }
     if (job.id === 'seni_desainer_grafis' || job.id === 'seni_ilustrator_stylist') {
       const rank = getSeniCareerRank(this.state.seniTotalShifts || 0);
       return {
@@ -6166,6 +6240,7 @@ class GameStore {
       [jobId]: nextApp,
     };
 
+    const isKantorPass = result.passed && jobId === 'kantor_junior_specialist';
     this.state = {
       ...this.state,
       metNpcs: nextMet,
@@ -6174,6 +6249,12 @@ class GameStore {
       interviewsPassed: nextInterviews,
       jobApplications: nextApps,
       jobListingCooldowns: nextListingCooldowns,
+      ...(isKantorPass
+        ? {
+            currentJobId: 'karir_profesional',
+            careerLevel: Math.max(1, this.state.careerLevel || 1),
+          }
+        : {}),
     };
     this.saveToStorage();
     this.emit();
@@ -6245,6 +6326,89 @@ class GameStore {
     this.emit();
     this.notify(
       `[DEV] Pangkat Seni Rupa diset ke Lv.${rank.level} · ${rank.title} (${safeShifts} shift).`,
+      'info'
+    );
+  }
+
+  public devSimulateKantorHire(level: number = 1): void {
+    const today = this.state.totalDaysPlayed || 1;
+    const clampedLevel = Math.max(1, Math.min(CAREER_RANKS.length, Math.floor(level || 1)));
+    const nextApps: Record<string, JobApplicationState> = {
+      ...(this.state.jobApplications || {}),
+      kantor_junior_specialist: {
+        jobId: 'kantor_junior_specialist',
+        targetJobId: 'karir_profesional',
+        location: 'kantor',
+        appliedDay: Math.max(1, today - 2),
+        hiredDay: Math.max(1, today - 1),
+        status: 'hired',
+        lastScore: 88,
+      },
+    };
+    const nextListingCooldowns = { ...(this.state.jobListingCooldowns || {}) };
+    delete nextListingCooldowns.kantor_junior_specialist;
+    const targetMajor =
+      this.state.majorId === 'tata_boga' || this.state.majorId === 'seni_desain'
+        ? 'it'
+        : this.state.majorId;
+    this.state = {
+      ...this.state,
+      majorId: targetMajor,
+      phase: 3,
+      graduated: true,
+      careerLevel: clampedLevel,
+      currentJobId: 'karir_profesional',
+      workedJobIdsToday: (this.state.workedJobIdsToday || []).filter(
+        (id) => id !== 'karir_profesional'
+      ),
+      jobApplications: nextApps,
+      jobListingCooldowns: nextListingCooldowns,
+      interviewsPassed: {
+        ...(this.state.interviewsPassed || {}),
+        kantor_junior_specialist: true,
+      },
+      hour: 9,
+      minute: 0,
+      dayOfWeek: 1,
+      location: 'kantor_workspace',
+    };
+    this.saveToStorage();
+    this.emit('location');
+    const rank = getCareerRank(clampedLevel);
+    this.notify(
+      `[DEV] Diterima di Nawa Corp! Lv.${rank.level} · ${rank.title} (${formatRupiah(rank.dailyBasePay)}/hari).`,
+      'success'
+    );
+  }
+
+  public devSetBogaRank(shifts: number): void {
+    const safeShifts = Math.max(0, Math.floor(shifts));
+    const rank = getBogaCareerRank(safeShifts);
+    this.state = {
+      ...this.state,
+      majorId: 'tata_boga',
+      bogaTotalShifts: safeShifts,
+      bogaCareerLevel: rank.level,
+    };
+    this.saveToStorage();
+    this.emit();
+    this.notify(
+      `[DEV] Pangkat Tata Boga diset ke Lv.${rank.level} · ${rank.title} (${safeShifts} shift · ${formatRupiah(rank.dailyBasePay)}/shift).`,
+      'info'
+    );
+  }
+
+  public devSetKantorRank(level: number): void {
+    const clampedLevel = Math.max(1, Math.min(CAREER_RANKS.length, Math.floor(level || 1)));
+    const rank = getCareerRank(clampedLevel);
+    this.state = {
+      ...this.state,
+      careerLevel: clampedLevel,
+    };
+    this.saveToStorage();
+    this.emit();
+    this.notify(
+      `[DEV] Pangkat Kantor diset ke Lv.${rank.level} · ${rank.title} (${formatRupiah(rank.dailyBasePay)}/hari).`,
       'info'
     );
   }
@@ -6678,6 +6842,40 @@ class GameStore {
       }
     }
     if (job.id === 'karir_profesional') {
+      const hasLegacyOfficeHistory =
+        (this.state.careerTotalShifts || 0) > 0 ||
+        (this.state.careerLevel || 1) > 1 ||
+        (this.state.weeklyWorkDays || 0) > 0;
+      const kantorApp = this.getJobApplicationByListing('kantor_junior_specialist');
+      if (!hasLegacyOfficeHistory && kantorApp?.status !== 'hired') {
+        if (!kantorApp || kantorApp.status === 'rejected') {
+          return {
+            ok: false,
+            message:
+              'Lamar posisi Junior Specialist — Nawa Corp dulu lewat aplikasi NawaJobs di HP!',
+          };
+        }
+        if (kantorApp.status === 'applied') {
+          return {
+            ok: false,
+            message:
+              'CV untuk Junior Specialist (Nawa Corp) sudah terkirim! Tunggu jadwal interview Pak Hendra besok.',
+          };
+        }
+        if (kantorApp.status === 'interview_ready') {
+          return {
+            ok: false,
+            needsInterview: true,
+            message: 'Undangan interview Pak Hendra untuk Nawa Corp siap hari ini!',
+          };
+        }
+        if (kantorApp.status === 'hired_pending') {
+          return {
+            ok: false,
+            message: 'Lolos interview! Hari pertama kerja di Nawa Corp dimulai besok.',
+          };
+        }
+      }
       if (this.state.dayOfWeek > 5) {
         return {
           ok: false,
@@ -6850,9 +7048,13 @@ class GameStore {
         ? Math.round((effectiveBasePay * 0.05) / 1000) * 1000
         : 0;
     const seniExtraTip = jessylnPerkExtra + hendraPerkExtra;
+    const bogaBaseDelta =
+      job.id === 'boga_head_chef' && perf?.customTotalPay !== undefined
+        ? Math.max(0, effectiveBasePay - job.pay)
+        : 0;
     const totalPay =
       perf?.customTotalPay !== undefined
-        ? perf.customTotalPay + seniExtraTip
+        ? perf.customTotalPay + bogaBaseDelta + seniExtraTip
         : effectiveBasePay + defaultBonusPay + tegarPerkExtra + seniExtraTip;
     const bonusPay =
       perf?.customBonusPay !== undefined
@@ -6900,6 +7102,13 @@ class GameStore {
     const nextSeniShifts = isSeniCareerJob ? prevSeniShifts + 1 : prevSeniShifts;
     const nextSeniRank = getSeniCareerRank(nextSeniShifts);
     const seniPromoted = isSeniCareerJob && nextSeniRank.level > prevSeniRank.level;
+
+    const isBogaCareerJob = job.id === 'boga_head_chef';
+    const prevBogaShifts = this.state.bogaTotalShifts || 0;
+    const prevBogaRank = getBogaCareerRank(prevBogaShifts);
+    const nextBogaShifts = isBogaCareerJob ? prevBogaShifts + 1 : prevBogaShifts;
+    const nextBogaRank = getBogaCareerRank(nextBogaShifts);
+    const bogaPromoted = isBogaCareerJob && nextBogaRank.level > prevBogaRank.level;
 
     const isLaptopRoomJob =
       job.id === 'magang_digital' ||
@@ -6952,6 +7161,8 @@ class GameStore {
       interviewsPassed: nextInterviews,
       seniTotalShifts: nextSeniShifts,
       seniCareerLevel: nextSeniRank.level,
+      bogaTotalShifts: nextBogaShifts,
+      bogaCareerLevel: nextBogaRank.level,
       completedShiftHistory: {
         ...(this.state.completedShiftHistory || {}),
         [job.id]: ((this.state.completedShiftHistory || {})[job.id] || 0) + 1,
@@ -6977,6 +7188,12 @@ class GameStore {
     if (seniPromoted) {
       this.notify(
         `🎉 Naik Pangkat! Kini kamu Lv.${nextSeniRank.level} · ${nextSeniRank.title} (gaji dasar ${formatRupiah(nextSeniRank.dailyBasePay)}/shift)!`,
+        'success'
+      );
+    }
+    if (bogaPromoted) {
+      this.notify(
+        `🎉 Naik Pangkat Kuliner! Kini kamu Lv.${nextBogaRank.level} · ${nextBogaRank.title} (gaji dasar ${formatRupiah(nextBogaRank.dailyBasePay)}/shift + Tip)!`,
         'success'
       );
     }

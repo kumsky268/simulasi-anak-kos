@@ -2000,7 +2000,7 @@ export function VisualNovelDialogModal({
                             className="w-full min-h-[44px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-transform bg-[#C96B36] hover:bg-[#B25A28] active:scale-[0.98] text-white"
                           >
                             <ChefHat className="w-4 h-4 shrink-0" />
-                            <span>Interview Head Chef ({venueLabel})</span>
+                            <span>Interview {venue === 'kantin' ? 'Head Chef' : 'Pastry & Line Cook'} ({venueLabel})</span>
                           </button>
                         );
                       }
@@ -2046,7 +2046,7 @@ export function VisualNovelDialogModal({
                               onOpenNawaJobs();
                             } else {
                               setFreeText(
-                                'Kalau mau melamar Head Chef (Kantin Nawa Corp atau Kafe Kopi Senja), kirim CV dulu lewat aplikasi NawaJobs di HP kamu ya!'
+                                'Kalau mau melamar Head Chef (Kantin Nawa Corp) atau Pastry & Line Cook (Kafe Kopi Senja), kirim CV dulu lewat aplikasi NawaJobs di HP kamu ya!'
                               );
                               setFreeMood('neutral');
                             }
@@ -2054,13 +2054,14 @@ export function VisualNovelDialogModal({
                           className="w-full min-h-[44px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-transform bg-[#1E4F7A] hover:bg-[#173E61] active:scale-[0.98] text-white"
                         >
                           <ChefHat className="w-4 h-4 shrink-0" />
-                          <span>Lamar Head Chef via NawaJobs (HP)</span>
+                          <span>Lamar {venue === 'kantin' ? 'Head Chef' : 'Pastry & Line Cook'} via NawaJobs (HP)</span>
                         </button>
                       );
                     }
 
                     const workedChef = gameStore.hasWorkedJobToday('boga_head_chef');
                     const shiftCheck = gameStore.canPerformJob('boga_head_chef', { venue });
+                    const roleLabel = venue === 'kantin' ? 'Head Chef' : 'Pastry & Line Cook';
                     return (
                       <button
                         type="button"
@@ -2087,8 +2088,8 @@ export function VisualNovelDialogModal({
                         <ChefHat className="w-4 h-4 shrink-0" />
                         <span>
                           {workedChef
-                            ? 'Shift Head Chef Sudah Selesai Hari Ini'
-                            : `Mulai Shift Head Chef ${venueLabel} (+Rp240.000)`}
+                            ? `Shift ${roleLabel} Sudah Selesai Hari Ini`
+                            : `Mulai Shift ${roleLabel} ${venueLabel} (+Rp240.000)`}
                         </span>
                       </button>
                     );

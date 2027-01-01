@@ -762,13 +762,17 @@ export function InteractionModals({
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <p className="text-xs font-bold">
-                            {formatTextForMajor(job.name, state.majorId)}
+                            {isHeadChef
+                              ? modal.vendor === 'kantin'
+                                ? 'Head Chef'
+                                : 'Pastry & Line Cook'
+                              : formatTextForMajor(job.name, state.majorId)}
                           </p>
                           <p className="text-[11px] text-[#7A543E]">
                             {isHeadChef && modal.vendor === 'kantin'
                               ? 'Shift katering & lunch rush Kantin Nawa Corp (Sen–Jum) · Minigame 2 fase drag-and-drop.'
                               : isHeadChef && modal.vendor === 'kafe'
-                                ? 'Shift golden hour Dapur & Kopi A La Carte Kafe Kopi Senja · Minigame drag-and-drop.'
+                                ? 'Shift golden hour Dapur & Kopi Kafe Kopi Senja (wajib lolos interview NawaJobs) · Minigame drag-and-drop.'
                                 : formatTextForMajor(job.description, state.majorId)}
                           </p>
                           {isHiredPendingHere && (
@@ -788,7 +792,9 @@ export function InteractionModals({
                           )}
                           {isHiredOtherVenue && (
                             <p className="text-[10px] font-bold text-[#7A543E] mt-0.5">
-                              Saat ini kamu aktif bekerja sebagai Head Chef di {otherVenueName}.
+                              Saat ini kamu aktif bekerja sebagai{' '}
+                              {jobApp?.location === 'kantin' ? 'Head Chef' : 'Pastry & Line Cook'} di{' '}
+                              {otherVenueName}.
                             </p>
                           )}
                           {needsApplyViaNawaJobs && (
@@ -1112,7 +1118,7 @@ export function InteractionModals({
                     )}
                     {isChefInterviewReady && (
                       <p className="text-[10px] font-bold text-[#9A4B16] mt-0.5">
-                        Interview Head Chef Bang Tegar siap hari ini!
+                        Interview {jobApp?.location === 'kafe' ? 'Pastry & Line Cook' : 'Head Chef'} Bang Tegar siap hari ini!
                       </p>
                     )}
                     {needsChefNawaJobs && (

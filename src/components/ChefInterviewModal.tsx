@@ -83,6 +83,7 @@ export function ChefInterviewModal({
   const { interviewScore, totalScore, passed } = scoreSummary;
   const lowIpk = (state.ipk || 0) < 3.0;
   const targetVenueLabel = context === 'kantin' ? 'Kantin Nawa Corp' : 'Kafe Kopi Senja';
+  const roleLabel = context === 'kantin' ? 'Head Chef' : 'Pastry & Line Cook';
   const altVenueLabel = context === 'kantin' ? 'Kafe Kopi Senja' : 'Kantin Nawa Corp';
 
   const portraitExpr: NpcExpression =
@@ -169,7 +170,7 @@ export function ChefInterviewModal({
             </div>
             <div className="min-w-0">
               <h2 className="font-display font-bold text-sm sm:text-base leading-tight truncate">
-                Interview Head Chef · Bang Tegar
+                Interview {roleLabel} · Bang Tegar
               </h2>
               <p className="text-[11px] text-[#EED9BD] truncate">
                 {opener.venueTitle} · {opener.venueSubtitle}
@@ -353,10 +354,10 @@ export function ChefInterviewModal({
 
                 <p className="text-xs leading-relaxed text-[#4A3123]">
                   {passed
-                    ? `“Mantap, skor akhir lo tembus ${totalScore}/100! Gue resmi terima lo jadi Head Chef di ${targetVenueLabel} (Rp240.000/shift + bonus tip). Istirahat dulu hari ini ya, hari pertama kerja lo dimulai BESOK!”`
+                    ? `“Mantap, skor akhir lo tembus ${totalScore}/100! Gue resmi terima lo jadi ${roleLabel} di ${targetVenueLabel} (Rp240.000/shift + bonus tip). Istirahat dulu hari ini ya, hari pertama kerja lo dimulai BESOK!”`
                     : lowIpk
                       ? `“Jujur aja ya, skor akhir lo baru ${totalScore}/100 (minimal ${CHEF_INTERVIEW_PASS_THRESHOLD}). Selain beberapa keputusan operasional tadi masih perlu diasah, nilai IPK lo (${(state.ipk || 0).toFixed(2)}) juga bikin kontribusi poin akademiknya agak tipis. Tenang, lo bisa lamar ulang di sini 2 hari lagi atau coba lamar posisi ${altVenueLabel} di NawaJobs.”`
-                      : `“Jujur ya, IPK lo udah oke (${(state.ipk || 0).toFixed(2)}), tapi beberapa jawaban studi kasus tadi masih agak berisiko buat pegang posisi Head Chef (skor ${totalScore}/${CHEF_INTERVIEW_PASS_THRESHOLD}). Pelajari lagi alur dapur, 2 hari lagi lo bisa lamar ulang di sini—atau langsung coba lamar ke ${altVenueLabel} lewat NawaJobs.”`}
+                      : `“Jujur ya, IPK lo udah oke (${(state.ipk || 0).toFixed(2)}), tapi beberapa jawaban studi kasus tadi masih agak berisiko buat pegang posisi ${roleLabel} (skor ${totalScore}/${CHEF_INTERVIEW_PASS_THRESHOLD}). Pelajari lagi alur dapur, 2 hari lagi lo bisa lamar ulang di sini—atau langsung coba lamar ke ${altVenueLabel} lewat NawaJobs.”`}
                 </p>
 
                 <div className="pt-2 border-t border-black/10 grid grid-cols-3 gap-2 text-center tabular-nums">

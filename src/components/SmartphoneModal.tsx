@@ -2449,6 +2449,12 @@ export function SmartphoneModal({
                           : jobApp?.location === 'kafe'
                             ? 'Kafe Kopi Senja'
                             : 'Belum Memilih';
+                      const roleLabel =
+                        jobApp?.location === 'kantin'
+                          ? 'Head Chef'
+                          : jobApp?.location === 'kafe'
+                            ? 'Pastry & Line Cook'
+                            : 'Head Chef / Pastry & Line Cook';
                       const statusPill =
                         jobApp?.status === 'hired'
                           ? { label: 'Diterima / Aktif', cls: 'bg-[#E5F4E9] text-[#2F6842] border-[#4E7A5B]/35' }
@@ -2473,7 +2479,7 @@ export function SmartphoneModal({
                                   Jalur Karier S1 Tata Boga
                                 </p>
                                 <p className="text-xs font-extrabold text-[#4A2E1B] truncate">
-                                  Head Chef · {venueLabel}
+                                  {roleLabel} · {venueLabel}
                                 </p>
                               </div>
                             </div>
@@ -2486,14 +2492,14 @@ export function SmartphoneModal({
 
                           <p className="text-[11px] text-[#5C3D2B] leading-relaxed">
                             {jobApp?.status === 'hired'
-                              ? `Aktif sebagai Head Chef di ${venueLabel} (+Rp240.000/shift). Datang ke lokasi untuk memulai shift!`
+                              ? `Aktif sebagai ${roleLabel} di ${venueLabel} (+Rp240.000/shift). Datang ke lokasi untuk memulai shift!`
                               : jobApp?.status === 'hired_pending'
                                 ? `Lolos interview! Hari pertama kerja di ${venueLabel} dimulai besok.`
                                 : jobApp?.status === 'interview_ready'
-                                  ? `Jadwal interview Head Chef (${venueLabel}) bersama Bang Tegar sudah aktif hari ini!`
+                                  ? `Jadwal interview ${roleLabel} (${venueLabel}) bersama Bang Tegar sudah aktif hari ini!`
                                   : jobApp?.status === 'applied'
                                     ? `CV sudah dikirim untuk ${venueLabel}. Jadwal interview dibuka besok di NawaJobs.`
-                                    : 'Pilih 1 lowongan Head Chef (Kantin Nawa Corp atau Kafe Kopi Senja) dan kirim CV lewat aplikasi NawaJobs.'}
+                                    : 'Pilih 1 lowongan (Head Chef di Kantin Nawa Corp atau Pastry & Line Cook di Kafe Kopi Senja) dan kirim CV lewat aplikasi NawaJobs.'}
                           </p>
 
                           <button
@@ -3315,7 +3321,7 @@ export function SmartphoneModal({
                         ? {
                             label: 'Siap Interview Hari Ini',
                             pill: 'bg-[#FFF3CC] text-[#9A5B06] border-[#E5AE3C]/55',
-                            desc: `Bang Tegar sudah menunggu untuk sesi Interview Head Chef (${jobApp.location === 'kantin' ? 'Kantin Nawa Corp' : 'Kafe Kopi Senja'}). Bisa mulai langsung dari sini atau temui Bang Tegar di lokasi!`,
+                            desc: `Bang Tegar sudah menunggu untuk sesi Interview ${jobApp.location === 'kantin' ? 'Head Chef (Kantin Nawa Corp)' : 'Pastry & Line Cook (Kafe Kopi Senja)'}. Bisa mulai langsung dari sini atau temui Bang Tegar di lokasi!`,
                           }
                         : jobApp.status === 'hired_pending'
                           ? {
@@ -3327,7 +3333,7 @@ export function SmartphoneModal({
                             ? {
                                 label: 'Diterima / Aktif',
                                 pill: 'bg-[#DFF2E5] text-[#235734] border-[#3C7A52]/40',
-                                desc: `Kamu aktif sebagai Head Chef di ${jobApp.location === 'kantin' ? 'Kantin Nawa Corp' : 'Kafe Kopi Senja'} (+Rp240.000/shift + Tip). Datangi lokasi untuk bekerja!`,
+                                desc: `Kamu aktif sebagai ${jobApp.location === 'kantin' ? 'Head Chef di Kantin Nawa Corp' : 'Pastry & Line Cook di Kafe Kopi Senja'} (+Rp240.000/shift + Tip). Datangi lokasi untuk bekerja!`,
                               }
                             : {
                                 label: 'Ditolak',
@@ -3355,10 +3361,10 @@ export function SmartphoneModal({
                     },
                     {
                       loc: 'kafe',
-                      title: 'Head Chef — Kafe Kopi Senja',
+                      title: 'Pastry & Line Cook — Kafe Kopi Senja',
                       subtitle: 'A La Carte, Plating & Pairing Kopi · Flagship Bang Tegar',
                       schedule: 'Setiap Hari (Cocok Sore–Malam Golden Hour)',
-                      gameplay: '2 Station (Oven/Pan Makanan + Mesin Espresso) · Drag-and-drop A La Carte',
+                      gameplay: '2 Station (Oven/Pan Makanan + Mesin Espresso) · Drag-and-drop (Wajib Interview)',
                       cooldown: kafeCooldown,
                       accentBg: 'bg-[#6F4429]',
                     },
@@ -3664,7 +3670,7 @@ export function SmartphoneModal({
                                 </p>
                                 <p className="text-xs font-extrabold text-[#3E2414] mt-0.5">
                                   {jobApp
-                                    ? `Head Chef — ${jobApp.location === 'kantin' ? 'Kantin Nawa Corp' : 'Kafe Kopi Senja'}`
+                                    ? `${jobApp.location === 'kantin' ? 'Head Chef — Kantin Nawa Corp' : 'Pastry & Line Cook — Kafe Kopi Senja'}`
                                     : 'Belum Melamar'}
                                 </p>
                               </div>

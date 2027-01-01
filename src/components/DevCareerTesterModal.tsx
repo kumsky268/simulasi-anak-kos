@@ -73,7 +73,7 @@ const TARGET_LOCATIONS: { id: LocationId; label: string; hint: string }[] = [
   {
     id: 'kafe',
     label: 'Kafe Kopi Senja (15:30)',
-    hint: 'Bang Tegar hadir · Interview Head Chef, Line Cook, Arfi & Gustavo',
+    hint: 'Bang Tegar hadir · Interview Pastry & Line Cook, Arfi & Gustavo',
   },
   {
     id: 'kantor_workspace',

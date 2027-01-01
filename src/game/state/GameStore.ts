@@ -3545,8 +3545,9 @@ class GameStore {
             ...app,
             status: 'interview_ready',
           };
+          const roleName = app.location === 'kantin' ? 'Head Chef' : 'Pastry & Line Cook';
           this.notify(
-            `📩 NawaJobs: Bang Tegar mengundangmu interview Head Chef hari ini di ${venueName}!`,
+            `📩 NawaJobs: Bang Tegar mengundangmu interview ${roleName} hari ini di ${venueName}!`,
             'info'
           );
           const alreadyHasInvite = nextState.messages.some(
@@ -3559,7 +3560,7 @@ class GameStore {
                 id: `nawajobs_invite_${totalDaysPlayed}_${app.location}`,
                 npcId: 'tegar',
                 sender: 'npc',
-                text: `Halo! CV kamu di NawaJobs sudah gue baca. Hari ini jadwal interview Head Chef untuk ${venueName}. Bisa langsung temui gue di lokasi atau buka aplikasi NawaJobs di HP ya!`,
+                text: `Halo! CV kamu di NawaJobs sudah gue baca. Hari ini jadwal interview ${roleName} untuk ${venueName}. Bisa langsung temui gue di lokasi atau buka aplikasi NawaJobs di HP ya!`,
                 timestamp: `Bln ${month} • 07:15`,
                 unread: true,
               },
@@ -3574,8 +3575,9 @@ class GameStore {
             ...app,
             status: 'hired',
           };
+          const roleName = app.location === 'kantin' ? 'Head Chef' : 'Pastry & Line Cook';
           this.notify(
-            `🎉 Hari pertama kerja! Shift Head Chef di ${venueName} kini resmi dibuka!`,
+            `🎉 Hari pertama kerja! Shift ${roleName} di ${venueName} kini resmi dibuka!`,
             'success'
           );
         }
@@ -6023,7 +6025,7 @@ class GameStore {
           return {
             ok: false,
             message:
-              'Lamar posisi Head Chef dulu lewat aplikasi NawaJobs di HP (pilih Kantin Nawa Corp atau Kafe Kopi Senja)!',
+              'Lamar posisi Head Chef (Kantin Nawa Corp) atau Pastry & Line Cook (Kafe Kopi Senja) dulu lewat aplikasi NawaJobs di HP!',
           };
         }
         const appVenueName =

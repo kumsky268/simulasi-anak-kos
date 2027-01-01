@@ -43,7 +43,7 @@ export const CHEF_INTERVIEW_OPENERS: Record<ChefInterviewContext, ChefInterviewO
   },
   kafe: {
     venueTitle: 'Kafe Kopi Senja',
-    venueSubtitle: 'Interview Head Chef · Standar Rasa, Plating & Layanan Kafe',
+    venueSubtitle: 'Interview Pastry & Line Cook · Standar Rasa, Plating & Layanan Kafe',
     greetingLines: [
       'Duduk santai dulu, kopi aman kan? Makasih udah lamar lewat NawaJobs dan datang ke Kafe Kopi Senja.',
       'Di kafe ini, tamu bayar bukan cuma buat kenyang—mereka datang buat standar rasa yang konsisten, plating yang fotogenik, pairing kopi yang pas, dan cara kita handle komplain dengan berkelas.',

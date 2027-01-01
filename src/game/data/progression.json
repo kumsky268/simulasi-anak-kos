@@ -320,36 +320,8 @@
       "description": "Mengelola usaha kafe & portofolio investasi bersama Gustavo (+bagi hasil bulanan)."
     },
     {
-      "id": "boga_prep_cook",
-      "name": "Asisten Dapur / Prep Cook",
-      "type": "part_time",
-      "location": "warteg",
-      "majorId": "tata_boga",
-      "minPhase": 1,
-      "pay": 65000,
-      "durationHours": 3,
-      "energyCost": 26,
-      "hungerCost": 14,
-      "moodDelta": 4,
-      "description": "Bantu siapkan bumbu, potong bahan, & jaga api dapur kuliner."
-    },
-    {
-      "id": "boga_line_cook",
-      "name": "Pastry & Line Cook",
-      "type": "part_time",
-      "location": "kafe",
-      "majorId": "tata_boga",
-      "minPhase": 2,
-      "pay": 125000,
-      "durationHours": 3,
-      "energyCost": 30,
-      "hungerCost": 15,
-      "moodDelta": 6,
-      "description": "Pegang stasiun pastry & hot kitchen di kafe untuk pesanan jam ramai."
-    },
-    {
       "id": "boga_head_chef",
-      "name": "Head Chef / Pemilik Katering",
+      "name": "Head Chef / Pastry & Line Cook",
       "type": "business",
       "location": "area_kantor",
       "majorId": "tata_boga",
@@ -359,7 +331,7 @@
       "energyCost": 34,
       "hungerCost": 16,
       "moodDelta": 10,
-      "description": "Pimpin dapur & katering di Kantin Nawa Corp (Sen–Jum) maupun Kafe Kopi Senja bersama Bang Tegar."
+      "description": "Pimpin dapur katering sebagai Head Chef di Kantin Nawa Corp (Sen–Jum) atau Pastry & Line Cook di Kafe Kopi Senja bersama Bang Tegar (wajib lolos interview NawaJobs)."
     },
     {
       "id": "seni_ilustrator",

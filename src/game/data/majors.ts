@@ -461,7 +461,7 @@ export const MAJOR_REGISTRY: Record<MajorId, MajorDefinition> = {
     badgeBg: 'bg-[#B5573A]/15',
     badgeText: 'text-[#8A3F27]',
     summary: 'Cocok buat kamu yang suka masak, kue, dan penataan hidangan. Praktik di Lab Dapur Kampus bareng Bu Endang.',
-    strengths: '4 praktik: Kontrol Api, Plating Resep, Potong Bahan, & Racik Bumbu. Karier: Prep Cook → Head Chef/Katering.',
+    strengths: '4 praktik: Kontrol Api, Plating Resep, Potong Bahan, & Racik Bumbu. Karier: Head Chef (Kantin) / Pastry & Line Cook (Kafe) via NawaJobs.',
     challenge: 'Butuh tangan tenang menjaga suhu api & urutan plating yang tepat waktu.',
     classroomTopicsByYear: [
       'Dasar Teknik Dapur & Sanitasi',

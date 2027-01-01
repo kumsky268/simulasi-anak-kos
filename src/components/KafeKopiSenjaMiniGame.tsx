@@ -1218,7 +1218,7 @@ export function KafeKopiSenjaMiniGame({
               Rekap Shift · Kafe Kopi Senja (Golden Hour)
             </p>
             <h3 className="font-display font-bold text-base text-[#3B2316]">
-              {isHeadChef ? 'Head Chef A La Carte' : 'Pastry & Line Cook'}
+              {isHeadChef ? 'Pastry & Line Cook' : 'Pastry & Line Cook'}
             </h3>
           </div>
           <span
@@ -1278,7 +1278,7 @@ export function KafeKopiSenjaMiniGame({
         <div className="p-3 rounded-xl bg-[#FFFDF8] border border-[#6D4832]/18 space-y-1.5 text-xs">
           <div className="flex items-center justify-between">
             <span className="text-[#6D4832]">
-              Gaji Dasar ({isHeadChef ? 'Head Chef' : 'Line Cook'})
+              Gaji Dasar (Pastry & Line Cook)
             </span>
             <span className="font-bold tabular-nums">{formatRupiah(job.pay)}</span>
           </div>

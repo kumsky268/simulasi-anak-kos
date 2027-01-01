@@ -769,11 +769,9 @@ export function ActivityMiniGames({ request, state, onComplete, onCancel }: Prop
 
   if (
     request.kind === 'work' &&
-    ((request.job.id === 'boga_head_chef' && request.venue === 'kafe') ||
-      request.job.id === 'boga_line_cook')
+    request.job.id === 'boga_head_chef' &&
+    request.venue === 'kafe'
   ) {
-    const cafeMode: 'head_chef' | 'line_cook' =
-      request.job.id === 'boga_head_chef' ? 'head_chef' : 'line_cook';
     return (
       <div className="sak-mg-overlay absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-3">
         <div className="sak-minigame-card w-full max-w-[440px] max-h-[96%] bg-[#FBF4E7] border-2 border-[#5D3D2A] rounded-2xl shadow-2xl overflow-y-auto cozy-scroll text-[#3B2316] flex flex-col">
@@ -781,7 +779,7 @@ export function ActivityMiniGames({ request, state, onComplete, onCancel }: Prop
             <KafeKopiSenjaMiniGame
               state={state}
               job={request.job}
-              mode={cafeMode}
+              mode="head_chef"
               onFinish={onComplete}
               onCancel={onCancel}
             />
@@ -791,15 +789,8 @@ export function ActivityMiniGames({ request, state, onComplete, onCancel }: Prop
     );
   }
 
-  if (
-    request.kind === 'work' &&
-    (request.job.id === 'boga_prep_cook' ||
-      request.job.id === 'boga_line_cook' ||
-      request.job.id === 'boga_head_chef')
-  ) {
-    const jobSeed =
-      state.totalDaysPlayed +
-      (request.job.id === 'boga_line_cook' ? 1 : request.job.id === 'boga_head_chef' ? 2 : 0);
+  if (request.kind === 'work' && request.job.id === 'boga_head_chef') {
+    const jobSeed = state.totalDaysPlayed + 2;
     const variant = pickWorkVariant(
       TATA_BOGA_VARIANTS,
       state.lastWorkVariantByMajor?.tata_boga,

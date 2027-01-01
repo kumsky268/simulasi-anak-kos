@@ -2089,7 +2089,7 @@ export function VisualNovelDialogModal({
                         <span>
                           {workedChef
                             ? `Shift ${roleLabel} Sudah Selesai Hari Ini`
-                            : `Mulai Shift ${roleLabel} ${venueLabel} (+Rp240.000)`}
+                            : `Mulai Shift ${roleLabel} ${venueLabel} (+Rp180.000)`}
                         </span>
                       </button>
                     );

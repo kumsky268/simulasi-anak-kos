@@ -326,7 +326,7 @@
       "location": "area_kantor",
       "majorId": "tata_boga",
       "minPhase": 3,
-      "pay": 240000,
+      "pay": 180000,
       "durationHours": 4,
       "energyCost": 34,
       "hungerCost": 16,

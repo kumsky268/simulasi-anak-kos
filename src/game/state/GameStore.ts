@@ -6072,6 +6072,22 @@ class GameStore {
           'Kantin Nawa Corp buka Senin–Jumat! Di akhir pekan kamu bisa istirahat atau ganti penempatan lewat NawaJobs.',
       };
     }
+    if (job.id === 'boga_head_chef' && opts?.venue === 'kantin') {
+      if (this.state.hour < 8 || this.state.hour >= 14) {
+        return {
+          ok: false,
+          message: 'Shift Head Chef di Kantin Nawa Corp hanya dibuka jam 08:00–14:00 (Senin–Jumat).',
+        };
+      }
+    }
+    if (job.id === 'boga_head_chef' && opts?.venue === 'kafe') {
+      if (this.state.hour < 12 || this.state.hour >= 20) {
+        return {
+          ok: false,
+          message: 'Shift Pastry & Line Cook di Kafe Kopi Senja hanya dibuka jam 12:00–20:00.',
+        };
+      }
+    }
     if (job.id === 'karir_profesional') {
       if (this.state.dayOfWeek > 5) {
         return {

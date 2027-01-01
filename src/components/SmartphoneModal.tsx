@@ -2492,7 +2492,7 @@ export function SmartphoneModal({
 
                           <p className="text-[11px] text-[#5C3D2B] leading-relaxed">
                             {jobApp?.status === 'hired'
-                              ? `Aktif sebagai ${roleLabel} di ${venueLabel} (+Rp240.000/shift). Datang ke lokasi untuk memulai shift!`
+                              ? `Aktif sebagai ${roleLabel} di ${venueLabel} (+Rp180.000/shift). Datang ke lokasi untuk memulai shift!`
                               : jobApp?.status === 'hired_pending'
                                 ? `Lolos interview! Hari pertama kerja di ${venueLabel} dimulai besok.`
                                 : jobApp?.status === 'interview_ready'
@@ -3327,13 +3327,13 @@ export function SmartphoneModal({
                           ? {
                               label: 'Lolos — Mulai Kerja Besok',
                               pill: 'bg-[#E5F4E9] text-[#2F6842] border-[#4E7A5B]/35',
-                              desc: `Selamat! Kamu diterima di ${jobApp.location === 'kantin' ? 'Kantin Nawa Corp' : 'Kafe Kopi Senja'}. Istirahat dulu—hari pertama kerja (shift Rp240.000) resmi dimulai besok!`,
+                              desc: `Selamat! Kamu diterima di ${jobApp.location === 'kantin' ? 'Kantin Nawa Corp' : 'Kafe Kopi Senja'}. Istirahat dulu—hari pertama kerja (shift Rp180.000) resmi dimulai besok!`,
                             }
                           : jobApp.status === 'hired'
                             ? {
                                 label: 'Diterima / Aktif',
                                 pill: 'bg-[#DFF2E5] text-[#235734] border-[#3C7A52]/40',
-                                desc: `Kamu aktif sebagai ${jobApp.location === 'kantin' ? 'Head Chef di Kantin Nawa Corp' : 'Pastry & Line Cook di Kafe Kopi Senja'} (+Rp240.000/shift + Tip). Datangi lokasi untuk bekerja!`,
+                                desc: `Kamu aktif sebagai ${jobApp.location === 'kantin' ? 'Head Chef di Kantin Nawa Corp (08:00–14:00)' : 'Pastry & Line Cook di Kafe Kopi Senja (12:00–20:00)'} (+Rp180.000/shift + Tip). Datangi lokasi untuk bekerja!`,
                               }
                             : {
                                 label: 'Ditolak',
@@ -3354,7 +3354,7 @@ export function SmartphoneModal({
                       loc: 'kantin',
                       title: 'Head Chef — Kantin Nawa Corp',
                       subtitle: 'Katering & Lunch Rush Pegawai · Usaha Sampingan Bang Tegar',
-                      schedule: 'Senin–Jumat · 2 Fase (Persiapan Pagi + Lunch Rush)',
+                      schedule: 'Senin–Jumat · 08:00–14:00 (2 Fase: Persiapan + Lunch Rush)',
                       gameplay: 'Menu rotasi harian (Ayam Geprek, Soto Betawi, Teriyaki, Rendang, Ayam Bakar Madu) · Drag-and-drop',
                       cooldown: kantinCooldown,
                       accentBg: 'bg-[#C96B36]',
@@ -3363,8 +3363,8 @@ export function SmartphoneModal({
                       loc: 'kafe',
                       title: 'Pastry & Line Cook — Kafe Kopi Senja',
                       subtitle: 'A La Carte, Plating & Pairing Kopi · Flagship Bang Tegar',
-                      schedule: 'Setiap Hari (Cocok Sore–Malam Golden Hour)',
-                      gameplay: '2 Station (Oven/Pan Makanan + Mesin Espresso) · Drag-and-drop (Wajib Interview)',
+                      schedule: 'Setiap Hari · 12:00–20:00 (Golden Hour)',
+                      gameplay: 'Oven & Pastry + Mesin Kopi (Klik Cepat, wajib interview)',
                       cooldown: kafeCooldown,
                       accentBg: 'bg-[#6F4429]',
                     },

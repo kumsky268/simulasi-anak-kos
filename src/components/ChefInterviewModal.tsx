@@ -354,7 +354,7 @@ export function ChefInterviewModal({
 
                 <p className="text-xs leading-relaxed text-[#4A3123]">
                   {passed
-                    ? `“Mantap, skor akhir lo tembus ${totalScore}/100! Gue resmi terima lo jadi ${roleLabel} di ${targetVenueLabel} (Rp240.000/shift + bonus tip). Istirahat dulu hari ini ya, hari pertama kerja lo dimulai BESOK!”`
+                    ? `“Mantap, skor akhir lo tembus ${totalScore}/100! Gue resmi terima lo jadi ${roleLabel} di ${targetVenueLabel} (Rp180.000/shift + bonus tip). Istirahat dulu hari ini ya, hari pertama kerja lo dimulai BESOK!”`
                     : lowIpk
                       ? `“Jujur aja ya, skor akhir lo baru ${totalScore}/100 (minimal ${CHEF_INTERVIEW_PASS_THRESHOLD}). Selain beberapa keputusan operasional tadi masih perlu diasah, nilai IPK lo (${(state.ipk || 0).toFixed(2)}) juga bikin kontribusi poin akademiknya agak tipis. Tenang, lo bisa lamar ulang di sini 2 hari lagi atau coba lamar posisi ${altVenueLabel} di NawaJobs.”`
                       : `“Jujur ya, IPK lo udah oke (${(state.ipk || 0).toFixed(2)}), tapi beberapa jawaban studi kasus tadi masih agak berisiko buat pegang posisi ${roleLabel} (skor ${totalScore}/${CHEF_INTERVIEW_PASS_THRESHOLD}). Pelajari lagi alur dapur, 2 hari lagi lo bisa lamar ulang di sini—atau langsung coba lamar ke ${altVenueLabel} lewat NawaJobs.”`}

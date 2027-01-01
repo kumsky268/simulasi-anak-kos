@@ -778,9 +778,9 @@ export function InteractionModals({
                           </p>
                           <p className="text-[11px] text-[#7A543E]">
                             {isHeadChef && modal.vendor === 'kantin'
-                              ? 'Shift katering & lunch rush Kantin Nawa Corp (Sen–Jum) · Minigame 2 fase drag-and-drop.'
+                              ? 'Shift katering & lunch rush Kantin Nawa Corp (Sen–Jum, 08:00–14:00) · Minigame 2 fase drag-and-drop.'
                               : isHeadChef && modal.vendor === 'kafe'
-                                ? 'Shift golden hour Dapur & Kopi Kafe Kopi Senja (wajib lolos interview NawaJobs) · Minigame klik cepat.'
+                                ? 'Shift golden hour Dapur & Kopi Kafe Kopi Senja (12:00–20:00, wajib interview NawaJobs) · Minigame klik cepat.'
                                 : formatTextForMajor(job.description, state.majorId)}
                           </p>
                           {isHiredPendingHere && (

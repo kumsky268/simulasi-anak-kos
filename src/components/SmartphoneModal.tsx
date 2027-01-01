@@ -596,7 +596,13 @@ export function SmartphoneModal({
                   <div className="pt-3 pb-1 sak-phone-home-grid-wrap">
                     <div className="sak-phone-home-grid grid grid-cols-4 gap-y-2.5 gap-x-2">
                       {(() => {
-                        const appsList = Object.values(gameStore.getJobApplicationsMap());
+                        const majorListingIds = new Set(
+                          getJobListingsForMajor(state.majorId).map((l) => l.jobId)
+                        );
+                        const appsMap = gameStore.getJobApplicationsMap();
+                        const appsList = Object.entries(appsMap)
+                          .filter(([id]) => majorListingIds.has(id))
+                          .map(([, app]) => app);
                         const nawaJobsBadge = appsList.some((a) => a.status === 'interview_ready')
                           ? '!'
                           : appsList.some((a) => a.status === 'hired_pending')

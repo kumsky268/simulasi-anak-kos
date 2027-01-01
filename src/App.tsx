@@ -234,6 +234,7 @@ export default function App() {
     setActiveModal(null);
     setMiniGame(null);
     setChefInterviewCtx(null);
+    setJobInterviewId(null);
 
     if (screenModeRef.current !== 'play') {
       SaveManager.markPlayingSession(true);
@@ -679,7 +680,8 @@ export default function App() {
     const isDialogOpen =
       activeModal?.type === 'npc' ||
       activeModal?.type === 'dialogue_node' ||
-      Boolean(chefInterviewCtx);
+      Boolean(chefInterviewCtx) ||
+      Boolean(jobInterviewId);
     const duckMode: BgmDuckMode =
       mosquitoGame || activeHealthPracticum?.mode === 'cpr'
         ? 'silent'
@@ -687,7 +689,14 @@ export default function App() {
           ? 'ducked'
           : 'normal';
     soundFX.setBgmDuck(duckMode);
-  }, [mosquitoGame, activeHealthPracticum?.mode, activeModal, activeCutscene, chefInterviewCtx]);
+  }, [
+    mosquitoGame,
+    activeHealthPracticum?.mode,
+    activeModal,
+    activeCutscene,
+    chefInterviewCtx,
+    jobInterviewId,
+  ]);
 
   useEffect(() => {
     if (!worldLoading || screenMode !== 'play') {
@@ -727,6 +736,7 @@ export default function App() {
     wardrobeOpen ||
     Boolean(activeModal) ||
     Boolean(chefInterviewCtx) ||
+    Boolean(jobInterviewId) ||
     Boolean(miniGame) ||
     Boolean(activityBanner) ||
     showingKosEvent;
@@ -749,6 +759,7 @@ export default function App() {
     wardrobeOpen ||
     Boolean(activeModal) ||
     Boolean(chefInterviewCtx) ||
+    Boolean(jobInterviewId) ||
     Boolean(miniGame) ||
     Boolean(mosquitoGame) ||
     Boolean(ojolOrder) ||

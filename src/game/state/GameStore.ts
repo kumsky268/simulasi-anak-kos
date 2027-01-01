@@ -6365,6 +6365,7 @@ class GameStore {
         hiredDay: Math.max(1, today - 1),
         status: 'hired',
         lastScore: 88,
+        firstDayReminderSent: true,
       },
     };
     const nextInterviews = { [jobId]: true };
@@ -6430,6 +6431,7 @@ class GameStore {
         hiredDay: Math.max(1, today - 1),
         status: 'hired',
         lastScore: 88,
+        firstDayReminderSent: true,
       },
     };
     const targetMajor =
@@ -11214,6 +11216,7 @@ class GameStore {
               lastScore: 88,
               lastInterviewScore: 62,
               lastIpkScore: Math.min(30, Number(((clampedIpk / 4.0) * 30).toFixed(1))),
+              firstDayReminderSent: true,
             }
           : null,
       jobApplicationCooldowns: {},
@@ -11230,9 +11233,25 @@ class GameStore {
                 lastScore: 88,
                 lastInterviewScore: 62,
                 lastIpkScore: Math.min(30, Number(((clampedIpk / 4.0) * 30).toFixed(1))),
+                firstDayReminderSent: true,
               },
             }
-          : {},
+          : !preInterviewMode && majorId !== 'seni_desain'
+            ? {
+                kantor_junior_specialist: {
+                  jobId: 'kantor_junior_specialist',
+                  targetJobId: 'karir_profesional',
+                  location: 'kantor',
+                  appliedDay: Math.max(1, nextTotalDays - 2),
+                  hiredDay: Math.max(1, nextTotalDays - 1),
+                  status: 'hired',
+                  lastScore: 88,
+                  lastInterviewScore: 62,
+                  lastIpkScore: Math.min(30, Number(((clampedIpk / 4.0) * 30).toFixed(1))),
+                  firstDayReminderSent: true,
+                },
+              }
+            : {},
       jobListingCooldowns: {},
       thesisStage: 'selesai',
       thesisProgress: 100,

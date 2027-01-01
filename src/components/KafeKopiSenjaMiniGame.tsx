@@ -9,7 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import { soundFX } from '../game/audio/SoundFX';
-import { formatRupiah, type MiniGamePerformance } from '../game/state/GameStore';
+import { formatRupiah, getBogaCareerRank, type MiniGamePerformance } from '../game/state/GameStore';
 import type { GameState, JobConfig } from '../game/types';
 
 export interface KafeKopiSenjaMiniGameProps {
@@ -677,12 +677,15 @@ export function KafeKopiSenjaMiniGame({
         : rawScore >= 52
           ? 'B'
           : 'C';
+    const basePay = isHeadChef
+      ? getBogaCareerRank(state.bogaTotalShifts || 0).dailyBasePay
+      : job.pay;
     const tegarBonus =
       (state.affinity?.tegar || 0) >= 70 && isHeadChef
-        ? Math.round((tipEarned * 0.15) / 1000) * 1000
+        ? Math.round((basePay * 0.15) / 1000) * 1000
         : 0;
     const totalBonus = tipEarned + tegarBonus;
-    return { rawScore, grade, tegarBonus, totalBonus };
+    return { rawScore, grade, basePay, tegarBonus, totalBonus };
   }, [
     servedCount,
     perfectCount,
@@ -691,7 +694,9 @@ export function KafeKopiSenjaMiniGame({
     failedCount,
     burntCount,
     isHeadChef,
+    job.pay,
     state.affinity,
+    state.bogaTotalShifts,
     tipEarned,
   ]);
 
@@ -749,7 +754,7 @@ export function KafeKopiSenjaMiniGame({
         <div className="p-3 rounded-xl bg-[#FFFDF8] border border-[#6D4832]/18 space-y-1.5 text-xs">
           <div className="flex items-center justify-between">
             <span className="text-[#6D4832]">Gaji Dasar (Pastry &amp; Line Cook)</span>
-            <span className="font-bold tabular-nums">{formatRupiah(job.pay)}</span>
+            <span className="font-bold tabular-nums">{formatRupiah(summary.basePay)}</span>
           </div>
           <div className="flex items-center justify-between">
             <span className="text-[#6D4832]">Tip Pelanggan &amp; Foodie</span>
@@ -763,7 +768,7 @@ export function KafeKopiSenjaMiniGame({
           )}
           <div className="pt-1.5 border-t border-[#6D4832]/15 flex items-center justify-between font-bold text-sm">
             <span>Total Diterima</span>
-            <span className="text-[#2F6842] tabular-nums">{formatRupiah(job.pay + summary.totalBonus)}</span>
+            <span className="text-[#2F6842] tabular-nums">{formatRupiah(summary.basePay + summary.totalBonus)}</span>
           </div>
         </div>
 

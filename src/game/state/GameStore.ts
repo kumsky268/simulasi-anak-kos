@@ -6083,9 +6083,15 @@ class GameStore {
 
     // In Phase 2+, desk can complete 1 internship freelance payout per day (independent of other workplaces!)
     if (this.state.phase >= 2 && !this.hasWorkedJobToday('desk_magang')) {
+      const isPostGrad = this.state.phase >= 3 || Boolean(this.state.graduated);
       const magangPay = 140000 + laptopPayBonus;
       const nextWorked = [...(this.state.workedJobIdsToday || []), 'desk_magang'];
-      const wp = this.buildWalletPatch(this.state, 'bank', magangPay, 'Gaji Proyek Magang');
+      const wp = this.buildWalletPatch(
+        this.state,
+        'bank',
+        magangPay,
+        isPostGrad ? 'Proyek Freelance' : 'Gaji Proyek Magang'
+      );
       this.state = {
         ...this.state,
         ...wp,
@@ -6097,13 +6103,17 @@ class GameStore {
       this.markDailyGoalComplete('work');
       soundFX.coin();
       this.notify(
-        `Tugas & proyek magang di ${laptopCfg.name} selesai! +${formatRupiah(magangPay)} masuk ATM`,
+        isPostGrad
+          ? `Proyek freelance di ${laptopCfg.name} selesai! +${formatRupiah(magangPay)} masuk ATM`
+          : `Tugas & proyek magang di ${laptopCfg.name} selesai! +${formatRupiah(magangPay)} masuk ATM`,
         'success'
       );
       return {
         ok: true,
         earned: magangPay,
-        message: `Selesai tugas & proyek magang! Dapat ${formatRupiah(magangPay)}.`,
+        message: isPostGrad
+          ? `Proyek freelance selesai! Dapat ${formatRupiah(magangPay)}.`
+          : `Selesai tugas & proyek magang! Dapat ${formatRupiah(magangPay)}.`,
       };
     }
 
@@ -6123,8 +6133,132 @@ class GameStore {
     }
 
     soundFX.coin();
-    this.notify(`Selesai mengerjakan tugas di ${laptopCfg.name}! Mood +${bonusMood}.`, 'success');
-    return { ok: true, message: 'Mengerjakan tugas 2 jam selesai!' };
+    this.notify(
+      `Tugas selesai di ${laptopCfg.name}! Mood +${bonusMood}`,
+      'success'
+    );
+    return { ok: true, message: `Tugas selesai! Mood +${bonusMood}.` };
+  }
+
+  public getFreelanceDeskEstimate(hours: number): {
+    hours: number;
+    pay: number;
+    kpiGain: number;
+    energyCost: number;
+    hungerCost: number;
+    quotaCost: number;
+  } {
+    const h = Math.max(1, Math.min(4, Math.floor(hours)));
+    const lvl = this.state.laptopLevel || 1;
+    const hourlyRate = lvl >= 3 ? 62000 : lvl === 2 ? 48000 : 35000;
+    const majorBonus =
+      this.state.majorId === 'it' || this.state.majorId === 'seni_desain' ? 5000 : 0;
+    const energyPerHour = lvl >= 3 ? 6 : lvl === 2 ? 7 : 8;
+    const kpiPerHour = lvl >= 3 ? 4 : lvl === 2 ? 3 : 2;
+    return {
+      hours: h,
+      pay: (hourlyRate + majorBonus) * h,
+      kpiGain: kpiPerHour * h,
+      energyCost: energyPerHour * h,
+      hungerCost: 4 * h,
+      quotaCost: 5 * h,
+    };
+  }
+
+  public workFreelanceAtDesk(hours: number): { ok: boolean; message: string; earned?: number } {
+    if ((this.state.laptopLevel || 0) < 1) {
+      return { ok: false, message: 'Kamu belum punya laptop di kamar kos.' };
+    }
+    const est = this.getFreelanceDeskEstimate(hours);
+    if (this.state.energy < est.energyCost) {
+      return {
+        ok: false,
+        message: `Energi kurang (butuh minimal ${est.energyCost} untuk ${est.hours} jam freelance).`,
+      };
+    }
+    if (this.state.hunger < est.hungerCost) {
+      return { ok: false, message: 'Terlalu lapar untuk kerja freelance. Makan dulu yuk!' };
+    }
+    const laptopCfg = this.getActiveLaptopUpgrade();
+    const freeWifi = hasFreeWifi(this.state.location, this.state.kosTier);
+    const nextQuota = freeWifi
+      ? this.state.internetQuota
+      : Math.max(0, this.state.internetQuota - est.quotaCost);
+    const wp = this.buildWalletPatch(
+      this.state,
+      'bank',
+      est.pay,
+      `Proyek Freelance (${est.hours} Jam)`
+    );
+    this.state = {
+      ...this.state,
+      ...wp,
+      energy: this.clampStat(this.state.energy - est.energyCost),
+      hunger: this.clampStat(this.state.hunger - est.hungerCost),
+      mood: this.clampStat(this.state.mood + Math.max(2, est.hours)),
+      internetQuota: nextQuota,
+      workedToday: true,
+      hasWorkedOnce: true,
+      totalPartTimeShifts: (this.state.totalPartTimeShifts || 0) + 1,
+    };
+    this.advanceTime(est.hours, { skipDecay: true });
+    this.markDailyGoalComplete('work');
+    soundFX.coin();
+    this.notify(
+      `Proyek freelance (${est.hours} jam) di ${laptopCfg.name} selesai! +${formatRupiah(est.pay)} masuk ATM`,
+      'success'
+    );
+    return {
+      ok: true,
+      earned: est.pay,
+      message: `Proyek freelance selesai! +${formatRupiah(est.pay)}`,
+    };
+  }
+
+  public upskillAtDesk(hours: number): { ok: boolean; message: string; kpiGain?: number } {
+    if ((this.state.laptopLevel || 0) < 1) {
+      return { ok: false, message: 'Kamu belum punya laptop di kamar kos.' };
+    }
+    const est = this.getFreelanceDeskEstimate(hours);
+    const energyCost = Math.max(5, est.energyCost - 2);
+    if (this.state.energy < energyCost) {
+      return {
+        ok: false,
+        message: `Energi kurang (butuh minimal ${energyCost} untuk upskill ${est.hours} jam).`,
+      };
+    }
+    if (this.state.hunger < est.hungerCost) {
+      return { ok: false, message: 'Terlalu lapar untuk upskill. Makan dulu yuk!' };
+    }
+    const laptopCfg = this.getActiveLaptopUpgrade();
+    const freeWifi = hasFreeWifi(this.state.location, this.state.kosTier);
+    const nextQuota = freeWifi
+      ? this.state.internetQuota
+      : Math.max(0, this.state.internetQuota - est.quotaCost);
+    const prevKpi = this.state.careerKpiAvg || 0;
+    const nextKpi = Math.min(100, Math.round((prevKpi + est.kpiGain) * 10) / 10);
+    const actualGain = Math.round((nextKpi - prevKpi) * 10) / 10;
+    this.state = {
+      ...this.state,
+      energy: this.clampStat(this.state.energy - energyCost),
+      hunger: this.clampStat(this.state.hunger - est.hungerCost),
+      mood: this.clampStat(this.state.mood + est.hours * 2),
+      careerKpiAvg: nextKpi,
+      internetQuota: nextQuota,
+    };
+    this.advanceTime(est.hours, { skipDecay: true });
+    soundFX.coin();
+    this.notify(
+      actualGain > 0
+        ? `Upskill & portofolio di ${laptopCfg.name} selesai! KPI karier +${actualGain} (sekarang ${nextKpi})`
+        : `Portofolio di ${laptopCfg.name} makin matang! Mood +${est.hours * 2}`,
+      'success'
+    );
+    return {
+      ok: true,
+      kpiGain: actualGain,
+      message: `Upskill selesai! KPI karier ${nextKpi}/100`,
+    };
   }
 
   public hasWorkedJobToday(jobId: string): boolean {

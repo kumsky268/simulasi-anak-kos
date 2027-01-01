@@ -2114,12 +2114,14 @@ export function InteractionModals({
   }
 
   if (modal.type === 'study_desk') {
+    const isPostGrad = state.phase >= 3 || Boolean(state.graduated);
     const hasLaptop = state.laptopLevel >= 1;
     const lapCfg = gameStore.getActiveLaptopUpgrade();
-    const canShowWeekly = !state.graduated && !state.nonDegreeTrack && Boolean(state.weeklyAssignmentTitle);
+    const canShowWeekly = !isPostGrad && !state.nonDegreeTrack && Boolean(state.weeklyAssignmentTitle);
     const canShowThesis =
-      !state.graduated &&
+      !isPostGrad &&
       Boolean(state.thesisStage && state.thesisStage !== 'locked' && state.thesisStage !== 'selesai');
+    const freelanceEst = gameStore.getFreelanceDeskEstimate(studyHours);
 
     return (
       <div
@@ -2131,12 +2133,22 @@ export function InteractionModals({
           <div className="sak-modal-header flex items-center justify-between px-4 py-3 bg-[#6D4832] text-[#FFF8EC]">
             <div>
               <h2 className="font-display font-bold text-base">
-                {hasLaptop ? `Meja Belajar · ${lapCfg.name}` : 'Meja Belajar Kos (Belum Ada Laptop)'}
+                {isPostGrad
+                  ? hasLaptop
+                    ? `Meja Kerja · ${lapCfg.name}`
+                    : 'Meja Kerja Kos (Belum Ada Laptop)'
+                  : hasLaptop
+                    ? `Meja Belajar · ${lapCfg.name}`
+                    : 'Meja Belajar Kos (Belum Ada Laptop)'}
               </h2>
               <p className="text-[11px] text-[#EED9BD]">
-                {hasLaptop
-                  ? `Laptop Lv.${state.laptopLevel} siap dipakai nugas, skripsi & freelance`
-                  : 'Beli Laptop Bekas (Rp1.500.000) di KosMart atau nugas gratis di Lab Komputer!'}
+                {isPostGrad
+                  ? hasLaptop
+                    ? `Laptop Lv.${state.laptopLevel} siap dipakai proyek freelance & upskill karier`
+                    : 'Beli Laptop Bekas (Rp1.500.000) di HP → Toko → Upgrade untuk kerja freelance!'
+                  : hasLaptop
+                    ? `Laptop Lv.${state.laptopLevel} siap dipakai nugas, skripsi & freelance`
+                    : 'Beli Laptop Bekas (Rp1.500.000) di KosMart atau nugas gratis di Lab Komputer!'}
               </p>
             </div>
             <button onClick={onClose} className="w-8 h-8 rounded-full bg-black/20 flex items-center justify-center">
@@ -2146,21 +2158,81 @@ export function InteractionModals({
 
           <div className="sak-modal-body sak-modal-split-center p-4 space-y-2.5">
             {!hasLaptop ? (
-              <>
+              isPostGrad ? (
                 <div className="p-3 rounded-xl bg-[#FFFDF8] border border-[#C96B36]/35 text-xs text-[#5C3D2B] leading-relaxed">
-                  Kamu belum punya laptop di kamar kos. Untuk progres tugas penuh (<strong>+10%/jam</strong>, gratis kuota &amp; token), kunjungi <strong>Lab Komputer Kampus</strong> (tutup pukul <strong>22:00</strong>) atau tabung untuk beli <strong>Laptop Bekas Lv. 1 (Rp1.500.000)</strong> di menu <strong>HP → Toko → Upgrade</strong>.
+                  Kamu belum punya laptop di kamar kos. Tabung untuk beli{' '}
+                  <strong>Laptop Bekas Lv. 1 (Rp1.500.000)</strong> di menu{' '}
+                  <strong>HP → Toko → Upgrade</strong> supaya bisa mengambil{' '}
+                  <strong>proyek freelance</strong> dan <strong>upskill portofolio</strong> langsung dari kamar!
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const res = gameStore.readManualNotesInRoom();
-                    if (!res.ok) gameStore.notify(res.message, 'warning');
-                    onClose();
-                  }}
-                  className="w-full min-h-[44px] py-2.5 px-3 rounded-xl bg-[#4E7A5B] hover:bg-[#3F654B] text-white text-xs font-bold shadow-sm"
-                >
-                  Baca Catatan Manual (+10% Tugas Mingguan · Tanpa Kuota/Token · 1 Jam)
-                </button>
+              ) : (
+                <>
+                  <div className="p-3 rounded-xl bg-[#FFFDF8] border border-[#C96B36]/35 text-xs text-[#5C3D2B] leading-relaxed">
+                    Kamu belum punya laptop di kamar kos. Untuk progres tugas penuh (<strong>+10%/jam</strong>, gratis kuota &amp; token), kunjungi <strong>Lab Komputer Kampus</strong> (tutup pukul <strong>22:00</strong>) atau tabung untuk beli <strong>Laptop Bekas Lv. 1 (Rp1.500.000)</strong> di menu <strong>HP → Toko → Upgrade</strong>.
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const res = gameStore.readManualNotesInRoom();
+                      if (!res.ok) gameStore.notify(res.message, 'warning');
+                      onClose();
+                    }}
+                    className="w-full min-h-[44px] py-2.5 px-3 rounded-xl bg-[#4E7A5B] hover:bg-[#3F654B] text-white text-xs font-bold shadow-sm"
+                  >
+                    Baca Catatan Manual (+10% Tugas Mingguan · Tanpa Kuota/Token · 1 Jam)
+                  </button>
+                </>
+              )
+            ) : isPostGrad ? (
+              <>
+                <div className="p-2.5 rounded-xl bg-[#FFFDF8] border border-[#4A3123]/15 space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px] font-bold text-[#5C3D2B]">
+                    <span>Pilih Durasi Kerja Sampingan</span>
+                    <span className="text-[#2F6842] tabular-nums">
+                      {studyHours} Jam · +{formatRupiah(freelanceEst.pay)}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {[1, 2, 3, 4].map((h) => (
+                      <button
+                        key={h}
+                        type="button"
+                        onClick={() => setStudyHours(h)}
+                        className={`py-1.5 rounded-lg text-xs font-bold border transition-colors ${
+                          studyHours === h
+                            ? 'bg-[#365775] text-white border-[#253C52]'
+                            : 'bg-[#F4E9D7] text-[#4A3123] border-[#D4BEA0]'
+                        }`}
+                      >
+                        {h} Jam
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const res = gameStore.workFreelanceAtDesk(studyHours);
+                      if (!res.ok) gameStore.notify(res.message, 'warning');
+                      onClose();
+                    }}
+                    className="w-full min-h-[44px] py-2.5 px-3 rounded-xl bg-[#3F7A53] hover:bg-[#336645] text-white text-xs font-bold shadow-sm"
+                  >
+                    Ambil Proyek Freelance ({studyHours} Jam · +{formatRupiah(freelanceEst.pay)} · Energi -{freelanceEst.energyCost})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const res = gameStore.upskillAtDesk(studyHours);
+                      if (!res.ok) gameStore.notify(res.message, 'warning');
+                      onClose();
+                    }}
+                    className="w-full min-h-[44px] py-2.5 px-3 rounded-xl bg-[#365775] hover:bg-[#2A455E] text-white text-xs font-bold shadow-sm"
+                  >
+                    Upskill / Lembur Portofolio ({studyHours} Jam · KPI +{freelanceEst.kpiGain} · Energi -{Math.max(5, freelanceEst.energyCost - 2)})
+                  </button>
+                </div>
               </>
             ) : (
               <>

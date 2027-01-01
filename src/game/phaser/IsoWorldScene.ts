@@ -6490,6 +6490,11 @@ export class IsoWorldScene extends Phaser.Scene {
             gameStore.state.plantWateredDay === (gameStore.state.totalDaysPlayed || 1)
               ? 'Tanaman Sudah Disiram'
               : 'Siram Tanaman (+5 Mood)';
+        } else if (
+          item.data.action === 'study' &&
+          (gameStore.state.phase >= 3 || Boolean(gameStore.state.graduated))
+        ) {
+          dynamicLabel = 'Meja Kerja / Freelance';
         }
         bestOther = {
           score: effectiveScore,

@@ -772,7 +772,7 @@ export function InteractionModals({
                             {isHeadChef && modal.vendor === 'kantin'
                               ? 'Shift katering & lunch rush Kantin Nawa Corp (Sen–Jum) · Minigame 2 fase drag-and-drop.'
                               : isHeadChef && modal.vendor === 'kafe'
-                                ? 'Shift golden hour Dapur & Kopi Kafe Kopi Senja (wajib lolos interview NawaJobs) · Minigame drag-and-drop.'
+                                ? 'Shift golden hour Dapur & Kopi Kafe Kopi Senja (wajib lolos interview NawaJobs) · Minigame klik cepat.'
                                 : formatTextForMajor(job.description, state.majorId)}
                           </p>
                           {isHiredPendingHere && (

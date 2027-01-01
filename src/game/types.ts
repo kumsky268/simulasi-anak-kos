@@ -858,6 +858,8 @@ export interface GameState {
   clinicDebtRemaining?: number;
   // Bu Retno situational care cooldown tracker
   retnoLastCareDay?: number;
+  /** Menyimpan hari (`totalDaysPlayed`) paling awal setiap Bab cerita NPC boleh terpicu (hari esok setelah afinitas cukup). */
+  npcStoryReadyAfterDay?: Record<string, number>;
   // Smartphone
   messages: WasapMessage[];
   redeemedCodes?: string[];

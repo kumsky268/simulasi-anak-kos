@@ -721,9 +721,53 @@ export function getEventsForNpc(npcId: string, playerGender?: Gender): NpcStoryE
   );
 }
 
+export interface NpcStorySceneRule {
+  locations: string[];
+  hours: [number, number];
+}
+
+/**
+ * Lokasi & jam alami agar NPC bisa nyamperin pemain saat Bab baru terbuka keesokan harinya.
+ */
+export const NPC_STORY_SCENE_RULES: Record<string, NpcStorySceneRule> = {
+  bu_retno: { locations: ['gang_kos'], hours: [6, 20] },
+  rendi: { locations: ['gang_kos', 'warkop', 'kantor_workspace', 'area_kantor'], hours: [7, 22] },
+  lia: { locations: ['gang_kos', 'kafe', 'area_kafe', 'area_kantor'], hours: [7, 21] },
+  dinda: { locations: ['kafe', 'area_kafe', 'kampus', 'area_kantor'], hours: [9, 20] },
+  ferry: { locations: ['gang_kos', 'area_kafe', 'warteg'], hours: [6, 20] },
+  gustavo: { locations: ['kafe', 'area_kantor', 'kos_tier3_common'], hours: [9, 21] },
+  jessyln: { locations: ['kafe', 'area_kafe'], hours: [10, 21] },
+  arfi: { locations: ['kantor_workspace', 'warkop', 'kafe'], hours: [13, 23] },
+  karin: { locations: ['klinik'], hours: [8, 22] },
+  dimas: { locations: ['campus_lab', 'warkop', 'kafe'], hours: [9, 22] },
+  tania: { locations: ['kantor_workspace', 'kafe', 'area_kafe'], hours: [9, 20] },
+};
+
+export function getNextDayUnlockDayMap(
+  currentMap: Record<string, number> | undefined,
+  npcId: string,
+  prevScore: number,
+  nextScore: number,
+  currentDay: number,
+  playerGender?: Gender
+): Record<string, number> | null {
+  if (nextScore <= prevScore) return null;
+  const events = getEventsForNpc(npcId, playerGender);
+  let nextMap: Record<string, number> | null = null;
+  for (const ev of events) {
+    if (prevScore < ev.minAffinity && nextScore >= ev.minAffinity) {
+      if (!nextMap) nextMap = { ...(currentMap || {}) };
+      if (nextMap[ev.flag] === undefined) {
+        nextMap[ev.flag] = currentDay + 1;
+      }
+    }
+  }
+  return nextMap;
+}
+
 /**
  * Mengembalikan chapter cerita berikutnya yang sudah memenuhi syarat afinitas
- * namun belum pernah diputar oleh pemain (sesuai gender MC).
+ * namun belum pernah diputar oleh pemain (sesuai gender MC & gerbang hari esok).
  */
 export function pickPendingNpcStoryEvent(
   npcId: string,
@@ -734,12 +778,37 @@ export function pickPendingNpcStoryEvent(
 
   const score = state.affinity[npcId] || 0;
   const flags = state.storyFlags || {};
+  const curDay = state.totalDaysPlayed || 1;
+  const readyMap = state.npcStoryReadyAfterDay || {};
 
   for (const ev of events) {
     if (flags[ev.flag]) continue;
     if (score < ev.minAffinity) return null; // Harus berurutan per bab
+    const readyAfterDay = readyMap[ev.flag];
+    if (typeof readyAfterDay === 'number' && curDay < readyAfterDay) return null;
     if (ev.extraCheck && !ev.extraCheck(state)) return null;
     return ev;
+  }
+  return null;
+}
+
+/**
+ * Mengembalikan event cerita NPC yang siap memicu scene "nyamperin" otomatis
+ * di lokasi & jam saat ini untuk salah satu NPC yang sedang hadir di ruangan.
+ */
+export function getPendingStorySceneForLocation(
+  state: GameState,
+  npcIdsPresent: string[]
+): NpcStoryEventDef | null {
+  if (!npcIdsPresent || npcIdsPresent.length === 0) return null;
+  const { location, hour } = state;
+  for (const npcId of npcIdsPresent) {
+    const rule = NPC_STORY_SCENE_RULES[npcId];
+    if (!rule) continue;
+    if (!rule.locations.includes(location)) continue;
+    if (hour < rule.hours[0] || hour > rule.hours[1]) continue;
+    const ev = pickPendingNpcStoryEvent(npcId, state);
+    if (ev) return ev;
   }
   return null;
 }

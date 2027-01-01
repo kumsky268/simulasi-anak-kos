@@ -33,6 +33,7 @@ import progressionRaw from '../data/progression.json';
 import recipesRaw from '../data/recipes.json';
 import {
   canTriggerRetnoCareMoment,
+  getNextDayUnlockDayMap,
   pickPendingNpcStoryEvent,
 } from '../systems/NpcStorySystem';
 import {
@@ -2708,6 +2709,17 @@ class GameStore {
     const next = Math.max(0, Math.min(100, prev + scaledDelta));
     affinityMap[npcId] = next;
     gainsTodayMap[npcId] = usedToday + 1;
+    const nextReadyMap = getNextDayUnlockDayMap(
+      this.state.npcStoryReadyAfterDay,
+      npcId,
+      prev,
+      next,
+      this.state.totalDaysPlayed || 1,
+      this.state.appearance?.gender
+    );
+    if (nextReadyMap) {
+      this.state = { ...this.state, npcStoryReadyAfterDay: nextReadyMap };
+    }
     return { applied: next - prev, capped: false };
   }
 

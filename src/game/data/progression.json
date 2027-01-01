@@ -348,32 +348,32 @@
       "description": "Terima komisi ilustrasi remote lewat Laptop kos (bonus upgrade Laptop Lv.1–3)."
     },
     {
-      "id": "seni_desainer",
-      "name": "Desainer Grafis Agensi",
-      "type": "part_time",
-      "location": "kantor",
-      "majorId": "seni_desain",
-      "minPhase": 2,
-      "pay": 140000,
-      "durationHours": 3,
-      "energyCost": 28,
-      "hungerCost": 15,
-      "moodDelta": 7,
-      "description": "Garap kampanye visual & palet warna klien di divisi kreatif kantor."
-    },
-    {
-      "id": "seni_art_director",
-      "name": "Art Director / Pemilik Studio",
-      "type": "business",
-      "location": "kos_tier3",
+      "id": "seni_desainer_grafis",
+      "name": "Desainer Grafis",
+      "type": "full_time",
+      "location": "kantor_workspace",
       "majorId": "seni_desain",
       "minPhase": 3,
-      "pay": 260000,
+      "pay": 180000,
       "durationHours": 4,
-      "energyCost": 30,
+      "energyCost": 28,
       "hungerCost": 15,
+      "moodDelta": 8,
+      "description": "Brief desain klien, brand guideline & layout di Nawa Corp bersama Pak Hendra (Sen–Jum, 08:00–14:00 · wajib interview NawaJobs)."
+    },
+    {
+      "id": "seni_ilustrator_stylist",
+      "name": "Ilustrator & Visual Stylist",
+      "type": "part_time",
+      "location": "kafe",
+      "majorId": "seni_desain",
+      "minPhase": 3,
+      "pay": 180000,
+      "durationHours": 4,
+      "energyCost": 26,
+      "hungerCost": 14,
       "moodDelta": 10,
-      "description": "Arahkan gaya visual proyek besar dari studio pribadi atau agensi."
+      "description": "Kolaborasi ilustrasi editorial, moodboard & palet warna bersama Jessyln di Kafe Kopi Senja (11:00–19:00 · wajib interview NawaJobs)."
     }
   ],
   "shopItems": [

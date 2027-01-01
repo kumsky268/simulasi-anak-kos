@@ -42,6 +42,7 @@ import {
   Wallet,
   Wifi,
   WifiOff,
+  Palette,
   X,
   Zap,
 } from 'lucide-react';
@@ -57,6 +58,10 @@ import {
   computeChefIpkScore,
   type ChefInterviewContext,
 } from '../game/data/chefInterview';
+import {
+  getJobListingsForMajor,
+  type JobListingConfig,
+} from '../game/data/jobInterview';
 import { getHealthPracticumModuleTitle, getMajorDef } from '../game/data/majors';
 import {
   CAREER_RANKS,
@@ -72,6 +77,8 @@ import {
   getGraduationPredicate,
   getNpcActiveSlot,
   getNpcById,
+  getSeniCareerRank,
+  SENI_CAREER_RANKS,
   getWalletBalances,
   hasFreeWifi,
   hasIncludedElectricity,
@@ -129,6 +136,7 @@ interface Props {
   onBookSanajek?: (destId: LocationId, destName: string) => void;
   onStartRemedial?: (slotIndex: number) => void;
   onOpenChefInterview?: (context: ChefInterviewContext) => void;
+  onOpenJobInterview?: (jobId: string) => void;
 }
 
 export function SmartphoneModal({
@@ -146,6 +154,7 @@ export function SmartphoneModal({
   onBookSanajek,
   onStartRemedial,
   onOpenChefInterview,
+  onOpenJobInterview,
 }: Props) {
   const [tab, setTab] = useState<PhoneTab>(initialTab || 'home');
   const [activeChatNpc, setActiveChatNpc] = useState<string | null>(initialChatNpc || null);
@@ -2499,7 +2508,7 @@ export function SmartphoneModal({
                               soundFX.tap();
                               if (jobApp?.status === 'interview_ready') {
                                 onClose();
-                                onOpenChefInterview?.(jobApp.location);
+                                onOpenChefInterview?.(jobApp.location === 'kafe' ? 'kafe' : 'kantin');
                               } else {
                                 setNawaJobsSubTab(jobApp ? 'status' : 'lowongan');
                                 setTab('nawajobs');
@@ -2511,6 +2520,106 @@ export function SmartphoneModal({
                             <span>
                               {jobApp?.status === 'interview_ready'
                                 ? `Mulai Interview Bang Tegar (${venueLabel})`
+                                : 'Buka Aplikasi NawaJobs'}
+                            </span>
+                          </button>
+                        </div>
+                      );
+                    })()}
+
+                  {state.majorId === 'seni_desain' &&
+                    (state.phase >= 3 || state.graduated) &&
+                    (() => {
+                      const totalShifts = state.seniTotalShifts || 0;
+                      const seniRank = getSeniCareerRank(totalShifts);
+                      const dgApp = gameStore.getJobApplicationByListing('seni_desainer_grafis');
+                      const ilApp = gameStore.getJobApplicationByListing('seni_ilustrator_stylist');
+                      const activeApps = [dgApp, ilApp].filter(Boolean);
+                      const readyApp = activeApps.find((a) => a?.status === 'interview_ready');
+                      const hiredApp = activeApps.find((a) => a?.status === 'hired');
+                      const pendingApp = activeApps.find((a) => a?.status === 'hired_pending');
+                      const nextTarget = seniRank.nextShiftsNeeded;
+                      const prevMin = seniRank.minShifts;
+                      const progressPct = nextTarget
+                        ? Math.min(100, Math.round(((totalShifts - prevMin) / (nextTarget - prevMin)) * 100))
+                        : 100;
+                      const pill = hiredApp
+                        ? { label: `Lv.${seniRank.level} Aktif`, cls: 'bg-[#DFF2E5] text-[#235734] border-[#3C7A52]/40' }
+                        : readyApp
+                          ? { label: 'Siap Interview', cls: 'bg-[#FFF3CC] text-[#9A5B06] border-[#E5AE3C]/55' }
+                          : pendingApp
+                            ? { label: 'Mulai Besok', cls: 'bg-[#E5F4E9] text-[#2F6842] border-[#4E7A5B]/35' }
+                            : { label: 'Lamar di NawaJobs', cls: 'bg-[#FFF3CC] text-[#9A5B06] border-[#E5AE3C]/45' };
+                      return (
+                        <div className="p-3.5 rounded-2xl bg-[#FFFDF8] border-2 border-[#5E7350]/45 shadow-xs space-y-2.5">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <div className="w-9 h-9 rounded-xl bg-[#5E7350] text-white flex items-center justify-center shrink-0">
+                                <Palette className="w-4 h-4" />
+                              </div>
+                              <div className="min-w-0">
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-[#52633F]">
+                                  Jalur Karier S1 Seni Rupa &amp; Desain
+                                </p>
+                                <p className="text-xs font-extrabold text-[#3E3426] truncate">
+                                  Lv.{seniRank.level} · {seniRank.title}
+                                </p>
+                              </div>
+                            </div>
+                            <span
+                              className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full border shrink-0 ${pill.cls}`}
+                            >
+                              {pill.label}
+                            </span>
+                          </div>
+
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between text-[10.5px] font-bold text-[#52633F] tabular-nums">
+                              <span>
+                                Gaji Dasar: {formatRupiah(seniRank.dailyBasePay)}/shift
+                              </span>
+                              <span>
+                                {nextTarget
+                                  ? `${totalShifts}/${nextTarget} shift ke Lv.${seniRank.level + 1}`
+                                  : `${totalShifts} shift · Puncak`}
+                              </span>
+                            </div>
+                            <div className="w-full h-2 rounded-full bg-[#E1E7D2] overflow-hidden">
+                              <div
+                                className="h-full bg-[#5E7350] transition-all"
+                                style={{ width: `${progressPct}%` }}
+                              />
+                            </div>
+                            <div className="flex items-center justify-between text-[9.5px] text-[#6E7861]">
+                              {SENI_CAREER_RANKS.map((r) => (
+                                <span
+                                  key={r.level}
+                                  className={r.level <= seniRank.level ? 'font-bold text-[#3E4E34]' : ''}
+                                >
+                                  Lv.{r.level} ({r.dailyBasePay / 1000}rb)
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              soundFX.tap();
+                              if (readyApp?.jobId) {
+                                onClose();
+                                onOpenJobInterview?.(readyApp.jobId);
+                              } else {
+                                setNawaJobsSubTab(activeApps.length > 0 ? 'status' : 'lowongan');
+                                setTab('nawajobs');
+                              }
+                            }}
+                            className="w-full py-2.5 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 bg-[#1E4F7A] hover:bg-[#173E61] active:scale-[0.98] text-white shadow-sm transition-transform"
+                          >
+                            <Briefcase className="w-4 h-4 shrink-0" />
+                            <span>
+                              {readyApp
+                                ? 'Mulai Interview NawaJobs'
                                 : 'Buka Aplikasi NawaJobs'}
                             </span>
                           </button>
@@ -3285,13 +3394,46 @@ export function SmartphoneModal({
               {/* APP NAWAJOBS: LOWONGAN KERJA, CV SAYA & STATUS LAMARAN */}
               {tab === 'nawajobs' &&
                 (() => {
-                  const jobApp = gameStore.getJobApplication();
                   const majorCfg = getMajorDef(state.majorId);
                   const isTataBoga = state.majorId === 'tata_boga';
+                  const majorListings: JobListingConfig[] = getJobListingsForMajor(state.majorId);
+                  const allApps = gameStore.getJobApplicationsMap();
+                  const majorApps = majorListings
+                    .map((l) => allApps[l.jobId])
+                    .filter((a): a is NonNullable<typeof a> => Boolean(a));
+                  const jobApp = isTataBoga
+                    ? gameStore.getJobApplication()
+                    : majorApps.find((a) => a.status === 'interview_ready') ||
+                      majorApps.find((a) => a.status === 'hired_pending') ||
+                      majorApps.find((a) => a.status === 'applied') ||
+                      majorApps.find((a) => a.status === 'hired') ||
+                      majorApps[0] ||
+                      null;
+                  const activeListing =
+                    (jobApp?.jobId ? majorListings.find((l) => l.jobId === jobApp.jobId) : undefined) ||
+                    majorListings.find((l) => l.venue === jobApp?.location);
+                  const activeInterviewerName =
+                    activeListing?.interviewerNpcId === 'hendra'
+                      ? 'Pak Hendra'
+                      : activeListing?.interviewerNpcId === 'jessyln'
+                        ? 'Jessyln'
+                        : 'Bang Tegar';
+                  const activeVenueName =
+                    activeListing?.workplaceName ||
+                    (jobApp?.location === 'kantin'
+                      ? 'Kantin Nawa Corp'
+                      : jobApp?.location === 'kafe'
+                        ? 'Kafe Kopi Senja'
+                        : 'Nawa Corp');
+                  const activeRoleName =
+                    activeListing?.title ||
+                    (jobApp?.location === 'kantin'
+                      ? 'Head Chef'
+                      : jobApp?.location === 'kafe'
+                        ? 'Pastry & Line Cook'
+                        : 'Desainer Grafis');
                   const isPhase3Unlocked = state.phase >= 3 || state.graduated;
                   const ipkPoints = computeChefIpkScore(state);
-                  const kantinCooldown = gameStore.getLocationCooldownDaysLeft('kantin');
-                  const kafeCooldown = gameStore.getLocationCooldownDaysLeft('kafe');
                   const shiftHistory = Array.isArray(state.completedShiftHistory)
                     ? state.completedShiftHistory
                     : [];
@@ -3306,60 +3448,31 @@ export function SmartphoneModal({
                       ? {
                           label: 'Menunggu Interview Besok',
                           pill: 'bg-[#E5F0FA] text-[#1E4F7A] border-[#3B73A8]/35',
-                          desc: `CV kamu untuk ${jobApp.location === 'kantin' ? 'Kantin Nawa Corp' : 'Kafe Kopi Senja'} sedang direview Bang Tegar. Tidur / lanjut ke hari berikutnya untuk membuka jadwal interview!`,
+                          desc: `CV kamu untuk ${activeRoleName} (${activeVenueName}) sedang direview ${activeInterviewerName}. Tidur / lanjut ke hari berikutnya untuk membuka jadwal interview!`,
                         }
                       : jobApp.status === 'interview_ready'
                         ? {
                             label: 'Siap Interview Hari Ini',
                             pill: 'bg-[#FFF3CC] text-[#9A5B06] border-[#E5AE3C]/55',
-                            desc: `Bang Tegar sudah menunggu untuk sesi Interview ${jobApp.location === 'kantin' ? 'Head Chef (Kantin Nawa Corp)' : 'Pastry & Line Cook (Kafe Kopi Senja)'}. Bisa mulai langsung dari sini atau temui Bang Tegar di lokasi!`,
+                            desc: `${activeInterviewerName} sudah menunggu untuk sesi Interview ${activeRoleName} (${activeVenueName}). Bisa mulai langsung dari sini atau temui ${activeInterviewerName} di lokasi!`,
                           }
                         : jobApp.status === 'hired_pending'
                           ? {
                               label: 'Lolos — Mulai Kerja Besok',
                               pill: 'bg-[#E5F4E9] text-[#2F6842] border-[#4E7A5B]/35',
-                              desc: `Selamat! Kamu diterima di ${jobApp.location === 'kantin' ? 'Kantin Nawa Corp' : 'Kafe Kopi Senja'}. Istirahat dulu—hari pertama kerja (shift Rp180.000) resmi dimulai besok!`,
+                              desc: `Selamat! Kamu diterima sebagai ${activeRoleName} di ${activeVenueName}. Istirahat dulu—hari pertama kerja resmi dimulai besok!`,
                             }
                           : jobApp.status === 'hired'
                             ? {
                                 label: 'Diterima / Aktif',
                                 pill: 'bg-[#DFF2E5] text-[#235734] border-[#3C7A52]/40',
-                                desc: `Kamu aktif sebagai ${jobApp.location === 'kantin' ? 'Head Chef di Kantin Nawa Corp (08:00–14:00)' : 'Pastry & Line Cook di Kafe Kopi Senja (12:00–20:00)'} (+Rp180.000/shift + Tip). Datangi lokasi untuk bekerja!`,
+                                desc: `Kamu aktif sebagai ${activeRoleName} di ${activeVenueName} (${activeListing?.scheduleLabel || 'cek jadwal lokasi'}). Datangi lokasi untuk bekerja!`,
                               }
                             : {
                                 label: 'Ditolak',
                                 pill: 'bg-[#FBE7E4] text-[#9A3024] border-[#C85343]/35',
-                                desc: `Lamaran di ${jobApp.location === 'kantin' ? 'Kantin Nawa Corp' : 'Kafe Kopi Senja'} belum lolos (butuh skor ≥ ${CHEF_INTERVIEW_PASS_THRESHOLD}/100). Lokasi tersebut cooldown 2 hari, tapi kamu bisa langsung melamar ke cabang satunya!`,
+                                desc: `Lamaran ${activeRoleName} di ${activeVenueName} belum lolos (butuh skor ≥ ${CHEF_INTERVIEW_PASS_THRESHOLD}/100). Posisi tersebut cooldown 2 hari, tapi kamu bisa mencoba lowongan lainnya!`,
                               };
-
-                  const venues: Array<{
-                    loc: 'kantin' | 'kafe';
-                    title: string;
-                    subtitle: string;
-                    schedule: string;
-                    gameplay: string;
-                    cooldown: number;
-                    accentBg: string;
-                  }> = [
-                    {
-                      loc: 'kantin',
-                      title: 'Head Chef — Kantin Nawa Corp',
-                      subtitle: 'Katering & Lunch Rush Pegawai · Usaha Sampingan Bang Tegar',
-                      schedule: 'Senin–Jumat · 08:00–14:00 (2 Fase: Persiapan + Lunch Rush)',
-                      gameplay: 'Menu rotasi harian (Ayam Geprek, Soto Betawi, Teriyaki, Rendang, Ayam Bakar Madu) · Drag-and-drop',
-                      cooldown: kantinCooldown,
-                      accentBg: 'bg-[#C96B36]',
-                    },
-                    {
-                      loc: 'kafe',
-                      title: 'Pastry & Line Cook — Kafe Kopi Senja',
-                      subtitle: 'A La Carte, Plating & Pairing Kopi · Flagship Bang Tegar',
-                      schedule: 'Setiap Hari · 12:00–20:00 (Golden Hour)',
-                      gameplay: 'Oven & Pastry + Mesin Kopi (Klik Cepat, wajib interview)',
-                      cooldown: kafeCooldown,
-                      accentBg: 'bg-[#6F4429]',
-                    },
-                  ];
 
                   return (
                     <div className="space-y-3">
@@ -3426,136 +3539,175 @@ export function SmartphoneModal({
                             </div>
                           )}
 
-                          {!isTataBoga ? (
-                            <div className="p-3.5 rounded-2xl bg-[#FFFDF8] border border-[#4A3123]/15 space-y-1.5">
-                              <div className="flex items-center justify-between gap-2">
-                                <p className="text-xs font-extrabold text-[#4A2E1B]">
-                                  Lowongan Jurusan {majorCfg.name}
-                                </p>
-                                <span className="px-2 py-0.5 rounded-full bg-[#EFE3CE] text-[#6D4832] text-[9.5px] font-bold whitespace-nowrap">
-                                  {isPhase3Unlocked ? 'Siap Tahap 2' : 'Preview'}
-                                </span>
-                              </div>
-                              <p className="text-[11px] text-[#6D4832] leading-relaxed">
-                                Lowongan interview khusus <strong>{majorCfg.name}</strong> akan
-                                ditambahkan pada Tahap 2. Saat ini kamu tetap bisa mengambil jalur
-                                kerja jurusanmu langsung di Kantor Nawa Corp / Klinik / Studio!
-                              </p>
-                            </div>
-                          ) : (
-                            <div className="space-y-2.5">
-                              {venues.map((v) => {
-                                const isThisTarget = jobApp?.location === v.loc;
-                                const isHiredHere = isThisTarget && jobApp?.status === 'hired';
-                                const isPendingHere =
-                                  isThisTarget &&
-                                  (jobApp?.status === 'applied' ||
-                                    jobApp?.status === 'interview_ready' ||
-                                    jobApp?.status === 'hired_pending');
-                                const hasActiveOtherProcess =
-                                  Boolean(jobApp) &&
-                                  jobApp?.location !== v.loc &&
-                                  (jobApp?.status === 'applied' ||
-                                    jobApp?.status === 'interview_ready' ||
-                                    jobApp?.status === 'hired_pending');
-                                const canApply =
-                                  isPhase3Unlocked &&
-                                  !isHiredHere &&
-                                  !isPendingHere &&
-                                  !hasActiveOtherProcess &&
-                                  v.cooldown <= 0;
-
-                                let btnLabel = 'Kirim CV';
-                                if (!isPhase3Unlocked) btnLabel = 'Terkunci (Fase 3)';
-                                else if (isHiredHere) btnLabel = 'Aktif Bekerja Di Sini';
-                                else if (isThisTarget && jobApp?.status === 'applied')
-                                  btnLabel = 'CV Terkirim · Interview Besok';
-                                else if (isThisTarget && jobApp?.status === 'interview_ready')
-                                  btnLabel = 'Siap Interview Hari Ini';
-                                else if (isThisTarget && jobApp?.status === 'hired_pending')
-                                  btnLabel = 'Lolos · Mulai Besok';
-                                else if (hasActiveOtherProcess) btnLabel = 'Lamaran Lain Berjalan';
-                                else if (v.cooldown > 0) btnLabel = `Cooldown ${v.cooldown} Hari`;
-
-                                return (
-                                  <div
-                                    key={v.loc}
-                                    className={`p-3 rounded-2xl border-2 space-y-2 shadow-xs ${
-                                      isHiredHere
-                                        ? 'bg-[#F0FAF3] border-[#4E7A5B]/55'
-                                        : isPendingHere
-                                          ? 'bg-[#FFFBF0] border-[#D9822B]/55'
-                                          : 'bg-[#FFFDF8] border-[#4A3123]/15'
-                                    }`}
-                                  >
-                                    <div className="flex items-start justify-between gap-2">
-                                      <div className="flex items-start gap-2 min-w-0">
-                                        <div
-                                          className={`w-8 h-8 rounded-xl ${v.accentBg} text-white flex items-center justify-center shrink-0 mt-0.5`}
-                                        >
-                                          <ChefHat className="w-4 h-4" />
-                                        </div>
-                                        <div className="min-w-0">
-                                          <p className="text-xs font-extrabold text-[#3E2414] leading-tight">
-                                            {v.title}
-                                          </p>
-                                          <p className="text-[10.5px] text-[#7A543E] leading-snug mt-0.5">
-                                            {v.subtitle}
-                                          </p>
-                                        </div>
-                                      </div>
-                                      <span className="text-[11px] font-extrabold text-[#2F6842] bg-[#E5F4E9] px-2 py-0.5 rounded-lg whitespace-nowrap shrink-0">
-                                        Rp240rb/shift
-                                      </span>
-                                    </div>
-
-                                    <div className="text-[10px] text-[#6D4832] bg-[#F5ECDC] rounded-xl px-2.5 py-1.5 space-y-0.5">
-                                      <p className="font-bold">🕒 {v.schedule}</p>
-                                      <p>{v.gameplay}</p>
-                                    </div>
-
-                                    <div className="flex items-center gap-2">
-                                      {isThisTarget && jobApp?.status === 'interview_ready' ? (
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            soundFX.tap();
-                                            onClose();
-                                            onOpenChefInterview?.(v.loc);
-                                          }}
-                                          className="w-full py-2 px-3 rounded-xl bg-[#C96B36] hover:bg-[#B25A28] active:scale-[0.98] text-white text-xs font-extrabold shadow-xs transition-transform"
-                                        >
-                                          Mulai Interview Bang Tegar
-                                        </button>
-                                      ) : (
-                                        <button
-                                          type="button"
-                                          disabled={!canApply}
-                                          onClick={() => {
-                                            soundFX.tap();
-                                            const res = gameStore.applyForChefJob(v.loc);
-                                            if (res.ok) {
-                                              gameStore.saveToStorage();
-                                              setNawaJobsSubTab('status');
-                                            } else {
-                                              gameStore.notify(res.message, 'warning');
-                                            }
-                                          }}
-                                          className={`w-full py-2 px-3 rounded-xl text-xs font-extrabold transition-transform ${
-                                            canApply
-                                              ? 'bg-[#1E4F7A] hover:bg-[#173E61] active:scale-[0.98] text-white shadow-xs'
-                                              : 'bg-[#D8CBB8] text-[#7A6A5B] cursor-not-allowed'
-                                          }`}
-                                        >
-                                          {btnLabel}
-                                        </button>
-                                      )}
-                                    </div>
+                          {(() => {
+                            const majorListings: JobListingConfig[] = getJobListingsForMajor(state.majorId);
+                            if (majorListings.length === 0) {
+                              return (
+                                <div className="p-3.5 rounded-2xl bg-[#FFFDF8] border border-[#4A3123]/15 space-y-1.5">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <p className="text-xs font-extrabold text-[#4A2E1B]">
+                                      Lowongan Jurusan {majorCfg.name}
+                                    </p>
+                                    <span className="px-2 py-0.5 rounded-full bg-[#EFE3CE] text-[#6D4832] text-[9.5px] font-bold whitespace-nowrap">
+                                      {isPhase3Unlocked ? 'Segera Hadir' : 'Preview'}
+                                    </span>
                                   </div>
-                                );
-                              })}
-                            </div>
-                          )}
+                                  <p className="text-[11px] text-[#6D4832] leading-relaxed">
+                                    Lowongan interview khusus <strong>{majorCfg.name}</strong> akan
+                                    ditambahkan berikutnya. Saat ini kamu tetap bisa mengambil jalur
+                                    kerja jurusanmu langsung di Kantor Nawa Corp / Klinik / Studio!
+                                  </p>
+                                </div>
+                              );
+                            }
+
+                            const allApps = gameStore.getJobApplicationsMap();
+                            const seniRank =
+                              state.majorId === 'seni_desain'
+                                ? getSeniCareerRank(state.seniTotalShifts || 0)
+                                : null;
+
+                            return (
+                              <div className="space-y-2.5">
+                                {majorListings.map((listing) => {
+                                  const app = allApps[listing.jobId] || null;
+                                  const cooldown = isTataBoga && listing.venue && (listing.venue === 'kantin' || listing.venue === 'kafe')
+                                    ? gameStore.getLocationCooldownDaysLeft(listing.venue)
+                                    : gameStore.getJobListingCooldownDaysLeft(listing.jobId);
+                                  const isHiredHere = app?.status === 'hired';
+                                  const isPendingHere =
+                                    app?.status === 'applied' ||
+                                    app?.status === 'interview_ready' ||
+                                    app?.status === 'hired_pending';
+                                  const hasActiveOtherTataBoga =
+                                    isTataBoga &&
+                                    Boolean(jobApp) &&
+                                    jobApp?.location !== listing.venue &&
+                                    (jobApp?.status === 'applied' ||
+                                      jobApp?.status === 'interview_ready' ||
+                                      jobApp?.status === 'hired_pending');
+                                  const canApply =
+                                    isPhase3Unlocked &&
+                                    !isHiredHere &&
+                                    !isPendingHere &&
+                                    !hasActiveOtherTataBoga &&
+                                    cooldown <= 0;
+
+                                  const interviewerLabel =
+                                    listing.interviewerNpcId === 'hendra'
+                                      ? 'Pak Hendra'
+                                      : listing.interviewerNpcId === 'jessyln'
+                                        ? 'Jessyln'
+                                        : 'Bang Tegar';
+                                  const displaySalary = seniRank ? seniRank.dailyBasePay : listing.baseSalary;
+
+                                  let btnLabel = 'Kirim CV';
+                                  if (!isPhase3Unlocked) btnLabel = 'Terkunci (Fase 3)';
+                                  else if (isHiredHere) btnLabel = 'Aktif Bekerja Di Sini';
+                                  else if (app?.status === 'applied')
+                                    btnLabel = 'CV Terkirim · Interview Besok';
+                                  else if (app?.status === 'interview_ready')
+                                    btnLabel = 'Siap Interview Hari Ini';
+                                  else if (app?.status === 'hired_pending')
+                                    btnLabel = 'Lolos · Mulai Besok';
+                                  else if (hasActiveOtherTataBoga) btnLabel = 'Lamaran Lain Berjalan';
+                                  else if (cooldown > 0) btnLabel = `Cooldown ${cooldown} Hari`;
+
+                                  return (
+                                    <div
+                                      key={listing.jobId}
+                                      className={`p-3 rounded-2xl border-2 space-y-2 shadow-xs ${
+                                        isHiredHere
+                                          ? 'bg-[#F0FAF3] border-[#4E7A5B]/55'
+                                          : isPendingHere
+                                            ? 'bg-[#FFFBF0] border-[#D9822B]/55'
+                                            : 'bg-[#FFFDF8] border-[#4A3123]/15'
+                                      }`}
+                                    >
+                                      <div className="flex items-start justify-between gap-2">
+                                        <div className="flex items-start gap-2 min-w-0">
+                                          <div
+                                            className={`w-8 h-8 rounded-xl ${listing.accentBg} text-white flex items-center justify-center shrink-0 mt-0.5`}
+                                          >
+                                            {isTataBoga ? (
+                                              <ChefHat className="w-4 h-4" />
+                                            ) : (
+                                              <Palette className="w-4 h-4" />
+                                            )}
+                                          </div>
+                                          <div className="min-w-0">
+                                            <p className="text-xs font-extrabold text-[#3E2414] leading-tight">
+                                              {listing.title} — {listing.workplaceName}
+                                            </p>
+                                            <p className="text-[10.5px] text-[#7A543E] leading-snug mt-0.5">
+                                              {listing.subtitle}
+                                            </p>
+                                          </div>
+                                        </div>
+                                        <span className="text-[11px] font-extrabold text-[#2F6842] bg-[#E5F4E9] px-2 py-0.5 rounded-lg whitespace-nowrap shrink-0 tabular-nums">
+                                          Rp{Math.round(displaySalary / 1000)}rb/shift
+                                        </span>
+                                      </div>
+
+                                      <div className="text-[10px] text-[#6D4832] bg-[#F5ECDC] rounded-xl px-2.5 py-1.5 space-y-0.5">
+                                        <p className="font-bold">🕒 {listing.scheduleLabel}</p>
+                                        <p>{listing.gameplayHint}</p>
+                                        <p className="text-[9.5px] text-[#7A543E]">
+                                          Pewawancara: <strong>{interviewerLabel}</strong>
+                                          {listing.hasTip ? ' · +Bonus/Tip Kinerja' : ''}
+                                        </p>
+                                      </div>
+
+                                      <div className="flex items-center gap-2">
+                                        {app?.status === 'interview_ready' ? (
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              soundFX.tap();
+                                              onClose();
+                                              if (
+                                                isTataBoga &&
+                                                (listing.venue === 'kantin' || listing.venue === 'kafe')
+                                              ) {
+                                                onOpenChefInterview?.(listing.venue);
+                                              } else {
+                                                onOpenJobInterview?.(listing.jobId);
+                                              }
+                                            }}
+                                            className="w-full py-2 px-3 rounded-xl bg-[#C96B36] hover:bg-[#B25A28] active:scale-[0.98] text-white text-xs font-extrabold shadow-xs transition-transform"
+                                          >
+                                            Mulai Interview {interviewerLabel}
+                                          </button>
+                                        ) : (
+                                          <button
+                                            type="button"
+                                            disabled={!canApply}
+                                            onClick={() => {
+                                              soundFX.tap();
+                                              const res = gameStore.applyForJob(listing.jobId);
+                                              if (res.ok) {
+                                                gameStore.saveToStorage();
+                                                setNawaJobsSubTab('status');
+                                              } else {
+                                                gameStore.notify(res.message, 'warning');
+                                              }
+                                            }}
+                                            className={`w-full py-2 px-3 rounded-xl text-xs font-extrabold transition-transform ${
+                                              canApply
+                                                ? 'bg-[#1E4F7A] hover:bg-[#173E61] active:scale-[0.98] text-white shadow-xs'
+                                                : 'bg-[#D8CBB8] text-[#7A6A5B] cursor-not-allowed'
+                                            }`}
+                                          >
+                                            {btnLabel}
+                                          </button>
+                                        )}
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            );
+                          })()}
                         </div>
                       )}
 
@@ -3780,12 +3932,23 @@ export function SmartphoneModal({
                                 onClick={() => {
                                   soundFX.tap();
                                   onClose();
-                                  onOpenChefInterview?.(jobApp.location);
+                                  if (
+                                    isTataBoga &&
+                                    (jobApp.location === 'kantin' || jobApp.location === 'kafe')
+                                  ) {
+                                    onOpenChefInterview?.(jobApp.location);
+                                  } else if (activeListing) {
+                                    onOpenJobInterview?.(activeListing.jobId);
+                                  }
                                 }}
                                 className="w-full py-2.5 px-3 rounded-xl bg-[#C96B36] hover:bg-[#B25A28] active:scale-[0.98] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm transition-transform"
                               >
-                                <ChefHat className="w-4 h-4 shrink-0" />
-                                <span>Mulai Interview Bang Tegar Sekarang</span>
+                                {isTataBoga ? (
+                                  <ChefHat className="w-4 h-4 shrink-0" />
+                                ) : (
+                                  <Palette className="w-4 h-4 shrink-0" />
+                                )}
+                                <span>Mulai Interview {activeInterviewerName} Sekarang</span>
                               </button>
                             ) : !jobApp || jobApp.status === 'rejected' ? (
                               <button

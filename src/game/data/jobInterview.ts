@@ -438,6 +438,364 @@ export const JOB_LISTINGS: JobListingConfig[] = [
     },
     questions: KAFE_INTERVIEW_QUESTIONS,
   },
+  {
+    jobId: 'seni_desainer_grafis',
+    workJobId: 'seni_desainer_grafis',
+    venue: 'kantor',
+    title: 'Desainer Grafis',
+    workplaceName: 'Nawa Corp',
+    subtitle: 'Kampanye Brand, Layout & Identitas Visual · Tim Pak Hendra',
+    allowedMajors: ['seni_desain'],
+    interviewerNpcId: 'hendra',
+    scheduleLabel: 'Senin–Jumat · 08:00–14:00',
+    gameplayHint: 'Rotasi Brief Desain: Komposisi Grid 3×3 & Uji Harmoni Warna (Tier 3–4)',
+    baseSalary: 180000,
+    hasTip: true,
+    locationId: 'kantor_workspace',
+    accentBg: 'bg-[#365775]',
+    cooldownDays: DEFAULT_INTERVIEW_COOLDOWN_DAYS,
+    passThreshold: DEFAULT_INTERVIEW_PASS_THRESHOLD,
+    opener: {
+      venueTitle: 'Nawa Corp · Divisi Kreatif',
+      venueSubtitle: 'Interview Desainer Grafis · Bersama Pak Hendra',
+      greetingLines: [
+        'Silakan duduk. Saya sudah meninjau CV kamu dari NawaJobs beserta rekam akademik IPK-nya.',
+        'Di Nawa Corp, desainer bukan sekadar membuat visual yang bagus—tetapi menjaga konsistensi brand guideline, disiplin deadline, dan tetap tenang saat revisi klien datang mendadak.',
+        'Saya siapkan 3 studi kasus kerja nyata. Penilaian saya 70% dari kualitas jawabanmu dan 30% dari IPK kelulusan. Siap?',
+      ],
+      expression: 'neutral',
+    },
+    phoneOpener: {
+      venueTitle: 'Interview NawaJobs · Pak Hendra',
+      venueSubtitle: 'Seleksi Desainer Grafis · Nawa Corp',
+      greetingLines: [
+        'Halo, ini Pak Hendra dari Nawa Corp. CV kamu lewat NawaJobs sudah saya terima.',
+        'Mari kita uji cara berpikirmu lewat 3 studi kasus seputar brand guideline, revisi mendadak, dan manajemen deadline. Bobot: 70% interview + 30% IPK.',
+      ],
+      expression: 'neutral',
+    },
+    questions: [
+      {
+        id: 'seni_dg_q_revisi_mendadak',
+        topic: 'Revisi Klien Mendadak',
+        prompt:
+          'Dua jam sebelum materi kampanye Nawa Corp dicetak, klien meminta perubahan headline, tambahan badge promo besar, dan geser foto produk ke kiri. Apa langkah terbaikmu?',
+        options: [
+          {
+            label:
+              'Evaluasi dampak perubahan terhadap grid & keterbacaan, kirim 1 alternatif tata letak rapi yang tetap mematuhi brand guideline lengkap dengan konfirmasi tertulis estimasi cetak.',
+            score: 23.34,
+            tier: 'best',
+            reaction:
+              'Tepat! Respons cepat namun tetap terukur dan menjaga standar brand—klien merasa didengar tanpa mengorbankan kualitas cetak.',
+            expression: 'happy',
+          },
+          {
+            label:
+              'Langsung masukkan semua permintaan persis seperti pesan klien tanpa menyesuaikan ukuran font atau ruang kosong supaya cepat selesai sebelum jam cetak.',
+            score: 8,
+            tier: 'mid',
+            reaction:
+              'Memang cepat, tapi materi yang penuh sesak merusak reputasi desain Nawa Corp dan sering memicu komplain susulan dari klien sendiri.',
+            expression: 'neutral',
+          },
+          {
+            label:
+              'Tolak revisi secara tegas karena waktu sudah di bawah dua jam dan kirim file lama ke percetakan.',
+            score: 0,
+            tier: 'blunder',
+            reaction:
+              'Menolak sepihak tanpa memberi opsi jalan tengah bisa memutus kerja sama klien besar. Komunikasi solutif itu wajib di agensi.',
+            expression: 'tired',
+          },
+        ],
+      },
+      {
+        id: 'seni_dg_q_brand_guideline',
+        topic: 'Konsistensi Brand Guideline',
+        prompt:
+          'Tim marketing meminta poster produk baru memakai warna neon pink mencolok yang tidak ada di brand guideline Nawa Corp agar "lebih viral di media sosial". Bagaimana sikapmu?',
+        options: [
+          {
+            label:
+              'Tawarkan solusi turunan warna aksen yang lebih dinamis namun tetap satu keluarga dengan palet resmi brand, lalu tunjukkan perbandingan mockup di feed.',
+            score: 23.33,
+            tier: 'best',
+            reaction:
+              'Bagus sekali. Kamu bisa menjembatani energi kampanye tanpa mematahkan identitas visual jangka panjang perusahaan.',
+            expression: 'happy',
+          },
+          {
+            label:
+              'Gunakan neon pink sepenuhnya untuk poster itu saja asalkan logo Nawa Corp di pojok bawah tetap memakai warna asli.',
+            score: 8,
+            tier: 'mid',
+            reaction:
+              'Identitas brand bukan cuma soal logo. Jika setiap divisi melanggar palet utama, audiens sulit mengenali materi kita.',
+            expression: 'neutral',
+          },
+          {
+            label:
+              'Kirimkan PDF brand guideline tanpa diskusi lebih lanjut dan minta tim marketing mengulang brief dari nol.',
+            score: 0,
+            tier: 'blunder',
+            reaction:
+              'Terlalu kaku. Di dunia kerja, desainer perlu berkolaborasi menjelaskan alasannya dengan visual, bukan melempar dokumen mentah.',
+            expression: 'tired',
+          },
+        ],
+      },
+      {
+        id: 'seni_dg_q_deadline',
+        topic: 'Manajemen Deadline & Prioritas',
+        prompt:
+          'Pada hari Kamis kamu memegang 3 proyek sekaligus: pitch deck direksi (besok pagi), banner event bulanan (Senin), dan template slide internal (minggu depan). Bagaimana mengatur ritmenya?',
+        options: [
+          {
+            label:
+              'Kunci prioritas pitch deck direksi terlebih dahulu dengan milestone review sore ini, laporkan jadwal penyelesaian banner dan template secara transparan kepada manajer.',
+            score: 23.33,
+            tier: 'best',
+            reaction:
+              'Disiplin dan rapi! Manajemen prioritas serta transparansi progres adalah kualitas utama yang saya cari untuk tim kreatif Nawa Corp.',
+            expression: 'happy',
+          },
+          {
+            label:
+              'Kerjakan ketiga desain secara paralel bergantian setiap satu jam supaya semua klien melihat adanya progres hari ini.',
+            score: 8,
+            tier: 'mid',
+            reaction:
+              'Context switching berlebihan sering menurunkan fokus visual dan bikin pitch deck besok pagi jadi terburu-buru.',
+            expression: 'neutral',
+          },
+          {
+            label:
+              'Selesaikan template slide internal dulu karena paling mudah dan cepat, baru kerjakan pitch deck direksi saat malam.',
+            score: 0,
+            tier: 'blunder',
+            reaction:
+              'Itu menunda risiko besar. Jika pitch deck bermasalah tengah malam, tidak ada waktu lagi untuk revisi atau persetujuan!',
+            expression: 'tired',
+          },
+        ],
+      },
+      {
+        id: 'seni_dg_q_hierarchy',
+        topic: 'Hirarki Tipografi & Keterbacaan',
+        prompt:
+          'Saat membuat poster promo untuk layar HP dan billboard kantor, teks informasi tanggal & lokasi tampak tenggelam dibanding ilustrasi latar. Solusi paling tepat?',
+        options: [
+          {
+            label:
+              'Rapikan hirarki ukuran teks, tambahkan kontras latar/overlay halus di area teks, dan uji keterbacaan di jarak jauh maupun ukuran thumbnail HP.',
+            score: 23.33,
+            tier: 'best',
+            reaction:
+              'Tajam dan praktis. Desain yang baik wajib komunikatif di berbagai ukuran layar, bukan hanya cantik saat di-zoom di monitor.',
+            expression: 'happy',
+          },
+          {
+            label:
+              'Perbesar seluruh teks di poster termasuk catatan kaki agar semuanya sama-sama mencolok.',
+            score: 8,
+            tier: 'mid',
+            reaction:
+              'Kalau semua elemen berteriak paling keras, justru tidak ada titik fokus yang terbaca pertama kali.',
+            expression: 'neutral',
+          },
+          {
+            label:
+              'Biarkan saja karena yang terpenting estetika ilustrasinya kuat; detail tanggal bisa dibaca dari caption postingan.',
+            score: 0,
+            tier: 'blunder',
+            reaction:
+              'Untuk komunikasi bisnis, kehilangan informasi kunci di poster membuat biaya kampanye terbuang percuma.',
+            expression: 'tired',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    jobId: 'seni_ilustrator_stylist',
+    workJobId: 'seni_ilustrator_stylist',
+    venue: 'kafe',
+    title: 'Ilustrator & Visual Stylist',
+    workplaceName: 'Kafe Kopi Senja (Kolaborasi Jessyln)',
+    subtitle: 'Editorial Outfit, Moodboard & Palet Warna · Bersama Jessyln',
+    allowedMajors: ['seni_desain'],
+    interviewerNpcId: 'jessyln',
+    scheduleLabel: 'Setiap Hari · 11:00–19:00',
+    gameplayHint: 'Rotasi Komisi Visual: Lab Racik Pigmen & Jiplak Sketsa (Tier 3–4)',
+    baseSalary: 180000,
+    hasTip: true,
+    locationId: 'kafe',
+    accentBg: 'bg-[#9E5A63]',
+    cooldownDays: DEFAULT_INTERVIEW_COOLDOWN_DAYS,
+    passThreshold: DEFAULT_INTERVIEW_PASS_THRESHOLD,
+    opener: {
+      venueTitle: 'Kafe Kopi Senja · Studio Jessyln',
+      venueSubtitle: 'Interview Ilustrator & Visual Stylist · Kolaborasi Kreatif',
+      greetingLines: [
+        'Hai! Akhirnya ketemu juga ya. Aku udah lihat lamaranmu di NawaJobs—vibe portofoliomu menarik banget!',
+        'Untuk kolaborasi editorial dan lookbook outfit bareng aku, yang paling penting itu kepekaan palet warna, kemampuan menerjemahkan brief abstrak, dan gaya ilustrasi yang punya karakter.',
+        'Aku kasih 3 studi kasus santai tapi krusial ya. Nilai akhirnya 70% dari jawabanmu + 30% IPK kelulusan. Ready?',
+      ],
+      expression: 'happy',
+    },
+    phoneOpener: {
+      venueTitle: 'Interview NawaJobs · Jessyln',
+      venueSubtitle: 'Seleksi Ilustrator & Visual Stylist · Kafe Kopi Senja',
+      greetingLines: [
+        'Hai! Ini Jessyln. Makasih udah kirim CV lewat NawaJobs buat kolaborasi ilustrasi & visual styling.',
+        'Yuk ngobrol sebentar lewat 3 studi kasus seputar warna, brief klien, dan gaya editorial. Bobot penilaian 70% interview + 30% IPK ya!',
+      ],
+      expression: 'happy',
+    },
+    questions: [
+      {
+        id: 'seni_il_q_palette',
+        topic: 'Pemilihan Palet Warna Editorial',
+        prompt:
+          'Untuk koleksi outfit "Senja di Kota Tua" berbahan linen krem dan cokelat kopi, warna aksen apa yang paling menghidupkan ilustrasi editorial tanpa merusak kesan hangat dan classy?',
+        options: [
+          {
+            label:
+              'Padukan krem dan cokelat hangat dengan sentuhan aksen terracotta lembut atau sage muted agar harmoni analog tetap elegan dan fokus outfit menonjol.',
+            score: 23.34,
+            tier: 'best',
+            reaction:
+              'Omg, yes!! Sage muted atau terracotta lembut bikin tone linen kelihatan super mahal dan fotogenik. Insting warnamu cakep banget!',
+            expression: 'happy',
+          },
+          {
+            label:
+              'Gunakan kombinasi lima warna primer terang sekaligus di latar agar ilustrasi tampak meriah dan ramai.',
+            score: 8,
+            tier: 'mid',
+            reaction:
+              'Lucu sih buat tema playful, tapi untuk "Senja di Kota Tua" warna terlalu ramai malah mengalahkan detail tekstur kain.',
+            expression: 'neutral',
+          },
+          {
+            label:
+              'Warnai seluruh latar dan outfit dengan satu tone hitam pekat agar terlihat misterius.',
+            score: 0,
+            tier: 'blunder',
+            reaction:
+              'Aduh, detail siluet linen dan mood hangat senjanya langsung hilang semua kalau tenggelam di hitam pekat!',
+            expression: 'tired',
+          },
+        ],
+      },
+      {
+        id: 'seni_il_q_brief_abstrak',
+        topic: 'Penerjemahan Brief Abstrak',
+        prompt:
+          'Seorang klien hanya menulis brief: "Aku mau ilustrasi yang terasa cozy, nggak norak, tapi tetap mahal kayak majalah sore." Apa langkah pertamamu sebelum menggambar final?',
+        options: [
+          {
+            label:
+              'Susun 2 arah moodboard cepat (palet warna, tekstur kuas, referensi siluet) lalu minta klien mengunci 1 arah sebelum masuk tahap sketsa dan pewarnaan.',
+            score: 23.33,
+            tier: 'best',
+            reaction:
+              'Smart banget! Moodboard itu penyelamat buat brief abstrak—bikin selera klien dan ilustrator ketemu di halaman yang sama sejak awal.',
+            expression: 'happy',
+          },
+          {
+            label:
+              'Langsung selesaikan ilustrasi penuh sesuai seleramu sendiri agar klien terkejut melihat hasil akhirnya.',
+            score: 8,
+            tier: 'mid',
+            reaction:
+              'Berisiko tinggi revisi total kalau definisi "cozy tapi mahal" versi klien ternyata beda jauh dari bayangan kita.',
+            expression: 'neutral',
+          },
+          {
+            label:
+              'Tunda pekerjaan sampai klien mengirimkan gambar contoh yang bisa ditiru persis satu per satu.',
+            score: 0,
+            tier: 'blunder',
+            reaction:
+              'Klien datang ke stylist justru untuk dibantu menerjemahkan rasa jadi visual orisinal, bukan menyuruh kita menjiplak karya orang.',
+            expression: 'tired',
+          },
+        ],
+      },
+      {
+        id: 'seni_il_q_gaya_koleksi',
+        topic: 'Konsistensi Gaya Koleksi Outfit',
+        prompt:
+          'Satu mini-lookbook terdiri dari 4 look berbeda (kasual, kampus, kafe sore, dan semi-formal). Bagaimana menjaga keempat ilustrasi terlihat seperti satu seri koleksi utuh?',
+        options: [
+          {
+            label:
+              'Kunci ketebalan garis (line weight), tekstur brush, arah pencahayaan, dan rasio warna dasar yang sama sambil membedakan siluet serta aksen tiap look.',
+            score: 23.33,
+            tier: 'best',
+            reaction:
+              'Spot on! Konsistensi line weight dan pencahayaan itu kunci lookbook yang rapi—keempat outfit tetap unik tapi kerasa satu dunia visual.',
+            expression: 'happy',
+          },
+          {
+            label:
+              'Ganti gaya gambar drastis di tiap halaman (anime, realis, karikatur, lalu vektor datar) supaya pembaca tidak bosan.',
+            score: 8,
+            tier: 'mid',
+            reaction:
+              'Eksperimental sih, tapi untuk brand outfit justru bikin pembaca bingung ini koleksi satu label atau gabungan ilustrator acak.',
+            expression: 'neutral',
+          },
+          {
+            label:
+              'Gambar pose dan ekspresi yang sama persis lalu hanya ubah warna baju dengan filter otomatis.',
+            score: 0,
+            tier: 'blunder',
+            reaction:
+              'Sayang banget! Karakter tiap outfit jadi datar dan pembaca tidak merasakan perbedaan mood dari keempat look.',
+            expression: 'tired',
+          },
+        ],
+      },
+      {
+        id: 'seni_il_q_revisi_editorial',
+        topic: 'Koreksi Warna & Tekstur',
+        prompt:
+          'Saat preview di layar HP, warna peach pastel pada gaun terlihat terlalu pucat dan menyatu dengan background krem. Apa penyesuaian paling halus yang kamu lakukan?',
+        options: [
+          {
+            label:
+              'Gelapkan sedikit value bayangan dan tambahkan kontras tipis di tepi kain serta shadow lantai agar gaun terpisah lembut dari latar.',
+            score: 23.33,
+            tier: 'best',
+            reaction:
+              'Detail mata stylist sejati! Main di value dan bayangan tipis bikin warna pastel tetap dreamy tapi nggak tenggelam di layar HP.',
+            expression: 'happy',
+          },
+          {
+            label:
+              'Naikkan saturasi seluruh kanvas ke maksimum agar warna gaun dan latar sama-sama menyala.',
+            score: 8,
+            tier: 'mid',
+            reaction:
+              'Hati-hati, menaikkan saturasi global malah bikin karakter pastelnya berubah jadi terlalu mencolok dan tajam di mata.',
+            expression: 'neutral',
+          },
+          {
+            label:
+              'Tebalkan outline hitam pekat di seluruh tepi ilustrasi agar pakaian langsung terlihat terpisah.',
+            score: 0,
+            tier: 'blunder',
+            reaction:
+              'Outline hitam tebal bakal langsung mematahkan vibe editorial lembut yang kita bangun untuk koleksi pastel.',
+            expression: 'tired',
+          },
+        ],
+      },
+    ],
+  },
 ];
 
 export function getJobListingById(jobId?: string | null): JobListingConfig | undefined {

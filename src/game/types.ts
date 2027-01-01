@@ -159,7 +159,7 @@ export type ThesisStage =
 
 export type AffinityLevel = 'Kenalan' | 'Teman' | 'Akrab';
 
-export type JobApplicationLocation = 'kantin' | 'kafe';
+export type JobApplicationLocation = 'kantin' | 'kafe' | 'kantor';
 export type JobApplicationStatus =
   | 'applied'
   | 'interview_ready'
@@ -735,6 +735,10 @@ export interface GameState {
   jobApplications?: Record<string, JobApplicationState>;
   /** Generic interview rejection cooldowns indexed by listing jobId */
   jobListingCooldowns?: Record<string, number>;
+  /** Total completed shifts across S1 Seni Rupa & Desain NawaJobs roles */
+  seniTotalShifts?: number;
+  /** Current S1 Seni Rupa & Desain career rank level (1-3) */
+  seniCareerLevel?: number;
   completedShiftHistory?: Record<string, number>;
   partnerArfiActive: boolean;
   partnerGustavoActive: boolean;

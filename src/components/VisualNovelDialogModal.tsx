@@ -69,6 +69,7 @@ interface Props {
   onStartClassMiniGame?: () => void;
   onStartJobMiniGame?: (jobId: string, venue?: 'kantin' | 'kafe' | 'remote') => void;
   onOpenChefInterview?: (context: ChefInterviewContext) => void;
+  onOpenJobInterview?: (jobId: string) => void;
   onOpenNawaJobs?: () => void;
   onOpenHealthPracticumPanel?: () => void;
 }
@@ -183,6 +184,7 @@ export function VisualNovelDialogModal({
   onStartClassMiniGame,
   onStartJobMiniGame,
   onOpenChefInterview,
+  onOpenJobInterview,
   onOpenNawaJobs,
   onOpenHealthPracticumPanel,
 }: Props) {
@@ -1978,6 +1980,71 @@ export function VisualNovelDialogModal({
                     </button>
                   );
                 })()}
+
+                {(npc?.id === 'hendra' || npc?.id === 'jessyln') &&
+                  state.majorId === 'seni_desain' &&
+                  (state.phase >= 3 || state.graduated) && (() => {
+                    const listingId =
+                      npc.id === 'hendra' ? 'seni_desainer_grafis' : 'seni_ilustrator_stylist';
+                    const roleLabel =
+                      npc.id === 'hendra'
+                        ? 'Desainer Grafis (Nawa Corp)'
+                        : 'Ilustrator & Visual Stylist (Kafe)';
+                    const app = gameStore.getJobApplicationByListing(listingId);
+                    if (!app) return null;
+                    if (app.status === 'interview_ready') {
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onClose();
+                            onOpenJobInterview?.(listingId);
+                          }}
+                          className="w-full min-h-[44px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-transform bg-[#C96B36] hover:bg-[#B25A28] active:scale-[0.98] text-white"
+                        >
+                          <span>💼</span>
+                          <span>Mulai Interview {roleLabel}</span>
+                        </button>
+                      );
+                    }
+                    if (app.status === 'applied') {
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFreeText(
+                              npc.id === 'hendra'
+                                ? 'CV kamu untuk posisi Desainer Grafis sudah masuk di meja saya. Besok jadwal interview dibuka—cek NawaJobs & Wasap ya.'
+                                : 'CV & portofolio kamu udah aku terima buat Ilustrator & Visual Stylist! Besok kita interview ya, cek NawaJobs & Wasap!'
+                            );
+                            setFreeMood('happy');
+                          }}
+                          className="w-full min-h-[44px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-[#E5F0FA] text-[#1E4F7A] border border-[#3B73A8]/35"
+                        >
+                          <span>CV Terkirim · Interview Besok</span>
+                        </button>
+                      );
+                    }
+                    if (app.status === 'hired_pending') {
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFreeText(
+                              npc.id === 'hendra'
+                                ? 'Selamat, kamu lolos seleksi Desainer Grafis Nawa Corp! Hari pertama kerja dimulai besok pukul 08:00.'
+                                : 'Yay, selamat lolos! Besok mulai hari pertama kolaborasi Ilustrator & Visual Stylist kita di Kafe Kopi Senja ya!'
+                            );
+                            setFreeMood('happy');
+                          }}
+                          className="w-full min-h-[44px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-[#E5F4E9] text-[#2F6842] border border-[#4E7A5B]/35"
+                        >
+                          <span>Lolos! Hari Pertama Kerja Mulai Besok</span>
+                        </button>
+                      );
+                    }
+                    return null;
+                  })()}
 
                 {npc?.id === 'tegar' &&
                   state.majorId === 'tata_boga' &&

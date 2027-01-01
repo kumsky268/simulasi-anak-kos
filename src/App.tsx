@@ -33,6 +33,7 @@ import { ActivityMiniGames, type MiniGameRequest } from './components/ActivityMi
 import { CgCutsceneViewer } from './components/CgCutsceneViewer';
 import { CharacterCreator } from './components/CharacterCreator';
 import { ChefInterviewModal } from './components/ChefInterviewModal';
+import { JobInterviewModal } from './components/JobInterviewModal';
 import type { ChefInterviewContext } from './game/data/chefInterview';
 import { CityMinimapModal } from './components/CityMinimapModal';
 import { CreditsModal } from './components/CreditsModal';
@@ -146,6 +147,7 @@ export default function App() {
   const [activeModal, setActiveModal] = useState<ModalRequest>(null);
   const [miniGame, setMiniGame] = useState<MiniGameRequest>(null);
   const [chefInterviewCtx, setChefInterviewCtx] = useState<ChefInterviewContext | null>(null);
+  const [jobInterviewId, setJobInterviewId] = useState<string | null>(null);
   const [dismissedEventId, setDismissedEventId] = useState<string | null>(null);
   const [muted, setMuted] = useState(false);
   const [screenMode, setScreenMode] = useState<'title' | 'create' | 'play'>('title');
@@ -1151,7 +1153,24 @@ export default function App() {
     }
     setActiveModal(null);
     setPhoneOpen(false);
-    setChefInterviewCtx(check.location || context);
+    const nextCtx: ChefInterviewContext =
+      check.location === 'kantin' || check.location === 'kafe' ? check.location : context;
+    setChefInterviewCtx(nextCtx);
+  }, []);
+
+  const openJobInterview = useCallback((jobId: string) => {
+    const check = gameStore.canStartJobInterview(jobId);
+    if (!check.ok) {
+      gameStore.notify(check.reason || 'Belum bisa mulai interview saat ini.', 'warning');
+      return;
+    }
+    setActiveModal(null);
+    setPhoneOpen(false);
+    if (jobId === 'boga_kantin_head_chef' || jobId === 'boga_kafe_pastry_cook') {
+      setChefInterviewCtx(jobId === 'boga_kantin_head_chef' ? 'kantin' : 'kafe');
+      return;
+    }
+    setJobInterviewId(jobId);
   }, []);
 
   const openNawaJobs = useCallback(() => {
@@ -1166,9 +1185,13 @@ export default function App() {
       const check = gameStore.canPerformJob(jobId, { venue });
       if (!check.ok) {
         if (check.needsInterview) {
-          const ctx: ChefInterviewContext =
-            venue === 'kantin' ? 'kantin' : venue === 'kafe' ? 'kafe' : 'phone';
-          openChefInterview(ctx);
+          if (jobId === 'boga_head_chef') {
+            const ctx: ChefInterviewContext =
+              venue === 'kantin' ? 'kantin' : venue === 'kafe' ? 'kafe' : 'phone';
+            openChefInterview(ctx);
+          } else {
+            openJobInterview(jobId);
+          }
           return;
         }
         gameStore.notify(check.message, 'warning');
@@ -1179,7 +1202,7 @@ export default function App() {
       setActiveModal(null);
       setMiniGame({ kind: 'work', job, venue });
     },
-    [activityBanner, miniGame, openChefInterview]
+    [activityBanner, miniGame, openChefInterview, openJobInterview]
   );
 
   const handleMiniGameComplete = useCallback(
@@ -2987,6 +3010,7 @@ export default function App() {
                 onStartClassMiniGame={startClassMiniGame}
                 onStartJobMiniGame={startJobMiniGame}
                 onOpenChefInterview={openChefInterview}
+                onOpenJobInterview={openJobInterview}
                 onOpenNawaJobs={openNawaJobs}
                 onRunRemoteJob={(jobId) => startJobMiniGame(jobId, 'remote')}
                 onTakeFullShower={() => {
@@ -3050,6 +3074,25 @@ export default function App() {
                 }}
               />
 
+              <JobInterviewModal
+                open={Boolean(jobInterviewId)}
+                jobId={jobInterviewId || 'seni_desainer_grafis'}
+                state={state}
+                onClose={() => setJobInterviewId(null)}
+                onComplete={(result) => {
+                  if (jobInterviewId) {
+                    gameStore.completeJobInterview(jobInterviewId, {
+                      passed: result.passed,
+                      totalScore: result.totalScore,
+                      interviewScore: result.interviewScore,
+                      ipkScore: result.ipkScore,
+                    });
+                    gameStore.saveToStorage();
+                  }
+                  setJobInterviewId(null);
+                }}
+              />
+
               <KosEventModal
                 eventId={showingKosEvent ? state.pendingKosEventId : null}
                 playerMoney={state.money}
@@ -3070,6 +3113,7 @@ export default function App() {
                 initialChatNpc={phoneInitial.chatNpc}
                 onStartRemedial={startRemedialMiniGame}
                 onOpenChefInterview={openChefInterview}
+                onOpenJobInterview={openJobInterview}
                 onClose={() => {
                   setPhoneOpen(false);
                   if (phoneTutorialActive) {

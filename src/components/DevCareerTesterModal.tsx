@@ -390,6 +390,55 @@ export function DevCareerTesterModal({
               </span>
             </label>
           </div>
+          {/* Seni Rupa Quick Tester */}
+          <div className="p-3 rounded-xl bg-[#EEF1E4] border border-[#5E7350]/35 space-y-2">
+            <p className="text-[11px] font-extrabold text-[#3E4E34]">
+              Pintasan Tes S1 Seni Rupa &amp; Desain (NawaJobs)
+            </p>
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  soundFX.tap();
+                  gameStore.devSimulateSeniHire('seni_desainer_grafis');
+                  onClose();
+                }}
+                className="px-2 py-1.5 rounded-lg bg-[#365775] hover:bg-[#2A455E] text-white text-[10.5px] font-bold cursor-pointer"
+              >
+                Terima Pak Hendra (Kantor)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  soundFX.tap();
+                  gameStore.devSimulateSeniHire('seni_ilustrator_stylist');
+                  onClose();
+                }}
+                className="px-2 py-1.5 rounded-lg bg-[#9E5A63] hover:bg-[#854951] text-white text-[10.5px] font-bold cursor-pointer"
+              >
+                Terima Jessyln (Kafe)
+              </button>
+            </div>
+            <div className="grid grid-cols-3 gap-1.5">
+              {[
+                { label: 'Lv.1 (0 shift)', shifts: 0 },
+                { label: 'Lv.2 (8 shift)', shifts: 8 },
+                { label: 'Lv.3 (16 shift)', shifts: 16 },
+              ].map((preset) => (
+                <button
+                  key={preset.shifts}
+                  type="button"
+                  onClick={() => {
+                    soundFX.tap();
+                    gameStore.devSetSeniRank(preset.shifts);
+                  }}
+                  className="px-2 py-1.5 rounded-lg bg-[#FFFDF8] hover:bg-[#E1E7D2] border border-[#5E7350]/35 text-[#3E4E34] text-[10px] font-bold cursor-pointer"
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
         <div className="sak-modal-footer px-4 py-3 bg-[#F3E6D3] border-t border-[#4A3123]/15 shrink-0 space-y-2">

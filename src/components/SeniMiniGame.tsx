@@ -15,6 +15,7 @@ import {
   getWorkDifficulty,
   SENI_VARIANT_LABELS,
   type DifficultyMeta,
+  type DifficultyTier,
   type SeniVariant,
 } from '../game/data/majorMiniGameDifficulty';
 import { getMajorDef } from '../game/data/majors';
@@ -34,6 +35,10 @@ export interface SeniMiniGameProps {
   variant?: SeniVariant;
   state: GameState;
   job?: JobConfig;
+  forcedTier?: DifficultyTier;
+  customTitle?: string;
+  customSubtitle?: string;
+  customBasePay?: number;
   onFinish: (perf: MiniGamePerformance) => void;
   onCancel: () => void;
 }
@@ -65,18 +70,31 @@ export function SeniMiniGame({
   variant = 'racik_pigmen',
   state,
   job,
+  forcedTier,
+  customTitle,
+  customSubtitle,
+  customBasePay,
   onFinish,
   onCancel,
 }: SeniMiniGameProps) {
   const majorDef = getMajorDef(state.majorId);
   const acad = getAcademicProgress(state.classesAttended);
-  const diff: DifficultyMeta = useMemo(
-    () =>
-      mode === 'kuliah'
-        ? getSemesterDifficulty(acad.currentSemester, TOTAL_SEMESTERS)
-        : getWorkDifficulty(job),
-    [mode, acad.currentSemester, job]
-  );
+  const diff: DifficultyMeta = useMemo(() => {
+    if (forcedTier) {
+      const label = forcedTier === 4 ? 'Ahli' : 'Lanjut';
+      return {
+        tier: forcedTier,
+        label,
+        badgeText: `Shift Kerja · ${label}`,
+        rewardBonusPct: forcedTier === 4 ? 30 : 20,
+        gradeAThreshold: forcedTier === 4 ? 90 : 86,
+        gradeBThreshold: forcedTier === 4 ? 70 : 66,
+      };
+    }
+    return mode === 'kuliah'
+      ? getSemesterDifficulty(acad.currentSemester, TOTAL_SEMESTERS)
+      : getWorkDifficulty(job);
+  }, [mode, acad.currentSemester, job, forcedTier]);
 
   const gunawanAffinity = Math.max(
     state.mentorAffinity?.gunawan || 0,
@@ -120,7 +138,7 @@ export function SeniMiniGame({
       ? getGraduationPredicate(calculateIpk([...state.grades, finalGrade]))
       : null;
 
-    const basePay = job?.pay || 95000;
+    const basePay = customBasePay ?? (job?.pay || 95000);
     const gradeMult = g.letter === 'A' ? 0.35 : g.letter === 'B' ? 0.15 : 0;
     const tierBonusPct = diff.rewardBonusPct / 100;
     const mentorBonus = mode === 'kerja' && gunawanAkrab ? 12000 : 0;
@@ -143,10 +161,13 @@ export function SeniMiniGame({
             </div>
             <div className="min-w-0">
               <h2 className="font-display font-bold text-sm truncate">
-                {SENI_VARIANT_LABELS[variant]}
+                {customTitle || SENI_VARIANT_LABELS[variant]}
               </h2>
               <p className="text-[11px] text-[#E4ECD7] truncate">
-                {mode === 'kuliah' ? `${majorDef.name} · ${diff.badgeText}` : `${job?.name || 'Komisi Desain'} · ${diff.badgeText}`}
+                {customSubtitle ||
+                  (mode === 'kuliah'
+                    ? `${majorDef.name} · ${diff.badgeText}`
+                    : `${job?.name || 'Komisi Desain'} · ${diff.badgeText}`)}
               </p>
             </div>
           </div>

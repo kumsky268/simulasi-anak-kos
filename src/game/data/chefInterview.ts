@@ -13,7 +13,7 @@ import {
   type JobInterviewQuestion,
 } from './jobInterview';
 
-export type ChefInterviewContext = JobApplicationLocation | 'phone';
+export type ChefInterviewContext = 'kantin' | 'kafe' | 'phone';
 export type ChefInterviewOption = JobInterviewOption;
 export type ChefInterviewQuestion = JobInterviewQuestion;
 export type ChefInterviewOpener = JobInterviewOpener;

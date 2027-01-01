@@ -22,7 +22,7 @@ import {
   type HealthPracticumWeekSchedule,
 } from '../data/majors';
 import npcsRaw from '../data/npcs.json';
-import { getJobListingForVenue } from '../data/jobInterview';
+import { getJobListingById, getJobListingForVenue } from '../data/jobInterview';
 import progressionRaw from '../data/progression.json';
 import recipesRaw from '../data/recipes.json';
 import {
@@ -378,6 +378,49 @@ export const CAREER_RANKS: CareerRankConfig[] = [
 export function getCareerRank(level: number): CareerRankConfig {
   const clamped = Math.max(1, Math.min(CAREER_RANKS.length, Math.floor(level || 1)));
   return CAREER_RANKS[clamped - 1];
+}
+
+export interface SeniCareerRankConfig {
+  level: 1 | 2 | 3;
+  title: string;
+  dailyBasePay: number;
+  minShifts: number;
+  nextShiftsNeeded: number | null;
+  description: string;
+}
+
+export const SENI_CAREER_RANKS: SeniCareerRankConfig[] = [
+  {
+    level: 1,
+    title: 'Junior Designer / Illustrator',
+    dailyBasePay: 180000,
+    minShifts: 0,
+    nextShiftsNeeded: 8,
+    description: 'Posisi awal lulusan S1 Seni Rupa & Desain di Nawa Corp atau Kafe Kopi Senja.',
+  },
+  {
+    level: 2,
+    title: 'Senior Visual Designer',
+    dailyBasePay: 240000,
+    minShifts: 8,
+    nextShiftsNeeded: 16,
+    description: 'Berpengalaman menangani brand guideline, moodboard editorial & revisi klien besar.',
+  },
+  {
+    level: 3,
+    title: 'Art Director',
+    dailyBasePay: 320000,
+    minShifts: 16,
+    nextShiftsNeeded: null,
+    description: 'Puncak karier kreatif! Mengarahkan gaya visual & kualitas artistik lintas proyek.',
+  },
+];
+
+export function getSeniCareerRank(totalShifts: number): SeniCareerRankConfig {
+  const shifts = Math.max(0, Math.floor(totalShifts || 0));
+  if (shifts >= 16) return SENI_CAREER_RANKS[2];
+  if (shifts >= 8) return SENI_CAREER_RANKS[1];
+  return SENI_CAREER_RANKS[0];
 }
 
 export function getAcademicProgress(classesAttended: number): {
@@ -2055,6 +2098,21 @@ class GameStore {
       if (!parsed.completedShiftHistory || typeof parsed.completedShiftHistory !== 'object') {
         parsed.completedShiftHistory = {};
       }
+      if (typeof parsed.seniTotalShifts !== 'number' || !Number.isFinite(parsed.seniTotalShifts)) {
+        parsed.seniTotalShifts =
+          (parsed.completedShiftHistory['seni_desainer_grafis'] || 0) +
+          (parsed.completedShiftHistory['seni_ilustrator_stylist'] || 0);
+      }
+      // Backward compatibility: legacy Art Director status maps automatically to Lv.3
+      const hadLegacyArtDirector =
+        parsed.currentJobId === 'seni_art_director' ||
+        (Array.isArray(parsed.workedJobIdsToday) &&
+          parsed.workedJobIdsToday.includes('seni_art_director')) ||
+        (parsed.completedShiftHistory['seni_art_director'] || 0) > 0;
+      if (hadLegacyArtDirector && parsed.seniTotalShifts < 16) {
+        parsed.seniTotalShifts = 16;
+      }
+      parsed.seniCareerLevel = getSeniCareerRank(parsed.seniTotalShifts).level;
       if (
         parsed.seenDialogueIds &&
         typeof parsed.seenDialogueIds === 'object' &&
@@ -3564,31 +3622,83 @@ class GameStore {
       }
 
       // NawaJobs 3-Day Recruitment Progression (H+1 Interview Ready -> H+2 Hari Pertama Kerja)
+      const nextJobApps: Record<string, JobApplicationState> = {
+        ...(nextState.jobApplications || {}),
+      };
       if (nextState.jobApplication) {
-        const app = nextState.jobApplication;
+        const legacyListing = getJobListingForVenue(nextState.jobApplication.location);
+        const legacyJobId =
+          nextState.jobApplication.jobId || legacyListing?.jobId || 'boga_kantin_head_chef';
+        if (!nextJobApps[legacyJobId]) {
+          nextJobApps[legacyJobId] = { ...nextState.jobApplication, jobId: legacyJobId };
+        }
+      }
+      let nextLegacyApp = nextState.jobApplication || null;
+
+      for (const [listingId, app] of Object.entries(nextJobApps)) {
+        const listing = getJobListingById(listingId);
         const venueName =
-          app.location === 'kantin' ? 'Kantin Nawa Corp' : 'Kafe Kopi Senja';
+          listing?.workplaceName ||
+          (app.location === 'kantin'
+            ? 'Kantin Nawa Corp'
+            : app.location === 'kafe'
+              ? 'Kafe Kopi Senja'
+              : 'Nawa Corp');
+        const roleName =
+          listing?.title ||
+          (app.location === 'kantin'
+            ? 'Head Chef'
+            : app.location === 'kafe'
+              ? 'Pastry & Line Cook'
+              : 'Desainer Grafis');
+        const interviewerId = listing?.interviewerNpcId || 'tegar';
+        const interviewerName =
+          interviewerId === 'hendra'
+            ? 'Pak Hendra'
+            : interviewerId === 'jessyln'
+              ? 'Jessyln'
+              : 'Bang Tegar';
+        const inviteLocationHint =
+          interviewerId === 'hendra'
+            ? 'area kantor / Ruang Kerja Nawa Corp (07:00–12:00)'
+            : interviewerId === 'jessyln'
+              ? 'Kafe Kopi Senja (10:00–21:00)'
+              : venueName;
+
         if (app.status === 'applied' && totalDaysPlayed >= app.appliedDay + 1) {
-          nextState.jobApplication = {
+          const updated: JobApplicationState = {
             ...app,
+            jobId: listingId,
             status: 'interview_ready',
           };
-          const roleName = app.location === 'kantin' ? 'Head Chef' : 'Pastry & Line Cook';
+          nextJobApps[listingId] = updated;
+          if (
+            nextLegacyApp &&
+            (nextLegacyApp.jobId === listingId ||
+              (!nextLegacyApp.jobId && nextLegacyApp.location === app.location))
+          ) {
+            nextLegacyApp = updated;
+          }
           this.notify(
-            `📩 NawaJobs: Bang Tegar mengundangmu interview ${roleName} hari ini di ${venueName}!`,
+            `📩 NawaJobs: ${interviewerName} mengundangmu interview ${roleName} hari ini di ${venueName}!`,
             'info'
           );
-          const alreadyHasInvite = nextState.messages.some(
-            (m) => m.id === `nawajobs_invite_${totalDaysPlayed}_${app.location}`
-          );
+          const msgId = `nawajobs_invite_${totalDaysPlayed}_${listingId}`;
+          const alreadyHasInvite = nextState.messages.some((m) => m.id === msgId);
           if (!alreadyHasInvite) {
+            const inviteText =
+              interviewerId === 'hendra'
+                ? `Selamat pagi. CV kamu di NawaJobs untuk posisi ${roleName} sudah saya tinjau. Jadwal interview dibuka hari ini—silakan temui saya di ${inviteLocationHint}, atau langsung mulai lewat aplikasi NawaJobs.`
+                : interviewerId === 'jessyln'
+                  ? `Hai! Aku udah cek CV & portofolio kamu di NawaJobs buat ${roleName}. Hari ini kita interview yuk! Temui aku di ${inviteLocationHint}, atau mulai langsung lewat aplikasi NawaJobs ya!`
+                  : `Halo! CV kamu di NawaJobs sudah gue baca. Hari ini jadwal interview ${roleName} untuk ${venueName}. Bisa langsung temui gue di lokasi atau buka aplikasi NawaJobs di HP ya!`;
             nextState.messages = [
               ...nextState.messages,
               {
-                id: `nawajobs_invite_${totalDaysPlayed}_${app.location}`,
-                npcId: 'tegar',
+                id: msgId,
+                npcId: interviewerId,
                 sender: 'npc',
-                text: `Halo! CV kamu di NawaJobs sudah gue baca. Hari ini jadwal interview ${roleName} untuk ${venueName}. Bisa langsung temui gue di lokasi atau buka aplikasi NawaJobs di HP ya!`,
+                text: inviteText,
                 timestamp: `Bln ${month} • 07:15`,
                 unread: true,
               },
@@ -3599,17 +3709,27 @@ class GameStore {
           typeof app.hiredDay === 'number' &&
           totalDaysPlayed >= app.hiredDay + 1
         ) {
-          nextState.jobApplication = {
+          const updated: JobApplicationState = {
             ...app,
+            jobId: listingId,
             status: 'hired',
           };
-          const roleName = app.location === 'kantin' ? 'Head Chef' : 'Pastry & Line Cook';
+          nextJobApps[listingId] = updated;
+          if (
+            nextLegacyApp &&
+            (nextLegacyApp.jobId === listingId ||
+              (!nextLegacyApp.jobId && nextLegacyApp.location === app.location))
+          ) {
+            nextLegacyApp = updated;
+          }
           this.notify(
             `🎉 Hari pertama kerja! Shift ${roleName} di ${venueName} kini resmi dibuka!`,
             'success'
           );
         }
       }
+      nextState.jobApplications = nextJobApps;
+      nextState.jobApplication = nextLegacyApp;
       if ((nextState.catBond || 0) >= 3) {
         nextState.mood = this.clampStat(nextState.mood + 5);
         this.notify(
@@ -4912,6 +5032,14 @@ class GameStore {
         };
       }
     }
+    if (job.id === 'seni_desainer_grafis' || job.id === 'seni_ilustrator_stylist') {
+      const rank = getSeniCareerRank(this.state.seniTotalShifts || 0);
+      return {
+        pay: rank.dailyBasePay,
+        bonusPct: 0,
+        rankTitle: rank.title,
+      };
+    }
     if (job.id === 'karir_profesional') {
       const rank = getCareerRank(this.state.careerLevel);
       const basePay = rank.dailyBasePay;
@@ -5823,6 +5951,304 @@ class GameStore {
     this.notify('[DEV] Semua cooldown interview NawaJobs direset.', 'info');
   }
 
+  public isJobListingHired(jobId: string): boolean {
+    const app = this.getJobApplicationByListing(jobId);
+    return app?.status === 'hired';
+  }
+
+  public applyForJob(jobId: string): { ok: boolean; message: string } {
+    const listing = getJobListingById(jobId);
+    if (!listing) {
+      return { ok: false, message: 'Lowongan tidak ditemukan di NawaJobs.' };
+    }
+    const majorId = normalizeMajorId(this.state.majorId);
+    if (!listing.allowedMajors.includes(majorId)) {
+      return {
+        ok: false,
+        message: `Lowongan ${listing.title} di ${listing.workplaceName} khusus jurusan terkait.`,
+      };
+    }
+    if (this.state.phase < 3 && !this.state.graduated) {
+      return {
+        ok: false,
+        message: 'Lulus kuliah (Fase 3) dulu sebelum melamar posisi di NawaJobs.',
+      };
+    }
+    // Delegate Tata Boga listings through existing helper so legacy fields stay 100% synced
+    if (jobId === 'boga_kantin_head_chef' || jobId === 'boga_kafe_pastry_cook') {
+      return this.applyForChefJob(jobId === 'boga_kantin_head_chef' ? 'kantin' : 'kafe');
+    }
+
+    const existing = this.getJobApplicationByListing(jobId);
+    if (existing?.status === 'hired') {
+      return {
+        ok: false,
+        message: `Kamu sudah aktif bekerja sebagai ${listing.title} di ${listing.workplaceName}!`,
+      };
+    }
+    if (
+      existing &&
+      (existing.status === 'applied' ||
+        existing.status === 'interview_ready' ||
+        existing.status === 'hired_pending')
+    ) {
+      return {
+        ok: false,
+        message: 'Lamaran untuk posisi ini sedang diproses di NawaJobs.',
+      };
+    }
+    const cdLeft = this.getJobListingCooldownDaysLeft(jobId);
+    if (cdLeft > 0) {
+      return {
+        ok: false,
+        message: `Lowongan ini masih cooldown ${cdLeft} hari lagi setelah interview terakhir.`,
+      };
+    }
+
+    const today = this.state.totalDaysPlayed || 1;
+    const interviewerName =
+      listing.interviewerNpcId === 'hendra'
+        ? 'Pak Hendra'
+        : listing.interviewerNpcId === 'jessyln'
+          ? 'Jessyln'
+          : 'Bang Tegar';
+    const nextApp: JobApplicationState = {
+      jobId,
+      targetJobId: listing.workJobId,
+      location: listing.venue || 'kantor',
+      appliedDay: today,
+      status: 'applied',
+    };
+    const nextApps: Record<string, JobApplicationState> = {
+      ...(this.state.jobApplications || {}),
+      [jobId]: nextApp,
+    };
+    this.state = {
+      ...this.state,
+      jobApplications: nextApps,
+    };
+    this.saveToStorage();
+    this.emit();
+    const msg = `CV terkirim ke ${interviewerName}! Cek undangan interview besok di NawaJobs & Wasap.`;
+    this.notify(msg, 'success');
+    return { ok: true, message: msg };
+  }
+
+  public canStartJobInterview(jobId: string): {
+    ok: boolean;
+    reason?: string;
+    alreadyPassed?: boolean;
+    cooldownDaysLeft?: number;
+  } {
+    const listing = getJobListingById(jobId);
+    if (!listing) {
+      return { ok: false, reason: 'Lowongan tidak ditemukan.' };
+    }
+    if (jobId === 'boga_kantin_head_chef' || jobId === 'boga_kafe_pastry_cook') {
+      return this.canStartChefInterview(jobId === 'boga_kantin_head_chef' ? 'kantin' : 'kafe');
+    }
+    if (!listing.allowedMajors.includes(normalizeMajorId(this.state.majorId))) {
+      return { ok: false, reason: 'Lowongan ini bukan untuk jurusanmu saat ini.' };
+    }
+    if (this.state.phase < 3 && !this.state.graduated) {
+      return {
+        ok: false,
+        reason: 'Selesaikan kuliah hingga lulus (Fase 3) dulu sebelum interview di NawaJobs.',
+      };
+    }
+    const app = this.getJobApplicationByListing(jobId);
+    if (!app) {
+      return {
+        ok: false,
+        reason: `Kirim CV untuk ${listing.title} dulu lewat aplikasi NawaJobs di HP.`,
+      };
+    }
+    if (app.status === 'applied') {
+      return {
+        ok: false,
+        reason: `CV sudah terkirim untuk ${listing.title}! Jadwal interview dibuka BESOK.`,
+      };
+    }
+    if (app.status === 'hired_pending') {
+      return {
+        ok: false,
+        alreadyPassed: true,
+        reason: `Lolos! Hari pertama kerja sebagai ${listing.title} dimulai besok.`,
+      };
+    }
+    if (app.status === 'hired') {
+      return {
+        ok: false,
+        alreadyPassed: true,
+        reason: `Kamu sudah diterima & aktif sebagai ${listing.title}!`,
+      };
+    }
+    if (app.status === 'rejected') {
+      const cdLeft = this.getJobListingCooldownDaysLeft(jobId);
+      return {
+        ok: false,
+        cooldownDaysLeft: cdLeft,
+        reason:
+          cdLeft > 0
+            ? `Belum lolos interview (cooldown ${cdLeft} hari lagi).`
+            : 'Kirim lamaran ulang lewat aplikasi NawaJobs di HP.',
+      };
+    }
+    return { ok: true };
+  }
+
+  public completeJobInterview(
+    jobId: string,
+    result: {
+      passed: boolean;
+      totalScore: number;
+      interviewScore?: number;
+      ipkScore?: number;
+      context?: 'kafe' | 'kantin' | 'phone';
+    }
+  ): void {
+    const listing = getJobListingById(jobId);
+    if (jobId === 'boga_kantin_head_chef' || jobId === 'boga_kafe_pastry_cook') {
+      this.completeChefInterview({
+        passed: result.passed,
+        totalScore: result.totalScore,
+        interviewScore: result.interviewScore,
+        ipkScore: result.ipkScore,
+        context: result.context || (jobId === 'boga_kantin_head_chef' ? 'kantin' : 'kafe'),
+      });
+      return;
+    }
+    if (!listing) return;
+
+    const today = this.state.totalDaysPlayed || 1;
+    const prevApp = this.getJobApplicationByListing(jobId);
+    const interviewerId = listing.interviewerNpcId;
+    const nextMet = Array.from(new Set([...(this.state.metNpcs || []), interviewerId]));
+    const nextAff = { ...this.state.affinity };
+    nextAff[interviewerId] = Math.min(100, (nextAff[interviewerId] || 0) + (result.passed ? 8 : 2));
+    const nextInterviews = { ...(this.state.interviewsPassed || {}) };
+    const nextListingCooldowns = { ...(this.state.jobListingCooldowns || {}) };
+    const cooldownDays = listing.cooldownDays ?? 2;
+
+    let nextApp: JobApplicationState;
+    if (result.passed) {
+      nextInterviews[jobId] = true;
+      delete nextListingCooldowns[jobId];
+      nextApp = {
+        jobId,
+        targetJobId: listing.workJobId,
+        location: listing.venue || 'kantor',
+        appliedDay: prevApp?.appliedDay || today,
+        hiredDay: today,
+        status: 'hired_pending',
+        lastScore: result.totalScore,
+        lastInterviewScore: result.interviewScore,
+        lastIpkScore: result.ipkScore,
+      };
+    } else {
+      const cdUntil = today + cooldownDays;
+      nextListingCooldowns[jobId] = cdUntil;
+      nextApp = {
+        jobId,
+        targetJobId: listing.workJobId,
+        location: listing.venue || 'kantor',
+        appliedDay: prevApp?.appliedDay || today,
+        cooldownUntilDay: cdUntil,
+        status: 'rejected',
+        lastScore: result.totalScore,
+        lastInterviewScore: result.interviewScore,
+        lastIpkScore: result.ipkScore,
+      };
+    }
+
+    const nextApps: Record<string, JobApplicationState> = {
+      ...(this.state.jobApplications || {}),
+      [jobId]: nextApp,
+    };
+
+    this.state = {
+      ...this.state,
+      metNpcs: nextMet,
+      affinity: nextAff,
+      mood: this.clampStat(this.state.mood + (result.passed ? 6 : -4)),
+      interviewsPassed: nextInterviews,
+      jobApplications: nextApps,
+      jobListingCooldowns: nextListingCooldowns,
+    };
+    this.saveToStorage();
+    this.emit();
+
+    if (result.passed) {
+      this.notify(
+        `Lolos Interview ${listing.title} (${result.totalScore}/100)! Hari pertama kerja di ${listing.workplaceName} dimulai BESOK.`,
+        'success'
+      );
+    } else {
+      this.notify(
+        `Belum lolos interview ${listing.title} (${result.totalScore}/100). Cooldown ${cooldownDays} hari untuk posisi ini.`,
+        'warning'
+      );
+    }
+  }
+
+  public devSimulateSeniHire(jobId: 'seni_desainer_grafis' | 'seni_ilustrator_stylist'): void {
+    const listing = getJobListingById(jobId);
+    if (!listing) return;
+    const today = this.state.totalDaysPlayed || 1;
+    const nextApps: Record<string, JobApplicationState> = {
+      ...(this.state.jobApplications || {}),
+      [jobId]: {
+        jobId,
+        targetJobId: listing.workJobId,
+        location: listing.venue || 'kantor',
+        appliedDay: Math.max(1, today - 2),
+        hiredDay: Math.max(1, today - 1),
+        status: 'hired',
+        lastScore: 88,
+      },
+    };
+    const nextInterviews = { ...(this.state.interviewsPassed || {}), [jobId]: true };
+    const nextListingCooldowns = { ...(this.state.jobListingCooldowns || {}) };
+    delete nextListingCooldowns[jobId];
+    this.state = {
+      ...this.state,
+      majorId: 'seni_desain',
+      phase: 3,
+      graduated: true,
+      currentJobId: listing.workJobId,
+      workedJobIdsToday: (this.state.workedJobIdsToday || []).filter(
+        (id) => id !== listing.workJobId
+      ),
+      jobApplications: nextApps,
+      interviewsPassed: nextInterviews,
+      jobListingCooldowns: nextListingCooldowns,
+      hour: jobId === 'seni_desainer_grafis' ? 9 : 13,
+      minute: 0,
+      dayOfWeek: 1,
+      location: listing.locationId,
+    };
+    this.saveToStorage();
+    this.emit('location');
+    this.notify(`[DEV] Diterima & aktif sebagai ${listing.title} di ${listing.workplaceName}!`, 'success');
+  }
+
+  public devSetSeniRank(shifts: number): void {
+    const safeShifts = Math.max(0, Math.floor(shifts));
+    const rank = getSeniCareerRank(safeShifts);
+    this.state = {
+      ...this.state,
+      majorId: 'seni_desain',
+      seniTotalShifts: safeShifts,
+      seniCareerLevel: rank.level,
+    };
+    this.saveToStorage();
+    this.emit();
+    this.notify(
+      `[DEV] Pangkat Seni Rupa diset ke Lv.${rank.level} · ${rank.title} (${safeShifts} shift).`,
+      'info'
+    );
+  }
+
   public getJobApplication(): JobApplicationState | null {
     const app = this.state.jobApplication;
     if (app) {
@@ -6201,6 +6627,56 @@ class GameStore {
         };
       }
     }
+    if (job.id === 'seni_desainer_grafis' || job.id === 'seni_ilustrator_stylist') {
+      const listing = getJobListingById(job.id);
+      const app = this.getJobApplicationByListing(job.id);
+      if (!app || app.status === 'rejected') {
+        return {
+          ok: false,
+          message: `Lamar posisi ${listing?.title || job.name} dulu lewat aplikasi NawaJobs di HP!`,
+        };
+      }
+      if (app.status === 'applied') {
+        return {
+          ok: false,
+          message: `CV untuk ${listing?.title || job.name} sudah terkirim! Tunggu jadwal interview besok di NawaJobs.`,
+        };
+      }
+      if (app.status === 'interview_ready') {
+        return {
+          ok: false,
+          needsInterview: true,
+          message: `Undangan interview ${listing?.title || job.name} siap hari ini!`,
+        };
+      }
+      if (app.status === 'hired_pending') {
+        return {
+          ok: false,
+          message: `Lolos! Hari pertama kerja sebagai ${listing?.title || job.name} dimulai besok.`,
+        };
+      }
+      if (job.id === 'seni_desainer_grafis') {
+        if (this.state.dayOfWeek > 5) {
+          return {
+            ok: false,
+            message: 'Divisi Desain Nawa Corp buka Senin–Jumat! Istirahat dulu di akhir pekan ya.',
+          };
+        }
+        if (this.state.hour < 8 || this.state.hour >= 14) {
+          return {
+            ok: false,
+            message: 'Shift Desainer Grafis di Nawa Corp hanya dibuka pukul 08:00–14:00 (Senin–Jumat).',
+          };
+        }
+      } else if (job.id === 'seni_ilustrator_stylist') {
+        if (this.state.hour < 11 || this.state.hour >= 19) {
+          return {
+            ok: false,
+            message: 'Shift Ilustrator & Visual Stylist di Kafe Kopi Senja dibuka pukul 11:00–19:00.',
+          };
+        }
+      }
+    }
     if (job.id === 'karir_profesional') {
       if (this.state.dayOfWeek > 5) {
         return {
@@ -6365,13 +6841,22 @@ class GameStore {
       perf?.customTotalPay === undefined
         ? Math.round((effectiveBasePay * 0.15) / 1000) * 1000
         : 0;
+    const jessylnPerkExtra =
+      job.id === 'seni_ilustrator_stylist' && (this.state.affinity.jessyln || 0) >= 70
+        ? Math.round((effectiveBasePay * 0.15) / 1000) * 1000
+        : 0;
+    const hendraPerkExtra =
+      job.id === 'seni_desainer_grafis' && (this.state.affinity.hendra || 0) >= 70
+        ? Math.round((effectiveBasePay * 0.05) / 1000) * 1000
+        : 0;
+    const seniExtraTip = jessylnPerkExtra + hendraPerkExtra;
     const totalPay =
       perf?.customTotalPay !== undefined
-        ? perf.customTotalPay
-        : effectiveBasePay + defaultBonusPay + tegarPerkExtra;
+        ? perf.customTotalPay + seniExtraTip
+        : effectiveBasePay + defaultBonusPay + tegarPerkExtra + seniExtraTip;
     const bonusPay =
       perf?.customBonusPay !== undefined
-        ? perf.customBonusPay
+        ? perf.customBonusPay + seniExtraTip
         : Math.max(0, totalPay - effectiveBasePay);
     const perfMood =
       perf?.customMoodBonus !== undefined
@@ -6391,6 +6876,14 @@ class GameStore {
       nextAff.tegar = Math.min(100, (nextAff.tegar || 0) + 4);
       nextMetNpcs.add('tegar');
     }
+    if (job.id === 'seni_desainer_grafis') {
+      nextAff.hendra = Math.min(100, (nextAff.hendra || 0) + 4);
+      nextMetNpcs.add('hendra');
+    }
+    if (job.id === 'seni_ilustrator_stylist') {
+      nextAff.jessyln = Math.min(100, (nextAff.jessyln || 0) + 4);
+      nextMetNpcs.add('jessyln');
+    }
     if (perf?.bonusAffinities) {
       for (const [npcId, delta] of Object.entries(perf.bonusAffinities)) {
         if (typeof delta === 'number' && delta !== 0) {
@@ -6399,6 +6892,14 @@ class GameStore {
         }
       }
     }
+
+    const isSeniCareerJob =
+      job.id === 'seni_desainer_grafis' || job.id === 'seni_ilustrator_stylist';
+    const prevSeniShifts = this.state.seniTotalShifts || 0;
+    const prevSeniRank = getSeniCareerRank(prevSeniShifts);
+    const nextSeniShifts = isSeniCareerJob ? prevSeniShifts + 1 : prevSeniShifts;
+    const nextSeniRank = getSeniCareerRank(nextSeniShifts);
+    const seniPromoted = isSeniCareerJob && nextSeniRank.level > prevSeniRank.level;
 
     const isLaptopRoomJob =
       job.id === 'magang_digital' ||
@@ -6449,6 +6950,8 @@ class GameStore {
       currentJobId: job.id,
       hasDoneHeadChefShift: this.state.hasDoneHeadChefShift || job.id === 'boga_head_chef',
       interviewsPassed: nextInterviews,
+      seniTotalShifts: nextSeniShifts,
+      seniCareerLevel: nextSeniRank.level,
       completedShiftHistory: {
         ...(this.state.completedShiftHistory || {}),
         [job.id]: ((this.state.completedShiftHistory || {})[job.id] || 0) + 1,
@@ -6467,10 +6970,16 @@ class GameStore {
     this.advanceTime(job.durationHours, { skipDecay: true });
     this.markDailyGoalComplete('work');
     soundFX.coin();
-    const tipText = bonusPay > 0 ? ` (termasuk tip +${formatRupiah(bonusPay)})` : '';
+    const tipText = bonusPay > 0 ? ` (termasuk bonus/tip +${formatRupiah(bonusPay)})` : '';
     const walletTag = payTargetWallet === 'cash' ? 'Cash' : 'masuk ATM';
     const msg = `${job.name} selesai! +${formatRupiah(totalPay)} (${walletTag})${tipText}`;
     this.notify(msg, 'success');
+    if (seniPromoted) {
+      this.notify(
+        `🎉 Naik Pangkat! Kini kamu Lv.${nextSeniRank.level} · ${nextSeniRank.title} (gaji dasar ${formatRupiah(nextSeniRank.dailyBasePay)}/shift)!`,
+        'success'
+      );
+    }
     return { ok: true, message: msg, earned: totalPay, bonusPay };
   }
 

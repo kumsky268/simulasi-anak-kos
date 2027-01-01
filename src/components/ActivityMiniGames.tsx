@@ -11,13 +11,14 @@ import {
   XCircle,
 } from 'lucide-react';
 import { soundFX } from '../game/audio/SoundFX';
-import type { MiniGamePerformance } from '../game/state/GameStore';
+import { getSeniCareerRank, type MiniGamePerformance } from '../game/state/GameStore';
 import type { GameState, JobConfig } from '../game/types';
 import {
   pickDailyVariant,
   pickWorkVariant,
   SENI_VARIANTS,
   TATA_BOGA_VARIANTS,
+  type DifficultyTier,
 } from '../game/data/majorMiniGameDifficulty';
 import { getMajorDef } from '../game/data/majors';
 import { BaristaMiniGame } from './BaristaMiniGame';
@@ -830,17 +831,37 @@ export function ActivityMiniGames({ request, state, onComplete, onCancel }: Prop
   if (
     request.kind === 'work' &&
     (request.job.id === 'seni_ilustrator' ||
-      request.job.id === 'seni_desainer' ||
-      request.job.id === 'seni_art_director')
+      request.job.id === 'seni_desainer_grafis' ||
+      request.job.id === 'seni_ilustrator_stylist')
   ) {
-    const jobSeed =
-      state.totalDaysPlayed +
-      (request.job.id === 'seni_desainer' ? 1 : request.job.id === 'seni_art_director' ? 2 : 0);
+    const isDesainerGrafis = request.job.id === 'seni_desainer_grafis';
+    const isIlustratorStylist = request.job.id === 'seni_ilustrator_stylist';
+    const isNawaJobsRole = isDesainerGrafis || isIlustratorStylist;
+    const seniRank = getSeniCareerRank(state.seniTotalShifts || 0);
+    const forcedTier: DifficultyTier | undefined = isNawaJobsRole
+      ? seniRank.level >= 3
+        ? 4
+        : 3
+      : undefined;
+    const variantPool = isDesainerGrafis
+      ? (['komposisi_grid', 'harmoni_warna'] as const)
+      : isIlustratorStylist
+        ? (['racik_pigmen', 'jiplak_sketsa'] as const)
+        : SENI_VARIANTS;
+    const jobSeed = state.totalDaysPlayed + (isDesainerGrafis ? 1 : isIlustratorStylist ? 2 : 0);
     const variant = pickWorkVariant(
-      SENI_VARIANTS,
+      variantPool,
       state.lastWorkVariantByMajor?.seni_desain,
       jobSeed
     );
+    const customTitle = isDesainerGrafis
+      ? 'Brief Desain Klien — Nawa Corp'
+      : isIlustratorStylist
+        ? 'Pesanan Ilustrasi & Visual Styling'
+        : undefined;
+    const customSubtitle = isNawaJobsRole
+      ? `${seniRank.title} · Tier ${forcedTier === 4 ? 'Ahli' : 'Lanjut'}`
+      : undefined;
     return (
       <div className="sak-mg-overlay absolute inset-0 z-50 bg-[#231914]/75 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-3">
         <div className="sak-minigame-card w-full max-w-[460px] max-h-[95%] bg-[#EEF1E4] border-2 border-[#3E3426] rounded-2xl shadow-2xl overflow-y-auto cozy-scroll text-[#3E3426] flex flex-col">
@@ -853,6 +874,10 @@ export function ActivityMiniGames({ request, state, onComplete, onCancel }: Prop
               variant={variant}
               state={state}
               job={request.job}
+              forcedTier={forcedTier}
+              customTitle={customTitle}
+              customSubtitle={customSubtitle}
+              customBasePay={isNawaJobsRole ? seniRank.dailyBasePay : undefined}
               onFinish={(perf) => {
                 state.lastWorkVariantByMajor = {
                   ...(state.lastWorkVariantByMajor || {}),

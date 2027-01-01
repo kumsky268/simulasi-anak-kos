@@ -1906,7 +1906,10 @@ export function VisualNovelDialogModal({
                   );
                 })()}
 
-                {npc && ['lia', 'dinda', 'tania', 'arfi'].includes(npc.id) && (() => {
+                {npc &&
+                  !state.graduated &&
+                  state.phase < 3 &&
+                  ['lia', 'dinda', 'tania', 'arfi'].includes(npc.id) && (() => {
                   const curHyg = typeof state.hygiene === 'number' ? state.hygiene : 100;
                   const inHours = state.hour >= 7 && state.hour < 21;
                   const canStudy =

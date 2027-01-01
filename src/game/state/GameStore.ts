@@ -10931,6 +10931,9 @@ class GameStore {
   }
 
   public studyWithNpc(npcId: string): { ok: boolean; message: string } {
+    if (this.state.graduated || this.state.phase >= 3) {
+      return { ok: false, message: 'Kamu sudah lulus kuliah, tidak ada tugas kuliah lagi.' };
+    }
     if (this.state.studyHangoutToday) {
       return { ok: false, message: 'Sudah belajar bareng hari ini.' };
     }

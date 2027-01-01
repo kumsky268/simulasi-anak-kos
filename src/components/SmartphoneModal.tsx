@@ -3455,27 +3455,18 @@ export function SmartphoneModal({
                       null;
                   const activeListing =
                     (jobApp?.jobId ? majorListings.find((l) => l.jobId === jobApp.jobId) : undefined) ||
-                    majorListings.find((l) => l.venue === jobApp?.location);
+                    (isTataBoga ? majorListings.find((l) => l.venue === jobApp?.location) : undefined);
                   const activeInterviewerName =
                     activeListing?.interviewerNpcId === 'hendra'
                       ? 'Pak Hendra'
                       : activeListing?.interviewerNpcId === 'jessyln'
                         ? 'Jessyln'
                         : 'Bang Tegar';
-                  const activeVenueName =
-                    activeListing?.workplaceName ||
-                    (jobApp?.location === 'kantin'
-                      ? 'Kantin Nawa Corp'
-                      : jobApp?.location === 'kafe'
-                        ? 'Kafe Kopi Senja'
-                        : 'Nawa Corp');
-                  const activeRoleName =
-                    activeListing?.title ||
-                    (jobApp?.location === 'kantin'
-                      ? 'Head Chef'
-                      : jobApp?.location === 'kafe'
-                        ? 'Pastry & Line Cook'
-                        : 'Desainer Grafis');
+                  const activeVenueName = activeListing?.workplaceName || 'Nawa Corp';
+                  const activeRoleName = activeListing?.title || 'Lowongan';
+                  const activeCardTitle = activeListing
+                    ? `${activeListing.title} — ${activeListing.workplaceName}`
+                    : `${activeRoleName} — ${activeVenueName}`;
                   const isPhase3Unlocked = state.phase >= 3 || state.graduated;
                   const ipkPoints = computeChefIpkScore(state);
                   const shiftHistory = Array.isArray(state.completedShiftHistory)
@@ -3492,13 +3483,13 @@ export function SmartphoneModal({
                       ? {
                           label: 'Menunggu Interview Besok',
                           pill: 'bg-[#E5F0FA] text-[#1E4F7A] border-[#3B73A8]/35',
-                          desc: `CV kamu untuk ${activeRoleName} (${activeVenueName}) sedang direview ${activeInterviewerName}. Tidur / lanjut ke hari berikutnya untuk membuka jadwal interview!`,
+                          desc: `CV kamu untuk ${activeCardTitle} sedang direview ${activeInterviewerName}. Tidur / lanjut ke hari berikutnya untuk membuka jadwal interview!`,
                         }
                       : jobApp.status === 'interview_ready'
                         ? {
                             label: 'Siap Interview Hari Ini',
                             pill: 'bg-[#FFF3CC] text-[#9A5B06] border-[#E5AE3C]/55',
-                            desc: `${activeInterviewerName} sudah menunggu untuk sesi Interview ${activeRoleName} (${activeVenueName}). Bisa mulai langsung dari sini atau temui ${activeInterviewerName} di lokasi!`,
+                            desc: `${activeInterviewerName} sudah menunggu untuk sesi Interview ${activeCardTitle}. Bisa mulai langsung dari sini atau temui ${activeInterviewerName} di lokasi!`,
                           }
                         : jobApp.status === 'hired_pending'
                           ? {
@@ -3510,7 +3501,7 @@ export function SmartphoneModal({
                             ? {
                                 label: 'Diterima / Aktif',
                                 pill: 'bg-[#DFF2E5] text-[#235734] border-[#3C7A52]/40',
-                                desc: `Kamu aktif sebagai ${activeRoleName} di ${activeVenueName} (${activeListing?.scheduleLabel || 'cek jadwal lokasi'}). Datangi lokasi untuk bekerja!`,
+                                desc: `Kamu aktif sebagai ${activeRoleName} di ${activeVenueName} · ${activeListing?.scheduleLabel || 'cek jadwal lokasi'}. Datangi lokasi untuk bekerja!`,
                               }
                             : {
                                 label: 'Ditolak',
@@ -3883,9 +3874,7 @@ export function SmartphoneModal({
                                   Status Lamaran Aktif
                                 </p>
                                 <p className="text-xs font-extrabold text-[#3E2414] mt-0.5">
-                                  {jobApp
-                                    ? `${jobApp.location === 'kantin' ? 'Head Chef — Kantin Nawa Corp' : 'Pastry & Line Cook — Kafe Kopi Senja'}`
-                                    : 'Belum Melamar'}
+                                  {jobApp ? activeCardTitle : 'Belum Melamar'}
                                 </p>
                               </div>
                               <span

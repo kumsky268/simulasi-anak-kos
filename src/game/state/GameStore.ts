@@ -2098,7 +2098,7 @@ class GameStore {
           ...parsed.interviewsPassed,
           chef: true,
         };
-        if (!parsed.jobApplication) {
+        if (!parsed.jobApplication && normalizeMajorId(parsed.majorId) === 'tata_boga') {
           parsed.jobApplication = {
             targetJobId: 'boga_head_chef',
             location: 'kantin',
@@ -2117,16 +2117,37 @@ class GameStore {
       if (!parsed.jobListingCooldowns || typeof parsed.jobListingCooldowns !== 'object') {
         parsed.jobListingCooldowns = {};
       }
+      const normalizedLoadedMajor = normalizeMajorId(parsed.majorId);
       // Auto-migrate legacy Bang Tegar / Tata Boga application into generic Record<jobId, JobApplicationState>
-      if (parsed.jobApplication) {
-        const legacyListing = getJobListingForVenue(parsed.jobApplication.location);
+      // ONLY if it has an active status AND belongs to the player's current major.
+      if (parsed.jobApplication && typeof parsed.jobApplication === 'object') {
+        const legacyStatus = parsed.jobApplication.status;
+        const isActiveLegacyStatus =
+          legacyStatus === 'applied' ||
+          legacyStatus === 'interview_ready' ||
+          legacyStatus === 'hired_pending' ||
+          legacyStatus === 'hired';
+        const legacyListing =
+          (parsed.jobApplication.jobId
+            ? getJobListingById(parsed.jobApplication.jobId)
+            : undefined) ||
+          getJobListingForVenue(
+            parsed.jobApplication.location === 'kafe' ? 'kafe' : 'kantin'
+          );
         const legacyJobId =
           parsed.jobApplication.jobId || legacyListing?.jobId || 'boga_kantin_head_chef';
-        if (!parsed.jobApplications[legacyJobId]) {
+        const matchesMajor = Boolean(
+          legacyListing?.allowedMajors.includes(normalizedLoadedMajor)
+        );
+        if (isActiveLegacyStatus && matchesMajor && !parsed.jobApplications[legacyJobId]) {
           parsed.jobApplications[legacyJobId] = {
             ...parsed.jobApplication,
             jobId: legacyJobId,
           };
+        }
+        // Never keep legacy Bang Tegar field mirrored for non-Tata-Boga majors
+        if (normalizedLoadedMajor !== 'tata_boga') {
+          parsed.jobApplication = null;
         }
       }
       for (const venue of ['kantin', 'kafe'] as const) {
@@ -3688,36 +3709,23 @@ class GameStore {
       }
 
       // NawaJobs 3-Day Recruitment Progression (H+1 Interview Ready -> H+2 Hari Pertama Kerja)
+      // Single source of truth: ONLY iterate generic jobApplications and strictly validate allowedMajors.
+      const activeMajorNow = normalizeMajorId(nextState.majorId);
       const nextJobApps: Record<string, JobApplicationState> = {
         ...(nextState.jobApplications || {}),
       };
-      if (nextState.jobApplication) {
-        const legacyListing = getJobListingForVenue(nextState.jobApplication.location);
-        const legacyJobId =
-          nextState.jobApplication.jobId || legacyListing?.jobId || 'boga_kantin_head_chef';
-        if (!nextJobApps[legacyJobId]) {
-          nextJobApps[legacyJobId] = { ...nextState.jobApplication, jobId: legacyJobId };
-        }
-      }
-      let nextLegacyApp = nextState.jobApplication || null;
+      let nextLegacyApp =
+        activeMajorNow === 'tata_boga' ? nextState.jobApplication || null : null;
 
       for (const [listingId, app] of Object.entries(nextJobApps)) {
         const listing = getJobListingById(listingId);
-        const venueName =
-          listing?.workplaceName ||
-          (app.location === 'kantin'
-            ? 'Kantin Nawa Corp'
-            : app.location === 'kafe'
-              ? 'Kafe Kopi Senja'
-              : 'Nawa Corp');
-        const roleName =
-          listing?.title ||
-          (app.location === 'kantin'
-            ? 'Head Chef'
-            : app.location === 'kafe'
-              ? 'Pastry & Line Cook'
-              : 'Desainer Grafis');
-        const interviewerId = listing?.interviewerNpcId || 'tegar';
+        // Never send Wasap invites for unknown listings or listings outside the player's current major
+        if (!listing || !listing.allowedMajors.includes(activeMajorNow)) {
+          continue;
+        }
+        const venueName = listing.workplaceName;
+        const roleName = listing.title;
+        const interviewerId = listing.interviewerNpcId;
         const interviewerName =
           interviewerId === 'hendra'
             ? 'Pak Hendra'
@@ -3730,6 +3738,8 @@ class GameStore {
             : interviewerId === 'jessyln'
               ? 'Kafe Kopi Senja (10:00–21:00)'
               : venueName;
+        const isTataBogaListing =
+          listingId === 'boga_kantin_head_chef' || listingId === 'boga_kafe_pastry_cook';
 
         if (app.status === 'applied' && totalDaysPlayed >= app.appliedDay + 1) {
           const updated: JobApplicationState = {
@@ -3738,11 +3748,7 @@ class GameStore {
             status: 'interview_ready',
           };
           nextJobApps[listingId] = updated;
-          if (
-            nextLegacyApp &&
-            (nextLegacyApp.jobId === listingId ||
-              (!nextLegacyApp.jobId && nextLegacyApp.location === app.location))
-          ) {
+          if (isTataBogaListing) {
             nextLegacyApp = updated;
           }
           this.notify(
@@ -3781,11 +3787,7 @@ class GameStore {
             status: 'hired',
           };
           nextJobApps[listingId] = updated;
-          if (
-            nextLegacyApp &&
-            (nextLegacyApp.jobId === listingId ||
-              (!nextLegacyApp.jobId && nextLegacyApp.location === app.location))
-          ) {
+          if (isTataBogaListing) {
             nextLegacyApp = updated;
           }
           this.notify(
@@ -5975,16 +5977,26 @@ class GameStore {
 
   public getJobApplicationsMap(): Record<string, JobApplicationState> {
     const today = this.state.totalDaysPlayed || 1;
+    const activeMajor = normalizeMajorId(this.state.majorId);
     const rawMap: Record<string, JobApplicationState> = {
       ...(this.state.jobApplications || {}),
     };
-    // Fallback compatibility: ensure legacy single jobApplication is always represented
-    if (this.state.jobApplication) {
-      const legacyListing = getJobListingForVenue(this.state.jobApplication.location);
-      const legacyJobId =
-        this.state.jobApplication.jobId || legacyListing?.jobId || 'boga_kantin_head_chef';
-      if (!rawMap[legacyJobId]) {
-        rawMap[legacyJobId] = { ...this.state.jobApplication, jobId: legacyJobId };
+    // Fallback compatibility: ensure legacy single Tata Boga jobApplication is represented only for Tata Boga
+    if (this.state.jobApplication && activeMajor === 'tata_boga') {
+      const s = this.state.jobApplication.status;
+      if (s === 'applied' || s === 'interview_ready' || s === 'hired_pending' || s === 'hired') {
+        const legacyListing =
+          (this.state.jobApplication.jobId
+            ? getJobListingById(this.state.jobApplication.jobId)
+            : undefined) ||
+          getJobListingForVenue(
+            this.state.jobApplication.location === 'kafe' ? 'kafe' : 'kantin'
+          );
+        const legacyJobId =
+          this.state.jobApplication.jobId || legacyListing?.jobId || 'boga_kantin_head_chef';
+        if (!rawMap[legacyJobId]) {
+          rawMap[legacyJobId] = { ...this.state.jobApplication, jobId: legacyJobId };
+        }
       }
     }
     const resolved: Record<string, JobApplicationState> = {};
@@ -6276,8 +6288,8 @@ class GameStore {
     const listing = getJobListingById(jobId);
     if (!listing) return;
     const today = this.state.totalDaysPlayed || 1;
+    // Clear previous major's applications so no stray Wasap invite fires on day change
     const nextApps: Record<string, JobApplicationState> = {
-      ...(this.state.jobApplications || {}),
       [jobId]: {
         jobId,
         targetJobId: listing.workJobId,
@@ -6288,9 +6300,7 @@ class GameStore {
         lastScore: 88,
       },
     };
-    const nextInterviews = { ...(this.state.interviewsPassed || {}), [jobId]: true };
-    const nextListingCooldowns = { ...(this.state.jobListingCooldowns || {}) };
-    delete nextListingCooldowns[jobId];
+    const nextInterviews = { [jobId]: true };
     this.state = {
       ...this.state,
       majorId: 'seni_desain',
@@ -6300,9 +6310,11 @@ class GameStore {
       workedJobIdsToday: (this.state.workedJobIdsToday || []).filter(
         (id) => id !== listing.workJobId
       ),
+      jobApplication: null,
+      jobApplicationCooldowns: {},
       jobApplications: nextApps,
       interviewsPassed: nextInterviews,
-      jobListingCooldowns: nextListingCooldowns,
+      jobListingCooldowns: {},
       hour: jobId === 'seni_desainer_grafis' ? 9 : 13,
       minute: 0,
       dayOfWeek: 1,
@@ -6321,6 +6333,14 @@ class GameStore {
       majorId: 'seni_desain',
       seniTotalShifts: safeShifts,
       seniCareerLevel: rank.level,
+      ...(this.state.majorId !== 'seni_desain'
+        ? {
+            jobApplication: null,
+            jobApplicationCooldowns: {},
+            jobApplications: {},
+            jobListingCooldowns: {},
+          }
+        : {}),
     };
     this.saveToStorage();
     this.emit();
@@ -6333,8 +6353,8 @@ class GameStore {
   public devSimulateKantorHire(level: number = 1): void {
     const today = this.state.totalDaysPlayed || 1;
     const clampedLevel = Math.max(1, Math.min(CAREER_RANKS.length, Math.floor(level || 1)));
+    // Clear previous major's applications so no stray Wasap invite fires on day change
     const nextApps: Record<string, JobApplicationState> = {
-      ...(this.state.jobApplications || {}),
       kantor_junior_specialist: {
         jobId: 'kantor_junior_specialist',
         targetJobId: 'karir_profesional',
@@ -6345,8 +6365,6 @@ class GameStore {
         lastScore: 88,
       },
     };
-    const nextListingCooldowns = { ...(this.state.jobListingCooldowns || {}) };
-    delete nextListingCooldowns.kantor_junior_specialist;
     const targetMajor =
       this.state.majorId === 'tata_boga' || this.state.majorId === 'seni_desain'
         ? 'it'
@@ -6361,10 +6379,11 @@ class GameStore {
       workedJobIdsToday: (this.state.workedJobIdsToday || []).filter(
         (id) => id !== 'karir_profesional'
       ),
+      jobApplication: null,
+      jobApplicationCooldowns: {},
       jobApplications: nextApps,
-      jobListingCooldowns: nextListingCooldowns,
+      jobListingCooldowns: {},
       interviewsPassed: {
-        ...(this.state.interviewsPassed || {}),
         kantor_junior_specialist: true,
       },
       hour: 9,
@@ -11108,15 +11127,18 @@ class GameStore {
       careerLevel: preInterviewMode ? 1 : nextCareerLevel,
       careerTotalShifts: preInterviewMode ? 0 : this.state.careerTotalShifts,
       currentJobId: preInterviewMode ? null : this.state.currentJobId,
-      hasDoneHeadChefShift: preInterviewMode ? false : true,
+      hasDoneHeadChefShift: preInterviewMode ? false : majorId === 'tata_boga',
       interviewsPassed: preInterviewMode
         ? {}
-        : { ...(this.state.interviewsPassed || {}), chef: true },
+        : majorId === 'tata_boga'
+          ? { chef: true }
+          : {},
       interviewCooldownUntilDay: {},
       jobApplication: preInterviewMode
         ? null
         : majorId === 'tata_boga'
           ? {
+              jobId: targetLocation === 'kafe' ? 'boga_kafe_pastry_cook' : 'boga_kantin_head_chef',
               targetJobId: 'boga_head_chef',
               location: targetLocation === 'kafe' ? 'kafe' : 'kantin',
               appliedDay: Math.max(1, nextTotalDays - 2),
@@ -11128,7 +11150,22 @@ class GameStore {
             }
           : null,
       jobApplicationCooldowns: {},
-      jobApplications: {},
+      jobApplications:
+        !preInterviewMode && majorId === 'tata_boga'
+          ? {
+              [targetLocation === 'kafe' ? 'boga_kafe_pastry_cook' : 'boga_kantin_head_chef']: {
+                jobId: targetLocation === 'kafe' ? 'boga_kafe_pastry_cook' : 'boga_kantin_head_chef',
+                targetJobId: 'boga_head_chef',
+                location: targetLocation === 'kafe' ? 'kafe' : 'kantin',
+                appliedDay: Math.max(1, nextTotalDays - 2),
+                hiredDay: Math.max(1, nextTotalDays - 1),
+                status: 'hired',
+                lastScore: 88,
+                lastInterviewScore: 62,
+                lastIpkScore: Math.min(30, Number(((clampedIpk / 4.0) * 30).toFixed(1))),
+              },
+            }
+          : {},
       jobListingCooldowns: {},
       thesisStage: 'selesai',
       thesisProgress: 100,

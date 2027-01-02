@@ -323,157 +323,218 @@ export function SeasonalEventModal({ mode, state, eventNpcId, onClose, onSwitchM
     );
   }
 
+  const renderVnDialog = (opts: {
+    npcId: string;
+    speakerName: string;
+    subtitle?: string;
+    badgeText?: string;
+    mood?: 'happy' | 'neutral' | 'tired';
+    text: string;
+    note?: string;
+    actions: React.ReactNode;
+  }) => {
+    const expr = opts.mood || 'neutral';
+    const initials = opts.speakerName
+      .split(/\s+/)
+      .map((w) => w[0])
+      .join('')
+      .slice(0, 2)
+      .toUpperCase();
+
+    return (
+      <div
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
+        className="sak-vn-overlay fixed inset-0 z-[92] bg-[#1B120D]/50 backdrop-blur-[2px] flex flex-col justify-end p-3 select-none"
+      >
+        <div className="sak-vn-card w-full max-w-[440px] mx-auto space-y-2 max-h-[96%] flex flex-col justify-end">
+          <div className="sak-vn-sheet relative rounded-3xl bg-[#FAF5EE] border-[2.5px] border-[#4A2E1B] shadow-[0_16px_40px_rgba(20,12,7,0.45)] overflow-visible text-[#3E2414]">
+            {/* Floating Portrait Top-Left (identical to VisualNovelDialogModal) */}
+            <div
+              key={`ev_portrait_${opts.npcId}_${expr}`}
+              className="sak-vn-portrait absolute -top-16 left-3.5 w-[86px] sm:w-[96px] aspect-[3/4] z-10 animate-vn-portrait-enter"
+            >
+              <div className="w-full h-full rounded-2xl bg-[#F4E6CE] border-[2.5px] border-[#4A2E1B] shadow-lg overflow-hidden animate-vn-idle-breathe">
+                <img
+                  src={`/assets/characters/portraits/${opts.npcId}_${expr}.png`}
+                  alt={opts.speakerName}
+                  draggable={false}
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    if (!img.dataset.fallback) {
+                      img.dataset.fallback = '1';
+                      img.src = `/assets/characters/portraits/${opts.npcId}_neutral.png`;
+                    } else {
+                      img.style.display = 'none';
+                      const next = img.nextElementSibling as HTMLElement | null;
+                      if (next) next.style.display = 'flex';
+                    }
+                  }}
+                  className="w-full h-full object-cover object-top"
+                />
+                <div
+                  style={{ display: 'none' }}
+                  className="w-full h-full items-center justify-center bg-[#E9D4B5] text-[#4A2E1B] font-display font-bold text-2xl"
+                >
+                  {initials}
+                </div>
+              </div>
+            </div>
+
+            <div className="sak-vn-main">
+              {/* Header Bar */}
+              <div className="sak-vn-header sak-vn-header-portrait pt-3 pb-2 px-3.5 pl-[112px] sm:pl-[124px] flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="font-display font-bold text-base leading-tight text-[#3B2314] truncate">
+                      {opts.speakerName}
+                    </span>
+                    {opts.badgeText && (
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-400/50 text-emerald-800 text-[9.5px] font-extrabold uppercase tracking-wide shrink-0">
+                        {opts.badgeText}
+                      </span>
+                    )}
+                  </div>
+                  {opts.subtitle && (
+                    <p className="text-[11px] font-semibold text-[#8B654E] leading-tight truncate mt-0.5">
+                      {opts.subtitle}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Dialogue Body */}
+              <div className="px-4 pb-3.5 pt-1 space-y-2.5">
+                <p className="text-[13px] sm:text-sm font-semibold leading-relaxed text-[#3E2414]">
+                  {opts.text}
+                </p>
+                {opts.note && (
+                  <div className="rounded-xl bg-[#F4E6CE]/75 border border-[#C96B36]/35 px-2.5 py-1.5 text-[11px] font-semibold text-[#6D4832] leading-snug">
+                    {opts.note}
+                  </div>
+                )}
+                <div className="flex items-center justify-end gap-2 pt-0.5">
+                  {opts.actions}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   if (mode === 'durian_npc_chat' && eventNpcId) {
     const npcCfg = getNpcById(eventNpcId);
     const line =
       DURIAN_PRE_BRIEFING_CHAT[eventNpcId] ||
       `"Ramai banget ya Pasar malam ini! Seru nih acara Hari Duren Sedunia!"`;
-    return (
-      <div
-        onPointerDown={(e) => e.stopPropagation()}
-        onClick={(e) => e.stopPropagation()}
-        className="fixed inset-x-0 bottom-0 z-[92] p-3 pb-5 flex justify-center pointer-events-none"
-      >
-        <div className="pointer-events-auto w-full max-w-[460px] rounded-2xl bg-[#FFF8EC]/98 border-2 border-[#6D4832] shadow-2xl p-3.5 space-y-2.5 text-[#3E271A]">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="px-2.5 py-0.5 rounded-full bg-[#6D4832] text-[#FFF8EC] text-[11px] font-extrabold truncate">
-                {npcCfg?.name || eventNpcId}
-              </span>
-              {npcCfg && (
-                <span className="text-[10px] font-semibold text-[#8B654E] truncate">
-                  {npcCfg.roleLabel || npcCfg.role}
-                </span>
-              )}
-            </div>
-            <span className="text-[10px] font-bold text-emerald-700 shrink-0">
-              🍈 Hari Duren
-            </span>
-          </div>
-          <p className="text-xs sm:text-sm font-semibold leading-relaxed text-[#3E271A]">
-            {line}
-          </p>
-          <div className="flex items-center justify-end">
-            <button
-              type="button"
-              onClick={() => {
-                soundFX.tap();
-                onClose();
-              }}
-              className="px-4 py-1.5 rounded-xl bg-[#C96B36] hover:bg-[#B45C2B] text-white text-xs font-extrabold shadow-xs active:scale-95 transition-transform"
-            >
-              Oke, sampai nanti!
-            </button>
-          </div>
-        </div>
-      </div>
-    );
+    const isHater = eventNpcId === 'karin' || eventNpcId === 'jessyln' || eventNpcId === 'dimas';
+    return renderVnDialog({
+      npcId: eventNpcId,
+      speakerName: npcCfg?.name || eventNpcId,
+      subtitle: npcCfg?.roleLabel || npcCfg?.role || 'Warga Nawasena',
+      badgeText: '🍈 Hari Duren',
+      mood: isHater ? 'tired' : 'happy',
+      text: line,
+      actions: (
+        <button
+          type="button"
+          onClick={() => {
+            soundFX.tap();
+            onClose();
+          }}
+          className="px-4 py-2 rounded-xl bg-[#C96B36] hover:bg-[#B45C2B] text-white text-xs font-extrabold shadow-xs active:scale-95 transition-transform"
+        >
+          Oke, sampai nanti!
+        </button>
+      ),
+    });
   }
 
   if (mode === 'durian_confirm') {
-    return (
-      <div
-        onPointerDown={(e) => e.stopPropagation()}
-        onClick={(e) => e.stopPropagation()}
-        className="fixed inset-x-0 bottom-0 z-[92] p-3 pb-5 flex justify-center pointer-events-none"
-      >
-        <div className="pointer-events-auto w-full max-w-[460px] rounded-2xl bg-[#FFF8EC]/98 border-2 border-[#6D4832] shadow-2xl p-3.5 space-y-2.5 text-[#3E271A]">
-          <div className="flex items-center justify-between gap-2">
-            <span className="px-2.5 py-0.5 rounded-full bg-[#6D4832] text-[#FFF8EC] text-[11px] font-extrabold">
-              Pak Joko
-            </span>
-            <span className="text-[10px] font-bold text-[#8B654E]">Hari Duren Sedunia</span>
-          </div>
-          <p className="text-xs sm:text-sm font-bold leading-snug">
-            &quot;Eh {state.playerName}! Sudah siap mau mulai Lomba Cari Duren Kota Nawasena?&quot;
-          </p>
-          <div className="rounded-xl bg-amber-50 border border-amber-300/80 px-2.5 py-1.5 text-[10.5px] font-semibold text-[#6D4832] leading-snug">
-            💡 <strong>Catatan:</strong> Sebelum mulai, kamu bisa keliling dulu untuk dekati &amp; ngobrol sama para warga yang lagi kumpul di Pasar!
-          </div>
-          <div className="flex items-center justify-end gap-2 pt-0.5">
-            <button
-              type="button"
-              onClick={() => {
-                soundFX.tap();
-                onClose();
-              }}
-              className="px-3 py-1.5 rounded-xl bg-[#EFE0C7] hover:bg-[#E5D0AE] text-[#5D3F2D] text-[11px] font-bold"
-            >
-              Nanti dulu, mau ngobrol
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                soundFX.fanfare();
-                if (onSwitchMode) {
-                  onSwitchMode('durian_briefing');
-                }
-              }}
-              className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-sm active:scale-95 transition-transform"
-            >
-              Ya, Mulai Briefing!
-            </button>
-          </div>
-        </div>
-      </div>
-    );
+    return renderVnDialog({
+      npcId: 'pak_joko',
+      speakerName: 'Pak Joko',
+      subtitle: 'Penjaga Warteg & Ketua Panitia',
+      badgeText: '🍈 Hari Duren',
+      mood: 'happy',
+      text: `"Eh ${state.playerName}! Sudah siap mau mulai Lomba Cari Duren Kota Nawasena?"`,
+      note: '💡 Catatan: Sebelum mulai, kamu bisa keliling dulu untuk dekati & ngobrol sama para warga yang lagi kumpul di Pasar!',
+      actions: (
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              soundFX.tap();
+              onClose();
+            }}
+            className="px-3 py-2 rounded-xl bg-[#EFE0C7] hover:bg-[#E5D0AE] border border-[#4A2E1B]/20 text-[#5D3F2D] text-[11px] font-bold"
+          >
+            Nanti dulu, mau ngobrol
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              soundFX.fanfare();
+              if (onSwitchMode) {
+                onSwitchMode('durian_briefing');
+              }
+            }}
+            className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-sm active:scale-95 transition-transform"
+          >
+            Ya, Mulai Briefing!
+          </button>
+        </>
+      ),
+    });
   }
 
   if (mode === 'durian_briefing') {
     const line = DURIAN_BRIEFING_LINES[briefIdx] || DURIAN_BRIEFING_LINES[0];
     const isLast = briefIdx >= DURIAN_BRIEFING_LINES.length - 1;
-    return (
-      <div
-        onPointerDown={(e) => e.stopPropagation()}
-        onClick={(e) => e.stopPropagation()}
-        className="fixed inset-x-0 bottom-0 z-[92] p-3 pb-5 flex justify-center pointer-events-none"
-      >
-        <div className="pointer-events-auto w-full max-w-[480px] rounded-2xl bg-[#FFF8EC]/96 border-2 border-[#6D4832] shadow-2xl p-3 space-y-2 text-[#3E271A]">
-          <div className="flex items-center justify-between gap-2">
-            <span className="px-2.5 py-0.5 rounded-full bg-[#6D4832] text-[#FFF8EC] text-[11px] font-extrabold">
-              {line.speaker}
-            </span>
-            <span className="text-[10px] font-bold text-[#8B654E]">
-              Briefing Lomba • {briefIdx + 1}/{DURIAN_BRIEFING_LINES.length}
-            </span>
-          </div>
-          <p className="text-xs sm:text-sm font-semibold leading-snug min-h-[38px]">
-            {line.text}
-          </p>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                soundFX.tap();
-                gameStore.setDurianBriefingActive(false);
-                gameStore.setEventTimeFrozen(false);
+    const spNpc = line.npcId ? getNpcById(line.npcId) : null;
+    return renderVnDialog({
+      npcId: line.npcId || 'pak_joko',
+      speakerName: line.speaker,
+      subtitle: spNpc?.roleLabel || spNpc?.role || 'Peserta Lomba',
+      badgeText: `Briefing ${briefIdx + 1}/${DURIAN_BRIEFING_LINES.length}`,
+      mood: 'happy',
+      text: `"${line.text}"`,
+      actions: (
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              soundFX.tap();
+              gameStore.setDurianBriefingActive(false);
+              gameStore.setEventTimeFrozen(false);
+              onClose();
+            }}
+            className="px-3 py-2 rounded-xl bg-[#EFE0C7] border border-[#4A2E1B]/20 text-[#5D3F2D] text-[11px] font-bold"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (isLast) {
+                gameStore.startDurianHunt();
                 onClose();
-              }}
-              className="px-3 py-1.5 rounded-xl bg-[#EFE0C7] text-[#5D3F2D] text-[11px] font-bold"
-            >
-              Batal
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (isLast) {
-                  gameStore.startDurianHunt();
-                  onClose();
-                } else {
-                  soundFX.tap();
-                  setBriefIdx((prev) => prev + 1);
-                }
-              }}
-              className={`px-4 py-1.5 rounded-xl text-white text-xs font-extrabold shadow-sm active:scale-95 transition-transform ${
-                isLast ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-[#C96B36] hover:bg-[#B45C2B]'
-              }`}
-            >
-              {isLast ? '🍈 MULAI! (01:30)' : 'Lanjut →'}
-            </button>
-          </div>
-        </div>
-      </div>
-    );
+              } else {
+                soundFX.tap();
+                setBriefIdx((prev) => prev + 1);
+              }
+            }}
+            className={`px-4 py-2 rounded-xl text-white text-xs font-extrabold shadow-sm active:scale-95 transition-transform ${
+              isLast ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-[#C96B36] hover:bg-[#B45C2B]'
+            }`}
+          >
+            {isLast ? '🍈 MULAI! (01:30)' : 'Lanjut →'}
+          </button>
+        </>
+      ),
+    });
   }
 
   return (

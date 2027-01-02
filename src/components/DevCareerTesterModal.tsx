@@ -7,6 +7,7 @@ import {
   formatRupiah,
   gameStore,
   getGraduationPredicate,
+  NPCS,
 } from '../game/state/GameStore';
 import {
   OFFICE_CONTENT_PACK_IDS,
@@ -17,7 +18,7 @@ import {
   type OfficeContentPackId,
   type OfficeMiniGameEngineId,
 } from '../game/data/officeMiniGames';
-import type { KosTier, LocationId, MajorId } from '../game/types';
+import type { CalendarMonth, KosTier, LocationId, MajorId } from '../game/types';
 
 const DEV_MODE_STORAGE_KEY = 'sak_dev_mode_v1';
 
@@ -123,6 +124,11 @@ export function DevCareerTesterModal({
   const [starterKit, setStarterKit] = useState(true);
   const [playGraduationCg, setPlayGraduationCg] = useState(false);
   const [preInterviewMode, setPreInterviewMode] = useState(true);
+  const [jumpMonth, setJumpMonth] = useState<CalendarMonth>(() => gameStore.getCalendarToday().calendarMonth);
+  const [jumpDay, setJumpDay] = useState<number>(() => gameStore.getCalendarToday().calendarDay);
+  const [jumpHour, setJumpHour] = useState<number>(9);
+  const [skipPhaseCgs, setSkipPhaseCgs] = useState<boolean>(true);
+  const [affTargetNpcId, setAffTargetNpcId] = useState<string>('all');
   const [devOfficePack, setDevOfficePack] = useState<OfficeContentPackId>(() =>
     resolveOfficeContentPack(initialMajorId)
   );
@@ -591,17 +597,117 @@ export function DevCareerTesterModal({
             </div>
           </div>
 
-          {/* Kalender & 4 Event Bulanan Quick Tester */}
-          <div className="p-3 rounded-xl bg-[#FDF2E9] border border-[#C96B36]/35 space-y-2">
-            <p className="text-[11px] font-extrabold text-[#7A3B1E]">
-              Pintasan Tes Kalender &amp; 4 Event Bulanan (Tahap 2)
-            </p>
+          {/* Kalender, Lompat Tanggal Bebas & 4 Event Bulanan */}
+          <div className="p-3 rounded-xl bg-[#FDF2E9] border border-[#C96B36]/35 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] font-extrabold text-[#7A3B1E]">
+                Lompat Tanggal &amp; 4 Event Bulanan
+              </p>
+              <label className="flex items-center gap-1 text-[10px] font-bold text-[#7A3B1E] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={skipPhaseCgs}
+                  onChange={(e) => setSkipPhaseCgs(e.target.checked)}
+                  className="accent-[#C96B36]"
+                />
+                Lewati CG fase
+              </label>
+            </div>
+
+            <div className="grid grid-cols-4 gap-1.5 items-end">
+              <label className="text-[9.5px] font-bold text-[#6D4832]">
+                Bulan
+                <select
+                  value={jumpMonth}
+                  onChange={(e) => setJumpMonth(Number(e.target.value) as CalendarMonth)}
+                  className="mt-0.5 w-full px-1.5 py-1 rounded-lg bg-white border border-[#C96B36]/35 text-[11px] font-bold"
+                >
+                  {[1, 2, 3, 4].map((m) => (
+                    <option key={m} value={m}>
+                      Bln {m}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-[9.5px] font-bold text-[#6D4832]">
+                Tanggal
+                <select
+                  value={jumpDay}
+                  onChange={(e) => setJumpDay(Number(e.target.value))}
+                  className="mt-0.5 w-full px-1.5 py-1 rounded-lg bg-white border border-[#C96B36]/35 text-[11px] font-bold"
+                >
+                  {Array.from({ length: 14 }, (_, i) => i + 1).map((d) => (
+                    <option key={d} value={d}>
+                      Tgl {d}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-[9.5px] font-bold text-[#6D4832]">
+                Jam
+                <select
+                  value={jumpHour}
+                  onChange={(e) => setJumpHour(Number(e.target.value))}
+                  className="mt-0.5 w-full px-1.5 py-1 rounded-lg bg-white border border-[#C96B36]/35 text-[11px] font-bold"
+                >
+                  {[7, 9, 12, 15, 18, 19, 21].map((h) => (
+                    <option key={h} value={h}>
+                      {String(h).padStart(2, '0')}:00
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  soundFX.tap();
+                  gameStore.devJumpToCalendarDate(jumpMonth, jumpDay, jumpHour, { skipPhaseCgs });
+                  onClose();
+                }}
+                className="py-1.5 px-2 rounded-lg bg-[#C96B36] hover:bg-[#B45C2B] text-white text-[10.5px] font-bold cursor-pointer"
+              >
+                Lompat
+              </button>
+            </div>
+
+            <div className="grid grid-cols-4 gap-1">
+              {[
+                { label: '+1 Hari', days: 1 },
+                { label: '+7 Hari', days: 7 },
+                { label: '+14 Hari', days: 14 },
+              ].map((s) => (
+                <button
+                  key={s.days}
+                  type="button"
+                  onClick={() => {
+                    soundFX.tap();
+                    gameStore.devAdvanceDays(s.days, skipPhaseCgs);
+                    onClose();
+                  }}
+                  className="py-1 rounded-lg bg-[#FFFDF8] hover:bg-[#F3E2CE] border border-[#C96B36]/30 text-[#7A3B1E] text-[10px] font-bold cursor-pointer"
+                >
+                  {s.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => {
+                  soundFX.tap();
+                  gameStore.devJumpToCalendarDate(1, 1, 7, { skipPhaseCgs, yearOffset: 1 });
+                  onClose();
+                }}
+                className="py-1 rounded-lg bg-[#FFFDF8] hover:bg-[#F3E2CE] border border-[#C96B36]/30 text-[#7A3B1E] text-[10px] font-bold cursor-pointer"
+              >
+                +1 Thn
+              </button>
+            </div>
+
             <div className="grid grid-cols-2 gap-1.5">
               <button
                 type="button"
                 onClick={() => {
                   soundFX.tap();
-                  gameStore.devJumpToCalendarDate(1, 8, 9);
+                  gameStore.devJumpToCalendarDate(1, 8, 9, { skipPhaseCgs });
                   gameStore.travelTo('area_pasar');
                   onClose();
                 }}
@@ -613,7 +719,7 @@ export function DevCareerTesterModal({
                 type="button"
                 onClick={() => {
                   soundFX.tap();
-                  gameStore.devJumpToCalendarDate(2, 4, 10);
+                  gameStore.devJumpToCalendarDate(2, 4, 10, { skipPhaseCgs });
                   gameStore.travelTo('area_pasar');
                   onClose();
                 }}
@@ -625,7 +731,7 @@ export function DevCareerTesterModal({
                 type="button"
                 onClick={() => {
                   soundFX.tap();
-                  gameStore.devJumpToCalendarDate(3, 11, 10);
+                  gameStore.devJumpToCalendarDate(3, 11, 10, { skipPhaseCgs });
                   gameStore.travelTo('gang_kos');
                   onClose();
                 }}
@@ -637,7 +743,7 @@ export function DevCareerTesterModal({
                 type="button"
                 onClick={() => {
                   soundFX.tap();
-                  gameStore.devJumpToCalendarDate(4, 14, 19);
+                  gameStore.devJumpToCalendarDate(4, 14, 19, { skipPhaseCgs });
                   gameStore.travelTo('gang_kos');
                   onClose();
                 }}
@@ -645,6 +751,45 @@ export function DevCareerTesterModal({
               >
                 🎆 Bln 4 Tgl 14 (Tahun Baru)
               </button>
+            </div>
+          </div>
+
+          {/* Atur Afinitas NPC Tester */}
+          <div className="p-3 rounded-xl bg-[#FCEEF2] border border-[#C95C78]/35 space-y-2">
+            <p className="text-[11px] font-extrabold text-[#7A2A42]">
+              Atur Afinitas NPC (Tes Bab 1–3 &amp; Ultah)
+            </p>
+            <select
+              value={affTargetNpcId}
+              onChange={(e) => setAffTargetNpcId(e.target.value)}
+              className="w-full px-2 py-1.5 rounded-lg bg-white border border-[#C95C78]/35 text-[11px] font-bold text-[#4A2E1B]"
+            >
+              <option value="all">Semua NPC sekaligus</option>
+              {NPCS.map((n) => (
+                <option key={n.id} value={n.id}>
+                  {n.name} ({n.roleLabel || n.role})
+                </option>
+              ))}
+            </select>
+            <div className="grid grid-cols-4 gap-1.5">
+              {[
+                { label: '25 (Bab 1)', val: 25 },
+                { label: '45 (Bab 2)', val: 45 },
+                { label: '70 (Akrab)', val: 70 },
+                { label: '100 (Maks)', val: 100 },
+              ].map((p) => (
+                <button
+                  key={p.val}
+                  type="button"
+                  onClick={() => {
+                    soundFX.tap();
+                    gameStore.devSetNpcAffinity(affTargetNpcId, p.val);
+                  }}
+                  className="py-1.5 px-1 rounded-lg bg-[#FFFDF8] hover:bg-[#F7DCE4] border border-[#C95C78]/35 text-[#7A2A42] text-[10px] font-bold cursor-pointer"
+                >
+                  {p.label}
+                </button>
+              ))}
             </div>
           </div>
         </div>

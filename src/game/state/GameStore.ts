@@ -3206,25 +3206,127 @@ class GameStore {
     this.emit('full_reload');
   }
 
-  public devJumpToCalendarDate(month: CalendarMonth, day: number, hour = 9): void {
+  public devJumpToCalendarDate(
+    month: CalendarMonth,
+    day: number,
+    hour = 9,
+    options?: { skipPhaseCgs?: boolean; yearOffset?: number }
+  ): void {
+    const skipPhaseCgs = options?.skipPhaseCgs ?? true;
     const cal = this.getCalendarToday();
-    const targetDayInYear = (month - 1) * 14 + day;
-    const baseYearStart = (cal.calendarYear - 1) * 56;
-    const nextTotalDays = baseYearStart + targetDayInYear;
-    const nextDayOfWeek = ((day - 1) % 7) + 1;
+    const targetYear = Math.max(1, cal.calendarYear + (options?.yearOffset || 0));
+    const safeMonth = Math.min(4, Math.max(1, Math.floor(month))) as CalendarMonth;
+    const safeDay = Math.min(14, Math.max(1, Math.floor(day)));
+    const safeHour = Math.min(23, Math.max(0, Math.floor(hour)));
+    const targetDayInYear = (safeMonth - 1) * 14 + safeDay;
+    const nextTotalDays = (targetYear - 1) * 56 + targetDayInYear;
+    const nextDayOfWeek = ((safeDay - 1) % 7) + 1;
+    const nextStoryFlags = skipPhaseCgs
+      ? {
+          ...(this.state.storyFlags || {}),
+          [FAMILY_ARC.cg2.flagDone]: true,
+          [FAMILY_ARC.cg3.flagDone]: true,
+          [FAMILY_ARC.cg5.flagDone]: true,
+          seen_cg4a_graduation: true,
+        }
+      : this.state.storyFlags;
+
     let nextState: GameState = {
       ...this.state,
       totalDaysPlayed: nextTotalDays,
       dayOfWeek: nextDayOfWeek,
-      hour,
+      month: Math.max(1, Math.ceil(nextTotalDays / 7)),
+      hour: safeHour,
       minute: 0,
-      durianHuntActive: month === 1 && day === 8 ? this.state.durianHuntActive : false,
+      durianHuntActive: safeMonth === 1 && safeDay === 8 ? this.state.durianHuntActive : false,
+      ...(skipPhaseCgs
+        ? {
+            hasSeenIntro: true,
+            pendingStoryEventId: null,
+            cg2MessageDispatched: true,
+            storyFlags: nextStoryFlags,
+          }
+        : {}),
     };
     nextState = this.applyDailyCalendarReminders(nextState);
     this.state = nextState;
     this.saveToStorage();
-    this.notify(`DEV: Lompat ke Bln ${month}, Tgl ${day} (${String(hour).padStart(2, '0')}:00)`, 'info');
+    this.notify(
+      `DEV: Lompat ke Thn ${targetYear} Bln ${safeMonth}, Tgl ${safeDay} (${String(safeHour).padStart(2, '0')}:00)${skipPhaseCgs ? ' • CG dilewati' : ''}`,
+      'info'
+    );
     this.emit('full_reload');
+  }
+
+  public devAdvanceDays(daysDelta: number, skipPhaseCgs = true): void {
+    const targetTotal = Math.max(1, (this.state.totalDaysPlayed || 1) + daysDelta);
+    const cal = getCalendarDateFromTotalDays(targetTotal);
+    const nextStoryFlags = skipPhaseCgs
+      ? {
+          ...(this.state.storyFlags || {}),
+          [FAMILY_ARC.cg2.flagDone]: true,
+          [FAMILY_ARC.cg3.flagDone]: true,
+          [FAMILY_ARC.cg5.flagDone]: true,
+          seen_cg4a_graduation: true,
+        }
+      : this.state.storyFlags;
+
+    let nextState: GameState = {
+      ...this.state,
+      totalDaysPlayed: targetTotal,
+      dayOfWeek: cal.dayOfWeek,
+      month: Math.max(1, Math.ceil(targetTotal / 7)),
+      hour: 8,
+      minute: 0,
+      durianHuntActive: cal.calendarMonth === 1 && cal.calendarDay === 8 ? this.state.durianHuntActive : false,
+      ...(skipPhaseCgs
+        ? {
+            hasSeenIntro: true,
+            pendingStoryEventId: null,
+            cg2MessageDispatched: true,
+            storyFlags: nextStoryFlags,
+          }
+        : {}),
+    };
+    nextState = this.applyDailyCalendarReminders(nextState);
+    this.state = nextState;
+    this.saveToStorage();
+    this.notify(
+      `DEV: +${daysDelta} hari → Thn ${cal.calendarYear} Bln ${cal.calendarMonth}, Tgl ${cal.calendarDay}${skipPhaseCgs ? ' • CG dilewati' : ''}`,
+      'info'
+    );
+    this.emit('full_reload');
+  }
+
+  public devSetNpcAffinity(target: string | 'all', value: number): void {
+    const clamped = Math.max(0, Math.min(100, Math.round(value)));
+    const nextAff = { ...this.state.affinity };
+    if (target === 'all') {
+      for (const npc of NPCS) {
+        nextAff[npc.id] = clamped;
+      }
+      this.state = {
+        ...this.state,
+        affinity: nextAff,
+        affinityGainsToday: {},
+      };
+      this.saveToStorage();
+      this.notify(`DEV: Afinitas SEMUA NPC diatur ke ${clamped}/100`, 'success');
+    } else {
+      const npc = getNpcById(target);
+      nextAff[target] = clamped;
+      this.state = {
+        ...this.state,
+        affinity: nextAff,
+        affinityGainsToday: { ...(this.state.affinityGainsToday || {}), [target]: 0 },
+      };
+      this.saveToStorage();
+      this.notify(
+        `DEV: Afinitas ${npc?.name || target} diatur ke ${clamped}/100`,
+        'success'
+      );
+    }
+    this.emit();
   }
 
   public markIntroSeen() {

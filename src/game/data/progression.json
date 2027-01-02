@@ -930,6 +930,132 @@
       "description": "Kalender bulanan anak kos untuk tanda tanggal gajian (khusus dinding).",
       "furnitureType": "wall_calendar",
       "furnitureLayer": "wall"
+    },
+    {
+      "id": "durian_item",
+      "name": "Durian Utuh",
+      "category": "makanan",
+      "price": 45000,
+      "vendor": "pasar",
+      "source": "pasar",
+      "description": "Raja buah legit khas Nawasena! Energi +80, Mood +50.",
+      "effects": {
+        "energy": 80,
+        "mood": 50,
+        "hunger": 35
+      }
+    },
+    {
+      "id": "es_duren",
+      "name": "Es Duren",
+      "category": "minuman",
+      "price": 18000,
+      "vendor": "pasar",
+      "source": "pasar",
+      "description": "Es duren segar creamy manis.",
+      "effects": {
+        "energy": 35,
+        "mood": 25,
+        "hunger": 15
+      }
+    },
+    {
+      "id": "ketan_duren",
+      "name": "Ketan Duren",
+      "category": "makanan",
+      "price": 22000,
+      "vendor": "pasar",
+      "source": "pasar",
+      "description": "Ketan pulen disiram saus duren hangat.",
+      "effects": {
+        "energy": 45,
+        "hunger": 40,
+        "mood": 22
+      }
+    },
+    {
+      "id": "mangga_harum",
+      "name": "Mangga Harum Manis",
+      "category": "makanan",
+      "price": 15000,
+      "vendor": "pasar",
+      "source": "pasar",
+      "description": "Mangga musiman manis segar.",
+      "effects": {
+        "energy": 30,
+        "mood": 18,
+        "hunger": 18
+      }
+    },
+    {
+      "id": "rujak_segar",
+      "name": "Rujak Buah Segar",
+      "category": "makanan",
+      "price": 14000,
+      "vendor": "pasar",
+      "source": "pasar",
+      "description": "Rujak buah bumbu kacang pedas manis.",
+      "effects": {
+        "energy": 22,
+        "hunger": 25,
+        "mood": 22
+      }
+    },
+    {
+      "id": "semangka_dingin",
+      "name": "Semangka Dingin",
+      "category": "makanan",
+      "price": 12000,
+      "vendor": "pasar",
+      "source": "pasar",
+      "description": "Potongan semangka segar cocok saat kemarau.",
+      "effects": {
+        "energy": 38,
+        "mood": 20,
+        "hunger": 15
+      }
+    },
+    {
+      "id": "es_kelapa_muda",
+      "name": "Es Kelapa Muda",
+      "category": "minuman",
+      "price": 15000,
+      "vendor": "pasar",
+      "source": "pasar",
+      "description": "Penghilang dahaga alami di puncak kemarau.",
+      "effects": {
+        "energy": 45,
+        "mood": 24,
+        "hunger": 10
+      }
+    },
+    {
+      "id": "pisang_goreng_hangat",
+      "name": "Pisang Goreng Hangat",
+      "category": "makanan",
+      "price": 12000,
+      "vendor": "pasar",
+      "source": "pasar",
+      "description": "Teman sore mendung paling pas.",
+      "effects": {
+        "energy": 25,
+        "hunger": 32,
+        "mood": 20
+      }
+    },
+    {
+      "id": "wedang_jahe",
+      "name": "Wedang Jahe",
+      "category": "minuman",
+      "price": 10000,
+      "vendor": "pasar",
+      "source": "pasar",
+      "description": "Minuman jahe hangat pelepas penat musim hujan.",
+      "effects": {
+        "energy": 35,
+        "mood": 26,
+        "hunger": 8
+      }
     }
   ]
 }

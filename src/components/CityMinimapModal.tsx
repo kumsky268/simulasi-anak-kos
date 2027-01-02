@@ -124,6 +124,7 @@ function shortPortalPin(target: string, fallback: string): { icon: string; name:
     pasar_baju: { icon: '👕', name: 'Baju' },
     pasar_perabot: { icon: '🪑', name: 'Perabot' },
     pasar_cupang: { icon: '🐠', name: 'Cupang' },
+    pasar_duren: { icon: '🍈', name: 'Toko Duren' },
     gang_kos: { icon: '➡️', name: 'Gang Kos', isRoad: true },
     area_kafe: { icon: '↗️', name: 'Jl. Kafe', isRoad: true },
     area_kampus: { icon: '↙️', name: 'Kampus', isRoad: true },

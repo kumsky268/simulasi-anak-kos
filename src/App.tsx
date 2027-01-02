@@ -68,6 +68,17 @@ import { HealthPracticumRunnerModal } from './components/HealthPracticumRunnerMo
 import { InteractionModals, type ModalRequest } from './components/InteractionModals';
 import { KosEventModal } from './components/KosEventModal';
 import { PlayerBirthdayPromptModal } from './components/PlayerBirthdayPromptModal';
+import {
+  SeasonalEventModal,
+  type SeasonalModalMode,
+} from './components/SeasonalEventModal';
+import {
+  DURIAN_HUNT_SPOTS,
+  isDurianEventDay,
+  isHutNawasenaDiscountDay,
+  isNewYearEveWindow,
+  isPesta17Day,
+} from './game/data/calendarEvents';
 import { registerHealthPracticumLauncher } from './game/systems/HealthPracticumHook';
 import { PhaserGameCanvas, type PhaserBridge } from './components/PhaserGameCanvas';
 import {
@@ -236,6 +247,7 @@ export default function App() {
   } | null>(null);
   const [devCareerTesterOpen, setDevCareerTesterOpen] = useState(false);
   const [birthdayPromptDismissed, setBirthdayPromptDismissed] = useState(false);
+  const [seasonalModalMode, setSeasonalModalMode] = useState<SeasonalModalMode | null>(null);
   const bridgeRef = useRef<PhaserBridge | null>(null);
   const screenModeRef = useRef(screenMode);
   screenModeRef.current = screenMode;
@@ -761,6 +773,7 @@ export default function App() {
     Boolean(devOfficeEngineId) ||
     Boolean(miniGame) ||
     Boolean(activityBanner) ||
+    Boolean(seasonalModalMode) ||
     showingKosEvent;
   const shouldShowBirthdayPrompt =
     !isBaseAutoPaused &&
@@ -1473,6 +1486,8 @@ export default function App() {
             'info'
           );
         }
+      } else if (portal.target === 'pasar_duren') {
+        setSeasonalModalMode('shop');
       } else if (
         portal.target === 'pasar_sayur' ||
         portal.target === 'pasar_ayam_ikan' ||
@@ -1713,6 +1728,7 @@ export default function App() {
         warkop: 'Masuk Warkop',
         toko_serba_ada: 'Warung',
         ojol_menu: 'Naik Ojol',
+        pasar_duren: 'Toko Duren',
         kafe: 'Masuk Kafe',
         taman_santai: 'Gazebo',
         campus_hallway: 'Masuk Kampus',
@@ -3287,6 +3303,81 @@ export default function App() {
                   onDismiss={() => {
                     setBirthdayPromptDismissed(true);
                   }}
+                />
+              )}
+
+              {/* HUD Durian Hunt Tracker & Outdoor Collect Pills */}
+              {screenMode === 'play' && state.started && !isAutoPaused && state.durianHuntActive && (() => {
+                const collected = state.durianHuntCollectedIds || [];
+                const spotsHere = DURIAN_HUNT_SPOTS.filter(
+                  (sp) => sp.location === state.location && !collected.includes(sp.id)
+                );
+                return (
+                  <div className="pointer-events-none fixed left-2 right-2 bottom-[84px] sm:bottom-[92px] z-[26] flex flex-col items-center gap-1.5">
+                    <div className="pointer-events-auto px-3 py-1 rounded-full bg-emerald-900/90 border border-amber-300/70 text-[#FFF8EC] text-[11px] font-extrabold shadow-lg flex items-center gap-2">
+                      <span>
+                        🍈 Duren: {collected.length}/{DURIAN_HUNT_SPOTS.length} (Cari &amp; kumpulkan!)
+                      </span>
+                      {state.location === 'area_pasar' && (
+                        <button
+                          type="button"
+                          onClick={() => setSeasonalModalMode('shop')}
+                          className="px-2 py-0.5 rounded-full bg-amber-400 text-[#2A1B12] text-[10px] font-black"
+                        >
+                          Lapor
+                        </button>
+                      )}
+                    </div>
+                    {spotsHere.length > 0 && (
+                      <div className="pointer-events-auto flex flex-wrap justify-center gap-1.5">
+                        {spotsHere.map((sp) => (
+                          <button
+                            key={sp.id}
+                            type="button"
+                            onClick={() => gameStore.collectDurianSpot(sp.id)}
+                            className="px-2.5 py-1 rounded-full bg-amber-400 hover:bg-amber-300 active:scale-95 text-[#2A1B12] text-[10.5px] font-extrabold shadow-md border border-[#6D4832]/40 transition-transform"
+                          >
+                            🍈 Ambil: {sp.label.replace('Duren ', '')}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+              {/* Contextual Seasonal Event Quick Trigger Pill */}
+              {screenMode === 'play' && state.started && !isAutoPaused && !state.durianHuntActive && (() => {
+                const days = state.totalDaysPlayed || 1;
+                const calNow = gameStore.getCalendarToday(state);
+                let pill: { label: string; mode: SeasonalModalMode; cls: string } | null = null;
+                if (isNewYearEveWindow(days, state.hour) && state.lastNewYearCelebratedYear !== calNow.calendarYear) {
+                  pill = { label: '🎆 Rayakan Malam Tahun Baru', mode: 'new_year', cls: 'bg-indigo-700 border-amber-300/70' };
+                } else if (isPesta17Day(days) && state.pesta17ClaimedYear !== calNow.calendarYear) {
+                  pill = { label: '🇮🇩 Lomba 17-an Gang Kos', mode: 'pesta_17', cls: 'bg-rose-600 border-white/60' };
+                } else if (isHutNawasenaDiscountDay(days) && state.hutQuizClaimedYear !== calNow.calendarYear) {
+                  pill = { label: '🎊 Kuis HUT Nawasena (Diskon 20%!)', mode: 'hut_quiz', cls: 'bg-amber-600 border-amber-200/80' };
+                } else if (isDurianEventDay(days) && state.durianHuntClaimedYear !== calNow.calendarYear) {
+                  pill = { label: '🍈 Lomba Cari Duren (Pasar)', mode: 'shop', cls: 'bg-emerald-700 border-amber-300/70' };
+                }
+                if (!pill) return null;
+                return (
+                  <button
+                    type="button"
+                    onClick={() => setSeasonalModalMode(pill!.mode)}
+                    className={`fixed left-1/2 -translate-x-1/2 bottom-[84px] sm:bottom-[92px] z-[26] px-3.5 py-1.5 rounded-full border text-white text-[11px] font-extrabold shadow-lg active:scale-95 transition-transform whitespace-nowrap ${pill.cls}`}
+                  >
+                    {pill.label}
+                  </button>
+                );
+              })()}
+
+              {seasonalModalMode && (
+                <SeasonalEventModal
+                  mode={seasonalModalMode}
+                  state={state}
+                  onClose={() => setSeasonalModalMode(null)}
+                  onSwitchMode={(next) => setSeasonalModalMode(next)}
                 />
               )}
 

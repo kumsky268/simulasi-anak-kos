@@ -590,6 +590,63 @@ export function DevCareerTesterModal({
               ))}
             </div>
           </div>
+
+          {/* Kalender & 4 Event Bulanan Quick Tester */}
+          <div className="p-3 rounded-xl bg-[#FDF2E9] border border-[#C96B36]/35 space-y-2">
+            <p className="text-[11px] font-extrabold text-[#7A3B1E]">
+              Pintasan Tes Kalender &amp; 4 Event Bulanan (Tahap 2)
+            </p>
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  soundFX.tap();
+                  gameStore.devJumpToCalendarDate(1, 8, 9);
+                  gameStore.travelTo('area_pasar');
+                  onClose();
+                }}
+                className="px-2 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-[10.5px] font-bold cursor-pointer"
+              >
+                🍈 Bln 1 Tgl 8 (Lomba Duren)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  soundFX.tap();
+                  gameStore.devJumpToCalendarDate(2, 4, 10);
+                  gameStore.travelTo('area_pasar');
+                  onClose();
+                }}
+                className="px-2 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-[10.5px] font-bold cursor-pointer"
+              >
+                🎊 Bln 2 Tgl 4 (HUT 20%)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  soundFX.tap();
+                  gameStore.devJumpToCalendarDate(3, 11, 10);
+                  gameStore.travelTo('gang_kos');
+                  onClose();
+                }}
+                className="px-2 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[10.5px] font-bold cursor-pointer"
+              >
+                🇮🇩 Bln 3 Tgl 11 (17-an)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  soundFX.tap();
+                  gameStore.devJumpToCalendarDate(4, 14, 19);
+                  gameStore.travelTo('gang_kos');
+                  onClose();
+                }}
+                className="px-2 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-white text-[10.5px] font-bold cursor-pointer"
+              >
+                🎆 Bln 4 Tgl 14 (Tahun Baru)
+              </button>
+            </div>
+          </div>
         </div>
 
         <div className="sak-modal-footer px-4 py-3 bg-[#F3E6D3] border-t border-[#4A3123]/15 shrink-0 space-y-2">

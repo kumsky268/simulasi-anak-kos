@@ -285,7 +285,8 @@ export interface LocationPortal {
     | 'pasar_loak'
     | 'pasar_baju'
     | 'pasar_perabot'
-    | 'pasar_cupang';
+    | 'pasar_cupang'
+    | 'pasar_duren';
   spawnX?: number;
   spawnY?: number;
 }
@@ -878,6 +879,15 @@ export interface GameState {
   lastPlayerBirthdayCelebratedYear?: number;
   lastNpcBirthdayGiftYear?: Record<string, number>;
   lastCalendarReminderDayKey?: string;
+  // Tahap 2: Seasonal Events State
+  durianHuntActive?: boolean;
+  durianHuntYear?: number;
+  durianHuntCollectedIds?: string[];
+  durianHuntNpcScores?: Record<string, number>;
+  durianHuntClaimedYear?: number;
+  hutQuizClaimedYear?: number;
+  pesta17ClaimedYear?: number;
+  lastNewYearCelebratedYear?: number;
   // UI stats
   totalDaysPlayed: number;
 }

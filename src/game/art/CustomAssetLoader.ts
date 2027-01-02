@@ -36,6 +36,7 @@ export const LEGACY_MAP_ASSET_DEFS: MapAssetDef[] = [
   { key: 'prop_pohon', url: '/assets/aistudio/prop_pohon_d18979b0.png', maxSize: 280 },
   { key: 'prop_lampu', url: '/assets/aistudio/prop_lampu_e3e13b31.png', maxSize: 260 },
   { key: 'prop_motor', url: '/assets/aistudio/prop_motor_0ecfdc42.png', maxSize: 220 },
+  { key: 'toko_duren', url: '/assets/sprites/toko_duren.png', maxSize: 440 },
 ];
 
 export const MAP_ASSET_DEFS: MapAssetDef[] = [

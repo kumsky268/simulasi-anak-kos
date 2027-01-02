@@ -4371,6 +4371,7 @@ export class IsoWorldScene extends Phaser.Scene {
       pasar_baju: '👕 Baju',
       pasar_perabot: '🪑 Perabot',
       pasar_cupang: '🐠 Cupang',
+      pasar_duren: '🍈 Toko Duren',
       gang_kos: '🚪 Keluar',
       area_kafe: '🚪 Keluar',
       area_kampus: '🚪 Keluar',

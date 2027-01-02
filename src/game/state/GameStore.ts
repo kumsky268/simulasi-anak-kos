@@ -52,12 +52,18 @@ import {
   type DateSpotTeleportConfig,
 } from '../data/romanceConfig';
 import {
+  DURIAN_HATERS,
+  DURIAN_HUNT_SPOTS,
+  DURIAN_LOVERS,
+  DURIAN_PARTICIPANTS,
   getCalendarDateFromTotalDays,
   getCalendarDayKey,
   getEventsForCalendarDate,
   getSeasonPhase,
+  isHutNawasenaDiscountDay,
   isRainyDayForSeason,
   isSameCalendarDate,
+  rollDurianNpcScores,
   type CalendarDateInfo,
   type MonthlyCalendarEventConfig,
 } from '../data/calendarEvents';
@@ -2944,6 +2950,281 @@ class GameStore {
           ? [...injected, ...nextState.messages].slice(0, 45)
           : nextState.messages,
     };
+  }
+
+  public getEventEarningsMultiplier(): number {
+    return isHutNawasenaDiscountDay(this.state.totalDaysPlayed || 1) ? 1.25 : 1;
+  }
+
+  public startDurianHunt(): { ok: boolean; message: string; npcScores: Record<string, number> } {
+    const cal = this.getCalendarToday();
+    if (this.state.durianHuntClaimedYear === cal.calendarYear) {
+      return {
+        ok: false,
+        message: 'Kamu sudah ikut & klaim hadiah Lomba Cari Duren tahun ini!',
+        npcScores: this.state.durianHuntNpcScores || {},
+      };
+    }
+    const npcScores =
+      this.state.durianHuntYear === cal.calendarYear && this.state.durianHuntNpcScores
+        ? this.state.durianHuntNpcScores
+        : rollDurianNpcScores(cal.calendarYear);
+    this.state = {
+      ...this.state,
+      durianHuntActive: true,
+      durianHuntYear: cal.calendarYear,
+      durianHuntCollectedIds:
+        this.state.durianHuntYear === cal.calendarYear
+          ? this.state.durianHuntCollectedIds || []
+          : [],
+      durianHuntNpcScores: npcScores,
+    };
+    this.saveToStorage();
+    soundFX.fanfare();
+    this.notify('🍈 Lomba Cari Duren dimulai! Cari 10 duren di seluruh kota (kecuali Kantor).', 'success');
+    this.emit();
+    return { ok: true, message: 'Lomba dimulai!', npcScores };
+  }
+
+  public collectDurianSpot(spotId: string): { ok: boolean; count: number; total: number } {
+    if (!this.state.durianHuntActive) {
+      return { ok: false, count: 0, total: DURIAN_HUNT_SPOTS.length };
+    }
+    const prev = this.state.durianHuntCollectedIds || [];
+    if (prev.includes(spotId)) {
+      return { ok: false, count: prev.length, total: DURIAN_HUNT_SPOTS.length };
+    }
+    const nextIds = [...prev, spotId];
+    this.state = {
+      ...this.state,
+      durianHuntCollectedIds: nextIds,
+      mood: this.clampStat(this.state.mood + 2),
+    };
+    this.saveToStorage();
+    soundFX.coin();
+    this.notify(
+      `🍈 Duren ditemukan! (${nextIds.length}/${DURIAN_HUNT_SPOTS.length})`,
+      'success'
+    );
+    this.emit();
+    return { ok: true, count: nextIds.length, total: DURIAN_HUNT_SPOTS.length };
+  }
+
+  public claimDurianHuntReward(): {
+    ok: boolean;
+    rank: number;
+    playerScore: number;
+    durianPrize: number;
+    cashPrize: number;
+    title: string;
+    leaderboard: Array<{ name: string; score: number; isPlayer: boolean }>;
+  } {
+    const cal = this.getCalendarToday();
+    const playerScore = (this.state.durianHuntCollectedIds || []).length;
+    const npcScores = this.state.durianHuntNpcScores || rollDurianNpcScores(cal.calendarYear);
+
+    const leaderboard: Array<{ name: string; score: number; isPlayer: boolean }> = [
+      { name: `${this.state.playerName} (Kamu)`, score: playerScore, isPlayer: true },
+      ...DURIAN_PARTICIPANTS.map((p) => ({
+        name: p.name,
+        score: npcScores[p.npcId] ?? p.minScore,
+        isPlayer: false,
+      })),
+    ].sort((a, b) => b.score - a.score || (a.isPlayer ? -1 : 1));
+
+    const rank = leaderboard.findIndex((row) => row.isPlayer) + 1;
+    let durianPrize = 1;
+    let cashPrize = 15000;
+    let moodBoost = 10;
+    let title = 'Hadiah Partisipasi';
+    if (rank === 1) {
+      durianPrize = 5;
+      cashPrize = 150000;
+      moodBoost = 100;
+      title = 'Juara 1 Lomba Duren! 🥇';
+    } else if (rank === 2) {
+      durianPrize = 3;
+      cashPrize = 80000;
+      moodBoost = 30;
+      title = 'Juara 2 Lomba Duren! 🥈';
+    } else if (rank === 3) {
+      durianPrize = 1;
+      cashPrize = 40000;
+      moodBoost = 20;
+      title = 'Juara 3 Lomba Duren! 🥉';
+    }
+
+    if (this.state.durianHuntClaimedYear !== cal.calendarYear) {
+      const nextInv = {
+        ...this.state.inventory,
+        durian_item: (this.state.inventory.durian_item || 0) + durianPrize,
+      };
+      const wp = this.buildWalletPatch(this.state, 'cash', cashPrize, title);
+      this.state = {
+        ...this.state,
+        ...wp,
+        inventory: nextInv,
+        mood: rank === 1 ? 100 : this.clampStat(this.state.mood + moodBoost),
+        durianHuntActive: false,
+        durianHuntClaimedYear: cal.calendarYear,
+        durianHuntNpcScores: npcScores,
+      };
+      this.saveToStorage();
+      soundFX.fanfare();
+      this.notify(
+        `${title} +${durianPrize} Durian Utuh & ${formatRupiah(cashPrize)}!`,
+        'success'
+      );
+      this.emit();
+    }
+
+    return {
+      ok: true,
+      rank,
+      playerScore,
+      durianPrize,
+      cashPrize,
+      title,
+      leaderboard,
+    };
+  }
+
+  public claimHutQuizReward(correctCount: number): { ok: boolean; reward: number; passed: boolean } {
+    const cal = this.getCalendarToday();
+    const passed = correctCount >= 2;
+    if (this.state.hutQuizClaimedYear === cal.calendarYear) {
+      return { ok: false, reward: 0, passed };
+    }
+    const reward = passed ? 100000 : 15000;
+    const wp = this.buildWalletPatch(
+      this.state,
+      'cash',
+      reward,
+      passed ? 'Juara Kuis HUT Nawasena' : 'Partisipasi Kuis HUT Nawasena'
+    );
+    this.state = {
+      ...this.state,
+      ...wp,
+      mood: this.clampStat(this.state.mood + (passed ? 25 : 8)),
+      hutQuizClaimedYear: cal.calendarYear,
+    };
+    this.saveToStorage();
+    soundFX.fanfare();
+    this.notify(
+      passed
+        ? `🎊 Hebat! Skor ${correctCount}/3 di Kuis HUT Nawasena! (+${formatRupiah(reward)}, +25 Mood)`
+        : `Skor ${correctCount}/3. Hadiah hiburan +${formatRupiah(reward)}.`,
+      passed ? 'success' : 'info'
+    );
+    this.emit();
+    return { ok: true, reward, passed };
+  }
+
+  public claimPesta17Reward(gameName: string): { ok: boolean; reward: number } {
+    const cal = this.getCalendarToday();
+    if (this.state.pesta17ClaimedYear === cal.calendarYear) {
+      return { ok: false, reward: 0 };
+    }
+    const reward = 120000;
+    const nextInv = {
+      ...this.state.inventory,
+      pisang_goreng_hangat: (this.state.inventory.pisang_goreng_hangat || 0) + 1,
+    };
+    const nextAff = { ...this.state.affinity };
+    for (const id of ['bu_retno', 'rendi', 'lia', 'dinda']) {
+      nextAff[id] = Math.min(100, (nextAff[id] || 0) + 5);
+    }
+    const wp = this.buildWalletPatch(this.state, 'cash', reward, `Juara 17-an: ${gameName}`);
+    this.state = {
+      ...this.state,
+      ...wp,
+      inventory: nextInv,
+      affinity: nextAff,
+      mood: this.clampStat(this.state.mood + 30),
+      pesta17ClaimedYear: cal.calendarYear,
+    };
+    this.saveToStorage();
+    soundFX.fanfare();
+    this.notify(
+      `🇮🇩 Menang ${gameName}! +${formatRupiah(reward)}, Jajanan Gratis & +5 Afinitas Gang Kos!`,
+      'success'
+    );
+    this.emit();
+    return { ok: true, reward };
+  }
+
+  public celebrateNewYearEve(companionNpcId: string): void {
+    const cal = this.getCalendarToday();
+    const nextYear = cal.calendarYear + 1;
+    const daysToAdd = Math.max(1, 57 - cal.dayInYear);
+    const nextTotalDays = (this.state.totalDaysPlayed || 1) + daysToAdd;
+    const companion = getNpcById(companionNpcId);
+    const sentDay = nextTotalDays;
+
+    const newMessages: WasapMessage[] = [
+      {
+        id: `msg_nye_retno_${nextYear}_${Date.now()}`,
+        npcId: 'bu_retno',
+        sender: 'npc',
+        text: `🎆 Selamat Tahun Baru ke-${nextYear}, ${this.state.playerName}! Semoga tahun ini makin sehat, lancar kuliah/kerja, dan penuh berkah ya!`,
+        timestamp: `Bln ${this.state.month + 1} • 07:00`,
+        sentDay,
+        unread: true,
+      },
+    ];
+    if (companion && companion.id !== 'bu_retno') {
+      newMessages.push({
+        id: `msg_nye_${companion.id}_${nextYear}_${Date.now() + 1}`,
+        npcId: companion.id,
+        sender: 'npc',
+        text: `🎆 Seru banget nonton kembang api bareng tadi malam! Happy New Year ${this.state.playerName}!`,
+        timestamp: `Bln ${this.state.month + 1} • 07:05`,
+        sentDay,
+        unread: true,
+      });
+    }
+
+    this.state = {
+      ...this.state,
+      totalDaysPlayed: nextTotalDays,
+      month: this.state.month + 1,
+      dayOfWeek: 1,
+      hour: 7,
+      minute: 0,
+      energy: 100,
+      mood: 100,
+      durianHuntActive: false,
+      lastNewYearCelebratedYear: cal.calendarYear,
+      messages: [...newMessages, ...this.state.messages].slice(0, 45),
+    };
+    this.saveToStorage();
+    soundFX.fanfare();
+    this.notify(
+      `🎆 Selamat Tahun Baru (Tahun ${nextYear})! Energi & Mood penuh kembali.`,
+      'success'
+    );
+    this.emit('full_reload');
+  }
+
+  public devJumpToCalendarDate(month: CalendarMonth, day: number, hour = 9): void {
+    const cal = this.getCalendarToday();
+    const targetDayInYear = (month - 1) * 14 + day;
+    const baseYearStart = (cal.calendarYear - 1) * 56;
+    const nextTotalDays = baseYearStart + targetDayInYear;
+    const nextDayOfWeek = ((day - 1) % 7) + 1;
+    let nextState: GameState = {
+      ...this.state,
+      totalDaysPlayed: nextTotalDays,
+      dayOfWeek: nextDayOfWeek,
+      hour,
+      minute: 0,
+      durianHuntActive: month === 1 && day === 8 ? this.state.durianHuntActive : false,
+    };
+    nextState = this.applyDailyCalendarReminders(nextState);
+    this.state = nextState;
+    this.saveToStorage();
+    this.notify(`DEV: Lompat ke Bln ${month}, Tgl ${day} (${String(hour).padStart(2, '0')}:00)`, 'info');
+    this.emit('full_reload');
   }
 
   public markIntroSeen() {
@@ -9063,6 +9344,17 @@ class GameStore {
       };
     }
     const isFav = npc.favoriteGifts.includes(itemId);
+    const isDurianGift = itemId === 'durian_item' || itemId === 'es_duren' || itemId === 'ketan_duren';
+    if (isDurianGift && DURIAN_HATERS[npcId]) {
+      soundFX.tap();
+      return {
+        ok: false,
+        reaction: `${DURIAN_HATERS[npcId]} (${npc.name} menolak hadiah durian!)`,
+        gain: 0,
+        expression: 'tired',
+      };
+    }
+    const isDurianLoverBonus = isDurianGift && DURIAN_LOVERS.has(npcId);
     const cal = this.getCalendarToday();
     const isNpcBirthdayToday = isSameCalendarDate(npc.birthday, {
       month: cal.calendarMonth,
@@ -9071,8 +9363,8 @@ class GameStore {
     const birthdayBonusEligible =
       isNpcBirthdayToday &&
       (this.state.lastNpcBirthdayGiftYear?.[npcId] || 0) < cal.calendarYear;
-    const rawGiftGain = isFav
-      ? ACADEMIC_CONFIG.affinityBalance.gains.giftFavorite
+    const rawGiftGain = isFav || isDurianLoverBonus
+      ? ACADEMIC_CONFIG.affinityBalance.gains.giftFavorite + (isDurianLoverBonus && !isFav ? 4 : 0)
       : ACADEMIC_CONFIG.affinityBalance.gains.giftNormal;
     const baseGiftGain = birthdayBonusEligible ? rawGiftGain * 2 : rawGiftGain;
     const nextAff = { ...this.state.affinity };
@@ -9107,7 +9399,7 @@ class GameStore {
     this.state = {
       ...this.state,
       inventory: nextInv,
-      mood: this.clampStat(this.state.mood + (birthdayBonusEligible ? 14 : isFav ? 10 : 4)),
+      mood: this.clampStat(this.state.mood + (birthdayBonusEligible ? 14 : isFav || isDurianLoverBonus ? 10 : 4)),
       giftedToday: { ...this.state.giftedToday, [npcId]: true },
       affinityGainsToday: nextGainsToday,
       affinity: nextAff,
@@ -9134,14 +9426,16 @@ class GameStore {
     return {
       ok: true,
       gain,
-      expression: isFav || birthdayBonusEligible ? 'happy' : 'neutral',
+      expression: isFav || isDurianLoverBonus || birthdayBonusEligible ? 'happy' : 'neutral',
       reaction: birthdayBonusEligible
         ? isFav
           ? `"Astaga! Kamu ingat ulang tahunku dan bawa kesukaanku lagi?! Makasih banget, ${this.state.playerName}!" (🎂 2x Bonus! +${gain} Afinitas${newlyDiscoveredFav ? ' • Tercatat di Kontak!' : ''})`
           : `"Wah, makasih banyak udah ingat ulang tahunku, ${this.state.playerName}! Jadi terharu nih." (🎂 2x Bonus! +${gain} Afinitas)`
-        : isFav
-          ? `"Wah! Kok tahu ini kesukaanku?! Terima kasih banyak ya, ${this.state.playerName}!" (+${gain} Afinitas${newlyDiscoveredFav ? ' • Tercatat di Kontak!' : ''})`
-          : `"Makasih banyak hadiahnya, ${this.state.playerName}! Baik banget deh." (+${gain} Afinitas)`,
+        : isDurianLoverBonus
+          ? `"MELTING BANGET! Durennya wangi dan legit parah! Makasih banyak, ${this.state.playerName}!" (🍈 Pecinta Duren! +${gain} Afinitas)`
+          : isFav
+            ? `"Wah! Kok tahu ini kesukaanku?! Terima kasih banyak ya, ${this.state.playerName}!" (+${gain} Afinitas${newlyDiscoveredFav ? ' • Tercatat di Kontak!' : ''})`
+            : `"Makasih banyak hadiahnya, ${this.state.playerName}! Baik banget deh." (+${gain} Afinitas)`,
     };
   }
 
@@ -9151,6 +9445,13 @@ class GameStore {
     if (item.vendor === 'warkop' && (this.state.affinity.bang_den || 0) >= 70) mult = 0.75;
     if ((item.category === 'outfit' || item.category === 'furnitur') && (this.state.affinity.jessyln || 0) >= 70) {
       mult = 0.8;
+    }
+    // Event 2 — Hari Jadi Kota Nawasena (Bulan 2, Tgl 4): Diskon 20% otomatis
+    if (
+      isHutNawasenaDiscountDay(this.state.totalDaysPlayed || 1) &&
+      (item.vendor === 'pasar' || item.vendor === 'toko' || item.vendor === 'warkop' || item.source === 'online')
+    ) {
+      mult *= 0.8;
     }
     return Math.round(item.price * mult);
   }

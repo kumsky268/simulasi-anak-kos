@@ -215,3 +215,126 @@ export function isRainyDayForSeason(totalDaysPlayed: number): boolean {
 export function getCalendarDayKey(cal: CalendarDateInfo): string {
   return `y${cal.calendarYear}_m${cal.calendarMonth}_d${cal.calendarDay}`;
 }
+
+// ---------------------------------------------------------------------------
+// TAHAP 2 — TOKO DUREN MUSIMAN, LOMBA CARI DUREN, HUT, 17-AN & TAHUN BARU
+// ---------------------------------------------------------------------------
+
+export interface SeasonalShopItemRef {
+  itemId: string;
+  month: CalendarMonth;
+}
+
+export const SEASONAL_SHOP_ITEM_IDS: Record<CalendarMonth, string[]> = {
+  1: ['durian_item', 'es_duren', 'ketan_duren'],
+  2: ['mangga_harum', 'rujak_segar'],
+  3: ['semangka_dingin', 'es_kelapa_muda'],
+  4: ['pisang_goreng_hangat', 'wedang_jahe'],
+};
+
+export const SEASONAL_SHOP_TITLE: Record<CalendarMonth, string> = {
+  1: 'Toko Duren Pasar Nawasena',
+  2: 'Toko Musiman • Buah Tropis',
+  3: 'Toko Musiman • Segar Kemarau',
+  4: 'Toko Musiman • Jajanan Hangat',
+};
+
+export interface DurianHuntSpot {
+  id: string;
+  location: 'gang_kos' | 'area_pasar' | 'area_kampus' | 'area_kafe';
+  x: number;
+  y: number;
+  label: string;
+}
+
+/** 10 spot outdoor tersebar di seluruh kota KECUALI area/interior Kantor Nawa Corp. */
+export const DURIAN_HUNT_SPOTS: DurianHuntSpot[] = [
+  { id: 'duren_pasar_1', location: 'area_pasar', x: 350, y: 740, label: 'Duren dekat Gerbang Pasar' },
+  { id: 'duren_pasar_2', location: 'area_pasar', x: 645, y: 500, label: 'Duren di Tengah Pasar' },
+  { id: 'duren_pasar_3', location: 'area_pasar', x: 430, y: 410, label: 'Duren dekat Los Ikan' },
+  { id: 'duren_gang_1', location: 'gang_kos', x: 310, y: 495, label: 'Duren di Gang Kos' },
+  { id: 'duren_gang_2', location: 'gang_kos', x: 560, y: 525, label: 'Duren dekat Warkop' },
+  { id: 'duren_gang_3', location: 'gang_kos', x: 760, y: 460, label: 'Duren Ujung Gang Kos' },
+  { id: 'duren_kampus_1', location: 'area_kampus', x: 320, y: 540, label: 'Duren di Taman Kampus' },
+  { id: 'duren_kampus_2', location: 'area_kampus', x: 650, y: 560, label: 'Duren dekat Gerbang Kampus' },
+  { id: 'duren_kafe_1', location: 'area_kafe', x: 300, y: 520, label: 'Duren dekat Kafe Senja' },
+  { id: 'duren_kafe_2', location: 'area_kafe', x: 680, y: 540, label: 'Duren di Trotoar Jl. Kafe' },
+];
+
+export interface DurianParticipantDef {
+  npcId: string;
+  name: string;
+  minScore: number;
+  maxScore: number;
+}
+
+export const DURIAN_PARTICIPANTS: DurianParticipantDef[] = [
+  { npcId: 'rendi', name: 'Rendi', minScore: 2, maxScore: 5 },
+  { npcId: 'gustavo', name: 'Gustavo', minScore: 3, maxScore: 6 },
+  { npcId: 'dinda', name: 'Dinda', minScore: 1, maxScore: 4 },
+  { npcId: 'tania', name: 'Tania', minScore: 2, maxScore: 5 },
+  { npcId: 'ferry', name: 'Ferry', minScore: 1, maxScore: 4 },
+];
+
+export const DURIAN_HATERS: Record<string, string> = {
+  karin: '"Aduh, baunya sampai mana-mana! Aku nunggu di luar pasar aja ya, pusing!"',
+  jessyln: '"Nggak sudi pegang duren, baunya nggak hilang seminggu!"',
+  dimas: '"Skip dulu deh, lihat durinya aja udah merinding apalagi cium baunya!"',
+};
+
+export const DURIAN_LOVERS = new Set(['rendi', 'gustavo', 'bu_retno', 'tania', 'ferry', 'bang_den']);
+
+export function rollDurianNpcScores(year: number): Record<string, number> {
+  const scores: Record<string, number> = {};
+  DURIAN_PARTICIPANTS.forEach((p, idx) => {
+    const seed = Math.sin((year * 97 + idx * 31 + 13) * 12.9898) * 43758.5453;
+    const r = seed - Math.floor(seed);
+    scores[p.npcId] = p.minScore + Math.floor(r * (p.maxScore - p.minScore + 1));
+  });
+  return scores;
+}
+
+export interface HutQuizQuestion {
+  question: string;
+  options: [string, string, string];
+  correctIndex: 0 | 1 | 2;
+}
+
+export const HUT_NAWASENA_QUIZ: HutQuizQuestion[] = [
+  {
+    question: 'Kapan Hari Jadi Kota Nawasena dirayakan setiap tahunnya?',
+    options: ['Bulan 1, Tanggal 8', 'Bulan 2, Tanggal 4', 'Bulan 3, Tanggal 11'],
+    correctIndex: 1,
+  },
+  {
+    question: 'Berapa total hari dalam 1 tahun kalender Kota Nawasena?',
+    options: ['28 hari', '56 hari', '112 hari'],
+    correctIndex: 1,
+  },
+  {
+    question: 'Toko musiman di Pasar Nawasena berubah menjadi Toko Duren saat fase musim apa?',
+    options: ['Puncak Hujan (Bulan 1)', 'Puncak Kemarau (Bulan 3)', 'Pancaroba Hujan (Bulan 4)'],
+    correctIndex: 0,
+  },
+];
+
+export function isHutNawasenaDiscountDay(totalDaysPlayed: number): boolean {
+  const cal = getCalendarDateFromTotalDays(totalDaysPlayed);
+  return cal.calendarMonth === 2 && cal.calendarDay === 4;
+}
+
+export function isDurianEventDay(totalDaysPlayed: number): boolean {
+  const cal = getCalendarDateFromTotalDays(totalDaysPlayed);
+  return cal.calendarMonth === 1 && cal.calendarDay === 8;
+}
+
+export function isPesta17Day(totalDaysPlayed: number): boolean {
+  const cal = getCalendarDateFromTotalDays(totalDaysPlayed);
+  return cal.calendarMonth === 3 && cal.calendarDay === 11;
+}
+
+export function isNewYearEveWindow(totalDaysPlayed: number, hour: number): boolean {
+  const cal = getCalendarDateFromTotalDays(totalDaysPlayed);
+  return cal.calendarMonth === 4 && cal.calendarDay === 14 && hour >= 18;
+}
+

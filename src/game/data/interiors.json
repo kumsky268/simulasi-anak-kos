@@ -1363,12 +1363,13 @@
           "spawnY": 482
         },
         {
-          "id": "portal_ojol_pasar",
+          "id": "portal_pasar_duren",
           "x": 288,
           "y": 650,
-          "radius": 68,
-          "label": "Pangkalan Becak & Ojol",
-          "target": "ojol_menu"
+          "radius": 78,
+          "label": "Toko Duren / Musiman",
+          "signText": "🍈 Toko Duren",
+          "target": "pasar_duren"
         },
         {
           "id": "portal_pasar_sayur",
@@ -1437,6 +1438,21 @@
       ],
       "defaultFurniture": [],
       "customSprites": [
+        {
+          "uid": "pb_duren",
+          "textureKey": "toko_duren",
+          "x": 266,
+          "y": 622,
+          "displayWidth": 212,
+          "depthOffset": -26,
+          "footprint": {
+            "w": 136,
+            "h": 72,
+            "offsetX": 0,
+            "offsetY": -42,
+            "iso": true
+          }
+        },
         {
           "uid": "pb_sayur",
           "textureKey": "pasar_bldg_sayur",

@@ -239,6 +239,7 @@ export class IsoWorldScene extends Phaser.Scene {
   private durianBubbleTimer: Phaser.Time.TimerEvent | null = null;
   private durianBubbleObj: Phaser.GameObjects.Container | null = null;
   private durianBubbleNpc: RenderedNpc | null = null;
+  private durianBubbleOffsetY = 104;
   private lastNearbyDurianId: string | null = null;
   private lastDurianSyncKey = '';
   private renderedAnimals: RenderedAnimal[] = [];
@@ -5219,7 +5220,6 @@ export class IsoWorldScene extends Phaser.Scene {
       this.durianBubbleObj = null;
     }
     const dpr = getEffectiveDpr();
-    const cont = this.add.container(npc.char.x, npc.char.y - 68).setDepth(npc.char.y + 45);
     const txt = this.add
       .text(0, 0, text, {
         fontFamily: 'system-ui, -apple-system, sans-serif',
@@ -5233,6 +5233,8 @@ export class IsoWorldScene extends Phaser.Scene {
       .setOrigin(0.5);
     const bgW = Math.max(84, txt.width + 14);
     const bgH = Math.max(24, txt.height + 8);
+    const offsetY = 92 + bgH / 2;
+    const cont = this.add.container(npc.char.x, npc.char.y - offsetY).setDepth(npc.char.y + 60);
     const bg = this.add.graphics();
     bg.fillStyle(0xfff8ec, 0.96);
     bg.lineStyle(1.5, 0x6d4832, 0.78);
@@ -5243,6 +5245,67 @@ export class IsoWorldScene extends Phaser.Scene {
     cont.add([bg, txt]);
     this.durianBubbleObj = cont;
     this.durianBubbleNpc = npc;
+    this.durianBubbleOffsetY = offsetY;
+  }
+
+  private updateDurianEventNpcs(delta: number) {
+    if (!this.player || this.renderedDurianEventNpcs.length === 0) return;
+    const dt = delta / 1000;
+    for (const npc of this.renderedDurianEventNpcs) {
+      if (npc.storyLocked || npc.walkSpeed <= 0) {
+        npc.char.updateWalk(delta, false);
+        continue;
+      }
+      const distToPlayer = Math.hypot(this.player.x - npc.x, this.player.y - npc.y);
+      if (distToPlayer < 72) {
+        npc.char.setFacingFromVector(this.player.x - npc.x, this.player.y - npc.y);
+        npc.char.updateWalk(delta, false);
+        continue;
+      }
+      if (npc.targetX !== null && npc.targetY !== null) {
+        const dx = npc.targetX - npc.x;
+        const dy = npc.targetY - npc.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 4) {
+          npc.targetX = null;
+          npc.targetY = null;
+          npc.pauseTimerMs = 1200 + Math.random() * 1900;
+          npc.char.updateWalk(delta, false);
+        } else {
+          const step = Math.min(dist, npc.walkSpeed * dt);
+          const nx = npc.x + (dx / dist) * step;
+          const ny = npc.y + (dy / dist) * step;
+          if (this.canMoveTo(nx, ny)) {
+            npc.x = nx;
+            npc.y = ny;
+            npc.char.setPosition(nx, ny);
+            npc.char.setDepth(ny);
+            npc.char.setFacingFromVector(dx, dy);
+            npc.char.updateWalk(delta, true);
+          } else {
+            npc.targetX = null;
+            npc.targetY = null;
+            npc.pauseTimerMs = 1000 + Math.random() * 1400;
+            npc.char.updateWalk(delta, false);
+          }
+        }
+      } else {
+        npc.pauseTimerMs -= delta;
+        npc.char.updateWalk(delta, false);
+        if (npc.pauseTimerMs <= 0) {
+          const angle = Math.random() * Math.PI * 2;
+          const r = 14 + Math.random() * 20;
+          const tx = npc.anchorX + Math.cos(angle) * r;
+          const ty = npc.anchorY + Math.sin(angle) * r * 0.65;
+          if (this.canMoveTo(tx, ty)) {
+            npc.targetX = tx;
+            npc.targetY = ty;
+          } else {
+            npc.pauseTimerMs = 900 + Math.random() * 900;
+          }
+        }
+      }
+    }
   }
 
   private hydrateDurianEventWalksheets(npcIds: string[]) {
@@ -5298,11 +5361,15 @@ export class IsoWorldScene extends Phaser.Scene {
         jokoChar.setWorldScale(0.6);
         jokoChar.setDirection('down_right');
         jokoChar.setDepth(686);
-        jokoChar.setSize(42, 68);
-        jokoChar.setInteractive({ useHandCursor: true });
+        jokoChar.setInteractive(
+          new Phaser.Geom.Rectangle(-34, -98, 68, 104),
+          Phaser.Geom.Rectangle.Contains
+        );
+        if (jokoChar.input) jokoChar.input.cursor = 'pointer';
         jokoChar.on('pointerdown', (ptr: Phaser.Input.Pointer) => {
           ptr.event?.stopPropagation?.();
           if (!gameStore.isDurianBriefingActive()) {
+            soundFX.tap();
             window.dispatchEvent(new CustomEvent('sak-open-durian-confirm'));
           }
         });
@@ -5387,17 +5454,23 @@ export class IsoWorldScene extends Phaser.Scene {
             anchorY: spot.y,
             targetX: null,
             targetY: null,
-            pauseTimerMs: 999999,
-            walkSpeed: 0,
-            storyLocked: true,
+            pauseTimerMs: 600 + Math.random() * 1400,
+            walkSpeed: 28,
+            storyLocked: false,
           };
-          ch.setSize(40, 64);
-          ch.setInteractive({ useHandCursor: true });
+          ch.setInteractive(
+            new Phaser.Geom.Rectangle(-34, -98, 68, 104),
+            Phaser.Geom.Rectangle.Contains
+          );
+          if (ch.input) ch.input.cursor = 'pointer';
           ch.on('pointerdown', (ptr: Phaser.Input.Pointer) => {
             ptr.event?.stopPropagation?.();
             const line = DURIAN_PRE_BRIEFING_CHAT[spot.npcId];
             if (line) {
               soundFX.tap();
+              if (this.player) {
+                ch.setFacingFromVector(this.player.x - entry.x, this.player.y - entry.y);
+              }
               this.showDurianWorldBubble(entry, line);
             }
           });
@@ -5484,37 +5557,9 @@ export class IsoWorldScene extends Phaser.Scene {
       this.hydrateDurianEventWalksheets(scatterHere.map((pt) => pt.npcId));
       const showRandomBubble = () => {
         if (!gameStore.state.durianHuntActive || this.renderedDurianEventNpcs.length === 0) return;
-        if (this.durianBubbleObj) {
-          this.durianBubbleObj.destroy();
-          this.durianBubbleObj = null;
-        }
         const pick = this.renderedDurianEventNpcs[Math.floor(Math.random() * this.renderedDurianEventNpcs.length)];
         const line = DURIAN_SEARCH_BUBBLES[Math.floor(Math.random() * DURIAN_SEARCH_BUBBLES.length)];
-        const dpr = getEffectiveDpr();
-        const cont = this.add.container(pick.x, pick.y - 64).setDepth(pick.y + 45);
-        const txt = this.add
-          .text(0, 0, line, {
-            fontFamily: 'system-ui, -apple-system, sans-serif',
-            fontSize: '10px',
-            color: '#3E271A',
-            fontStyle: 'bold',
-            align: 'center',
-            wordWrap: { width: 148, useAdvancedWrap: true },
-            resolution: dpr,
-          })
-          .setOrigin(0.5);
-        const bgW = Math.max(76, txt.width + 14);
-        const bgH = Math.max(22, txt.height + 8);
-        const bg = this.add.graphics();
-        bg.fillStyle(0xfff8ec, 0.96);
-        bg.lineStyle(1.5, 0x6d4832, 0.78);
-        bg.fillRoundedRect(-bgW / 2, -bgH / 2, bgW, bgH, 8);
-        bg.strokeRoundedRect(-bgW / 2, -bgH / 2, bgW, bgH, 8);
-        bg.fillStyle(0xfff8ec, 0.96);
-        bg.fillTriangle(-4, bgH / 2 - 1, 4, bgH / 2 - 1, 0, bgH / 2 + 5);
-        cont.add([bg, txt]);
-        this.durianBubbleObj = cont;
-        this.durianBubbleNpc = pick;
+        this.showDurianWorldBubble(pick, line);
       };
       showRandomBubble();
       this.durianBubbleTimer = this.time.addEvent({
@@ -6699,12 +6744,13 @@ export class IsoWorldScene extends Phaser.Scene {
     this.updateAmbientMotes(delta);
     this.updateAnimals(delta);
     this.checkNearbyDurianSpot();
+    this.updateDurianEventNpcs(delta);
     if (this.durianBubbleObj && this.durianBubbleNpc) {
       this.durianBubbleObj.setPosition(
         this.durianBubbleNpc.char.x,
-        this.durianBubbleNpc.char.y - 64
+        this.durianBubbleNpc.char.y - this.durianBubbleOffsetY
       );
-      this.durianBubbleObj.setDepth(this.durianBubbleNpc.char.y + 45);
+      this.durianBubbleObj.setDepth(this.durianBubbleNpc.char.y + 60);
     }
     if (!this.isLowGraphics) {
       this.interiorAtmosphere?.updateWindowRain(delta);

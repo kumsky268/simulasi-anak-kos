@@ -433,9 +433,9 @@ export const DURIAN_PASAR_MINGLING_SPOTS: DurianMingleSpot[] = [
   { npcId: 'rendi', x: 365, y: 670, dir: 'up_right' },
   { npcId: 'lia', x: 410, y: 650, dir: 'down_left' },
   { npcId: 'gustavo', x: 540, y: 560, dir: 'down_left' },
-  { npcId: 'tania', x: 485, y: 440, dir: 'down_right' },
-  { npcId: 'dinda', x: 575, y: 450, dir: 'down_left' },
-  { npcId: 'ferry', x: 650, y: 560, dir: 'up_left' },
+  { npcId: 'tania', x: 420, y: 410, dir: 'down_right' },
+  { npcId: 'dinda', x: 640, y: 505, dir: 'down_left' },
+  { npcId: 'ferry', x: 655, y: 585, dir: 'up_left' },
   { npcId: 'kang_epat', x: 335, y: 535, dir: 'down_right' },
   // Tim anti-duren tetap hadir di pinggiran pasar, jauh dari lapak duren
   { npcId: 'karin', x: 735, y: 490, dir: 'down_left', isHater: true },

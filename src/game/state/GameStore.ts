@@ -1743,14 +1743,29 @@ class GameStore {
   // Ephemeral runtime pause flags (NEVER persisted to localStorage or Supabase)
   private manualPaused = false;
   private autoPaused = false;
+  private isEventTimeFrozen = false;
+  private durianBriefingActive = false;
 
   public setRuntimePauseFlags(flags: { manualPaused?: boolean; autoPaused?: boolean }): void {
     if (typeof flags.manualPaused === 'boolean') this.manualPaused = flags.manualPaused;
     if (typeof flags.autoPaused === 'boolean') this.autoPaused = flags.autoPaused;
   }
 
+  public setEventTimeFrozen(frozen: boolean): void {
+    this.isEventTimeFrozen = frozen;
+  }
+
+  public setDurianBriefingActive(active: boolean): void {
+    this.durianBriefingActive = active;
+    this.emit();
+  }
+
+  public isDurianBriefingActive(): boolean {
+    return this.durianBriefingActive;
+  }
+
   public isWorldClockPaused(): boolean {
-    return this.manualPaused || this.autoPaused;
+    return this.manualPaused || this.autoPaused || this.isEventTimeFrozen;
   }
   private warnedLowHunger = false;
   private warnedLowEnergy = false;
@@ -2969,6 +2984,8 @@ class GameStore {
       this.state.durianHuntYear === cal.calendarYear && this.state.durianHuntNpcScores
         ? this.state.durianHuntNpcScores
         : rollDurianNpcScores(cal.calendarYear);
+    this.isEventTimeFrozen = true;
+    this.durianBriefingActive = false;
     this.state = {
       ...this.state,
       durianHuntActive: true,
@@ -2981,8 +2998,8 @@ class GameStore {
     };
     this.saveToStorage();
     soundFX.fanfare();
-    this.notify('🍈 Lomba Cari Duren dimulai! Cari 10 duren di seluruh kota (kecuali Kantor).', 'success');
-    this.emit();
+    this.notify('🍈 Lomba Cari Duren dimulai! Waktu: 90 detik (kecuali area Kantor).', 'success');
+    this.emit('full_reload');
     return { ok: true, message: 'Lomba dimulai!', npcScores };
   }
 
@@ -3087,6 +3104,26 @@ class GameStore {
       title,
       leaderboard,
     };
+  }
+
+  public finishDurianEventAndJumpTo21(): void {
+    const cal = this.getCalendarToday();
+    this.isEventTimeFrozen = false;
+    this.durianBriefingActive = false;
+    this.state = {
+      ...this.state,
+      durianHuntActive: false,
+      durianEventCompletedYear: cal.calendarYear,
+      hour: 21,
+      minute: 0,
+    };
+    this.saveToStorage();
+    soundFX.tap();
+    this.notify(
+      '🍈 Acara Hari Duren selesai! Sekarang pukul 21:00 — waktunya santai pulang ke kos.',
+      'info'
+    );
+    this.emit('full_reload');
   }
 
   public claimHutQuizReward(correctCount: number): { ok: boolean; reward: number; passed: boolean } {
@@ -4932,7 +4969,7 @@ class GameStore {
    * Only syncs Phaser scene ('time') on hour transitions so NPC walking stays silky-smooth.
    */
   public tickRealTime(minutesDelta = 1) {
-    if (!this.state.started || minutesDelta <= 0 || this.manualPaused || this.autoPaused) return;
+    if (!this.state.started || minutesDelta <= 0 || this.manualPaused || this.autoPaused || this.isEventTimeFrozen) return;
 
     const prevHour = this.state.hour;
     const totalMinutes =

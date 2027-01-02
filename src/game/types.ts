@@ -885,6 +885,7 @@ export interface GameState {
   durianHuntCollectedIds?: string[];
   durianHuntNpcScores?: Record<string, number>;
   durianHuntClaimedYear?: number;
+  durianEventCompletedYear?: number;
   hutQuizClaimedYear?: number;
   pesta17ClaimedYear?: number;
   lastNewYearCelebratedYear?: number;

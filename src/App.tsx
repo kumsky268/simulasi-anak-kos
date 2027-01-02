@@ -73,6 +73,7 @@ import {
   type SeasonalModalMode,
 } from './components/SeasonalEventModal';
 import {
+  DURIAN_HUNT_DURATION_SECONDS,
   DURIAN_HUNT_SPOTS,
   isDurianEventDay,
   isHutNawasenaDiscountDay,
@@ -248,6 +249,7 @@ export default function App() {
   const [devCareerTesterOpen, setDevCareerTesterOpen] = useState(false);
   const [birthdayPromptDismissed, setBirthdayPromptDismissed] = useState(false);
   const [seasonalModalMode, setSeasonalModalMode] = useState<SeasonalModalMode | null>(null);
+  const [durianTimeLeft, setDurianTimeLeft] = useState<number>(DURIAN_HUNT_DURATION_SECONDS);
   const bridgeRef = useRef<PhaserBridge | null>(null);
   const screenModeRef = useRef(screenMode);
   screenModeRef.current = screenMode;
@@ -795,6 +797,33 @@ export default function App() {
       gameStore.setRuntimePauseFlags({ autoPaused: false });
     };
   }, [isManualPaused, isAutoPaused]);
+
+  // Reset 90-second timer when a new Hari Duren hunt starts
+  useEffect(() => {
+    if (state.durianHuntActive) {
+      setDurianTimeLeft(DURIAN_HUNT_DURATION_SECONDS);
+    }
+  }, [state.durianHuntActive]);
+
+  // Tick 90-second timer while actively searching (auto-finishes to Pasar leaderboard at 00:00)
+  useEffect(() => {
+    if (!state.durianHuntActive || isAutoPaused || isManualPaused) return;
+    const id = window.setInterval(() => {
+      setDurianTimeLeft((prev) => {
+        if (prev <= 1) {
+          window.clearInterval(id);
+          gameStore.notify('⏱️ Waktu habis! Kembali ke Toko Duren Pasar untuk pengumuman juara!', 'info');
+          if (gameStore.state.location !== 'area_pasar') {
+            gameStore.travelTo('area_pasar');
+          }
+          setSeasonalModalMode('durian_leaderboard');
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [state.durianHuntActive, isAutoPaused, isManualPaused]);
 
   // Keep Phaser world input cleanly locked during overlays, cutscenes, story walks, or mandatory phone tutorial
   const isWorldInputLocked =
@@ -3309,19 +3338,23 @@ export default function App() {
               {/* HUD Durian Hunt Tracker & Outdoor Collect Pills */}
               {screenMode === 'play' && state.started && !isAutoPaused && state.durianHuntActive && (() => {
                 const collected = state.durianHuntCollectedIds || [];
+                const mm = String(Math.floor(Math.max(0, durianTimeLeft) / 60)).padStart(2, '0');
+                const ss = String(Math.max(0, durianTimeLeft) % 60).padStart(2, '0');
                 const spotsHere = DURIAN_HUNT_SPOTS.filter(
                   (sp) => sp.location === state.location && !collected.includes(sp.id)
                 );
                 return (
                   <div className="pointer-events-none fixed left-2 right-2 bottom-[84px] sm:bottom-[92px] z-[26] flex flex-col items-center gap-1.5">
-                    <div className="pointer-events-auto px-3 py-1 rounded-full bg-emerald-900/90 border border-amber-300/70 text-[#FFF8EC] text-[11px] font-extrabold shadow-lg flex items-center gap-2">
-                      <span>
-                        🍈 Duren: {collected.length}/{DURIAN_HUNT_SPOTS.length} (Cari &amp; kumpulkan!)
+                    <div className="pointer-events-auto px-3 py-1 rounded-full bg-emerald-900/92 border border-amber-300/70 text-[#FFF8EC] text-[11px] font-extrabold shadow-lg flex items-center gap-2 tabular-nums">
+                      <span>🍈 Duren Diambil: {collected.length}</span>
+                      <span className="opacity-50">|</span>
+                      <span className={durianTimeLeft <= 15 ? 'text-rose-300' : 'text-amber-300'}>
+                        ⏱️ {mm}:{ss}
                       </span>
                       {state.location === 'area_pasar' && (
                         <button
                           type="button"
-                          onClick={() => setSeasonalModalMode('shop')}
+                          onClick={() => setSeasonalModalMode('durian_leaderboard')}
                           className="px-2 py-0.5 rounded-full bg-amber-400 text-[#2A1B12] text-[10px] font-black"
                         >
                           Lapor
@@ -3335,9 +3368,14 @@ export default function App() {
                             key={sp.id}
                             type="button"
                             onClick={() => gameStore.collectDurianSpot(sp.id)}
-                            className="px-2.5 py-1 rounded-full bg-amber-400 hover:bg-amber-300 active:scale-95 text-[#2A1B12] text-[10.5px] font-extrabold shadow-md border border-[#6D4832]/40 transition-transform"
+                            className="px-2.5 py-1 rounded-full bg-amber-400 hover:bg-amber-300 active:scale-95 text-[#2A1B12] text-[10.5px] font-extrabold shadow-md border border-[#6D4832]/40 transition-transform flex items-center gap-1"
                           >
-                            🍈 Ambil: {sp.label.replace('Duren ', '')}
+                            <img
+                              src="/assets/sprites/durian_pickup.png"
+                              alt=""
+                              className="w-4 h-4 object-contain"
+                            />
+                            Ambil: {sp.label.replace('Duren ', '')}
                           </button>
                         ))}
                       </div>
@@ -3357,8 +3395,12 @@ export default function App() {
                   pill = { label: '🇮🇩 Lomba 17-an Gang Kos', mode: 'pesta_17', cls: 'bg-rose-600 border-white/60' };
                 } else if (isHutNawasenaDiscountDay(days) && state.hutQuizClaimedYear !== calNow.calendarYear) {
                   pill = { label: '🎊 Kuis HUT Nawasena (Diskon 20%!)', mode: 'hut_quiz', cls: 'bg-amber-600 border-amber-200/80' };
-                } else if (isDurianEventDay(days) && state.durianHuntClaimedYear !== calNow.calendarYear) {
-                  pill = { label: '🍈 Lomba Cari Duren (Pasar)', mode: 'shop', cls: 'bg-emerald-700 border-amber-300/70' };
+                } else if (
+                  isDurianEventDay(days) &&
+                  state.durianEventCompletedYear !== calNow.calendarYear &&
+                  state.durianHuntClaimedYear !== calNow.calendarYear
+                ) {
+                  pill = { label: '🍈 Mulai Briefing Hari Duren', mode: 'durian_briefing', cls: 'bg-emerald-700 border-amber-300/70' };
                 }
                 if (!pill) return null;
                 return (

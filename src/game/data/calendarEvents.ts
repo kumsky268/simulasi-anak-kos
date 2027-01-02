@@ -338,3 +338,82 @@ export function isNewYearEveWindow(totalDaysPlayed: number, hour: number): boole
   return cal.calendarMonth === 4 && cal.calendarDay === 14 && hour >= 18;
 }
 
+export const DURIAN_HUNT_DURATION_SECONDS = 90;
+
+export const DURIAN_BRIEFING_PARTICIPANT_IDS = [
+  'rendi',
+  'lia',
+  'kang_epat',
+  'gustavo',
+  'tania',
+  'dinda',
+  'ferry',
+] as const;
+
+export interface DurianBriefingLine {
+  speaker: string;
+  npcId?: string;
+  text: string;
+}
+
+export const DURIAN_BRIEFING_LINES: DurianBriefingLine[] = [
+  {
+    speaker: 'Pak Joko',
+    npcId: 'pak_joko',
+    text: 'Perhatian semuanya! Malam ini Kota Nawasena merayakan Hari Duren Sedunia! Waktu pencarian kita tepat 90 detik.',
+  },
+  {
+    speaker: 'Pak Joko',
+    npcId: 'pak_joko',
+    text: 'Duren sudah disebar di seluruh sudut kota—Gang Kos, Kampus, Kafe, dan Pasar—KECUALI kawasan Kantor Nawa Corp.',
+  },
+  {
+    speaker: 'Pak Joko',
+    npcId: 'pak_joko',
+    text: 'Juara 1 bawa pulang 5 Durian Utuh, Juara 2 dapat 3 Duren, dan Juara 3 dapat 1 Duren!',
+  },
+  {
+    speaker: 'Rendi',
+    npcId: 'rendi',
+    text: 'Mantap! Jangan sampai kalah duluan nih, aku udah hafal aroma duren matang!',
+  },
+  {
+    speaker: 'Lia',
+    npcId: 'lia',
+    text: 'Ayo gas! Yang paling cepat dapat banyak, traktir es teh ya!',
+  },
+  {
+    speaker: 'Pak Joko',
+    npcId: 'pak_joko',
+    text: 'Siap di posisi masing-masing... Satu... dua... tiga... MULAI!',
+  },
+];
+
+export const DURIAN_SEARCH_BUBBLES: string[] = [
+  'Eh jangan ambil yang di situ!',
+  'Aduh, baunya ketemu tapi buahnya di mana?!',
+  'Kayaknya tadi ada di dekat sini deh...',
+  'Gas terus! Tinggal dikit lagi!',
+  'Wangi banget, pasti di balik pot!',
+  'Jangan rebutan ya!',
+];
+
+export interface DurianScatterNpcPoint {
+  npcId: string;
+  location: 'area_pasar' | 'gang_kos' | 'area_kampus' | 'area_kafe';
+  x: number;
+  y: number;
+}
+
+/** Titik sebar peserta NPC selama Lomba Cari Duren (TIDAK di kawasan Kantor Nawa Corp). */
+export const DURIAN_SCATTER_NPC_SPOTS: DurianScatterNpcPoint[] = [
+  { npcId: 'gustavo', location: 'area_pasar', x: 520, y: 500 },
+  { npcId: 'kang_epat', location: 'area_pasar', x: 430, y: 690 },
+  { npcId: 'rendi', location: 'gang_kos', x: 455, y: 510 },
+  { npcId: 'dinda', location: 'gang_kos', x: 670, y: 475 },
+  { npcId: 'lia', location: 'area_kampus', x: 470, y: 550 },
+  { npcId: 'tania', location: 'area_kafe', x: 430, y: 530 },
+  { npcId: 'ferry', location: 'area_kafe', x: 610, y: 520 },
+];
+
+

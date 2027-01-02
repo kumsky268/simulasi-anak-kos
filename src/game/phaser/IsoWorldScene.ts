@@ -31,6 +31,12 @@ import {
 import { soundFX } from '../audio/SoundFX';
 import { getPendingStorySceneForLocation } from '../systems/NpcStorySystem';
 import {
+  DURIAN_BRIEFING_PARTICIPANT_IDS,
+  DURIAN_HUNT_SPOTS,
+  DURIAN_SCATTER_NPC_SPOTS,
+  DURIAN_SEARCH_BUBBLES,
+} from '../data/calendarEvents';
+import {
   DATE_SPOT_TELEPORT_CONFIG,
   gameStore,
   getNpcById,
@@ -225,6 +231,10 @@ export class IsoWorldScene extends Phaser.Scene {
   private renderedNpcs: RenderedNpc[] = [];
   private renderedPasarCrowd: RenderedNpc[] = [];
   private lastPasarCrowdKey = '';
+  private renderedDurianPickups: Phaser.GameObjects.GameObject[] = [];
+  private renderedDurianEventNpcs: RenderedNpc[] = [];
+  private durianBubbleTimer: Phaser.Time.TimerEvent | null = null;
+  private durianBubbleObj: Phaser.GameObjects.Container | null = null;
   private renderedAnimals: RenderedAnimal[] = [];
   private activeAnimalBubbles = new Set<Phaser.GameObjects.Container>();
   private activeAnimalBubbleTimers = new Set<Phaser.Time.TimerEvent>();
@@ -5136,10 +5146,172 @@ export class IsoWorldScene extends Phaser.Scene {
 
     this.syncAnimals();
     this.syncPasarCrowd();
+    this.syncDurianEventEntities();
     this.spawnMapOverlays();
     this.hydrateCurrentNpcsAndAnimals();
     this.syncHealthNpcMarkers();
     this.scheduleAutoStoryApproach();
+  }
+
+  private clearDurianEventEntities() {
+    this.renderedDurianPickups.forEach((o) => o.destroy());
+    this.renderedDurianPickups = [];
+    this.renderedDurianEventNpcs.forEach((n) => n.char.destroy());
+    this.renderedDurianEventNpcs = [];
+    if (this.durianBubbleTimer) {
+      this.durianBubbleTimer.remove(false);
+      this.durianBubbleTimer = null;
+    }
+    if (this.durianBubbleObj) {
+      this.durianBubbleObj.destroy();
+      this.durianBubbleObj = null;
+    }
+  }
+
+  private syncDurianEventEntities() {
+    this.clearDurianEventEntities();
+    if (!this.currentLoc) return;
+
+    const state = gameStore.state;
+    const locId = this.currentLoc.id;
+    const briefingActive = gameStore.isDurianBriefingActive();
+    const huntActive = Boolean(state.durianHuntActive);
+
+    // 1. Briefing Crowd around Toko Duren / Pak Joko in Pasar (excluding Karin, Jessyln, Dimas)
+    if (briefingActive && locId === 'area_pasar') {
+      const crowdCoords: Array<{ x: number; y: number; dir: Direction }> = [
+        { x: 256, y: 742, dir: 'up_left' },
+        { x: 295, y: 728, dir: 'up_left' },
+        { x: 325, y: 702, dir: 'up_left' },
+        { x: 226, y: 765, dir: 'up_right' },
+        { x: 315, y: 760, dir: 'up_left' },
+        { x: 356, y: 730, dir: 'up_left' },
+        { x: 274, y: 785, dir: 'up_left' },
+      ];
+      DURIAN_BRIEFING_PARTICIPANT_IDS.forEach((npcId, idx) => {
+        const npcCfg = getNpcById(npcId);
+        const pos = crowdCoords[idx % crowdCoords.length];
+        if (!npcCfg || !pos) return;
+        const wsId = hasNpcSpritesheet(npcId) ? npcId : null;
+        const ch = new LayeredCharacter(this, pos.x, pos.y, `duren_brief_${npcId}`, npcCfg.appearance, npcCfg.name, wsId);
+        ch.setWorldScale(0.58);
+        ch.setDirection(pos.dir);
+        ch.setDepth(pos.y);
+        this.renderedDurianEventNpcs.push({
+          id: npcId,
+          name: npcCfg.name,
+          char: ch,
+          x: pos.x,
+          y: pos.y,
+          anchorX: pos.x,
+          anchorY: pos.y,
+          targetX: null,
+          targetY: null,
+          pauseTimerMs: 999999,
+          walkSpeed: 0,
+          storyLocked: true,
+        });
+      });
+      return;
+    }
+
+    if (!huntActive) return;
+
+    // 2. Clickable durian_pickup sprites scattered across outdoor maps (NEVER Kantor)
+    const collectedSet = new Set(state.durianHuntCollectedIds || []);
+    const spotsHere = DURIAN_HUNT_SPOTS.filter(
+      (sp) => sp.location === locId && !collectedSet.has(sp.id)
+    );
+    const hasTex = this.textures.exists('durian_pickup');
+    for (const sp of spotsHere) {
+      const glow = this.add.ellipse(sp.x, sp.y + 4, 34, 14, 0xffd166, 0.38).setDepth(sp.y - 2);
+      this.tweens.add({
+        targets: glow,
+        alpha: { from: 0.25, to: 0.6 },
+        scaleX: { from: 0.92, to: 1.12 },
+        scaleY: { from: 0.92, to: 1.12 },
+        duration: 850,
+        yoyo: true,
+        repeat: -1,
+      });
+      this.renderedDurianPickups.push(glow);
+
+      const sprite: Phaser.GameObjects.GameObject = hasTex
+        ? this.add.image(sp.x, sp.y, 'durian_pickup').setDisplaySize(38, 42)
+        : this.add.text(sp.x, sp.y, '🍈', { fontSize: '28px' }).setOrigin(0.5);
+      if ('setDepth' in sprite) (sprite as Phaser.GameObjects.Image).setDepth(sp.y + 2);
+      if ('setInteractive' in sprite) {
+        const hitObj = sprite as Phaser.GameObjects.Image;
+        hitObj.setInteractive({ useHandCursor: true });
+        hitObj.on('pointerdown', (ptr: Phaser.Input.Pointer) => {
+          ptr.event?.stopPropagation?.();
+          gameStore.collectDurianSpot(sp.id);
+          this.syncDurianEventEntities();
+        });
+      }
+      this.tweens.add({
+        targets: sprite,
+        y: sp.y - 6,
+        duration: 720,
+        ease: 'Sine.easeInOut',
+        yoyo: true,
+        repeat: -1,
+      });
+      this.renderedDurianPickups.push(sprite);
+    }
+
+    // 3. Scattered participant NPCs searching for durians (excluding anti-duren NPCs)
+    const scatterHere = DURIAN_SCATTER_NPC_SPOTS.filter((pt) => pt.location === locId);
+    for (const pt of scatterHere) {
+      const npcCfg = getNpcById(pt.npcId);
+      if (!npcCfg) continue;
+      const wsId = hasNpcSpritesheet(pt.npcId) ? pt.npcId : null;
+      const ch = new LayeredCharacter(this, pt.x, pt.y, `duren_race_${pt.npcId}`, npcCfg.appearance, npcCfg.name, wsId);
+      ch.setWorldScale(0.58);
+      ch.setDirection('down_left');
+      ch.setDepth(pt.y);
+      this.renderedDurianEventNpcs.push({
+        id: pt.npcId,
+        name: npcCfg.name,
+        char: ch,
+        x: pt.x,
+        y: pt.y,
+        anchorX: pt.x,
+        anchorY: pt.y,
+        targetX: null,
+        targetY: null,
+        pauseTimerMs: 1200,
+        walkSpeed: 38,
+      });
+    }
+
+    if (scatterHere.length > 0) {
+      const showRandomBubble = () => {
+        if (!gameStore.state.durianHuntActive || this.renderedDurianEventNpcs.length === 0) return;
+        if (this.durianBubbleObj) {
+          this.durianBubbleObj.destroy();
+          this.durianBubbleObj = null;
+        }
+        const pick = this.renderedDurianEventNpcs[Math.floor(Math.random() * this.renderedDurianEventNpcs.length)];
+        const line = DURIAN_SEARCH_BUBBLES[Math.floor(Math.random() * DURIAN_SEARCH_BUBBLES.length)];
+        const cont = this.add.container(pick.x, pick.y - 68).setDepth(pick.y + 40);
+        const txt = this.add.text(0, 0, line, {
+          fontSize: '10px',
+          color: '#3E271A',
+          backgroundColor: '#FFF8EC',
+          padding: { x: 6, y: 3 },
+          fontStyle: 'bold',
+        }).setOrigin(0.5);
+        cont.add(txt);
+        this.durianBubbleObj = cont;
+      };
+      showRandomBubble();
+      this.durianBubbleTimer = this.time.addEvent({
+        delay: 4200,
+        loop: true,
+        callback: showRandomBubble,
+      });
+    }
   }
 
   private scheduleAutoStoryApproach() {

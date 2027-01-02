@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Award, CheckCircle2, Sparkles, Trophy, X } from 'lucide-react';
 import {
+  DURIAN_BRIEFING_LINES,
   DURIAN_HATERS,
   DURIAN_HUNT_SPOTS,
   getSeasonPhase,
@@ -15,7 +16,14 @@ import { formatRupiah, gameStore, getNpcById, NPCS, PROGRESSION } from '../game/
 import { soundFX } from '../game/audio/SoundFX';
 import type { GameState } from '../game/types';
 
-export type SeasonalModalMode = 'shop' | 'hut_quiz' | 'pesta_17' | 'new_year';
+export type SeasonalModalMode =
+  | 'shop'
+  | 'durian_briefing'
+  | 'durian_leaderboard'
+  | 'durian_cg'
+  | 'hut_quiz'
+  | 'pesta_17'
+  | 'new_year';
 
 interface Props {
   mode: SeasonalModalMode;
@@ -138,6 +146,22 @@ export function SeasonalEventModal({ mode, state, onClose, onSwitchMode }: Props
     typeof gameStore.claimDurianHuntReward
   > | null>(null);
   const [shopMsg, setShopMsg] = useState<string | null>(null);
+  const [briefIdx, setBriefIdx] = useState(0);
+
+  useEffect(() => {
+    if (mode === 'durian_briefing') {
+      gameStore.setEventTimeFrozen(true);
+      gameStore.setDurianBriefingActive(true);
+      setBriefIdx(0);
+    } else if (mode === 'durian_leaderboard') {
+      gameStore.setEventTimeFrozen(true);
+      gameStore.setDurianBriefingActive(false);
+      setDurianResult(gameStore.claimDurianHuntReward());
+    } else if (mode === 'durian_cg') {
+      gameStore.setEventTimeFrozen(true);
+      gameStore.setDurianBriefingActive(false);
+    }
+  }, [mode]);
 
   // HUT Quiz state
   const [quizIdx, setQuizIdx] = useState(0);
@@ -254,6 +278,106 @@ export function SeasonalEventModal({ mode, state, onClose, onSwitchMode }: Props
     );
   }
 
+  if (mode === 'durian_cg') {
+    return (
+      <div
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
+        className="fixed inset-0 z-[95] bg-[#141118] flex flex-col items-center justify-between overflow-hidden text-white p-2.5 sm:p-4"
+      >
+        <div className="shrink-0 w-full max-w-[420px] flex items-center justify-between gap-2 pb-1.5">
+          <div className="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-300/45 text-amber-200 text-[11px] font-bold flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5" />
+            Momen Hari Duren Sedunia • Tahun {cal.calendarYear}
+          </div>
+        </div>
+
+        <div className="flex-1 min-h-0 w-full flex items-center justify-center overflow-hidden">
+          <img
+            src="/assets/cg/hari_duren_cg.png"
+            alt="Momen Hari Duren Sedunia"
+            className="max-h-full max-w-full object-contain rounded-2xl border border-amber-200/30 shadow-2xl"
+          />
+        </div>
+
+        <div className="shrink-0 w-full max-w-[420px] pt-2 space-y-2">
+          <div className="rounded-2xl bg-[#1E1722]/90 border border-amber-200/25 px-3 py-2 text-center">
+            <p className="text-[11.5px] sm:text-xs text-[#FFF8EC] leading-snug">
+              Malam yang hangat di depan Toko Duren Pasar Nawasena—tawa Pak Joko, Bu Retno, Rendi, Lia, dan Kang Epat menutup lomba dengan sempurna!
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              gameStore.finishDurianEventAndJumpTo21();
+              onClose();
+            }}
+            className="w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 active:scale-[0.98] text-[#2A1B12] font-display font-extrabold text-sm shadow-md transition-all"
+          >
+            🍈 Selesai &amp; Lanjut (21:00)
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (mode === 'durian_briefing') {
+    const line = DURIAN_BRIEFING_LINES[briefIdx] || DURIAN_BRIEFING_LINES[0];
+    const isLast = briefIdx >= DURIAN_BRIEFING_LINES.length - 1;
+    return (
+      <div
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
+        className="fixed inset-x-0 bottom-0 z-[92] p-3 pb-5 flex justify-center pointer-events-none"
+      >
+        <div className="pointer-events-auto w-full max-w-[480px] rounded-2xl bg-[#FFF8EC]/96 border-2 border-[#6D4832] shadow-2xl p-3 space-y-2 text-[#3E271A]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="px-2.5 py-0.5 rounded-full bg-[#6D4832] text-[#FFF8EC] text-[11px] font-extrabold">
+              {line.speaker}
+            </span>
+            <span className="text-[10px] font-bold text-[#8B654E]">
+              Briefing Lomba • {briefIdx + 1}/{DURIAN_BRIEFING_LINES.length}
+            </span>
+          </div>
+          <p className="text-xs sm:text-sm font-semibold leading-snug min-h-[38px]">
+            {line.text}
+          </p>
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                soundFX.tap();
+                gameStore.setDurianBriefingActive(false);
+                gameStore.setEventTimeFrozen(false);
+                onClose();
+              }}
+              className="px-3 py-1.5 rounded-xl bg-[#EFE0C7] text-[#5D3F2D] text-[11px] font-bold"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (isLast) {
+                  gameStore.startDurianHunt();
+                  onClose();
+                } else {
+                  soundFX.tap();
+                  setBriefIdx((prev) => prev + 1);
+                }
+              }}
+              className={`px-4 py-1.5 rounded-xl text-white text-xs font-extrabold shadow-sm active:scale-95 transition-transform ${
+                isLast ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-[#C96B36] hover:bg-[#B45C2B]'
+              }`}
+            >
+              {isLast ? '🍈 MULAI! (01:30)' : 'Lanjut →'}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       onPointerDown={(e) => e.stopPropagation()}
@@ -267,11 +391,13 @@ export function SeasonalEventModal({ mode, state, onClose, onSwitchMode }: Props
             <h2 className="font-display font-bold text-sm sm:text-base leading-tight truncate">
               {mode === 'shop'
                 ? `${season.emoji} ${SEASONAL_SHOP_TITLE[cal.calendarMonth]}`
-                : mode === 'hut_quiz'
-                  ? '🎊 Kuis Hari Jadi Kota Nawasena'
-                  : mode === 'pesta_17'
-                    ? '🇮🇩 Pesta Rakyat / 17-an Gang Kos'
-                    : '🎆 Malam Tahun Baru'}
+                : mode === 'durian_leaderboard'
+                  ? '🏆 Klasemen Lomba Cari Duren'
+                  : mode === 'hut_quiz'
+                    ? '🎊 Kuis Hari Jadi Kota Nawasena'
+                    : mode === 'pesta_17'
+                      ? '🇮🇩 Pesta Rakyat / 17-an Gang Kos'
+                      : '🎆 Malam Tahun Baru'}
             </h2>
             <p className="text-[10.5px] text-[#EED9BD] leading-tight truncate">
               Bln {cal.calendarMonth}, Tgl {cal.calendarDay} • Tahun {cal.calendarYear} • {season.name}
@@ -315,25 +441,34 @@ export function SeasonalEventModal({ mode, state, onClose, onSwitchMode }: Props
                         <button
                           type="button"
                           onClick={() => {
-                            const res = gameStore.startDurianHunt();
-                            setShopMsg(res.ok ? 'Lomba dimulai! Cari 10 duren di kota (kecuali Kantor).' : res.message);
+                            soundFX.tap();
+                            if (onSwitchMode) {
+                              onSwitchMode('durian_briefing');
+                            } else {
+                              gameStore.startDurianHunt();
+                              onClose();
+                            }
                           }}
                           className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold"
                         >
-                          Mulai Lomba Duren
+                          Mulai Lomba Cari Duren!
                         </button>
                       )}
                       {(state.durianHuntActive || durianAlreadyClaimed) && (
                         <button
                           type="button"
                           onClick={() => {
-                            const res = gameStore.claimDurianHuntReward();
-                            setDurianResult(res);
+                            soundFX.tap();
+                            if (onSwitchMode) {
+                              onSwitchMode('durian_leaderboard');
+                            } else {
+                              setDurianResult(gameStore.claimDurianHuntReward());
+                            }
                           }}
                           className="px-2.5 py-1 rounded-lg bg-[#C96B36] hover:bg-[#B45C2B] text-white text-[11px] font-bold flex items-center gap-1"
                         >
                           <Trophy className="w-3.5 h-3.5" />
-                          Klasemen ({collectedCount}/{DURIAN_HUNT_SPOTS.length})
+                          Klasemen ({collectedCount})
                         </button>
                       )}
                     </div>
@@ -388,10 +523,18 @@ export function SeasonalEventModal({ mode, state, onClose, onSwitchMode }: Props
                   </div>
                   <button
                     type="button"
-                    onClick={() => setDurianResult(null)}
-                    className="py-1.5 rounded-xl bg-[#EFE0C7] text-[#4A3123] text-xs font-bold"
+                    onClick={() => {
+                      soundFX.fanfare();
+                      if (onSwitchMode) {
+                        onSwitchMode('durian_cg');
+                      } else {
+                        gameStore.finishDurianEventAndJumpTo21();
+                        onClose();
+                      }
+                    }}
+                    className="py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#2A1B12] text-xs font-extrabold shadow-xs"
                   >
-                    Kembali ke Toko
+                    📸 Lihat Momen Hari Duren
                   </button>
                 </div>
               ) : (
@@ -453,6 +596,51 @@ export function SeasonalEventModal({ mode, state, onClose, onSwitchMode }: Props
                 </div>
               )}
             </>
+          )}
+
+          {mode === 'durian_leaderboard' && durianResult && (
+            <div className="rounded-2xl bg-[#FFFDF8] border border-[#4A3123]/15 p-2.5 space-y-2 flex-1 min-h-0 flex flex-col">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <span className="font-display font-bold text-sm text-[#3E271A]">
+                  {durianResult.title}
+                </span>
+                <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                  +{durianResult.durianPrize} Durian • +{formatRupiah(durianResult.cashPrize)}
+                </span>
+              </div>
+              <div className="space-y-1 flex-1 min-h-0 overflow-y-auto cozy-scroll">
+                {durianResult.leaderboard.map((row, idx) => (
+                  <div
+                    key={row.name}
+                    className={`flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-bold ${
+                      row.isPlayer
+                        ? 'bg-amber-100 border border-amber-400 text-[#3E271A]'
+                        : 'bg-[#FBF4E7] text-[#5D3F2D]'
+                    }`}
+                  >
+                    <span>
+                      #{idx + 1} {row.name}
+                    </span>
+                    <span className="tabular-nums">🍈 {row.score}</span>
+                  </div>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  soundFX.fanfare();
+                  if (onSwitchMode) {
+                    onSwitchMode('durian_cg');
+                  } else {
+                    gameStore.finishDurianEventAndJumpTo21();
+                    onClose();
+                  }
+                }}
+                className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-[#2A1B12] text-xs font-extrabold shadow-sm transition-all"
+              >
+                📸 Lihat Momen Hari Duren
+              </button>
+            </div>
           )}
 
           {mode === 'hut_quiz' && (

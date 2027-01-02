@@ -707,13 +707,13 @@ export function DevCareerTesterModal({
                 type="button"
                 onClick={() => {
                   soundFX.tap();
-                  gameStore.devJumpToCalendarDate(1, 8, 9, { skipPhaseCgs });
+                  gameStore.devJumpToCalendarDate(1, 8, 19, { skipPhaseCgs });
                   gameStore.travelTo('area_pasar');
                   onClose();
                 }}
                 className="px-2 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-[10.5px] font-bold cursor-pointer"
               >
-                🍈 Bln 1 Tgl 8 (Lomba Duren)
+                🍈 Bln 1 Tgl 8 19:00 (Lomba Duren)
               </button>
               <button
                 type="button"

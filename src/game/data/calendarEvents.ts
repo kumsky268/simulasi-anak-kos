@@ -247,18 +247,18 @@ export interface DurianHuntSpot {
   label: string;
 }
 
-/** 10 spot outdoor tersebar di seluruh kota KECUALI area/interior Kantor Nawa Corp. */
+/** 10 spot outdoor tersebar di seluruh kota KECUALI area/interior Kantor Nawa Corp (semua di dalam walkPolygon). */
 export const DURIAN_HUNT_SPOTS: DurianHuntSpot[] = [
-  { id: 'duren_pasar_1', location: 'area_pasar', x: 350, y: 740, label: 'Duren dekat Gerbang Pasar' },
-  { id: 'duren_pasar_2', location: 'area_pasar', x: 645, y: 500, label: 'Duren di Tengah Pasar' },
-  { id: 'duren_pasar_3', location: 'area_pasar', x: 430, y: 410, label: 'Duren dekat Los Ikan' },
-  { id: 'duren_gang_1', location: 'gang_kos', x: 310, y: 495, label: 'Duren di Gang Kos' },
-  { id: 'duren_gang_2', location: 'gang_kos', x: 560, y: 525, label: 'Duren dekat Warkop' },
-  { id: 'duren_gang_3', location: 'gang_kos', x: 760, y: 460, label: 'Duren Ujung Gang Kos' },
-  { id: 'duren_kampus_1', location: 'area_kampus', x: 320, y: 540, label: 'Duren di Taman Kampus' },
-  { id: 'duren_kampus_2', location: 'area_kampus', x: 650, y: 560, label: 'Duren dekat Gerbang Kampus' },
-  { id: 'duren_kafe_1', location: 'area_kafe', x: 300, y: 520, label: 'Duren dekat Kafe Senja' },
-  { id: 'duren_kafe_2', location: 'area_kafe', x: 680, y: 540, label: 'Duren di Trotoar Jl. Kafe' },
+  { id: 'duren_pasar_1', location: 'area_pasar', x: 365, y: 725, label: 'Duren dekat Gerbang Pasar' },
+  { id: 'duren_pasar_2', location: 'area_pasar', x: 635, y: 515, label: 'Duren di Tengah Pasar' },
+  { id: 'duren_pasar_3', location: 'area_pasar', x: 445, y: 420, label: 'Duren dekat Los Ikan' },
+  { id: 'duren_gang_1', location: 'gang_kos', x: 325, y: 515, label: 'Duren di Gang Kos' },
+  { id: 'duren_gang_2', location: 'gang_kos', x: 555, y: 530, label: 'Duren dekat Warkop' },
+  { id: 'duren_gang_3', location: 'gang_kos', x: 685, y: 545, label: 'Duren Ujung Gang Kos' },
+  { id: 'duren_kampus_1', location: 'area_kampus', x: 520, y: 540, label: 'Duren di Taman Kampus' },
+  { id: 'duren_kampus_2', location: 'area_kampus', x: 720, y: 480, label: 'Duren dekat Gerbang Kampus' },
+  { id: 'duren_kafe_1', location: 'area_kafe', x: 245, y: 675, label: 'Duren dekat Kafe Senja' },
+  { id: 'duren_kafe_2', location: 'area_kafe', x: 435, y: 295, label: 'Duren di Trotoar Jl. Kafe' },
 ];
 
 export interface DurianParticipantDef {
@@ -409,15 +409,51 @@ export interface DurianScatterNpcPoint {
   y: number;
 }
 
-/** Titik sebar peserta NPC selama Lomba Cari Duren (TIDAK di kawasan Kantor Nawa Corp). */
+/** Titik sebar peserta NPC selama Lomba Cari Duren (semua di dalam walkPolygon, TIDAK di Kantor). */
 export const DURIAN_SCATTER_NPC_SPOTS: DurianScatterNpcPoint[] = [
   { npcId: 'gustavo', location: 'area_pasar', x: 520, y: 500 },
-  { npcId: 'kang_epat', location: 'area_pasar', x: 430, y: 690 },
+  { npcId: 'kang_epat', location: 'area_pasar', x: 420, y: 675 },
   { npcId: 'rendi', location: 'gang_kos', x: 455, y: 510 },
-  { npcId: 'dinda', location: 'gang_kos', x: 670, y: 475 },
-  { npcId: 'lia', location: 'area_kampus', x: 470, y: 550 },
-  { npcId: 'tania', location: 'area_kafe', x: 430, y: 530 },
-  { npcId: 'ferry', location: 'area_kafe', x: 610, y: 520 },
+  { npcId: 'dinda', location: 'gang_kos', x: 645, y: 495 },
+  { npcId: 'lia', location: 'area_kampus', x: 560, y: 495 },
+  { npcId: 'tania', location: 'area_kafe', x: 255, y: 590 },
+  { npcId: 'ferry', location: 'area_kafe', x: 350, y: 295 },
 ];
+
+export interface DurianMingleSpot {
+  npcId: string;
+  x: number;
+  y: number;
+  dir: 'up_left' | 'up_right' | 'down_left' | 'down_right';
+  isHater?: boolean;
+}
+
+/** Semua warga berkumpul mencar di Pasar sebelum briefing dimulai (termasuk yang tidak suka duren). */
+export const DURIAN_PASAR_MINGLING_SPOTS: DurianMingleSpot[] = [
+  { npcId: 'rendi', x: 365, y: 670, dir: 'up_right' },
+  { npcId: 'lia', x: 410, y: 650, dir: 'down_left' },
+  { npcId: 'gustavo', x: 540, y: 560, dir: 'down_left' },
+  { npcId: 'tania', x: 485, y: 440, dir: 'down_right' },
+  { npcId: 'dinda', x: 575, y: 450, dir: 'down_left' },
+  { npcId: 'ferry', x: 650, y: 560, dir: 'up_left' },
+  { npcId: 'kang_epat', x: 335, y: 535, dir: 'down_right' },
+  // Tim anti-duren tetap hadir di pinggiran pasar, jauh dari lapak duren
+  { npcId: 'karin', x: 735, y: 490, dir: 'down_left', isHater: true },
+  { npcId: 'jessyln', x: 775, y: 520, dir: 'up_left', isHater: true },
+  { npcId: 'dimas', x: 690, y: 645, dir: 'up_left', isHater: true },
+];
+
+export const DURIAN_PRE_BRIEFING_CHAT: Record<string, string> = {
+  rendi: '"Woy! Malam ini aku yakin juara 1. Udah latihan nyium bau duren dari gang sebelah!"',
+  lia: '"Seru banget Pasar ramai malam-malam! Jangan lupa ngobrol dulu sebelum Pak Joko mulai lombanya."',
+  gustavo: '"Strategi juara tuh cek sudut-sudut kota dulu. Aku udah siapin kantong buat 5 duren!"',
+  tania: '"Hati-hati ya, katanya durennya nggak ada di area Kantor Nawa Corp—cuma di sekitar kota!"',
+  dinda: '"Keren banget lampu-lampunya! Semoga kebagian minimal 1 duren buat oleh-oleh!"',
+  ferry: '"Sini-sini, kalau nanti ketemu duren di dekat Warkop jangan berebut ya haha!"',
+  kang_epat: '"Siap gas keliling kota! Ojol kalah cepat sama pencari duren malam ini!"',
+  karin: '"Aduh, baunya sampai sini... Aku nunggu di pinggiran pasar aja ya, pusing banget!"',
+  jessyln: '"Nggak sudi pegang duren, baunya nggak hilang seminggu! Aku cuma nemenin lihat keramaian."',
+  dimas: '"Skip lomba dulu deh, lihat durinya aja udah merinding apalagi cium baunya!"',
+};
 
 

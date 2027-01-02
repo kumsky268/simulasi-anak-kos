@@ -2,8 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Award, CheckCircle2, Sparkles, Trophy, X } from 'lucide-react';
 import {
   DURIAN_BRIEFING_LINES,
-  DURIAN_HATERS,
-  DURIAN_HUNT_SPOTS,
   getSeasonPhase,
   HUT_NAWASENA_QUIZ,
   isDurianEventDay,
@@ -18,6 +16,7 @@ import type { GameState } from '../game/types';
 
 export type SeasonalModalMode =
   | 'shop'
+  | 'durian_confirm'
   | 'durian_briefing'
   | 'durian_leaderboard'
   | 'durian_cg'
@@ -321,6 +320,55 @@ export function SeasonalEventModal({ mode, state, onClose, onSwitchMode }: Props
     );
   }
 
+  if (mode === 'durian_confirm') {
+    return (
+      <div
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
+        className="fixed inset-x-0 bottom-0 z-[92] p-3 pb-5 flex justify-center pointer-events-none"
+      >
+        <div className="pointer-events-auto w-full max-w-[460px] rounded-2xl bg-[#FFF8EC]/98 border-2 border-[#6D4832] shadow-2xl p-3.5 space-y-2.5 text-[#3E271A]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="px-2.5 py-0.5 rounded-full bg-[#6D4832] text-[#FFF8EC] text-[11px] font-extrabold">
+              Pak Joko
+            </span>
+            <span className="text-[10px] font-bold text-[#8B654E]">Hari Duren Sedunia</span>
+          </div>
+          <p className="text-xs sm:text-sm font-bold leading-snug">
+            &quot;Eh {state.playerName}! Sudah siap mau mulai Lomba Cari Duren Kota Nawasena?&quot;
+          </p>
+          <div className="rounded-xl bg-amber-50 border border-amber-300/80 px-2.5 py-1.5 text-[10.5px] font-semibold text-[#6D4832] leading-snug">
+            💡 <strong>Catatan:</strong> Sebelum mulai, kamu bisa keliling dulu untuk ngobrol sama para warga yang lagi kumpul di Pasar (tap karakter mereka!).
+          </div>
+          <div className="flex items-center justify-end gap-2 pt-0.5">
+            <button
+              type="button"
+              onClick={() => {
+                soundFX.tap();
+                onClose();
+              }}
+              className="px-3 py-1.5 rounded-xl bg-[#EFE0C7] hover:bg-[#E5D0AE] text-[#5D3F2D] text-[11px] font-bold"
+            >
+              Nanti dulu, mau ngobrol
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                soundFX.fanfare();
+                if (onSwitchMode) {
+                  onSwitchMode('durian_briefing');
+                }
+              }}
+              className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-sm active:scale-95 transition-transform"
+            >
+              Ya, Mulai Briefing!
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (mode === 'durian_briefing') {
     const line = DURIAN_BRIEFING_LINES[briefIdx] || DURIAN_BRIEFING_LINES[0];
     const isLast = briefIdx >= DURIAN_BRIEFING_LINES.length - 1;
@@ -448,7 +496,7 @@ export function SeasonalEventModal({ mode, state, onClose, onSwitchMode }: Props
                           onClick={() => {
                             soundFX.tap();
                             if (onSwitchMode) {
-                              onSwitchMode('durian_briefing');
+                              onSwitchMode('durian_confirm');
                             } else {
                               gameStore.startDurianHunt();
                               onClose();
@@ -585,19 +633,6 @@ export function SeasonalEventModal({ mode, state, onClose, onSwitchMode }: Props
                       </div>
                     );
                   })}
-
-                  {isDurianDay && (
-                    <div className="p-2 rounded-xl bg-rose-50 border border-rose-200 space-y-1">
-                      <div className="text-[10px] font-extrabold text-rose-800 uppercase tracking-wide">
-                        Tim Anti-Duren (Menolak Ikut):
-                      </div>
-                      {Object.entries(DURIAN_HATERS).map(([id, line]) => (
-                        <div key={id} className="text-[10px] text-rose-900 leading-snug">
-                          <strong>{getNpcById(id)?.name || id}:</strong> {line}
-                        </div>
-                      ))}
-                    </div>
-                  )}
                 </div>
               )}
             </>

@@ -33,6 +33,8 @@ import { getPendingStorySceneForLocation } from '../systems/NpcStorySystem';
 import {
   DURIAN_BRIEFING_PARTICIPANT_IDS,
   DURIAN_HUNT_SPOTS,
+  DURIAN_PASAR_MINGLING_SPOTS,
+  DURIAN_PRE_BRIEFING_CHAT,
   DURIAN_SCATTER_NPC_SPOTS,
   DURIAN_SEARCH_BUBBLES,
   isDurianEventActiveTime,
@@ -5196,7 +5198,7 @@ export class IsoWorldScene extends Phaser.Scene {
       (sp) => sp.location === this.currentLoc!.id && !collected.has(sp.id)
     );
     let nearest: { id: string; label: string } | null = null;
-    let bestDist = 65;
+    let bestDist = 80;
     for (const sp of spotsHere) {
       const d = Phaser.Math.Distance.Between(this.player.x, this.player.y, sp.x, sp.y);
       if (d < bestDist) {
@@ -5209,6 +5211,55 @@ export class IsoWorldScene extends Phaser.Scene {
       this.lastNearbyDurianId = nextId;
       window.dispatchEvent(new CustomEvent('sak-nearby-durian', { detail: nearest }));
     }
+  }
+
+  private showDurianWorldBubble(npc: RenderedNpc, text: string) {
+    if (this.durianBubbleObj) {
+      this.durianBubbleObj.destroy();
+      this.durianBubbleObj = null;
+    }
+    const dpr = getEffectiveDpr();
+    const cont = this.add.container(npc.char.x, npc.char.y - 68).setDepth(npc.char.y + 45);
+    const txt = this.add
+      .text(0, 0, text, {
+        fontFamily: 'system-ui, -apple-system, sans-serif',
+        fontSize: '10px',
+        color: '#3E271A',
+        fontStyle: 'bold',
+        align: 'center',
+        wordWrap: { width: 158, useAdvancedWrap: true },
+        resolution: dpr,
+      })
+      .setOrigin(0.5);
+    const bgW = Math.max(84, txt.width + 14);
+    const bgH = Math.max(24, txt.height + 8);
+    const bg = this.add.graphics();
+    bg.fillStyle(0xfff8ec, 0.96);
+    bg.lineStyle(1.5, 0x6d4832, 0.78);
+    bg.fillRoundedRect(-bgW / 2, -bgH / 2, bgW, bgH, 8);
+    bg.strokeRoundedRect(-bgW / 2, -bgH / 2, bgW, bgH, 8);
+    bg.fillStyle(0xfff8ec, 0.96);
+    bg.fillTriangle(-4, bgH / 2 - 1, 4, bgH / 2 - 1, 0, bgH / 2 + 5);
+    cont.add([bg, txt]);
+    this.durianBubbleObj = cont;
+    this.durianBubbleNpc = npc;
+  }
+
+  private hydrateDurianEventWalksheets(npcIds: string[]) {
+    const locId = this.currentLoc?.id;
+    const unique = Array.from(new Set(npcIds));
+    if (unique.length === 0 || !locId) return;
+    this.ensureNpcSpritesheetsByIds(unique).then((loadedAny) => {
+      if (!loadedAny || !this.scene || !this.sys?.isActive() || this.currentLoc?.id !== locId) {
+        return;
+      }
+      this.registerNpcSpritesheetAnimations();
+      this.renderedDurianEventNpcs.forEach((npc) => {
+        if (hasNpcSpritesheet(npc.id)) {
+          npc.char.setWalksheet(npc.id);
+        }
+      });
+    });
   }
 
   private syncDurianEventEntities() {
@@ -5226,16 +5277,19 @@ export class IsoWorldScene extends Phaser.Scene {
     const huntActive = Boolean(state.durianHuntActive) && state.hour >= 19;
     this.lastDurianSyncKey = `${locId}_${state.totalDaysPlayed}_${state.hour >= 19 ? '19' : 'pre'}_${briefingActive ? 'b' : ''}_${huntActive ? 'h' : ''}_${(state.durianHuntCollectedIds || []).length}_${state.durianEventCompletedYear || 0}_${state.durianHuntClaimedYear || 0}`;
 
-    // 1. Pak Joko + Crowd gathered around Toko Duren Pasar at 19:00+ (before & during briefing)
+    // 1. Pak Joko + Warga (mencar sebelum briefing, berkumpul di depan Pak Joko saat briefing)
     if (!huntActive && (briefingActive || isEventWindow) && locId === 'area_pasar') {
-      // Spawn Pak Joko standing cleanly in front of Toko Duren
+      const idsToHydrate: string[] = ['pak_joko'];
+
+      // Pak Joko stands clearly in front of Toko Duren (clear of the orange gate roof)
       const jokoCfg = getNpcById('pak_joko');
+      let jokoEntry: RenderedNpc | null = null;
       if (jokoCfg) {
         const wsId = hasNpcSpritesheet('pak_joko') ? 'pak_joko' : null;
         const jokoChar = new LayeredCharacter(
           this,
-          224,
-          714,
+          248,
+          686,
           'duren_host_pak_joko',
           jokoCfg.appearance,
           jokoCfg.name,
@@ -5243,15 +5297,23 @@ export class IsoWorldScene extends Phaser.Scene {
         );
         jokoChar.setWorldScale(0.6);
         jokoChar.setDirection('down_right');
-        jokoChar.setDepth(714);
-        const jokoEntry: RenderedNpc = {
+        jokoChar.setDepth(686);
+        jokoChar.setSize(42, 68);
+        jokoChar.setInteractive({ useHandCursor: true });
+        jokoChar.on('pointerdown', (ptr: Phaser.Input.Pointer) => {
+          ptr.event?.stopPropagation?.();
+          if (!gameStore.isDurianBriefingActive()) {
+            window.dispatchEvent(new CustomEvent('sak-open-durian-confirm'));
+          }
+        });
+        jokoEntry = {
           id: 'pak_joko',
           name: jokoCfg.name,
           char: jokoChar,
-          x: 224,
-          y: 714,
-          anchorX: 224,
-          anchorY: 714,
+          x: 248,
+          y: 686,
+          anchorX: 248,
+          anchorY: 686,
           targetX: null,
           targetY: null,
           pauseTimerMs: 999999,
@@ -5260,69 +5322,90 @@ export class IsoWorldScene extends Phaser.Scene {
         };
         this.renderedDurianEventNpcs.push(jokoEntry);
 
-        // Welcoming bubble above Pak Joko before briefing starts
         if (!briefingActive) {
-          const dpr = getEffectiveDpr();
-          const cont = this.add.container(jokoEntry.x, jokoEntry.y - 68).setDepth(jokoEntry.y + 45);
-          const txt = this.add
-            .text(0, 0, 'Kumpul di Toko Duren!\nLomba segera dimulai!', {
-              fontFamily: 'system-ui, -apple-system, sans-serif',
-              fontSize: '10px',
-              color: '#3E271A',
-              fontStyle: 'bold',
-              align: 'center',
-              wordWrap: { width: 148, useAdvancedWrap: true },
-              resolution: dpr,
-            })
-            .setOrigin(0.5);
-          const bgW = Math.max(88, txt.width + 14);
-          const bgH = Math.max(24, txt.height + 8);
-          const bg = this.add.graphics();
-          bg.fillStyle(0xfff8ec, 0.96);
-          bg.lineStyle(1.5, 0x6d4832, 0.78);
-          bg.fillRoundedRect(-bgW / 2, -bgH / 2, bgW, bgH, 8);
-          bg.strokeRoundedRect(-bgW / 2, -bgH / 2, bgW, bgH, 8);
-          bg.fillStyle(0xfff8ec, 0.96);
-          bg.fillTriangle(-4, bgH / 2 - 1, 4, bgH / 2 - 1, 0, bgH / 2 + 5);
-          cont.add([bg, txt]);
-          this.durianBubbleObj = cont;
-          this.durianBubbleNpc = jokoEntry;
+          this.showDurianWorldBubble(
+            jokoEntry,
+            'Klik aku kalau sudah siap\nmulai Lomba Cari Duren!'
+          );
         }
       }
 
-      const crowdCoords: Array<{ x: number; y: number; dir: Direction }> = [
-        { x: 266, y: 744, dir: 'up_left' },
-        { x: 304, y: 726, dir: 'up_left' },
-        { x: 334, y: 702, dir: 'up_left' },
-        { x: 238, y: 772, dir: 'up_right' },
-        { x: 322, y: 760, dir: 'up_left' },
-        { x: 362, y: 730, dir: 'up_left' },
-        { x: 282, y: 788, dir: 'up_left' },
-      ];
-      DURIAN_BRIEFING_PARTICIPANT_IDS.forEach((npcId, idx) => {
-        const npcCfg = getNpcById(npcId);
-        const pos = crowdCoords[idx % crowdCoords.length];
-        if (!npcCfg || !pos) return;
-        const wsId = hasNpcSpritesheet(npcId) ? npcId : null;
-        const ch = new LayeredCharacter(this, pos.x, pos.y, `duren_brief_${npcId}`, npcCfg.appearance, npcCfg.name, wsId);
-        ch.setWorldScale(0.58);
-        ch.setDirection(pos.dir);
-        ch.setDepth(pos.y);
-        this.renderedDurianEventNpcs.push({
-          id: npcId,
-          name: npcCfg.name,
-          char: ch,
-          x: pos.x,
-          y: pos.y,
-          anchorX: pos.x,
-          anchorY: pos.y,
-          targetX: null,
-          targetY: null,
-          pauseTimerMs: 999999,
-          walkSpeed: 0,
-          storyLocked: true,
+      if (briefingActive) {
+        // Gather ONLY participants neatly in front of Pak Joko (clear of the orange gate)
+        const crowdCoords: Array<{ x: number; y: number; dir: Direction }> = [
+          { x: 292, y: 694, dir: 'up_left' },
+          { x: 326, y: 676, dir: 'up_left' },
+          { x: 356, y: 656, dir: 'up_left' },
+          { x: 274, y: 724, dir: 'up_left' },
+          { x: 314, y: 722, dir: 'up_left' },
+          { x: 352, y: 702, dir: 'up_left' },
+          { x: 382, y: 682, dir: 'up_left' },
+        ];
+        DURIAN_BRIEFING_PARTICIPANT_IDS.forEach((npcId, idx) => {
+          const npcCfg = getNpcById(npcId);
+          const pos = crowdCoords[idx % crowdCoords.length];
+          if (!npcCfg || !pos) return;
+          idsToHydrate.push(npcId);
+          const wsId = hasNpcSpritesheet(npcId) ? npcId : null;
+          const ch = new LayeredCharacter(this, pos.x, pos.y, `duren_brief_${npcId}`, npcCfg.appearance, npcCfg.name, wsId);
+          ch.setWorldScale(0.58);
+          ch.setDirection(pos.dir);
+          ch.setDepth(pos.y);
+          this.renderedDurianEventNpcs.push({
+            id: npcId,
+            name: npcCfg.name,
+            char: ch,
+            x: pos.x,
+            y: pos.y,
+            anchorX: pos.x,
+            anchorY: pos.y,
+            targetX: null,
+            targetY: null,
+            pauseTimerMs: 999999,
+            walkSpeed: 0,
+            storyLocked: true,
+          });
         });
-      });
+      } else {
+        // Pre-briefing: ALL warga (including Karin, Jessyln, Dimas) mingle scattered around Pasar
+        for (const spot of DURIAN_PASAR_MINGLING_SPOTS) {
+          const npcCfg = getNpcById(spot.npcId);
+          if (!npcCfg) continue;
+          idsToHydrate.push(spot.npcId);
+          const wsId = hasNpcSpritesheet(spot.npcId) ? spot.npcId : null;
+          const ch = new LayeredCharacter(this, spot.x, spot.y, `duren_mingle_${spot.npcId}`, npcCfg.appearance, npcCfg.name, wsId);
+          ch.setWorldScale(0.58);
+          ch.setDirection(spot.dir);
+          ch.setDepth(spot.y);
+          const entry: RenderedNpc = {
+            id: spot.npcId,
+            name: npcCfg.name,
+            char: ch,
+            x: spot.x,
+            y: spot.y,
+            anchorX: spot.x,
+            anchorY: spot.y,
+            targetX: null,
+            targetY: null,
+            pauseTimerMs: 999999,
+            walkSpeed: 0,
+            storyLocked: true,
+          };
+          ch.setSize(40, 64);
+          ch.setInteractive({ useHandCursor: true });
+          ch.on('pointerdown', (ptr: Phaser.Input.Pointer) => {
+            ptr.event?.stopPropagation?.();
+            const line = DURIAN_PRE_BRIEFING_CHAT[spot.npcId];
+            if (line) {
+              soundFX.tap();
+              this.showDurianWorldBubble(entry, line);
+            }
+          });
+          this.renderedDurianEventNpcs.push(entry);
+        }
+      }
+
+      this.hydrateDurianEventWalksheets(idsToHydrate);
       return;
     }
 
@@ -5398,6 +5481,7 @@ export class IsoWorldScene extends Phaser.Scene {
     }
 
     if (scatterHere.length > 0) {
+      this.hydrateDurianEventWalksheets(scatterHere.map((pt) => pt.npcId));
       const showRandomBubble = () => {
         if (!gameStore.state.durianHuntActive || this.renderedDurianEventNpcs.length === 0) return;
         if (this.durianBubbleObj) {

@@ -825,14 +825,21 @@ export default function App() {
     return () => window.clearInterval(id);
   }, [state.durianHuntActive, isAutoPaused, isManualPaused]);
 
-  // Listen to nearest physical durian pickup within 65px from IsoWorldScene
+  // Listen to nearest physical durian pickup within 80px and Pak Joko click from IsoWorldScene
   useEffect(() => {
     const onNearby = (ev: Event) => {
       const detail = (ev as CustomEvent<{ id: string; label: string } | null>).detail ?? null;
       setNearbyDurianSpot(detail);
     };
+    const onOpenConfirm = () => {
+      setSeasonalModalMode('durian_confirm');
+    };
     window.addEventListener('sak-nearby-durian', onNearby);
-    return () => window.removeEventListener('sak-nearby-durian', onNearby);
+    window.addEventListener('sak-open-durian-confirm', onOpenConfirm);
+    return () => {
+      window.removeEventListener('sak-nearby-durian', onNearby);
+      window.removeEventListener('sak-open-durian-confirm', onOpenConfirm);
+    };
   }, []);
 
   // Keep Phaser world input cleanly locked during overlays, cutscenes, story walks, or mandatory phone tutorial
@@ -3405,7 +3412,7 @@ export default function App() {
                   state.durianEventCompletedYear !== calNow.calendarYear &&
                   state.durianHuntClaimedYear !== calNow.calendarYear
                 ) {
-                  pill = { label: '🍈 Mulai Briefing Hari Duren', mode: 'durian_briefing', cls: 'bg-emerald-700 border-amber-300/70' };
+                  pill = { label: '🍈 Bicara ke Pak Joko', mode: 'durian_confirm', cls: 'bg-emerald-700 border-amber-300/70' };
                 }
                 if (!pill) return null;
                 return (

@@ -35,6 +35,7 @@ import {
   DURIAN_HUNT_SPOTS,
   DURIAN_SCATTER_NPC_SPOTS,
   DURIAN_SEARCH_BUBBLES,
+  isDurianEventActiveTime,
 } from '../data/calendarEvents';
 import {
   DATE_SPOT_TELEPORT_CONFIG,
@@ -237,6 +238,7 @@ export class IsoWorldScene extends Phaser.Scene {
   private durianBubbleObj: Phaser.GameObjects.Container | null = null;
   private durianBubbleNpc: RenderedNpc | null = null;
   private lastNearbyDurianId: string | null = null;
+  private lastDurianSyncKey = '';
   private renderedAnimals: RenderedAnimal[] = [];
   private activeAnimalBubbles = new Set<Phaser.GameObjects.Container>();
   private activeAnimalBubbleTimers = new Set<Phaser.Time.TimerEvent>();
@@ -5215,19 +5217,87 @@ export class IsoWorldScene extends Phaser.Scene {
 
     const state = gameStore.state;
     const locId = this.currentLoc.id;
+    const calNow = gameStore.getCalendarToday(state);
+    const isEventWindow =
+      isDurianEventActiveTime(state.totalDaysPlayed || 1, state.hour) &&
+      state.durianEventCompletedYear !== calNow.calendarYear &&
+      state.durianHuntClaimedYear !== calNow.calendarYear;
     const briefingActive = gameStore.isDurianBriefingActive() && state.hour >= 19;
     const huntActive = Boolean(state.durianHuntActive) && state.hour >= 19;
+    this.lastDurianSyncKey = `${locId}_${state.totalDaysPlayed}_${state.hour >= 19 ? '19' : 'pre'}_${briefingActive ? 'b' : ''}_${huntActive ? 'h' : ''}_${(state.durianHuntCollectedIds || []).length}_${state.durianEventCompletedYear || 0}_${state.durianHuntClaimedYear || 0}`;
 
-    // 1. Briefing Crowd around Toko Duren / Pak Joko in Pasar (excluding Karin, Jessyln, Dimas)
-    if (briefingActive && locId === 'area_pasar') {
+    // 1. Pak Joko + Crowd gathered around Toko Duren Pasar at 19:00+ (before & during briefing)
+    if (!huntActive && (briefingActive || isEventWindow) && locId === 'area_pasar') {
+      // Spawn Pak Joko standing cleanly in front of Toko Duren
+      const jokoCfg = getNpcById('pak_joko');
+      if (jokoCfg) {
+        const wsId = hasNpcSpritesheet('pak_joko') ? 'pak_joko' : null;
+        const jokoChar = new LayeredCharacter(
+          this,
+          224,
+          714,
+          'duren_host_pak_joko',
+          jokoCfg.appearance,
+          jokoCfg.name,
+          wsId
+        );
+        jokoChar.setWorldScale(0.6);
+        jokoChar.setDirection('down_right');
+        jokoChar.setDepth(714);
+        const jokoEntry: RenderedNpc = {
+          id: 'pak_joko',
+          name: jokoCfg.name,
+          char: jokoChar,
+          x: 224,
+          y: 714,
+          anchorX: 224,
+          anchorY: 714,
+          targetX: null,
+          targetY: null,
+          pauseTimerMs: 999999,
+          walkSpeed: 0,
+          storyLocked: true,
+        };
+        this.renderedDurianEventNpcs.push(jokoEntry);
+
+        // Welcoming bubble above Pak Joko before briefing starts
+        if (!briefingActive) {
+          const dpr = getEffectiveDpr();
+          const cont = this.add.container(jokoEntry.x, jokoEntry.y - 68).setDepth(jokoEntry.y + 45);
+          const txt = this.add
+            .text(0, 0, 'Kumpul di Toko Duren!\nLomba segera dimulai!', {
+              fontFamily: 'system-ui, -apple-system, sans-serif',
+              fontSize: '10px',
+              color: '#3E271A',
+              fontStyle: 'bold',
+              align: 'center',
+              wordWrap: { width: 148, useAdvancedWrap: true },
+              resolution: dpr,
+            })
+            .setOrigin(0.5);
+          const bgW = Math.max(88, txt.width + 14);
+          const bgH = Math.max(24, txt.height + 8);
+          const bg = this.add.graphics();
+          bg.fillStyle(0xfff8ec, 0.96);
+          bg.lineStyle(1.5, 0x6d4832, 0.78);
+          bg.fillRoundedRect(-bgW / 2, -bgH / 2, bgW, bgH, 8);
+          bg.strokeRoundedRect(-bgW / 2, -bgH / 2, bgW, bgH, 8);
+          bg.fillStyle(0xfff8ec, 0.96);
+          bg.fillTriangle(-4, bgH / 2 - 1, 4, bgH / 2 - 1, 0, bgH / 2 + 5);
+          cont.add([bg, txt]);
+          this.durianBubbleObj = cont;
+          this.durianBubbleNpc = jokoEntry;
+        }
+      }
+
       const crowdCoords: Array<{ x: number; y: number; dir: Direction }> = [
-        { x: 256, y: 742, dir: 'up_left' },
-        { x: 295, y: 728, dir: 'up_left' },
-        { x: 325, y: 702, dir: 'up_left' },
-        { x: 226, y: 765, dir: 'up_right' },
-        { x: 315, y: 760, dir: 'up_left' },
-        { x: 356, y: 730, dir: 'up_left' },
-        { x: 274, y: 785, dir: 'up_left' },
+        { x: 266, y: 744, dir: 'up_left' },
+        { x: 304, y: 726, dir: 'up_left' },
+        { x: 334, y: 702, dir: 'up_left' },
+        { x: 238, y: 772, dir: 'up_right' },
+        { x: 322, y: 760, dir: 'up_left' },
+        { x: 362, y: 730, dir: 'up_left' },
+        { x: 282, y: 788, dir: 'up_left' },
       ];
       DURIAN_BRIEFING_PARTICIPANT_IDS.forEach((npcId, idx) => {
         const npcCfg = getNpcById(npcId);
@@ -6532,6 +6602,14 @@ export class IsoWorldScene extends Phaser.Scene {
 
     if (this.lastTintHour !== gameStore.state.hour) {
       this.updateDayNightTint();
+    }
+
+    if (this.currentLoc) {
+      const st = gameStore.state;
+      const desiredKey = `${this.currentLoc.id}_${st.totalDaysPlayed}_${st.hour >= 19 ? '19' : 'pre'}_${gameStore.isDurianBriefingActive() && st.hour >= 19 ? 'b' : ''}_${Boolean(st.durianHuntActive) && st.hour >= 19 ? 'h' : ''}_${(st.durianHuntCollectedIds || []).length}_${st.durianEventCompletedYear || 0}_${st.durianHuntClaimedYear || 0}`;
+      if (this.lastDurianSyncKey !== desiredKey) {
+        this.syncDurianEventEntities();
+      }
     }
 
     this.updateAmbientMotes(delta);

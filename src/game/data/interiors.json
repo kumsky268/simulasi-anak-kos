@@ -1364,11 +1364,10 @@
         },
         {
           "id": "portal_pasar_duren",
-          "x": 288,
-          "y": 650,
-          "radius": 78,
+          "x": 222,
+          "y": 722,
+          "radius": 74,
           "label": "Toko Duren / Musiman",
-          "signText": "🍈 Toko Duren",
           "target": "pasar_duren"
         },
         {
@@ -1441,15 +1440,15 @@
         {
           "uid": "pb_duren",
           "textureKey": "toko_duren",
-          "x": 266,
-          "y": 622,
-          "displayWidth": 212,
+          "x": 206,
+          "y": 706,
+          "displayWidth": 202,
           "depthOffset": -26,
           "footprint": {
-            "w": 136,
-            "h": 72,
+            "w": 130,
+            "h": 68,
             "offsetX": 0,
-            "offsetY": -42,
+            "offsetY": -40,
             "iso": true
           }
         },

@@ -752,6 +752,16 @@ export function DevCareerTesterModal({
                 🎆 Bln 4 Tgl 14 (Tahun Baru)
               </button>
             </div>
+            <button
+              type="button"
+              onClick={() => {
+                soundFX.tap();
+                gameStore.devResetSeasonalEventsForCurrentYear();
+              }}
+              className="w-full py-1.5 rounded-lg bg-[#FFFDF8] hover:bg-[#F3E2CE] border border-[#C96B36]/30 text-[#7A3B1E] text-[10px] font-bold cursor-pointer"
+            >
+              ↺ Reset Status Semua Event Tahun Ini
+            </button>
           </div>
 
           {/* Atur Afinitas NPC Tester */}

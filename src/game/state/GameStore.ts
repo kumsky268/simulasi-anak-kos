@@ -3280,6 +3280,11 @@ class GameStore {
         }
       : this.state.storyFlags;
 
+    const isResetDurian = safeMonth === 1 && safeDay === 8;
+    const isResetHut = safeMonth === 2 && safeDay === 4;
+    const isReset17 = safeMonth === 3 && safeDay === 11;
+    const isResetNye = safeMonth === 4 && safeDay === 14;
+
     let nextState: GameState = {
       ...this.state,
       totalDaysPlayed: nextTotalDays,
@@ -3287,7 +3292,18 @@ class GameStore {
       month: Math.max(1, Math.ceil(nextTotalDays / 7)),
       hour: safeHour,
       minute: 0,
-      durianHuntActive: safeMonth === 1 && safeDay === 8 ? this.state.durianHuntActive : false,
+      durianHuntActive: false,
+      ...(isResetDurian
+        ? {
+            durianHuntCollectedIds: [],
+            durianHuntNpcScores: undefined,
+            durianHuntClaimedYear: undefined,
+            durianEventCompletedYear: undefined,
+          }
+        : {}),
+      ...(isResetHut ? { hutQuizClaimedYear: undefined } : {}),
+      ...(isReset17 ? { pesta17ClaimedYear: undefined } : {}),
+      ...(isResetNye ? { lastNewYearCelebratedYear: undefined } : {}),
       ...(skipPhaseCgs
         ? {
             hasSeenIntro: true,
@@ -3297,6 +3313,8 @@ class GameStore {
           }
         : {}),
     };
+    this.isEventTimeFrozen = false;
+    this.durianBriefingActive = false;
     nextState = this.applyDailyCalendarReminders(nextState);
     this.state = nextState;
     this.saveToStorage();
@@ -3304,6 +3322,25 @@ class GameStore {
       `DEV: Lompat ke Thn ${targetYear} Bln ${safeMonth}, Tgl ${safeDay} (${String(safeHour).padStart(2, '0')}:00)${skipPhaseCgs ? ' • CG dilewati' : ''}`,
       'info'
     );
+    this.emit('full_reload');
+  }
+
+  public devResetSeasonalEventsForCurrentYear(): void {
+    this.isEventTimeFrozen = false;
+    this.durianBriefingActive = false;
+    this.state = {
+      ...this.state,
+      durianHuntActive: false,
+      durianHuntCollectedIds: [],
+      durianHuntNpcScores: undefined,
+      durianHuntClaimedYear: undefined,
+      durianEventCompletedYear: undefined,
+      hutQuizClaimedYear: undefined,
+      pesta17ClaimedYear: undefined,
+      lastNewYearCelebratedYear: undefined,
+    };
+    this.saveToStorage();
+    this.notify('DEV: Semua status event bulanan tahun ini di-reset! Siap dites ulang.', 'success');
     this.emit('full_reload');
   }
 

@@ -247,6 +247,7 @@ export class IsoWorldScene extends Phaser.Scene {
   private storyApproachRunning = false;
   private storyApproachTimer: Phaser.Time.TimerEvent | null = null;
   private storyFlagsAttempted = new Set<string>();
+  private hiddenForStoryScene = false;
   private callbacks: IsoWorldSceneCallbacks;
   private inFlightNpcSheetLoads = new Map<string, Promise<void>>();
   private inFlightAnimalLoads = new Map<string, Promise<void>>();
@@ -2948,6 +2949,10 @@ export class IsoWorldScene extends Phaser.Scene {
   }
 
   private handleStoryAction(action: string, npcId?: string) {
+    if (action === 'story_scene_ended') {
+      this.restoreAllNpcsAfterStory();
+      return;
+    }
     if (!this.currentLoc || !this.player) return;
 
     if (action === 'escort_to_kos_room' && this.currentLoc.id === 'gang_kos') {
@@ -5015,6 +5020,7 @@ export class IsoWorldScene extends Phaser.Scene {
       this.storyApproachRunning = false;
       gameStore.worldInputLocked = false;
     }
+    this.hiddenForStoryScene = false;
     this.renderedNpcs.forEach((n) => n.char.destroy());
     this.renderedNpcs = [];
     this.clearPasarCrowd();
@@ -5167,6 +5173,7 @@ export class IsoWorldScene extends Phaser.Scene {
     npc.storyLocked = true;
     gameStore.worldInputLocked = true;
     this.joystickVec = { x: 0, y: 0 };
+    this.hideOtherNpcsForStory(ev.npcId);
 
     const px = this.player.x;
     const py = this.player.y;
@@ -5183,6 +5190,7 @@ export class IsoWorldScene extends Phaser.Scene {
       this.storyApproachRunning = false;
       npc.storyLocked = false;
       if (!this.scene || !this.player?.active || !npc.char.active) {
+        this.restoreAllNpcsAfterStory();
         gameStore.worldInputLocked = false;
         return;
       }
@@ -5217,6 +5225,35 @@ export class IsoWorldScene extends Phaser.Scene {
       openDialog,
       npc
     );
+  }
+
+  private hideOtherNpcsForStory(keepNpcId: string) {
+    this.hiddenForStoryScene = true;
+    for (const n of this.renderedNpcs) {
+      if (n.id !== keepNpcId && n.char.active) {
+        n.char.setVisible(false);
+      }
+    }
+    for (const c of this.renderedPasarCrowd) {
+      if (c.char.active) {
+        c.char.setVisible(false);
+      }
+    }
+  }
+
+  private restoreAllNpcsAfterStory() {
+    if (!this.hiddenForStoryScene) return;
+    this.hiddenForStoryScene = false;
+    for (const n of this.renderedNpcs) {
+      if (n.char.active) {
+        n.char.setVisible(true);
+      }
+    }
+    for (const c of this.renderedPasarCrowd) {
+      if (c.char.active) {
+        c.char.setVisible(true);
+      }
+    }
   }
 
   /**

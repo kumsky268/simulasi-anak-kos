@@ -1548,28 +1548,14 @@ export function VisualNovelDialogModal({
               !hasMoreConvLines && (
               <div className="sak-vn-actions space-y-2">
                 <div className="sak-vn-primary-row grid grid-cols-2 gap-2">
-                  {(() => {
-                    const prog = getNpcStoryProgress(npc.id, state);
-                    const hasNewStory = Boolean(prog.readyEvent);
-                    return (
-                      <button
-                        type="button"
-                        onClick={handleTalk}
-                        className={`min-h-[44px] py-2 px-3 rounded-xl active:scale-[0.98] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 shadow-sm transition-all ${
-                          hasNewStory
-                            ? 'bg-gradient-to-r from-[#D97706] to-[#B45309] hover:from-[#B45309] hover:to-[#92400E] ring-2 ring-[#FDE68A]'
-                            : 'bg-[#C96A2B] hover:bg-[#B45C22]'
-                        }`}
-                      >
-                        {hasNewStory ? (
-                          <Sparkles className="w-4 h-4 shrink-0 text-[#FEF3C7]" />
-                        ) : (
-                          <MessageCircle className="w-4 h-4 shrink-0" />
-                        )}
-                        <span>{hasNewStory ? `Cerita Bab ${prog.readyEvent!.chapter}` : 'Ngobrol'}</span>
-                      </button>
-                    );
-                  })()}
+                  <button
+                    type="button"
+                    onClick={handleTalk}
+                    className="min-h-[44px] py-2 px-3 rounded-xl bg-[#C96A2B] hover:bg-[#B45C22] active:scale-[0.98] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 shadow-sm transition-all"
+                  >
+                    <MessageCircle className="w-4 h-4 shrink-0" />
+                    <span>Ngobrol</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => {

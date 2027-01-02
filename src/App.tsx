@@ -148,6 +148,16 @@ export default function App() {
   const passOutSeqRef = useRef(passOutSeq);
   passOutSeqRef.current = passOutSeq;
   const [activeModal, setActiveModal] = useState<ModalRequest>(null);
+  const prevWasDialogueNodeRef = useRef(false);
+  useEffect(() => {
+    const isDialogueNode = activeModal?.type === 'dialogue_node';
+    if (prevWasDialogueNodeRef.current && !isDialogueNode) {
+      window.dispatchEvent(
+        new CustomEvent('sak-story-action', { detail: { action: 'story_scene_ended' } })
+      );
+    }
+    prevWasDialogueNodeRef.current = isDialogueNode;
+  }, [activeModal]);
   const [miniGame, setMiniGame] = useState<MiniGameRequest>(null);
   const [chefInterviewCtx, setChefInterviewCtx] = useState<ChefInterviewContext | null>(null);
   const [jobInterviewId, setJobInterviewId] = useState<string | null>(null);

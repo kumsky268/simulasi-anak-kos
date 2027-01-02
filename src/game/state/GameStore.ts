@@ -34,7 +34,6 @@ import recipesRaw from '../data/recipes.json';
 import {
   canTriggerRetnoCareMoment,
   getNextDayUnlockDayMap,
-  pickPendingNpcStoryEvent,
 } from '../systems/NpcStorySystem';
 import {
   hasRichConversationBank,
@@ -8483,22 +8482,7 @@ class GameStore {
       };
     }
 
-    // Cerita Bertahap / Heart Events per NPC (Bu Retno Bab 1–4, dll.)
-    const pendingStory = pickPendingNpcStoryEvent(npcId, this.state);
-    if (pendingStory) {
-      this.state = {
-        ...this.state,
-        talkedToday: { ...this.state.talkedToday, [npcId]: true },
-      };
-      this.markDailyGoalComplete('hangout_npc', npcId);
-      this.emit();
-      return {
-        line: '',
-        affinityGain: 0,
-        expression: 'happy',
-        triggerNodeId: pendingStory.startNodeId,
-      };
-    }
+    // Cerita Bertahap / Heart Events kini dipicu murni lewat scene NPC nyamperin di IsoWorldScene.ts.
 
     // Momen Perhatian Khas Bu Retno saat tanggal tua / lapar berat
     if (npcId === 'bu_retno' && canTriggerRetnoCareMoment(this.state)) {

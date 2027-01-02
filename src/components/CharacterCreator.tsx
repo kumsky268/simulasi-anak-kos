@@ -18,7 +18,15 @@ import {
   PLAYABLE_MAJORS,
   UPCOMING_MAJOR_TEASERS,
 } from '../game/data/majors';
-import type { CharacterAppearance, Gender, MajorId, OutfitId } from '../game/types';
+import { getSeasonPhase } from '../game/data/calendarEvents';
+import type {
+  CalendarDate,
+  CalendarMonth,
+  CharacterAppearance,
+  Gender,
+  MajorId,
+  OutfitId,
+} from '../game/types';
 import { soundFX } from '../game/audio/SoundFX';
 import { SpriteSheetPreview } from './SpriteSheetPreview';
 
@@ -27,10 +35,16 @@ interface Props {
   initialName?: string;
   initialAppearance: CharacterAppearance;
   initialMajorId?: MajorId;
+  initialBirthday?: CalendarDate | null;
   ownedOutfits: OutfitId[];
   hasSavedGame?: boolean;
   onContinueSaved?: () => void;
-  onConfirm: (name: string, appearance: CharacterAppearance, majorId: MajorId) => void;
+  onConfirm: (
+    name: string,
+    appearance: CharacterAppearance,
+    majorId: MajorId,
+    playerBirthday?: CalendarDate
+  ) => void;
   onClose?: () => void;
   onBackToTitle?: () => void;
   onOpenShop?: () => void;
@@ -49,6 +63,7 @@ export function CharacterCreator({
   initialName = '',
   initialAppearance,
   initialMajorId = 'it',
+  initialBirthday,
   ownedOutfits,
   hasSavedGame,
   onContinueSaved,
@@ -68,6 +83,9 @@ export function CharacterCreator({
     normalizePlayerAppearance(initialAppearance)
   );
   const [majorId, setMajorId] = useState<MajorId>(initialMajorId);
+  const [birthday, setBirthday] = useState<CalendarDate>(
+    () => initialBirthday || { month: 1, day: 6 }
+  );
   const [dirIdx, setDirIdx] = useState(0);
   const [previewWalk, setPreviewWalk] = useState(true);
   const [tab, setTab] = useState<'dasar' | 'rambut' | 'baju'>(
@@ -341,6 +359,67 @@ export function CharacterCreator({
                 Mengganti gender otomatis menyesuaikan base tubuh, rambut, dan outfit default. Item unisex tetap bisa dipakai keduanya.
               </p>
             </div>
+
+            {mode === 'create' && (() => {
+              const season = getSeasonPhase(birthday.month);
+              return (
+                <div className="p-3 rounded-2xl bg-[#FFFDF8] border-2 border-[#4A3123]/15 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-extrabold text-[#4A2E1B]">
+                      🎂 Tanggal Lahir
+                    </span>
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${season.badgeClass}`}>
+                      Bln {birthday.month}, Tgl {birthday.day} • {season.emoji} {season.name}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {([1, 2, 3, 4] as CalendarMonth[]).map((m) => {
+                      const s = getSeasonPhase(m);
+                      const active = birthday.month === m;
+                      return (
+                        <button
+                          key={m}
+                          type="button"
+                          onClick={() => {
+                            soundFX.tap();
+                            setBirthday((prev) => ({ ...prev, month: m }));
+                          }}
+                          className={`py-1 rounded-lg border text-[11px] font-bold transition-colors ${
+                            active
+                              ? 'bg-[#C96B36] border-[#A95424] text-white'
+                              : 'bg-[#FBF4E7] border-[#4A3123]/15 text-[#6B4A35] hover:bg-[#EFE0C7]'
+                          }`}
+                        >
+                          Bln {m} {s.emoji}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="grid grid-cols-7 gap-1">
+                    {Array.from({ length: 14 }, (_, i) => i + 1).map((d) => {
+                      const active = birthday.day === d;
+                      return (
+                        <button
+                          key={d}
+                          type="button"
+                          onClick={() => {
+                            soundFX.tap();
+                            setBirthday((prev) => ({ ...prev, day: d }));
+                          }}
+                          className={`h-7 rounded-md border text-[11px] font-extrabold tabular-nums transition-colors ${
+                            active
+                              ? 'bg-[#C96B36] border-[#A95424] text-white'
+                              : 'bg-[#FBF4E7] border-[#4A3123]/15 text-[#6B4A35] hover:bg-[#EFE0C7]'
+                          }`}
+                        >
+                          {d}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
 
             {mode === 'create' && (
               <div className="space-y-2">
@@ -630,7 +709,8 @@ export function CharacterCreator({
               onConfirm(
                 name.trim() || (appearance.gender === 'cewek' ? 'Nadia' : 'Raka'),
                 normalizePlayerAppearance(appearance),
-                majorId
+                majorId,
+                mode === 'create' ? birthday : undefined
               )
             }
             className="sak-creator-cta-primary w-full py-3 rounded-xl bg-[#C96B36] hover:bg-[#B45C2B] active:scale-[0.98] text-[#FFFDF8] font-display font-bold text-base shadow-md flex items-center justify-center gap-2 transition-all"

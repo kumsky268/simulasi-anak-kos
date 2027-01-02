@@ -51,10 +51,22 @@ import {
   type DatePayOption,
   type DateSpotTeleportConfig,
 } from '../data/romanceConfig';
+import {
+  getCalendarDateFromTotalDays,
+  getCalendarDayKey,
+  getEventsForCalendarDate,
+  getSeasonPhase,
+  isRainyDayForSeason,
+  isSameCalendarDate,
+  type CalendarDateInfo,
+  type MonthlyCalendarEventConfig,
+} from '../data/calendarEvents';
 import type {
   ActiveInteraction,
   AffinityLevel,
   BagUpgradeConfig,
+  CalendarDate,
+  CalendarMonth,
   CharacterAppearance,
   DailyGoalKind,
   DialogueCondition,
@@ -304,13 +316,13 @@ export function hasIncludedElectricity(kosTier: KosTier): boolean {
 }
 
 /**
- * Cuaca hujan sore–malam alami tanpa pop-up mendadak:
- * turun secara berkala (~tiap 3 hari mulai Hari ke-2) pukul 15:00–20:59.
+ * Cuaca hujan sore–malam alami mengikuti 4 fase musim Indonesia
+ * (Puncak Hujan 60%, Pancaroba Cerah 25%, Puncak Kemarau 10%, Pancaroba Hujan 45%),
+ * pukul 15:00–20:59. Tetap kering di Hari ke-1 untuk pemain baru.
  */
 export function isNaturalRainActive(state: GameState): boolean {
   if (!state.started || state.totalDaysPlayed < 2) return false;
-  const isRainyDay = (state.totalDaysPlayed + state.month) % 3 === 0;
-  return isRainyDay && state.hour >= 15 && state.hour < 21;
+  return isRainyDayForSeason(state.totalDaysPlayed) && state.hour >= 15 && state.hour < 21;
 }
 
 export interface ShopHoursConfig {
@@ -2649,12 +2661,20 @@ class GameStore {
     this.listeners.forEach((l) => l());
   }
 
-  public startNewGame(playerName: string, appearance: CharacterAppearance, majorId: MajorId = 'it') {
+  public startNewGame(
+    playerName: string,
+    appearance: CharacterAppearance,
+    majorId: MajorId = 'it',
+    playerBirthday?: CalendarDate | null
+  ) {
     const fresh = createInitialGameState(playerName.trim() || 'Budi', appearance, majorId);
     fresh.started = true;
     fresh.hasSeenIntro = false;
     fresh.hasCompletedPhoneTutorial = false;
     fresh.location = 'area_kampus';
+    fresh.playerBirthday = playerBirthday ?? { month: 1, day: 1 };
+    fresh.lastPlayerBirthdayCelebratedYear = 0;
+    fresh.lastNpcBirthdayGiftYear = {};
     this.state = fresh;
     this.decorMode = false;
     this.setActiveDateSession(null);
@@ -2662,6 +2682,268 @@ class GameStore {
     this.resetRealtimeAccumulators();
     soundFX.fanfare();
     this.emit('full_reload');
+  }
+
+  public setPlayerBirthday(birthday: CalendarDate): void {
+    const safeMonth = (Math.min(4, Math.max(1, Math.floor(birthday.month))) as CalendarMonth);
+    const safeDay = Math.min(14, Math.max(1, Math.floor(birthday.day)));
+    this.state = {
+      ...this.state,
+      playerBirthday: { month: safeMonth, day: safeDay },
+    };
+    this.saveToStorage();
+    soundFX.fanfare();
+    this.notify(`Tanggal lahir disimpan: Bln ${safeMonth}, Tgl ${safeDay}! 🎂`, 'success');
+    this.emit();
+  }
+
+  public getCalendarToday(s: GameState = this.state): CalendarDateInfo {
+    return getCalendarDateFromTotalDays(s.totalDaysPlayed || 1);
+  }
+
+  public getCalendarAgendasForDate(
+    month: CalendarMonth,
+    day: number,
+    s: GameState = this.state
+  ): Array<{
+    id: string;
+    kind: 'event' | 'npc_birthday' | 'player_birthday' | 'payday' | 'rent' | 'assignment';
+    emoji: string;
+    title: string;
+    subtitle: string;
+    badgeColor: string;
+    npcId?: string;
+    eventConfig?: MonthlyCalendarEventConfig;
+    priority: number;
+  }> {
+    const items: Array<{
+      id: string;
+      kind: 'event' | 'npc_birthday' | 'player_birthday' | 'payday' | 'rent' | 'assignment';
+      emoji: string;
+      title: string;
+      subtitle: string;
+      badgeColor: string;
+      npcId?: string;
+      eventConfig?: MonthlyCalendarEventConfig;
+      priority: number;
+    }> = [];
+
+    const events = getEventsForCalendarDate(month, day);
+    for (const ev of events) {
+      items.push({
+        id: `ev_${ev.id}`,
+        kind: 'event',
+        emoji: ev.emoji,
+        title: ev.title,
+        subtitle: `${ev.timeLabel ? `${ev.timeLabel} • ` : ''}${ev.locationLabel} — ${ev.description}`,
+        badgeColor: 'bg-rose-500 text-white',
+        eventConfig: ev,
+        priority: 1,
+      });
+    }
+
+    if (s.playerBirthday && s.playerBirthday.month === month && s.playerBirthday.day === day) {
+      const sameDayNpc = NPCS.find(
+        (n) => n.birthday && n.birthday.month === month && n.birthday.day === day
+      );
+      items.push({
+        id: `player_bday_${month}_${day}`,
+        kind: 'player_birthday',
+        emoji: '🎉',
+        title: 'Ulang Tahunmu!',
+        subtitle: sameDayNpc
+          ? `Selamat ulang tahun, ${s.playerName}! Barengan sama ${sameDayNpc.name} loh!`
+          : `Selamat ulang tahun, ${s.playerName}! Cek Wasap pagi ini untuk ucapan teman-teman.`,
+        badgeColor: 'bg-amber-500 text-white',
+        priority: 2,
+      });
+    }
+
+    for (const npc of NPCS) {
+      if (npc.birthday && npc.birthday.month === month && npc.birthday.day === day) {
+        items.push({
+          id: `npc_bday_${npc.id}`,
+          kind: 'npc_birthday',
+          emoji: '🎂',
+          title: `Ulang Tahun ${npc.name}`,
+          subtitle: `${npc.roleLabel || npc.role} • Hadiah hari ini memberi 2x afinitas (1x/thn).`,
+          badgeColor: 'bg-pink-500 text-white',
+          npcId: npc.id,
+          priority: 3,
+        });
+      }
+    }
+
+    // Rutinitas eksisting: Gajian Jumat (Tgl 5 & 12 di Fase 3+)
+    const isFriday = day === 5 || day === 12;
+    if (isFriday && (s.graduated || s.phase >= 3)) {
+      items.push({
+        id: `payday_${month}_${day}`,
+        kind: 'payday',
+        emoji: '💰',
+        title: 'Gajian Jumat',
+        subtitle: 'Pencairan gaji mingguan & bonus KPI ke saldo ATM.',
+        badgeColor: 'bg-emerald-600 text-white',
+        priority: 4,
+      });
+    }
+
+    // Rutinitas eksisting: Batas Tugas Mingguan (Minggu Tgl 7 & 14 di Fase 1–2)
+    const isSundayDate = day === 7 || day === 14;
+    if (isSundayDate && !s.graduated && s.phase < 3) {
+      items.push({
+        id: `assignment_${month}_${day}`,
+        kind: 'assignment',
+        emoji: '📚',
+        title: 'Batas Tugas Mingguan',
+        subtitle: 'Selesaikan tugas mingguan sebelum pergantian pekan.',
+        badgeColor: 'bg-sky-600 text-white',
+        priority: 5,
+      });
+    }
+
+    // Rutinitas eksisting: Bayar Kos setiap awal siklus 7 hari (Tgl 1 & 8)
+    const isRentDay = day === 1 || day === 8;
+    if (isRentDay) {
+      items.push({
+        id: `rent_${month}_${day}`,
+        kind: 'rent',
+        emoji: '🏠',
+        title: 'Tagihan Kos & Kiriman',
+        subtitle: 'Potong sewa kos otomatis via ATM (siklus 7 hari).',
+        badgeColor: 'bg-amber-700 text-white',
+        priority: 6,
+      });
+    }
+
+    return items.sort((a, b) => a.priority - b.priority);
+  }
+
+  public hasCalendarBadgeToday(s: GameState = this.state): boolean {
+    const cal = this.getCalendarToday(s);
+    const agendas = this.getCalendarAgendasForDate(cal.calendarMonth, cal.calendarDay, s);
+    return agendas.some(
+      (a) => a.kind === 'event' || a.kind === 'npc_birthday' || a.kind === 'player_birthday'
+    );
+  }
+
+  private applyDailyCalendarReminders(nextState: GameState): GameState {
+    if (!nextState.started) return nextState;
+    const cal = getCalendarDateFromTotalDays(nextState.totalDaysPlayed || 1);
+    const dayKey = getCalendarDayKey(cal);
+    if (nextState.lastCalendarReminderDayKey === dayKey) return nextState;
+
+    const season = getSeasonPhase(cal.calendarMonth);
+    const injected: WasapMessage[] = [];
+    const baseTs = `Bln ${nextState.month} • 07:05`;
+    const sentDay = nextState.totalDaysPlayed || 1;
+    let updatedMood = nextState.mood;
+    let lastPlayerBdayYear = nextState.lastPlayerBirthdayCelebratedYear || 0;
+
+    // 1. Monthly events
+    const todayEvents = getEventsForCalendarDate(cal.calendarMonth, cal.calendarDay);
+    for (const ev of todayEvents) {
+      injected.push({
+        id: `msg_cal_ev_${ev.id}_${dayKey}`,
+        npcId: ev.reminderNpcId || 'bu_retno',
+        sender: 'npc',
+        text: `${ev.emoji} ${ev.reminderText}`,
+        timestamp: baseTs,
+        sentDay,
+        unread: true,
+      });
+      this.notify(`Event Hari Ini: ${ev.emoji} ${ev.title}! (${season.emoji} ${season.name})`, 'info');
+    }
+
+    // 2. NPC Birthdays
+    const bdayNpcs = NPCS.filter(
+      (n) => n.birthday && n.birthday.month === cal.calendarMonth && n.birthday.day === cal.calendarDay
+    );
+    for (const bNpc of bdayNpcs) {
+      const sameAsPlayer =
+        nextState.playerBirthday &&
+        nextState.playerBirthday.month === cal.calendarMonth &&
+        nextState.playerBirthday.day === cal.calendarDay;
+      if (!sameAsPlayer) {
+        injected.push({
+          id: `msg_npc_bday_${bNpc.id}_${dayKey}`,
+          npcId: 'bu_retno',
+          sender: 'npc',
+          text: `🎂 Info warga: hari ini ulang tahun ${bNpc.name}! Kalau mampir kasih kado favoritnya, pasti senang banget (2x afinitas hari ini).`,
+          timestamp: baseTs,
+          sentDay,
+          unread: true,
+        });
+      }
+      this.notify(`🎂 Hari ini ulang tahun ${bNpc.name}! Kasih kado untuk 2x afinitas.`, 'success');
+    }
+
+    // 3. Player Birthday celebration (once per calendarYear)
+    if (
+      nextState.playerBirthday &&
+      nextState.playerBirthday.month === cal.calendarMonth &&
+      nextState.playerBirthday.day === cal.calendarDay &&
+      lastPlayerBdayYear < cal.calendarYear
+    ) {
+      lastPlayerBdayYear = cal.calendarYear;
+      updatedMood = this.clampStat(updatedMood + 15);
+      const sameDayNpcIds = new Set(bdayNpcs.map((n) => n.id));
+
+      // Always send from Bu Retno
+      injected.push({
+        id: `msg_player_bday_bu_retno_${dayKey}`,
+        npcId: 'bu_retno',
+        sender: 'npc',
+        text: sameDayNpcIds.has('bu_retno')
+          ? `🎉 Selamat ulang tahun, ${nextState.playerName}! Eh, kita ultah barengan! Semoga sehat selalu & sukses terus ya, Nak!`
+          : `🎉 Selamat ulang tahun, ${nextState.playerName}! Semoga sehat selalu, rezekinya lancar, dan betah terus ya di Kota Nawasena!`,
+        timestamp: baseTs,
+        sentDay,
+        unread: true,
+      });
+
+      // Pick 2-3 highest-affinity NPCs (prioritize partner if any)
+      const candidates = NPCS.filter((n) => n.id !== 'bu_retno')
+        .sort((a, b) => {
+          if (a.id === nextState.partnerNpcId) return -1;
+          if (b.id === nextState.partnerNpcId) return 1;
+          return (nextState.affinity[b.id] || 0) - (nextState.affinity[a.id] || 0);
+        })
+        .slice(0, 3);
+
+      for (const npc of candidates) {
+        const isPartner = npc.id === nextState.partnerNpcId;
+        const sharedBday = sameDayNpcIds.has(npc.id);
+        let text = sharedBday
+          ? `🎂 Eh, kita ultah barengan! Happy birthday ${nextState.playerName}, semoga tahun ini makin seru buat kita berdua!`
+          : isPartner
+            ? `🎂 Selamat ulang tahun sayangku, ${nextState.playerName}! Semoga semua impianmu tercapai ya. Nanti ketemuan yuk!`
+            : `🎂 Happy birthday, ${nextState.playerName}! Panjang umur, sehat terus, dan semangat jalani hari di Nawasena!`;
+        injected.push({
+          id: `msg_player_bday_${npc.id}_${dayKey}`,
+          npcId: npc.id,
+          sender: 'npc',
+          text,
+          timestamp: `Bln ${nextState.month} • 07:10`,
+          sentDay,
+          unread: true,
+        });
+      }
+
+      soundFX.fanfare();
+      this.notify(`🎉 Selamat ulang tahun, ${nextState.playerName}! (+15 Mood • Cek Wasap!)`, 'success');
+    }
+
+    return {
+      ...nextState,
+      mood: updatedMood,
+      lastPlayerBirthdayCelebratedYear: lastPlayerBdayYear,
+      lastCalendarReminderDayKey: dayKey,
+      messages:
+        injected.length > 0
+          ? [...injected, ...nextState.messages].slice(0, 45)
+          : nextState.messages,
+    };
   }
 
   public markIntroSeen() {
@@ -4049,6 +4331,9 @@ class GameStore {
     nextState.month = month;
     nextState.dayOfWeek = dayOfWeek;
     nextState.totalDaysPlayed = totalDaysPlayed;
+    if (nextState.started) {
+      nextState = this.applyDailyCalendarReminders(nextState);
+    }
     if (nextState.partnerNpcId) {
       nextState.datingDays = (nextState.datingDays || 0) + 1;
     }
@@ -8778,9 +9063,18 @@ class GameStore {
       };
     }
     const isFav = npc.favoriteGifts.includes(itemId);
-    const baseGiftGain = isFav
+    const cal = this.getCalendarToday();
+    const isNpcBirthdayToday = isSameCalendarDate(npc.birthday, {
+      month: cal.calendarMonth,
+      day: cal.calendarDay,
+    });
+    const birthdayBonusEligible =
+      isNpcBirthdayToday &&
+      (this.state.lastNpcBirthdayGiftYear?.[npcId] || 0) < cal.calendarYear;
+    const rawGiftGain = isFav
       ? ACADEMIC_CONFIG.affinityBalance.gains.giftFavorite
       : ACADEMIC_CONFIG.affinityBalance.gains.giftNormal;
+    const baseGiftGain = birthdayBonusEligible ? rawGiftGain * 2 : rawGiftGain;
     const nextAff = { ...this.state.affinity };
     const nextGainsToday = { ...(this.state.affinityGainsToday || {}) };
     const prevScore = this.state.affinity[npcId] || 0;
@@ -8806,14 +9100,19 @@ class GameStore {
       ? { ...prevDiscovered, [npcId]: [...prevNpcFavs, itemId] }
       : prevDiscovered;
 
+    const nextLastNpcBirthdayGiftYear = birthdayBonusEligible
+      ? { ...(this.state.lastNpcBirthdayGiftYear || {}), [npcId]: cal.calendarYear }
+      : this.state.lastNpcBirthdayGiftYear;
+
     this.state = {
       ...this.state,
       inventory: nextInv,
-      mood: this.clampStat(this.state.mood + (isFav ? 10 : 4)),
+      mood: this.clampStat(this.state.mood + (birthdayBonusEligible ? 14 : isFav ? 10 : 4)),
       giftedToday: { ...this.state.giftedToday, [npcId]: true },
       affinityGainsToday: nextGainsToday,
       affinity: nextAff,
       discoveredFavoriteGifts: nextDiscovered,
+      lastNpcBirthdayGiftYear: nextLastNpcBirthdayGiftYear,
     };
 
     this.markDailyGoalComplete('give_gift');
@@ -8821,6 +9120,9 @@ class GameStore {
     if (prevScore < 70 && nextScore >= 70) {
       soundFX.fanfare();
       this.notify(`Akrab dengan ${npc.name}! Perk aktif: ${npc.perkTitle}`, 'success');
+    } else if (birthdayBonusEligible) {
+      soundFX.fanfare();
+      this.notify(`🎂 Kado ulang tahun untuk ${npc.name}! Bonus 2x afinitas (+${gain}).`, 'success');
     } else if (newlyDiscoveredFav) {
       soundFX.heart();
       this.notify(`Kesukaan ${npc.name} tercatat di Wasap → Kontak!`, 'success');
@@ -8832,10 +9134,14 @@ class GameStore {
     return {
       ok: true,
       gain,
-      expression: isFav ? 'happy' : 'neutral',
-      reaction: isFav
-        ? `"Wah! Kok tahu ini kesukaanku?! Terima kasih banyak ya, ${this.state.playerName}!" (+${gain} Afinitas${newlyDiscoveredFav ? ' • Tercatat di Kontak!' : ''})`
-        : `"Makasih banyak hadiahnya, ${this.state.playerName}! Baik banget deh." (+${gain} Afinitas)`,
+      expression: isFav || birthdayBonusEligible ? 'happy' : 'neutral',
+      reaction: birthdayBonusEligible
+        ? isFav
+          ? `"Astaga! Kamu ingat ulang tahunku dan bawa kesukaanku lagi?! Makasih banget, ${this.state.playerName}!" (🎂 2x Bonus! +${gain} Afinitas${newlyDiscoveredFav ? ' • Tercatat di Kontak!' : ''})`
+          : `"Wah, makasih banyak udah ingat ulang tahunku, ${this.state.playerName}! Jadi terharu nih." (🎂 2x Bonus! +${gain} Afinitas)`
+        : isFav
+          ? `"Wah! Kok tahu ini kesukaanku?! Terima kasih banyak ya, ${this.state.playerName}!" (+${gain} Afinitas${newlyDiscoveredFav ? ' • Tercatat di Kontak!' : ''})`
+          : `"Makasih banyak hadiahnya, ${this.state.playerName}! Baik banget deh." (+${gain} Afinitas)`,
     };
   }
 

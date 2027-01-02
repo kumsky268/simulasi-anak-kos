@@ -338,7 +338,11 @@
           "dir": "down_left",
           "activity": "Ngopi malam minggu di Warkop Bang Den"
         }
-      ]
+      ],
+      "birthday": {
+        "month": 1,
+        "day": 2
+      }
     },
     {
       "id": "lia",
@@ -662,7 +666,11 @@
           "dir": "down_left",
           "activity": "Ngopi santai akhir pekan di Kafe Senja"
         }
-      ]
+      ],
+      "birthday": {
+        "month": 3,
+        "day": 4
+      }
     },
     {
       "id": "dinda",
@@ -913,7 +921,11 @@
           "dir": "down_left",
           "activity": "Ngopi & me-time di Kafe Senja"
         }
-      ]
+      ],
+      "birthday": {
+        "month": 1,
+        "day": 5
+      }
     },
     {
       "id": "ferry",
@@ -1052,6 +1064,10 @@
             "expression": "tired"
           }
         ]
+      },
+      "birthday": {
+        "month": 2,
+        "day": 6
       }
     },
     {
@@ -1199,6 +1215,10 @@
             "expression": "tired"
           }
         ]
+      },
+      "birthday": {
+        "month": 3,
+        "day": 8
       }
     },
     {
@@ -1330,6 +1350,10 @@
             "expression": "tired"
           }
         ]
+      },
+      "birthday": {
+        "month": 2,
+        "day": 1
       }
     },
     {
@@ -1544,6 +1568,10 @@
             "expression": "tired"
           }
         ]
+      },
+      "birthday": {
+        "month": 2,
+        "day": 9
       }
     },
     {
@@ -1643,6 +1671,10 @@
             "expression": "tired"
           }
         ]
+      },
+      "birthday": {
+        "month": 1,
+        "day": 12
       }
     },
     {
@@ -1746,6 +1778,10 @@
             "expression": "tired"
           }
         ]
+      },
+      "birthday": {
+        "month": 1,
+        "day": 10
       }
     },
     {
@@ -1925,6 +1961,10 @@
             "expression": "happy"
           }
         ]
+      },
+      "birthday": {
+        "month": 1,
+        "day": 14
       }
     },
     {
@@ -2000,6 +2040,10 @@
             "expression": "happy"
           }
         ]
+      },
+      "birthday": {
+        "month": 2,
+        "day": 11
       }
     },
     {
@@ -2075,6 +2119,10 @@
             "expression": "happy"
           }
         ]
+      },
+      "birthday": {
+        "month": 2,
+        "day": 13
       }
     },
     {
@@ -2169,6 +2217,10 @@
             "expression": "happy"
           }
         ]
+      },
+      "birthday": {
+        "month": 3,
+        "day": 2
       }
     },
     {
@@ -2290,6 +2342,10 @@
             "expression": "tired"
           }
         ]
+      },
+      "birthday": {
+        "month": 3,
+        "day": 6
       }
     },
     {
@@ -2341,6 +2397,10 @@
           "Buat adik kesayangan pangkalan, tarif ojol spesial diskon 50% cuma Rp5.000 ke mana aja!",
           "Kapan-kapan kalau udah punya bisnis bareng Pak Gustavo, jangan lupa order katering lewat Akang ya!"
         ]
+      },
+      "birthday": {
+        "month": 3,
+        "day": 13
       }
     },
     {
@@ -2437,6 +2497,10 @@
             "expression": "tired"
           }
         ]
+      },
+      "birthday": {
+        "month": 4,
+        "day": 1
       }
     },
     {
@@ -2520,6 +2584,10 @@
             "expression": "tired"
           }
         ]
+      },
+      "birthday": {
+        "month": 4,
+        "day": 5
       }
     },
     {
@@ -2638,6 +2706,10 @@
             "expression": "tired"
           }
         ]
+      },
+      "birthday": {
+        "month": 3,
+        "day": 11
       }
     },
     {
@@ -2857,6 +2929,10 @@
             "expression": "tired"
           }
         ]
+      },
+      "birthday": {
+        "month": 4,
+        "day": 7
       }
     },
     {
@@ -3096,6 +3172,10 @@
             "expression": "tired"
           }
         ]
+      },
+      "birthday": {
+        "month": 4,
+        "day": 13
       }
     },
     {
@@ -3279,6 +3359,10 @@
             "expression": "tired"
           }
         ]
+      },
+      "birthday": {
+        "month": 4,
+        "day": 3
       }
     },
     {
@@ -3431,6 +3515,10 @@
             "expression": "tired"
           }
         ]
+      },
+      "birthday": {
+        "month": 4,
+        "day": 10
       }
     }
   ]

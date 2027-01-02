@@ -10,6 +10,7 @@ import {
   Bike,
   Briefcase,
   Building2,
+  Calendar,
   CalendarClock,
   CheckCircle2,
   ChefHat,
@@ -102,6 +103,7 @@ import { soundFX } from '../game/audio/SoundFX';
 import { ChibiPreviewCanvas } from './ChibiPreviewCanvas';
 import { CityMinimapContent } from './CityMinimapModal';
 import { resolveItemImageUrl } from './ItemThumb';
+import { CalendarApp } from './CalendarApp';
 
 export type PhoneTab =
   | 'home'
@@ -113,6 +115,7 @@ export type PhoneTab =
   | 'nawajobs'
   | 'karier'
   | 'toko'
+  | 'kalender'
   | 'dukung';
 
 export type PhoneShopFilter = 'outfit' | 'upgrade' | 'furnitur';
@@ -303,9 +306,11 @@ export function SmartphoneModal({
                   ? { bg: 'bg-[#5D3F2E]', sub: 'text-[#EED9BD]', title: 'Profil, Karier & Kos' }
                   : tab === 'toko'
                     ? { bg: 'bg-[#B8592A]', sub: 'text-[#FDE2D1]', title: 'KosMart Online' }
-                    : tab === 'dukung'
-                      ? { bg: 'bg-[#9A3D4F]', sub: 'text-[#FDE0E6]', title: 'Dukung & Redeem' }
-                      : { bg: 'bg-transparent', sub: 'text-white/85', title: '' };
+                    : tab === 'kalender'
+                      ? { bg: 'bg-[#A14D3B]', sub: 'text-[#FDE2D9]', title: 'Kalender Kota Nawasena' }
+                      : tab === 'dukung'
+                        ? { bg: 'bg-[#9A3D4F]', sub: 'text-[#FDE0E6]', title: 'Dukung & Redeem' }
+                        : { bg: 'bg-transparent', sub: 'text-white/85', title: '' };
 
   // Group Wasap threads by NPC (non-map family contacts + met NPCs)
   const threadNpcIds = Array.from(new Set(state.messages.map((m) => m.npcId)));
@@ -589,8 +594,12 @@ export function SmartphoneModal({
 
             {/* Content Area */}
             <div
-              className={`relative z-10 flex-1 overflow-y-auto cozy-scroll ${
-                tab === 'home' ? 'p-3 flex flex-col justify-between' : 'p-3'
+              className={`relative z-10 flex-1 min-h-0 ${
+                tab === 'home'
+                  ? 'overflow-y-auto cozy-scroll p-3 flex flex-col justify-between'
+                  : tab === 'kalender'
+                    ? 'overflow-hidden p-2.5 flex flex-col'
+                    : 'overflow-y-auto cozy-scroll p-3'
               }`}
             >
               {/* HOME SCREEN: Wallpaper + Clock Widget + 4×1 App Grid */}
@@ -684,6 +693,13 @@ export function SmartphoneModal({
                               icon: Award,
                               iconBg: 'from-[#8F6143] to-[#563826]',
                               badge: null,
+                            },
+                            {
+                              id: 'kalender',
+                              label: 'Kalender',
+                              icon: Calendar,
+                              iconBg: 'from-[#C95C46] to-[#8C3625]',
+                              badge: gameStore.hasCalendarBadgeToday(state) ? '!' : null,
                             },
                             {
                               id: 'dukung',
@@ -2830,6 +2846,9 @@ export function SmartphoneModal({
                   </div>
                 </div>
               )}
+
+              {/* APP 6B (HOME): KALENDER KOTA NAWASENA */}
+              {tab === 'kalender' && <CalendarApp state={state} />}
 
               {/* APP 7 (HOME): DUKUNG & REDEEM SUPPORTER */}
               {tab === 'dukung' && (

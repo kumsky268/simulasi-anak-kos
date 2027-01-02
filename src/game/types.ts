@@ -452,6 +452,13 @@ export type NpcDialogueEntry =
       choices?: NpcDialogueChoice[];
     };
 
+export type CalendarMonth = 1 | 2 | 3 | 4;
+
+export interface CalendarDate {
+  month: CalendarMonth;
+  day: number; // 1..14
+}
+
 export interface NpcConfig {
   id: string;
   name: string;
@@ -469,6 +476,7 @@ export interface NpcConfig {
   appearance: CharacterAppearance;
   perkTitle: string;
   perkDescription: string;
+  birthday?: CalendarDate;
   schedule: NpcScheduleSlot[];
   /** Opsional: jadwal khusus pasca-wisuda (Fase 3 / graduated). */
   phase3Schedule?: NpcScheduleSlot[];
@@ -865,6 +873,11 @@ export interface GameState {
   // Smartphone
   messages: WasapMessage[];
   redeemedCodes?: string[];
+  // Calendar, Seasons & Birthdays (Tahap 1)
+  playerBirthday?: CalendarDate | null;
+  lastPlayerBirthdayCelebratedYear?: number;
+  lastNpcBirthdayGiftYear?: Record<string, number>;
+  lastCalendarReminderDayKey?: string;
   // UI stats
   totalDaysPlayed: number;
 }

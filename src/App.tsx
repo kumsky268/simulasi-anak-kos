@@ -67,6 +67,7 @@ import { HealthPracticumModal } from './components/HealthPracticumModal';
 import { HealthPracticumRunnerModal } from './components/HealthPracticumRunnerModal';
 import { InteractionModals, type ModalRequest } from './components/InteractionModals';
 import { KosEventModal } from './components/KosEventModal';
+import { PlayerBirthdayPromptModal } from './components/PlayerBirthdayPromptModal';
 import { registerHealthPracticumLauncher } from './game/systems/HealthPracticumHook';
 import { PhaserGameCanvas, type PhaserBridge } from './components/PhaserGameCanvas';
 import {
@@ -234,6 +235,7 @@ export default function App() {
     subtitle: string;
   } | null>(null);
   const [devCareerTesterOpen, setDevCareerTesterOpen] = useState(false);
+  const [birthdayPromptDismissed, setBirthdayPromptDismissed] = useState(false);
   const bridgeRef = useRef<PhaserBridge | null>(null);
   const screenModeRef = useRef(screenMode);
   screenModeRef.current = screenMode;
@@ -725,7 +727,7 @@ export default function App() {
   }, [worldLoading, screenMode]);
 
   const isManualPaused = isPaused;
-  const isAutoPaused =
+  const isBaseAutoPaused =
     screenMode !== 'play' ||
     worldLoading ||
     minimapOpen ||
@@ -760,6 +762,14 @@ export default function App() {
     Boolean(miniGame) ||
     Boolean(activityBanner) ||
     showingKosEvent;
+  const shouldShowBirthdayPrompt =
+    !isBaseAutoPaused &&
+    state.started &&
+    state.hasSeenIntro &&
+    !state.droppedOut &&
+    state.playerBirthday == null &&
+    !birthdayPromptDismissed;
+  const isAutoPaused = isBaseAutoPaused || shouldShowBirthdayPrompt;
   const isWorldTimePaused = isManualPaused || isAutoPaused;
 
   // Keep GameStore runtime pause flags synced (never persisted to localStorage / Supabase)
@@ -2322,8 +2332,8 @@ export default function App() {
                   setScreenMode('title');
                   setIsPaused(false);
                 }}
-                onConfirm={(name, appearance, majorId) => {
-                  gameStore.startNewGame(name, appearance, majorId);
+                onConfirm={(name, appearance, majorId, playerBirthday) => {
+                  gameStore.startNewGame(name, appearance, majorId, playerBirthday);
                   SaveManager.markPlayingSession(true);
                   gameStore.saveToStorage();
                   setScreenMode('play');
@@ -3266,6 +3276,18 @@ export default function App() {
                     }}
                   />
                 </div>
+              )}
+
+              {shouldShowBirthdayPrompt && (
+                <PlayerBirthdayPromptModal
+                  playerName={state.playerName}
+                  onSave={(birthday) => {
+                    gameStore.setPlayerBirthday(birthday);
+                  }}
+                  onDismiss={() => {
+                    setBirthdayPromptDismissed(true);
+                  }}
+                />
               )}
 
               {/* Modal Evaluasi Drop Out (SP 3/3 — protected from Back button) */}

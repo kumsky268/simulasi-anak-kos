@@ -98,13 +98,13 @@ export const MONTHLY_CALENDAR_EVENTS: MonthlyCalendarEventConfig[] = [
     title: 'Hari Duren Sedunia',
     shortTitle: 'Hari Duren',
     emoji: '🍈',
-    description: 'Lomba cari duren keliling Kota Nawasena (kecuali area kantor).',
-    timeLabel: '08:00–20:00',
-    locationLabel: 'Seluruh Kota (non-kantor)',
+    description: 'Acara Pak Joko! Kumpul warga & Lomba Cari Duren (90 detik).',
+    timeLabel: '19:00',
+    locationLabel: 'Pasar Nawasena',
     tahap2Ready: true,
     reminderNpcId: 'bu_retno',
     reminderText:
-      'Pagi Nak! Hari ini Hari Duren Sedunia di Kota Nawasena! Katanya ada lomba cari duren keliling kota (kecuali area kantor). Seru nih!',
+      'Pagi Nak! Malam ini pukul 19:00 ada Hari Duren Sedunia di Pasar Nawasena! Acara Pak Joko — kumpul warga & Lomba Cari Duren (90 detik).',
   },
   {
     id: 'hari_jadi_nawasena',
@@ -326,6 +326,10 @@ export function isHutNawasenaDiscountDay(totalDaysPlayed: number): boolean {
 export function isDurianEventDay(totalDaysPlayed: number): boolean {
   const cal = getCalendarDateFromTotalDays(totalDaysPlayed);
   return cal.calendarMonth === 1 && cal.calendarDay === 8;
+}
+
+export function isDurianEventActiveTime(totalDaysPlayed: number, hour: number): boolean {
+  return isDurianEventDay(totalDaysPlayed) && hour >= 19;
 }
 
 export function isPesta17Day(totalDaysPlayed: number): boolean {

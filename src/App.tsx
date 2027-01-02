@@ -74,8 +74,7 @@ import {
 } from './components/SeasonalEventModal';
 import {
   DURIAN_HUNT_DURATION_SECONDS,
-  DURIAN_HUNT_SPOTS,
-  isDurianEventDay,
+  isDurianEventActiveTime,
   isHutNawasenaDiscountDay,
   isNewYearEveWindow,
   isPesta17Day,
@@ -250,6 +249,7 @@ export default function App() {
   const [birthdayPromptDismissed, setBirthdayPromptDismissed] = useState(false);
   const [seasonalModalMode, setSeasonalModalMode] = useState<SeasonalModalMode | null>(null);
   const [durianTimeLeft, setDurianTimeLeft] = useState<number>(DURIAN_HUNT_DURATION_SECONDS);
+  const [nearbyDurianSpot, setNearbyDurianSpot] = useState<{ id: string; label: string } | null>(null);
   const bridgeRef = useRef<PhaserBridge | null>(null);
   const screenModeRef = useRef(screenMode);
   screenModeRef.current = screenMode;
@@ -824,6 +824,16 @@ export default function App() {
     }, 1000);
     return () => window.clearInterval(id);
   }, [state.durianHuntActive, isAutoPaused, isManualPaused]);
+
+  // Listen to nearest physical durian pickup within 65px from IsoWorldScene
+  useEffect(() => {
+    const onNearby = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ id: string; label: string } | null>).detail ?? null;
+      setNearbyDurianSpot(detail);
+    };
+    window.addEventListener('sak-nearby-durian', onNearby);
+    return () => window.removeEventListener('sak-nearby-durian', onNearby);
+  }, []);
 
   // Keep Phaser world input cleanly locked during overlays, cutscenes, story walks, or mandatory phone tutorial
   const isWorldInputLocked =
@@ -3335,14 +3345,11 @@ export default function App() {
                 />
               )}
 
-              {/* HUD Durian Hunt Tracker & Outdoor Collect Pills */}
+              {/* HUD Durian Hunt Tracker & Single Contextual Proximity Button */}
               {screenMode === 'play' && state.started && !isAutoPaused && state.durianHuntActive && (() => {
                 const collected = state.durianHuntCollectedIds || [];
                 const mm = String(Math.floor(Math.max(0, durianTimeLeft) / 60)).padStart(2, '0');
                 const ss = String(Math.max(0, durianTimeLeft) % 60).padStart(2, '0');
-                const spotsHere = DURIAN_HUNT_SPOTS.filter(
-                  (sp) => sp.location === state.location && !collected.includes(sp.id)
-                );
                 return (
                   <div className="pointer-events-none fixed left-2 right-2 bottom-[84px] sm:bottom-[92px] z-[26] flex flex-col items-center gap-1.5">
                     <div className="pointer-events-auto px-3 py-1 rounded-full bg-emerald-900/92 border border-amber-300/70 text-[#FFF8EC] text-[11px] font-extrabold shadow-lg flex items-center gap-2 tabular-nums">
@@ -3361,24 +3368,22 @@ export default function App() {
                         </button>
                       )}
                     </div>
-                    {spotsHere.length > 0 && (
-                      <div className="pointer-events-auto flex flex-wrap justify-center gap-1.5">
-                        {spotsHere.map((sp) => (
-                          <button
-                            key={sp.id}
-                            type="button"
-                            onClick={() => gameStore.collectDurianSpot(sp.id)}
-                            className="px-2.5 py-1 rounded-full bg-amber-400 hover:bg-amber-300 active:scale-95 text-[#2A1B12] text-[10.5px] font-extrabold shadow-md border border-[#6D4832]/40 transition-transform flex items-center gap-1"
-                          >
-                            <img
-                              src="/assets/sprites/durian_pickup.png"
-                              alt=""
-                              className="w-4 h-4 object-contain"
-                            />
-                            Ambil: {sp.label.replace('Duren ', '')}
-                          </button>
-                        ))}
-                      </div>
+                    {nearbyDurianSpot && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          gameStore.collectDurianSpot(nearbyDurianSpot.id);
+                          setNearbyDurianSpot(null);
+                        }}
+                        className="pointer-events-auto px-3.5 py-1.5 rounded-full bg-amber-400 hover:bg-amber-300 active:scale-95 text-[#2A1B12] text-[11px] font-extrabold shadow-md border border-[#6D4832]/40 transition-transform flex items-center gap-1.5"
+                      >
+                        <img
+                          src="/assets/sprites/durian_pickup.png"
+                          alt=""
+                          className="w-4 h-4 object-contain"
+                        />
+                        🍈 Ambil Duren
+                      </button>
                     )}
                   </div>
                 );
@@ -3396,7 +3401,7 @@ export default function App() {
                 } else if (isHutNawasenaDiscountDay(days) && state.hutQuizClaimedYear !== calNow.calendarYear) {
                   pill = { label: '🎊 Kuis HUT Nawasena (Diskon 20%!)', mode: 'hut_quiz', cls: 'bg-amber-600 border-amber-200/80' };
                 } else if (
-                  isDurianEventDay(days) &&
+                  isDurianEventActiveTime(days, state.hour) &&
                   state.durianEventCompletedYear !== calNow.calendarYear &&
                   state.durianHuntClaimedYear !== calNow.calendarYear
                 ) {

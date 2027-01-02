@@ -437,7 +437,12 @@ export function SeasonalEventModal({ mode, state, onClose, onSwitchMode }: Props
                   </div>
                   {isDurianDay && (
                     <div className="flex flex-wrap gap-1.5">
-                      {!state.durianHuntActive && !durianAlreadyClaimed && (
+                      {state.hour < 19 && !state.durianHuntActive && !durianAlreadyClaimed && (
+                        <div className="text-[10.5px] font-bold text-[#7A543E] bg-[#FFF8EC] border border-[#C96B36]/30 rounded-lg px-2 py-1">
+                          🕖 Lomba Cari Duren dimulai pukul 19:00 bersama Pak Joko!
+                        </div>
+                      )}
+                      {state.hour >= 19 && !state.durianHuntActive && !durianAlreadyClaimed && (
                         <button
                           type="button"
                           onClick={() => {

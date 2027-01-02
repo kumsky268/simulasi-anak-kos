@@ -1217,11 +1217,16 @@ export function getWalletBalances(
   return { cash, bankBalance, total: cash + bankBalance };
 }
 
-export function formatClock(state: Pick<GameState, 'month' | 'dayOfWeek' | 'hour' | 'minute'>): string {
+export function formatClock(
+  state: Pick<GameState, 'month' | 'dayOfWeek' | 'hour' | 'minute'> & {
+    totalDaysPlayed?: number;
+  }
+): string {
   const day = PROGRESSION.dayNames[(state.dayOfWeek - 1) % 7] || 'Sen';
   const hh = String(state.hour).padStart(2, '0');
   const mm = String(state.minute).padStart(2, '0');
-  return `Bln ${state.month} • ${day} • ${hh}:${mm}`;
+  const cal = getCalendarDateFromTotalDays(state.totalDaysPlayed || 1);
+  return `Bln ${cal.calendarMonth}, Tgl ${cal.calendarDay} • ${day} • ${hh}:${mm}`;
 }
 
 export const TEMAN_AFFINITY_THRESHOLD = 30;
@@ -2973,6 +2978,13 @@ class GameStore {
 
   public startDurianHunt(): { ok: boolean; message: string; npcScores: Record<string, number> } {
     const cal = this.getCalendarToday();
+    if (cal.calendarMonth !== 1 || cal.calendarDay !== 8 || this.state.hour < 19) {
+      return {
+        ok: false,
+        message: 'Lomba Cari Duren baru dimulai pukul 19:00 di Pasar Nawasena!',
+        npcScores: this.state.durianHuntNpcScores || {},
+      };
+    }
     if (this.state.durianHuntClaimedYear === cal.calendarYear) {
       return {
         ok: false,

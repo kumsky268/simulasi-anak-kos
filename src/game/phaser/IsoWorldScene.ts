@@ -3383,7 +3383,7 @@ export class IsoWorldScene extends Phaser.Scene {
       const shadows: Phaser.GameObjects.GameObject[] = [];
       const isBuilding = item.textureKey.startsWith('bldg_') || item.textureKey.startsWith('pasar_bldg_');
 
-      if (isIllustratedOutdoor && !item.textureKey.startsWith('pasar_bldg_')) {
+      if (isIllustratedOutdoor && !item.textureKey.startsWith('pasar_bldg_') && item.textureKey !== 'toko_duren') {
         // Warm afternoon color harmony tint so modular buildings/props blend into the golden-hour watercolor map
         sprite.setTint(0xfff0d4);
 

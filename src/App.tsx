@@ -2774,8 +2774,50 @@ export default function App() {
                       );
                     })()}
 
-                    {/* Primary Context-Specific Action Button */}
+                    {/* Primary Context-Specific Action Button (dual Desk + Berdiri when seated near a desk) */}
                     {activeInteraction && (() => {
+                      const isSeatedWithDesk =
+                        activeInteraction.label === 'Berdiri' &&
+                        Boolean(activeInteraction.seatedDeskTarget);
+                      if (isSeatedWithDesk && activeInteraction.seatedDeskTarget) {
+                        const deskTarget = activeInteraction.seatedDeskTarget;
+                        const deskShort =
+                          deskTarget.action === 'office_work'
+                            ? 'Kerja'
+                            : deskTarget.action === 'campus_lab_pc'
+                              ? 'PC Lab'
+                              : deskTarget.action === 'remote_work' ||
+                                  state.phase >= 3 ||
+                                  Boolean(state.graduated)
+                                ? 'Meja Kerja'
+                                : 'Meja Belajar';
+                        return (
+                          <div className="pointer-events-auto flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => executeInteraction(deskTarget)}
+                              aria-label={deskTarget.label}
+                              className="min-h-[46px] h-[50px] px-3.5 gap-1.5 rounded-2xl border-[3px] shadow-xl flex items-center justify-center transition-all active:scale-95 bg-gradient-to-b from-[#F5A34C] to-[#DE7B2C] border-[#FFF3DA] text-[#FFFDF8] ring-4 ring-[#FCE277]/45 cursor-pointer"
+                            >
+                              <Hand className="w-4 h-4 shrink-0" />
+                              <span className="font-display font-bold text-xs leading-tight whitespace-nowrap">
+                                {deskShort}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleActionPress}
+                              aria-label="Berdiri"
+                              className="min-h-[46px] h-[50px] px-3 rounded-2xl border-[2.5px] shadow-lg flex items-center justify-center transition-all active:scale-95 bg-[#FBF4E7] hover:bg-[#F3E5CE] border-[#6D4832] text-[#4A3123] cursor-pointer"
+                            >
+                              <span className="font-display font-bold text-xs leading-tight whitespace-nowrap">
+                                Berdiri
+                              </span>
+                            </button>
+                          </div>
+                        );
+                      }
+
                       const portal =
                         activeInteraction.kind === 'portal'
                           ? currentLoc.portals.find((p) => p.id === activeInteraction.targetId)

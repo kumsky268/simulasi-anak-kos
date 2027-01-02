@@ -6475,9 +6475,45 @@ export class IsoWorldScene extends Phaser.Scene {
       return;
     }
 
-    // While seated, always expose the Stand Up prompt cleanly
+    // While seated, always expose the Stand Up prompt cleanly, plus any nearby study/work desk
     if (this.seatedChair) {
       const f = this.seatedChair.data;
+      const pxSeat = this.player.x;
+      const pySeat = this.player.y;
+      const DESK_ACTIONS = new Set(['study', 'remote_work', 'office_work', 'campus_lab_pc']);
+      const isPostGrad = gameStore.state.phase >= 3 || Boolean(gameStore.state.graduated);
+      let closestDesk: { dist: number; target: ActiveInteraction } | null = null;
+      const deskRadius = 118;
+
+      for (const item of this.renderedFurniture) {
+        if (!item.data.action || !DESK_ACTIONS.has(item.data.action)) continue;
+        const d = Math.hypot(pxSeat - item.data.x, pySeat - item.data.y);
+        if (d <= deskRadius && (!closestDesk || d < closestDesk.dist)) {
+          let deskLabel = item.data.label || 'Meja';
+          if (item.data.action === 'study') {
+            deskLabel = isPostGrad ? 'Meja Kerja / Freelance' : 'Meja Belajar';
+          } else if (item.data.action === 'remote_work') {
+            deskLabel = 'Meja Kerja';
+          } else if (item.data.action === 'office_work') {
+            deskLabel = 'Kerja / Ruang Kerja';
+          } else if (item.data.action === 'campus_lab_pc') {
+            deskLabel = 'PC Lab Komputer';
+          }
+          closestDesk = {
+            dist: d,
+            target: {
+              id: `furn_${item.data.uid}`,
+              kind: 'furniture',
+              label: deskLabel,
+              targetId: item.data.uid,
+              action: item.data.action,
+              x: item.data.x,
+              y: item.data.y,
+            },
+          };
+        }
+      }
+
       gameStore.setActiveInteraction({
         id: `furn_${f.uid}`,
         kind: 'furniture',
@@ -6487,6 +6523,7 @@ export class IsoWorldScene extends Phaser.Scene {
         x: f.x,
         y: f.y,
         seatDir: f.seatDir,
+        seatedDeskTarget: closestDesk?.target,
       });
       return;
     }

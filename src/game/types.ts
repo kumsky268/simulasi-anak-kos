@@ -588,6 +588,8 @@ export interface ActiveInteraction {
   x: number;
   y: number;
   seatDir?: Direction;
+  /** Opsional: saat pemain sedang duduk dekat meja belajar/kerja/kantor, simpan target meja agar tombol ganda bisa tampil. */
+  seatedDeskTarget?: ActiveInteraction;
 }
 
 export type DailyGoalKind =

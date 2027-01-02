@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Award, CheckCircle2, Sparkles, Trophy, X } from 'lucide-react';
 import {
   DURIAN_BRIEFING_LINES,
+  DURIAN_PRE_BRIEFING_CHAT,
   getSeasonPhase,
   HUT_NAWASENA_QUIZ,
   isDurianEventDay,
@@ -17,6 +18,7 @@ import type { GameState } from '../game/types';
 export type SeasonalModalMode =
   | 'shop'
   | 'durian_confirm'
+  | 'durian_npc_chat'
   | 'durian_briefing'
   | 'durian_leaderboard'
   | 'durian_cg'
@@ -27,6 +29,7 @@ export type SeasonalModalMode =
 interface Props {
   mode: SeasonalModalMode;
   state: GameState;
+  eventNpcId?: string | null;
   onClose: () => void;
   onSwitchMode?: (mode: SeasonalModalMode) => void;
 }
@@ -133,7 +136,7 @@ function FireworksCanvas() {
   return <canvas ref={canvasRef} className="w-full h-full block" />;
 }
 
-export function SeasonalEventModal({ mode, state, onClose, onSwitchMode }: Props) {
+export function SeasonalEventModal({ mode, state, eventNpcId, onClose, onSwitchMode }: Props) {
   const cal = gameStore.getCalendarToday(state);
   const season = getSeasonPhase(cal.calendarMonth);
   const isDurianDay = isDurianEventDay(state.totalDaysPlayed || 1);
@@ -320,6 +323,53 @@ export function SeasonalEventModal({ mode, state, onClose, onSwitchMode }: Props
     );
   }
 
+  if (mode === 'durian_npc_chat' && eventNpcId) {
+    const npcCfg = getNpcById(eventNpcId);
+    const line =
+      DURIAN_PRE_BRIEFING_CHAT[eventNpcId] ||
+      `"Ramai banget ya Pasar malam ini! Seru nih acara Hari Duren Sedunia!"`;
+    return (
+      <div
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
+        className="fixed inset-x-0 bottom-0 z-[92] p-3 pb-5 flex justify-center pointer-events-none"
+      >
+        <div className="pointer-events-auto w-full max-w-[460px] rounded-2xl bg-[#FFF8EC]/98 border-2 border-[#6D4832] shadow-2xl p-3.5 space-y-2.5 text-[#3E271A]">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="px-2.5 py-0.5 rounded-full bg-[#6D4832] text-[#FFF8EC] text-[11px] font-extrabold truncate">
+                {npcCfg?.name || eventNpcId}
+              </span>
+              {npcCfg && (
+                <span className="text-[10px] font-semibold text-[#8B654E] truncate">
+                  {npcCfg.roleLabel || npcCfg.role}
+                </span>
+              )}
+            </div>
+            <span className="text-[10px] font-bold text-emerald-700 shrink-0">
+              🍈 Hari Duren
+            </span>
+          </div>
+          <p className="text-xs sm:text-sm font-semibold leading-relaxed text-[#3E271A]">
+            {line}
+          </p>
+          <div className="flex items-center justify-end">
+            <button
+              type="button"
+              onClick={() => {
+                soundFX.tap();
+                onClose();
+              }}
+              className="px-4 py-1.5 rounded-xl bg-[#C96B36] hover:bg-[#B45C2B] text-white text-xs font-extrabold shadow-xs active:scale-95 transition-transform"
+            >
+              Oke, sampai nanti!
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (mode === 'durian_confirm') {
     return (
       <div
@@ -338,7 +388,7 @@ export function SeasonalEventModal({ mode, state, onClose, onSwitchMode }: Props
             &quot;Eh {state.playerName}! Sudah siap mau mulai Lomba Cari Duren Kota Nawasena?&quot;
           </p>
           <div className="rounded-xl bg-amber-50 border border-amber-300/80 px-2.5 py-1.5 text-[10.5px] font-semibold text-[#6D4832] leading-snug">
-            💡 <strong>Catatan:</strong> Sebelum mulai, kamu bisa keliling dulu untuk ngobrol sama para warga yang lagi kumpul di Pasar (tap karakter mereka!).
+            💡 <strong>Catatan:</strong> Sebelum mulai, kamu bisa keliling dulu untuk dekati &amp; ngobrol sama para warga yang lagi kumpul di Pasar!
           </div>
           <div className="flex items-center justify-end gap-2 pt-0.5">
             <button

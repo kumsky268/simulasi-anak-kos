@@ -74,6 +74,7 @@ import {
 } from './components/SeasonalEventModal';
 import {
   DURIAN_HUNT_DURATION_SECONDS,
+  DURIAN_PRE_BRIEFING_CHAT,
   isDurianEventActiveTime,
   isHutNawasenaDiscountDay,
   isNewYearEveWindow,
@@ -248,6 +249,7 @@ export default function App() {
   const [devCareerTesterOpen, setDevCareerTesterOpen] = useState(false);
   const [birthdayPromptDismissed, setBirthdayPromptDismissed] = useState(false);
   const [seasonalModalMode, setSeasonalModalMode] = useState<SeasonalModalMode | null>(null);
+  const [seasonalEventNpcId, setSeasonalEventNpcId] = useState<string | null>(null);
   const [durianTimeLeft, setDurianTimeLeft] = useState<number>(DURIAN_HUNT_DURATION_SECONDS);
   const [nearbyDurianSpot, setNearbyDurianSpot] = useState<{ id: string; label: string } | null>(null);
   const bridgeRef = useRef<PhaserBridge | null>(null);
@@ -1464,6 +1466,24 @@ export default function App() {
       soundFX.tap();
 
     if (activeInteraction.kind === 'npc') {
+      const calNow = gameStore.getCalendarToday(state);
+      const isDurianPreBriefing =
+        state.location === 'area_pasar' &&
+        isDurianEventActiveTime(state.totalDaysPlayed || 1, state.hour) &&
+        !state.durianHuntActive &&
+        state.durianEventCompletedYear !== calNow.calendarYear &&
+        state.durianHuntClaimedYear !== calNow.calendarYear;
+      if (isDurianPreBriefing) {
+        if (activeInteraction.targetId === 'pak_joko') {
+          setSeasonalModalMode('durian_confirm');
+          return;
+        }
+        if (DURIAN_PRE_BRIEFING_CHAT[activeInteraction.targetId]) {
+          setSeasonalEventNpcId(activeInteraction.targetId);
+          setSeasonalModalMode('durian_npc_chat');
+          return;
+        }
+      }
       setActiveModal({ type: 'npc', npcId: activeInteraction.targetId });
       return;
     }
@@ -3408,17 +3428,24 @@ export default function App() {
                 } else if (isHutNawasenaDiscountDay(days) && state.hutQuizClaimedYear !== calNow.calendarYear) {
                   pill = { label: '🎊 Kuis HUT Nawasena (Diskon 20%!)', mode: 'hut_quiz', cls: 'bg-amber-600 border-amber-200/80' };
                 } else if (
+                  state.location !== 'area_pasar' &&
                   isDurianEventActiveTime(days, state.hour) &&
                   state.durianEventCompletedYear !== calNow.calendarYear &&
                   state.durianHuntClaimedYear !== calNow.calendarYear
                 ) {
-                  pill = { label: '🍈 Bicara ke Pak Joko', mode: 'durian_confirm', cls: 'bg-emerald-700 border-amber-300/70' };
+                  pill = { label: '🍈 Hari Duren di Pasar!', mode: 'durian_confirm', cls: 'bg-emerald-700 border-amber-300/70' };
                 }
                 if (!pill) return null;
                 return (
                   <button
                     type="button"
-                    onClick={() => setSeasonalModalMode(pill!.mode)}
+                    onClick={() => {
+                      if (pill!.label.includes('di Pasar')) {
+                        gameStore.travelTo('area_pasar');
+                      } else {
+                        setSeasonalModalMode(pill!.mode);
+                      }
+                    }}
                     className={`fixed left-1/2 -translate-x-1/2 bottom-[84px] sm:bottom-[92px] z-[26] px-3.5 py-1.5 rounded-full border text-white text-[11px] font-extrabold shadow-lg active:scale-95 transition-transform whitespace-nowrap ${pill.cls}`}
                   >
                     {pill.label}
@@ -3430,7 +3457,11 @@ export default function App() {
                 <SeasonalEventModal
                   mode={seasonalModalMode}
                   state={state}
-                  onClose={() => setSeasonalModalMode(null)}
+                  eventNpcId={seasonalEventNpcId}
+                  onClose={() => {
+                    setSeasonalModalMode(null);
+                    setSeasonalEventNpcId(null);
+                  }}
                   onSwitchMode={(next) => setSeasonalModalMode(next)}
                 />
               )}

@@ -34,7 +34,6 @@ import {
   DURIAN_BRIEFING_PARTICIPANT_IDS,
   DURIAN_HUNT_SPOTS,
   DURIAN_PASAR_MINGLING_SPOTS,
-  DURIAN_PRE_BRIEFING_CHAT,
   DURIAN_SCATTER_NPC_SPOTS,
   DURIAN_SEARCH_BUBBLES,
   isDurianEventActiveTime,
@@ -5361,18 +5360,6 @@ export class IsoWorldScene extends Phaser.Scene {
         jokoChar.setWorldScale(0.6);
         jokoChar.setDirection('down_right');
         jokoChar.setDepth(686);
-        jokoChar.setInteractive(
-          new Phaser.Geom.Rectangle(-34, -98, 68, 104),
-          Phaser.Geom.Rectangle.Contains
-        );
-        if (jokoChar.input) jokoChar.input.cursor = 'pointer';
-        jokoChar.on('pointerdown', (ptr: Phaser.Input.Pointer) => {
-          ptr.event?.stopPropagation?.();
-          if (!gameStore.isDurianBriefingActive()) {
-            soundFX.tap();
-            window.dispatchEvent(new CustomEvent('sak-open-durian-confirm'));
-          }
-        });
         jokoEntry = {
           id: 'pak_joko',
           name: jokoCfg.name,
@@ -5388,13 +5375,6 @@ export class IsoWorldScene extends Phaser.Scene {
           storyLocked: true,
         };
         this.renderedDurianEventNpcs.push(jokoEntry);
-
-        if (!briefingActive) {
-          this.showDurianWorldBubble(
-            jokoEntry,
-            'Klik aku kalau sudah siap\nmulai Lomba Cari Duren!'
-          );
-        }
       }
 
       if (briefingActive) {
@@ -5458,22 +5438,6 @@ export class IsoWorldScene extends Phaser.Scene {
             walkSpeed: 28,
             storyLocked: false,
           };
-          ch.setInteractive(
-            new Phaser.Geom.Rectangle(-34, -98, 68, 104),
-            Phaser.Geom.Rectangle.Contains
-          );
-          if (ch.input) ch.input.cursor = 'pointer';
-          ch.on('pointerdown', (ptr: Phaser.Input.Pointer) => {
-            ptr.event?.stopPropagation?.();
-            const line = DURIAN_PRE_BRIEFING_CHAT[spot.npcId];
-            if (line) {
-              soundFX.tap();
-              if (this.player) {
-                ch.setFacingFromVector(this.player.x - entry.x, this.player.y - entry.y);
-              }
-              this.showDurianWorldBubble(entry, line);
-            }
-          });
           this.renderedDurianEventNpcs.push(entry);
         }
       }
@@ -7053,7 +7017,7 @@ export class IsoWorldScene extends Phaser.Scene {
       }
     }
 
-    for (const npc of this.renderedNpcs) {
+    for (const npc of [...this.renderedNpcs, ...this.renderedDurianEventNpcs]) {
       const d = Math.hypot(px - npc.x, py - npc.y);
       if (d < npcRadius) {
         const score = d + facingBonus(npc.x, npc.y);
